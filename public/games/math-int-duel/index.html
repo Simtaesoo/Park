@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정수 합치기 대결</title>
+<style>
+/* 수학관 중1 · 정수 합치기 대결 (2022 개정 · 정수와 유리수 — 정수의 덧셈)
+   판을 밀면 정수 타일이 미끄러진다. 부딪힌 두 수가 ① 합이 0(예: +3 과 −3)이면 '영쌍'으로 둘 다 사라지고, ② 같은 수면 더해진다(+2 와 +2 → +4).
+   로봇 '정수봇'과 90초 동안 동시에 겨룬다(상대도 같은 규칙으로 실시간). 점수 = 만든 수의 절댓값 · 영쌍은 +5. 이긴 횟수 · 최고 점수는 이 브라우저에만. */
+:root{--bg:#141a2e;--card:#1d2540;--ink:#f2f4ff;--mut:#9aa5c9;--pos:#ff8a5a;--neg:#5ab8ff;--ok:#7be0a0;--line:#2d3a63}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:radial-gradient(110% 80% at 50% 0%,#232c52,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:12px;display:grid;gap:10px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.arena{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}
+.side{display:grid;gap:6px}.side h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}.side h2 b{margin-left:auto;font-size:22px;font-variant-numeric:tabular-nums}
+.board{position:relative;aspect-ratio:1;background:#0f1428;border:1px solid var(--line);border-radius:18px;padding:3%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:3%;touch-action:none;user-select:none;outline:none}
+.cell{border-radius:12px;background:rgba(255,255,255,.04);display:grid;place-items:center;font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(14px,4.4vw,34px)}
+.ai .cell{font-size:clamp(11px,2.6vw,20px)}
+.cell.p{background:linear-gradient(160deg,#ffb08a,var(--pos));color:#3a1405}.cell.n{background:linear-gradient(160deg,#9ad6ff,var(--neg));color:#05213a}
+.cell.big{box-shadow:0 0 18px rgba(255,220,120,.6)}
+.pop{animation:pop .2s ease-out}.zap{animation:zap .35s ease-out}
+@keyframes pop{0%{transform:scale(.55)}70%{transform:scale(1.1)}100%{transform:scale(1)}}@keyframes zap{0%{box-shadow:inset 0 0 0 40px rgba(123,224,160,.7)}100%{box-shadow:inset 0 0 0 0 rgba(123,224,160,0)}}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:64px;font-size:15px}.log div:first-child{color:var(--ok);font-weight:800}
+.bot{width:56px;height:56px;flex:none}
+.pad{display:grid;grid-template-columns:repeat(3,54px);gap:6px;justify-content:center}.pad button{min-height:48px;padding:0}
+@media (min-width:760px){.pad{display:none}}
+@media (max-width:560px){.arena{grid-template-columns:1fr}.ai .board{max-width:180px}}
+button{font:inherit;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:#2b3866;color:var(--ink);font-weight:800;cursor:pointer}button.go{background:linear-gradient(#ffb08a,#f0734a);color:#2a0d02}
+button:focus-visible{outline:3px solid #ffd36a;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(8,10,22,.7);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#1b2342;border:1px solid var(--line);border-radius:20px;padding:22px;max-width:440px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.seg{display:inline-flex;gap:4px;background:#10162c;border-radius:12px;padding:3px}.seg button{min-height:36px;background:transparent;color:var(--mut)}.seg button[aria-pressed=true]{background:#2b3866;color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>정수 합치기 대결<small>+수와 −수가 만나면 0! 같은 수끼리는 더해져요. 정수봇보다 점수를 많이!</small></h1><div class="chip"><b id="tm">90</b><span>남은 초</span></div></header>
+  <div class="arena">
+    <section class="side"><h2>나 <b id="sMe">0</b></h2><div class="board" id="bMe" tabindex="0" aria-label="내 판. 방향키나 밀기로 움직여요."></div>
+      <div class="pad" aria-label="방향 단추"><span></span><button data-d="0" aria-label="위로">▲</button><span></span><button data-d="3" aria-label="왼쪽으로">◀</button><button data-d="2" aria-label="아래로">▼</button><button data-d="1" aria-label="오른쪽으로">▶</button></div></section>
+    <section class="side ai"><h2><svg class="bot" viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="14" width="36" height="30" rx="10" fill="#5ab8ff"/><rect x="16" y="21" width="24" height="12" rx="6" fill="#0f1428"/><circle cx="23" cy="27" r="3" fill="#7be0a0" id="eyeL"/><circle cx="33" cy="27" r="3" fill="#7be0a0"/><rect x="26" y="6" width="4" height="9" rx="2" fill="#9aa5c9"/><circle cx="28" cy="6" r="4" fill="#ff8a5a"/><rect x="20" y="37" width="16" height="3" rx="1.5" fill="#0f1428"/></svg>정수봇 <b id="sAi">0</b></h2>
+      <div class="board" id="bAi" aria-label="정수봇의 판"></div>
+      <div class="log" id="log" aria-live="polite"><div>방향키 · 화면 밀기로 시작!</div></div></section>
+  </div>
+</div>
+<div class="over" id="start"><div><h2>⚔️ 정수 합치기 대결</h2><p><b>(+3) + (−3) = 0</b> → 둘 다 사라짐 (영쌍 +5점)<br><b>(+2) + (+2) = +4</b> → 합쳐짐 (4점)<br>다른 수끼리는 그냥 멈춰요.</p>
+  <div class="seg" role="group" aria-label="정수봇 속도"><button data-l="0" aria-pressed="true">느린 봇</button><button data-l="1">보통 봇</button><button data-l="2">빠른 봇</button></div>
+  <div class="row"><button class="go" id="go">대결 시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><p id="eB"></p><div class="row"><button class="go" id="again">다시 대결</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), N = 4, DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]], BOT = [{ n: '느린 봇', ms: 1100 }, { n: '보통 봇', ms: 750 }, { n: '빠른 봇', ms: 480 }];
+  let lv = 0, G, last, rec = {}; try { rec = JSON.parse(localStorage.getItem('park-intduel') || '{}'); } catch (e) {}
+  const sg = v => (v > 0 ? '+' : '−') + Math.abs(v), par = v => `(${sg(v)})`;
+  const empty = () => Array.from({ length: N }, () => Array(N).fill(0));
+  function spawn(b) { const f = []; b.forEach((r, i) => r.forEach((v, j) => { if (!v) f.push([i, j]); })); if (!f.length) return null; const [i, j] = f[Math.floor(Math.random() * f.length)]; b[i][j] = (Math.random() < .5 ? 1 : -1) * (Math.random() < .72 ? 1 : 2); return [i, j]; }
+  /* 한 번 밀기(순수 함수): 합이 0 이면 둘 다 사라짐 · 같은 수면 더함 · 한 칸에서는 한 번만 */
+  function slide(b, d) {
+    const [vr, vc] = DIRS[d], nb = b.map(r => r.slice()), done = new Set(), ev = []; let moved = false, gain = 0;
+    const rows = [...Array(N).keys()], cols = [...Array(N).keys()]; if (vr === 1) rows.reverse(); if (vc === 1) cols.reverse();
+    for (const r of rows) for (const c of cols) { const v = nb[r][c]; if (!v) continue; let nr = r, nc = c;
+      for (;;) { const rr = nr + vr, cc = nc + vc; if (rr < 0 || rr >= N || cc < 0 || cc >= N) break; const o = nb[rr][cc];
+        if (!o) { nr = rr; nc = cc; continue; }
+        if (!done.has(rr * N + cc) && (o + v === 0 || o === v)) { nb[r][c] = 0; const s = o + v; nb[rr][cc] = s; if (s) done.add(rr * N + cc); ev.push({ a: o, b: v, s, at: [rr, cc] }); gain += s ? Math.abs(s) : 5; moved = true; nr = null; }
+        break; }
+      if (nr !== null && (nr !== r || nc !== c)) { nb[r][c] = 0; nb[nr][nc] = v; moved = true; } }
+    return { b: nb, moved, gain, ev };
+  }
+  const canMove = b => [0, 1, 2, 3].some(d => slide(b, d).moved);
+  function render(id, P) { const el = $(id); el.innerHTML = P.b.flat().map((v, k) => { const hot = P.hot && P.hot.has(k); return `<div class="cell ${v > 0 ? 'p' : v < 0 ? 'n' : ''}${Math.abs(v) >= 8 ? ' big' : ''}${hot ? (v ? ' pop' : ' zap') : ''}">${v ? sg(v) : ''}</div>`; }).join(''); }
+  function act(P, d) { const r = slide(P.b, d); if (!r.moved) return null; P.b = r.b; P.score += r.gain; P.hot = new Set(r.ev.map(e => e.at[0] * N + e.at[1])); const s = spawn(P.b); if (s) P.hot.add(s[0] * N + s[1]); if (!canMove(P.b)) P.stuck = true; return r; }
+  function start() { G = { t: 90, me: { b: empty(), score: 0 }, ai: { b: empty(), score: 0, next: BOT[lv].ms }, on: true, log: [] };
+    for (const P of [G.me, G.ai]) { spawn(P.b); spawn(P.b); } $('start').hidden = $('end').hidden = true; draw(); last = performance.now(); requestAnimationFrame(loop); $('bMe').focus(); }
+  function aiMove() {   // 정수봇: 네 방향을 미리 밀어 보고 (얻는 점수 + 빈칸 수 + 큰 수를 구석에)로 고름 — 가끔은 실수
+    let best = null; for (let d = 0; d < 4; d++) { const r = slide(G.ai.b, d); if (!r.moved) continue; const emp = r.b.flat().filter(v => !v).length, score = r.gain * 2 + emp + Math.random() * (3 - lv) * 2; if (!best || score > best.s) best = { d, s: score }; }
+    if (best) act(G.ai, best.d); else G.ai.stuck = true; }
+  function you(d) { if (!G || !G.on || G.me.stuck) return; const r = act(G.me, d); if (!r) { $('bMe').animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); return; }
+    for (const e of r.ev) G.log.unshift(e.s ? `${par(e.a)} + ${par(e.b)} = ${sg(e.s)}` : `${par(e.a)} + ${par(e.b)} = 0 영쌍! +5`); G.log = G.log.slice(0, 3); draw(); }
+  function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!G.on) return;
+    G.t -= dt; G.ai.next -= dt * 1000; if (G.ai.next <= 0 && !G.ai.stuck) { aiMove(); G.ai.next = BOT[lv].ms * (.8 + Math.random() * .4); draw(); }
+    $('tm').textContent = Math.max(0, Math.ceil(G.t)); if (G.t <= 0 || (G.me.stuck && G.ai.stuck)) return end(); requestAnimationFrame(loop); }
+  function draw() { render('bMe', G.me); render('bAi', G.ai); $('sMe').textContent = G.me.score; $('sAi').textContent = G.ai.score; if (G.log.length) $('log').innerHTML = G.log.map(s => `<div>${s}</div>`).join(''); if (G.me.stuck) $('log').innerHTML = '<div>판이 꽉 찼어요 — 정수봇이 끝날 때까지 기다려요</div>' + $('log').innerHTML; }
+  function end() { G.on = false; const win = G.me.score > G.ai.score, tie = G.me.score === G.ai.score, k = 'l' + lv; rec[k] = rec[k] || { w: 0, best: 0 }; if (win) rec[k].w++; const nb = G.me.score > rec[k].best; if (nb) rec[k].best = G.me.score; try { localStorage.setItem('park-intduel', JSON.stringify(rec)); } catch (e) {}
+    $('eT').textContent = win ? '🏆 이겼어요!' : tie ? '🤝 비겼어요' : '정수봇이 이겼어요'; $('eL').textContent = `나 ${G.me.score} : ${G.ai.score} 정수봇 (${BOT[lv].n})`; $('eB').textContent = `${nb ? '🎉 내 최고 점수! · ' : ''}${BOT[lv].n} 상대 이긴 횟수 ${rec[k].w}`; $('end').hidden = false; $('again').focus(); }
+  addEventListener('keydown', e => { const k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 }[e.code]; if (k !== undefined) { e.preventDefault(); you(k); } if (e.key === 'Enter' && !$('start').hidden) start(); });
+  let p0 = null; $('bMe').addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; }); $('bMe').addEventListener('pointerup', e => { if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; p0 = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; you(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); });
+  document.querySelectorAll('.pad [data-d]').forEach(b => b.onclick = () => you(+b.dataset.d));
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { lv = +b.dataset.l; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); showRec(); });
+  const showRec = () => { const r = rec['l' + lv]; $('rec').textContent = r ? `${BOT[lv].n}: 이긴 횟수 ${r.w} · 내 최고 ${r.best}` : ''; };
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; showRec(); $('go').focus(); };
+  showRec(); G = { me: { b: empty(), score: 0 }, ai: { b: empty(), score: 0 }, log: [] }; draw();
+  window.__id = { slide, start, you, st: () => G, aiMove };   // 점검용
+}
+</script>
+</body>
+</html>

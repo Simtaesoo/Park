@@ -71,5 +71,17 @@ ok(lz.hp === 2, '드론이 기지(y축)에 닿으면 목숨 −1', lz.hp);
 const idle = await p.evaluate(async () => { __ls.start(); const S = __ls.st(); for (let i = 0; i < 400 && S.on; i++) { S.t -= 0; await new Promise(r => setTimeout(r, 5)); S.drones.forEach(d => d.t += 1); } return { on: S.on, hp: S.hp }; });
 ok(idle.hp < 3, '가만히 두면 드론이 기지에 닿는다(지는 쪽으로 감)', idle);
 
-ok(!errs.length, '여섯 게임 화면 오류 없음', errs);
+// ── 정수 합치기 대결(중1): 영쌍 · 같은 수 더하기 · 다른 수는 멈춤 · 정수봇도 움직임
+await p.goto(G('math-int-duel'));
+const idr = await p.evaluate(() => { const s = (b, d) => __id.slide(b, d);
+  const a = s([[3, -3, 0, 0], [2, 2, 2, 0], [1, -2, 0, 0], [0, 0, 0, 0]], 3);
+  return { row0: a.b[0], row1: a.b[1], row2: a.b[2], gain: a.gain }; });
+ok(JSON.stringify(idr.row0) === '[0,0,0,0]', '(+3) + (−3) = 0: 둘 다 사라짐(영쌍)', idr.row0);
+ok(JSON.stringify(idr.row1) === '[4,2,0,0]', '(+2)(+2)(+2) 왼쪽으로 → +4, +2 (한 칸에서 한 번만)', idr.row1);
+ok(JSON.stringify(idr.row2) === '[1,-2,0,0]', '(+1)과 (−2)는 합쳐지지 않음', idr.row2);
+ok(idr.gain === 5 + 4, '점수: 영쌍 5 + 만든 수 |+4| = 9', idr.gain);
+const duel = await p.evaluate(async () => { __id.start(); await new Promise(r => setTimeout(r, 2600)); const G = __id.st(); return { ai: G.ai.score, aiTiles: G.ai.b.flat().filter(Boolean).length, on: G.on }; });
+ok(duel.on && (duel.ai > 0 || duel.aiTiles > 2), '정수봇이 실시간으로 판을 민다', duel);
+
+ok(!errs.length, '일곱 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
