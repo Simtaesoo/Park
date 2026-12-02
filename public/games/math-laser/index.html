@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직선 레이저 방어전</title>
+<style>
+/* 수학관 중2 · 직선 레이저 방어전 (2022 개정 · 일차함수와 그래프)
+   드론이 격자점을 한 칸씩 뛰며 기지(y축)로 온다. 레이저는 y = ax + b 직선 — a(기울기)와 b(y절편)를 실시간으로 바꿔 쏜다.
+   드론은 늘 정수 좌표에 있으므로 '그 점이 직선 위에 있는가'를 정확히 따지는 게 규칙이다. 한 직선에 여럿을 꿰면 점수가 더 크다.
+   90초 · 목숨 3 · 최고 점수는 이 브라우저에만 저장. */
+:root{color-scheme:dark;--bg:#0d1424;--grid:#1d2a44;--ink:#e8f0ff;--mut:#8ea0c4;--c:#5cf2ff;--hot:#ff5a7a;--ok:#7dff9a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 10%,#172443,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:980px;margin:0 auto}
+.hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hud h1{margin:0;font-size:20px;flex:1;letter-spacing:.02em}.hud h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(92,242,255,.08);border:1px solid rgba(92,242,255,.25);border-radius:12px;padding:4px 10px;text-align:center;min-width:64px}
+.chip b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.stage{position:relative;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;border:1px solid #23355a;background:#0a1120}
+.ctl{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center}
+.knob{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid #23355a;border-radius:14px;padding:4px;justify-content:space-between}
+.knob span{text-align:center;font-size:12px;color:var(--mut)}.knob b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+button{font:inherit;border:0;border-radius:12px;min-height:44px;min-width:44px;padding:0 14px;background:#22365c;color:var(--ink);font-weight:800;cursor:pointer}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+#fire{background:linear-gradient(#ff7a94,#e2405f);min-height:52px;font-size:18px}
+.eq{font-size:22px;font-weight:900;color:var(--c);text-align:center;text-shadow:0 0 12px rgba(92,242,255,.5);font-variant-numeric:tabular-nums;white-space:nowrap}
+.over{position:fixed;inset:0;background:rgba(5,9,20,.72);display:grid;place-items:center;padding:16px;z-index:5}
+.over>div{background:#131f38;border:1px solid #2c4472;border-radius:20px;padding:22px;max-width:440px;width:100%;text-align:center}
+.over h2{margin:0 0 6px;font-size:24px}.over p{color:var(--mut);margin:6px 0}
+.over .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.seg{display:inline-flex;gap:4px;background:#0d1628;border-radius:12px;padding:3px}.seg button{min-height:36px;background:transparent;color:var(--mut)}.seg button[aria-pressed=true]{background:#22365c;color:var(--ink)}
+[hidden]{display:none!important}
+@media (max-width:640px){.ctl{grid-template-columns:1fr 1fr}.eq{grid-column:1/-1;order:-1}#fire{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <h1>직선 레이저 방어전<small>y = ax + b 로 격자점 위 드론을 꿰뚫어 기지(y축)를 지켜요</small></h1>
+    <div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="tm">90</b><span>남은 초</span></div><div class="chip"><b id="hp">❤❤❤</b><span>기지</span></div>
+  </div>
+  <div class="stage"><canvas id="cv" aria-label="좌표평면 전장. 드론 좌표는 드론 옆에 적혀 있어요."></canvas></div>
+  <div class="ctl">
+    <div class="knob"><button data-k="a" data-d="-1" aria-label="기울기 줄이기">◀</button><span>기울기 a<b id="oA"></b></span><button data-k="a" data-d="1" aria-label="기울기 늘리기">▶</button></div>
+    <div class="eq" id="eq"></div>
+    <div class="knob"><button data-k="b" data-d="-1" aria-label="y절편 내리기">▼</button><span>y절편 b<b id="oB"></b></span><button data-k="b" data-d="1" aria-label="y절편 올리기">▲</button></div>
+    <button id="fire">⚡ 발사</button>
+  </div>
+</div>
+<div class="over" id="start"><div>
+  <h2>⚡ 직선 레이저 방어전</h2>
+  <p>드론은 늘 <b>정수 좌표</b>에 있어요. 레이저 <b>y = ax + b</b> 위에 있는 드론만 맞아요.<br>한 번에 여러 대를 꿰면 점수 ×2, ×3!</p>
+  <p style="font-size:14px">◀▶ 기울기 · ▲▼ y절편 · 스페이스 발사</p>
+  <div class="seg" role="group" aria-label="난이도"><button data-l="0" aria-pressed="true">연습</button><button data-l="1">보통</button><button data-l="2">도전</button></div>
+  <div class="row"><button id="go">시작!</button></div><p id="best"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><p id="eB"></p><div class="row"><button id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), R = 12, RY = 6, cv = $('cv'), g = cv.getContext('2d');
+  const LV = [{ name: '연습', hop: 1.9, spawn: 3.2 }, { name: '보통', hop: 1.5, spawn: 2.4 }, { name: '도전', hop: 1.15, spawn: 1.8 }];
+  let lv = 0, a = 1, b = 0, S, last = 0, best = {}; try { best = JSON.parse(localStorage.getItem('park-laser') || '{}'); } catch (e) {}
+  const fr = v => Number.isInteger(v) ? String(v).replace('-', '−') : `${v < 0 ? '−' : ''}${Math.abs(v * 2)}/2`;
+  const eqT = () => { const ax = a === 0 ? '' : a === 1 ? 'x' : a === -1 ? '−x' : Number.isInteger(a) ? `${fr(a)}x` : `(${fr(a)})x`; const bt = b === 0 ? (a === 0 ? '0' : '') : ax ? (b > 0 ? ` + ${b}` : ` − ${-b}`) : fr(b); return `y = ${ax}${bt}`; };
+  function ui() { $('oA').textContent = fr(a); $('oB').textContent = fr(b); $('eq').textContent = eqT(); }
+  function nudge(k, d) { if (k === 'a') a = Math.max(-4, Math.min(4, a + d * .5)); else b = Math.max(-RY, Math.min(RY, b + d)); ui(); }
+  function start() { S = { t: 90, score: 0, hp: 3, drones: [], fx: [], cool: 0, spawn: 1, combo: 0, on: true, hits: 0, shots: 0 }; $('start').hidden = $('end').hidden = true; last = performance.now(); requestAnimationFrame(loop); }
+  function spawn() { const L = LV[lv]; let y; for (let k = 0; k < 20; k++) { y = Math.round(Math.random() * 2 * RY - RY); if (!S.drones.some(d => d.x === R && d.y === y)) break; }
+    S.drones.push({ x: R, y, hop: L.hop * (.85 + Math.random() * .3), t: 0, px: R, id: Math.random() }); }
+  function fire() { if (!S || !S.on || S.cool > 0) return; S.cool = .7; S.shots++; const hit = S.drones.filter(d => Math.abs(a * d.x + b - d.y) < 1e-9);
+    S.fx.push({ k: 'beam', a, b, t: 0, ok: hit.length > 0 }); S.drones = S.drones.filter(d => !hit.includes(d));
+    if (hit.length) { const pts = [0, 10, 30, 60, 100][Math.min(4, hit.length)]; S.score += pts; S.hits += hit.length; hit.forEach(d => S.fx.push({ k: 'pop', x: d.x, y: d.y, t: 0 }));
+      S.fx.push({ k: 'txt', x: hit[0].x, y: hit[0].y, s: hit.length > 1 ? `×${hit.length} 꿰뚫기! +${pts}` : `+${pts}`, t: 0 }); } }
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S || !S.on) return draw();
+    S.t -= dt; S.cool -= dt; S.spawn -= dt; const L = LV[lv], ramp = 1 + (90 - S.t) / 90 * .6;
+    if (S.spawn <= 0) { spawn(); S.spawn = L.spawn / ramp; }
+    for (const d of S.drones) { d.t += dt * ramp; if (d.t >= d.hop) { d.t = 0; d.x -= 1; } d.px += (d.x - d.px) * Math.min(1, dt * 10); }
+    const reached = S.drones.filter(d => d.x <= 0); if (reached.length) { S.hp -= reached.length; S.drones = S.drones.filter(d => d.x > 0); reached.forEach(d => S.fx.push({ k: 'hurt', y: d.y, t: 0 })); }
+    S.fx.forEach(f => f.t += dt); S.fx = S.fx.filter(f => f.t < 1);
+    $('sc').textContent = S.score; $('tm').textContent = Math.max(0, Math.ceil(S.t)); $('hp').textContent = '❤'.repeat(Math.max(0, S.hp)) + '♡'.repeat(3 - Math.max(0, S.hp));
+    if (S.t <= 0 || S.hp <= 0) return end();
+    draw(); requestAnimationFrame(loop);
+  }
+  function end() { S.on = false; const k = 'l' + lv, old = best[k] || 0, isBest = S.score > old; if (isBest) { best[k] = S.score; try { localStorage.setItem('park-laser', JSON.stringify(best)); } catch (e) {} }
+    const stars = S.score >= [150, 250, 350][lv] ? 3 : S.score >= [80, 140, 200][lv] ? 2 : 1;
+    $('eT').textContent = S.hp <= 0 ? '기지가 뚫렸어요!' : '⏱ 시간 끝! 기지를 지켰어요'; $('eL').textContent = `점수 ${S.score} · 맞힌 드론 ${S.hits}대 · 발사 ${S.shots}번 · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} (${LV[lv].name})`;
+    $('eB').textContent = isBest ? '🎉 내 최고 점수!' : `내 최고 점수 ${old}`; $('end').hidden = false; $('again').focus(); draw(); }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  function draw() {
+    const W = cv.width, H = cv.height, d = devicePixelRatio || 1, u = Math.min(W / (R + 1.6), H / (2 * RY + 1.4)), ox = (W - R * u) / 2, oy = H / 2, X = x => ox + x * u, Y = y => oy - y * u;   // 가로 0~12 · 세로 −6~6, 칸은 정사각형
+    g.clearRect(0, 0, W, H);
+    g.lineWidth = d; for (let i = 0; i <= R; i++) { g.strokeStyle = i % 3 ? '#16233d' : '#22345a'; g.beginPath(); g.moveTo(X(i), Y(RY)); g.lineTo(X(i), Y(-RY)); g.stroke(); } for (let j = -RY; j <= RY; j++) { g.strokeStyle = j % 3 ? '#16233d' : '#22345a'; g.beginPath(); g.moveTo(X(0), Y(j)); g.lineTo(X(R), Y(j)); g.stroke(); }
+    for (let i = 0; i <= R; i++) for (let j = -RY; j <= RY; j++) { g.fillStyle = '#25395f'; g.fillRect(X(i) - d, Y(j) - d, 2 * d, 2 * d); }
+    g.fillStyle = '#7a8fb8'; g.font = `${11 * d}px system-ui`; g.textAlign = 'center'; for (const i of [3, 6, 9, 12]) g.fillText(i, X(i), Y(0) + 14 * d); for (const j of [-6, -3, 3, 6]) g.fillText(j, X(0) - 12 * d, Y(j) + 4 * d);
+    // 기지 벽(y축)
+    const hpx = S ? S.hp : 3; g.fillStyle = `rgba(92,242,255,${.12 + .06 * hpx})`; g.fillRect(X(0) - 6 * d, Y(RY), 12 * d, Y(-RY) - Y(RY)); g.strokeStyle = '#5cf2ff'; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(X(0), Y(RY)); g.lineTo(X(0), Y(-RY)); g.stroke();
+    g.save(); g.beginPath(); g.rect(X(0) - 20 * d, Y(RY) - 20 * d, X(R + .6) - X(0) + 20 * d, Y(-RY) - Y(RY) + 40 * d); g.clip();
+    // 조준선(옅게) · 포탑
+    g.setLineDash([6 * d, 8 * d]); g.strokeStyle = 'rgba(92,242,255,.35)'; g.lineWidth = 1.5 * d; g.beginPath(); g.moveTo(X(0), Y(b)); g.lineTo(X(R), Y(a * R + b)); g.stroke(); g.setLineDash([]);
+    const ang = Math.atan(-a); g.save(); g.translate(X(0), Y(b)); g.rotate(ang); g.fillStyle = '#5cf2ff'; g.fillRect(0, -5 * d, 26 * d, 10 * d); g.restore(); g.fillStyle = '#e8f0ff'; g.beginPath(); g.arc(X(0), Y(b), 10 * d, 0, 7); g.fill(); g.fillStyle = '#0d1424'; g.beginPath(); g.arc(X(0), Y(b), 5 * d, 0, 7); g.fill();
+    if (!S) { g.restore(); return; }
+    for (const f of S.fx) if (f.k === 'beam') { const al = 1 - f.t; g.strokeStyle = f.ok ? `rgba(125,255,154,${al})` : `rgba(255,90,122,${al})`; g.lineWidth = (8 - 6 * f.t) * d; g.shadowColor = g.strokeStyle; g.shadowBlur = 16 * d; g.beginPath(); g.moveTo(X(0), Y(f.b)); g.lineTo(X(R + 1), Y(f.a * (R + 1) + f.b)); g.stroke(); g.shadowBlur = 0; }
+    g.restore();   // 레이저 · 조준선만 판 안으로 자름
+    for (const f of S.fx) {
+      if (f.k === 'pop') { g.strokeStyle = `rgba(125,255,154,${1 - f.t})`; g.lineWidth = 3 * d; g.beginPath(); g.arc(X(f.x), Y(f.y), (10 + 30 * f.t) * d, 0, 7); g.stroke(); }
+      if (f.k === 'txt') { g.fillStyle = `rgba(255,236,120,${1 - f.t})`; g.font = `900 ${16 * d}px system-ui`; g.fillText(f.s, X(f.x), Y(f.y) - (16 + 30 * f.t) * d); }
+      if (f.k === 'hurt') { g.fillStyle = `rgba(255,90,122,${.5 * (1 - f.t)})`; g.fillRect(X(0) - 14 * d, Y(f.y) - 20 * d, 28 * d, 40 * d); } }
+    for (const dr of S.drones) { const x = X(dr.px), y = Y(dr.y), r = u * .34, bob = Math.sin(performance.now() / 200 + dr.id * 9) * 2 * d, warn = dr.x <= 2;
+      g.fillStyle = warn ? '#ff5a7a' : '#ffb84a'; g.beginPath(); g.ellipse(x, y + bob, r, r * .7, 0, 0, 7); g.fill();
+      g.fillStyle = '#0d1424'; g.beginPath(); g.ellipse(x - r * .15, y + bob - r * .05, r * .55, r * .3, 0, 0, 7); g.fill(); g.fillStyle = '#5cf2ff'; g.beginPath(); g.arc(x - r * .3, y + bob - r * .05, r * .12, 0, 7); g.arc(x + r * .05, y + bob - r * .05, r * .12, 0, 7); g.fill();
+      g.strokeStyle = '#ffd98a'; g.lineWidth = 1.5 * d; g.beginPath(); g.moveTo(x - r * .9, y + bob - r * .6); g.lineTo(x + r * .9, y + bob - r * .6); g.stroke();
+      g.fillStyle = '#c8d6f0'; g.font = `${10 * d}px system-ui`; g.fillText(`(${dr.x}, ${dr.y})`, x, y + bob + r + 12 * d); }
+  }
+  document.querySelectorAll('.knob button').forEach(bt => bt.onclick = () => nudge(bt.dataset.k, +bt.dataset.d));
+  $('fire').onclick = fire;
+  addEventListener('keydown', e => { const m = { ArrowLeft: ['a', -1], ArrowRight: ['a', 1], ArrowUp: ['b', 1], ArrowDown: ['b', -1] }[e.key]; if (m) { e.preventDefault(); nudge(...m); } if (e.code === 'Space') { e.preventDefault(); if (!$('start').hidden) start(); else fire(); } });
+  document.querySelectorAll('.seg button').forEach(bt => bt.onclick = () => { lv = +bt.dataset.l; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === bt)); showBest(); });
+  const showBest = () => { $('best').textContent = best['l' + lv] ? `내 최고 점수(${LV[lv].name}) ${best['l' + lv]}` : ''; };
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; showBest(); $('go').focus(); };
+  new ResizeObserver(size).observe(cv); ui(); showBest();
+  window.__ls = { st: () => S, set: (A, B) => { a = A; b = B; ui(); }, fire, start, spawnAt: (x, y) => S.drones.push({ x, y, hop: 99, t: 0, px: x, id: 1 }) };   // 점검용
+}
+</script>
+</body>
+</html>

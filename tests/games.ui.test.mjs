@@ -59,5 +59,17 @@ ok(!up.ok && /높아야/.test(up.why), '꼭짓점이 출발점보다 낮으면 �
 const wall = await p.evaluate(() => { __mp.load(3); __mp.set(5, 5); return __mp.judge(); });
 ok(!wall.ok && /기둥/.test(wall.why), '기둥에 맞으면 안내', wall.why);
 
-ok(!errs.length, '다섯 게임 화면 오류 없음', errs);
+// ── 직선 레이저 방어전(중2): 직선 위 격자점 드론만 맞음 · 여러 대 꿰면 점수 큼 · 기지에 닿으면 목숨 −1
+await p.goto(G('math-laser'));
+const lz = await p.evaluate(async () => { __ls.start(); const S = __ls.st(); S.drones = []; S.spawn = 99; __ls.spawnAt(3, 4); __ls.spawnAt(6, 7); __ls.spawnAt(5, 2);
+  __ls.set(1, 1); __ls.fire(); const after = { score: S.score, left: S.drones.map(d => [d.x, d.y]) };
+  await new Promise(r => setTimeout(r, 800)); __ls.set(.5, 0); __ls.fire(); const miss = S.score;
+  S.drones.push({ x: 0, y: 3, hop: 99, t: 0, px: 0, id: 2 }); await new Promise(r => setTimeout(r, 200)); return { after, miss, hp: S.hp }; });
+ok(lz.after.score === 30 && JSON.stringify(lz.after.left) === '[[5,2]]', '레이저 y = x + 1: (3,4)·(6,7) 두 대를 꿰고 (5,2)는 남음 · 2대 = 30점', lz.after);
+ok(lz.miss === 30, 'y = (1/2)x: (5,2)는 직선 위가 아니라 안 맞음(2.5 ≠ 2)', lz.miss);
+ok(lz.hp === 2, '드론이 기지(y축)에 닿으면 목숨 −1', lz.hp);
+const idle = await p.evaluate(async () => { __ls.start(); const S = __ls.st(); for (let i = 0; i < 400 && S.on; i++) { S.t -= 0; await new Promise(r => setTimeout(r, 5)); S.drones.forEach(d => d.t += 1); } return { on: S.on, hp: S.hp }; });
+ok(idle.hp < 3, '가만히 두면 드론이 기지에 닿는다(지는 쪽으로 감)', idle);
+
+ok(!errs.length, '여섯 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
