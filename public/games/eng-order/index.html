@@ -8,7 +8,7 @@
 /* 영어관 중2 · 어순 블록 — 우리말 뜻을 보고 흩어진 낱말 블록을 바른 영어 어순으로 눌러 쌓는다. 블록 시계가 다 닳기 전에!
    문장은 중학교 2학년에서 흔히 배우는 문형(현재완료 · 비교 · to부정사 · 동명사 · 접속사 · 5형식 사역 등). 한 판 10문장 · 목숨 3 · 남은 시간 = 보너스. 최고 점수는 이 브라우저에만. */
 :root{--bg:#0f2a2a;--card:#163a3a;--ink:#eafff9;--mut:#97c9bd;--c:#4ae0b0;--bad:#ff7a6a;--line:#245656}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 50% 0%,#1b4545,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1b4545,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px}
 header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}

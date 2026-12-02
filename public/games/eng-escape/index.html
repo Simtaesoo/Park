@@ -8,7 +8,7 @@
 /* 영어관 중3 · 영어 방 탈출 — 방마다 영어 쪽지(안내문 · 일기 · 기사 · 메시지)를 읽고 자물쇠 번호(또는 낱말)를 알아내 문을 연다. 4분 안에 네 방을 탈출.
    중3에서 많이 읽는 관계대명사 · 수동태 · 현재완료 문장이 단서 속에 들어 있다. 실마리를 보면 30초가 줄어든다. 최고 기록은 이 브라우저에만. */
 :root{--bg:#1a1410;--card:#2a211a;--paper:#f3e6c8;--ink:#f6ead6;--mut:#c9b28f;--c:#e8b04a;--ok:#7be0a0;--bad:#ff7a6a}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(100% 80% at 50% 0%,#3a2c20,var(--bg));color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:radial-gradient(100% 80% at 50% 0%,#3a2c20,var(--bg));color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px}
 header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .chip{background:var(--card);border:1px solid #4a3a2a;border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}

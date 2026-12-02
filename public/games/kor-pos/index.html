@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>품사 분류 러시</title>
+<style>
+/* 국어관 중2 · 품사 분류 러시 — 문장 카드가 내려온다. 밑줄 친 낱말의 품사를 아홉 칸 중에서 골라 카드가 바닥에 닿기 전에 보낸다.
+   같은 낱말도 문장에 따라 품사가 달라지는 짝(저: 관형사/대명사, 크다: 형용사/동사, 다섯: 관형사/수사)을 일부러 넣었다. 90초 · 목숨 3. 최고 점수는 이 브라우저에만. */
+:root{--bg:#f6efe2;--ink:#2a1d12;--mut:#7a6656;--c:#8a5a2b;--ok:#3a9a6a;--bad:#c4453a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:linear-gradient(#fbf6ec,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:900px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:#fff;border:1px solid #e3d5b8;border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.well{position:relative;border-radius:18px;background:repeating-linear-gradient(#fffaf0 0 38px,#f3e9d6 38px 39px);border:1px solid #e3d5b8;overflow:hidden}
+.card{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#fff;border:2px solid var(--c);border-radius:14px;padding:10px 16px;font-size:21px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px rgba(42,29,18,.15)}
+.card u{text-decoration:none;background:#ffe08a;border-radius:6px;padding:0 4px;box-shadow:inset 0 -3px 0 #e8b04a}
+.card.ok{border-color:var(--ok);background:#e2f6ea}.card.bad{border-color:var(--bad);background:#fde3df}
+.floor{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--bad);opacity:.5}
+.bins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bins div{display:grid;gap:4px}.bins small{font-size:11px;color:var(--mut);text-align:center}
+.bins button{font:inherit;font-weight:900;border:0;border-radius:12px;min-height:48px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #d9c7a6;cursor:pointer;font-size:16px}
+.bins button:active{transform:translateY(2px);box-shadow:0 1px 0 #d9c7a6}.bins button kbd{font:inherit;font-size:11px;color:var(--mut);margin-left:3px}
+button:focus-visible{outline:3px solid #e8b04a;outline-offset:2px}
+.msg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(42,29,18,.85);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}.msg:empty{display:none}
+.over{position:fixed;inset:0;background:rgba(42,29,18,.45);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#fffaf0;border-radius:20px;padding:22px;max-width:480px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#e8b04a,#c9852a);color:#2a1000;font-weight:900;cursor:pointer}
+.rev{font-size:14px;color:var(--mut);text-align:left;max-height:150px;overflow:auto}
+[hidden]{display:none!important}
+@media (max-width:520px){.bins{grid-template-columns:repeat(3,1fr)}.card{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>품사 분류 러시<small>밑줄 친 낱말의 품사를 골라 카드가 바닥에 닿기 전에 보내요</small></h1><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="tm">90</b><span>초</span></div><div class="chip"><b id="hp">❤❤❤</b><span>목숨</span></div></header>
+  <div class="well" id="well"><div class="floor"></div><div class="msg" id="msg" role="status"></div></div>
+  <div class="bins" id="bins"></div>
+</div>
+<div class="over" id="start"><div><h2>📚 품사 분류 러시</h2><p>문장 속 <b>노란 낱말</b>의 품사를 골라요. 같은 낱말도 문장에 따라 품사가 달라져요!<br>숫자 키 1~9 로도 고를 수 있어요.</p><div class="row"><button class="go" id="go">시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="rev" id="rev"></div><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const POS = [['명사', '체언'], ['대명사', '체언'], ['수사', '체언'], ['동사', '용언'], ['형용사', '용언'], ['관형사', '수식언'], ['부사', '수식언'], ['조사', '관계언'], ['감탄사', '독립언']];
+  /* [앞, 밑줄 낱말, 뒤, 품사, 까닭] */
+  const Q = [
+    ['하늘이 ', '맑다', '.', '형용사', '대상의 성질·상태'], ['동생이 밥을 ', '먹는다', '.', '동사', '움직임 · -는다가 붙음'], ['', '나', '는 학생이다.', '대명사', '사람 이름을 대신함'],
+    ['사과 ', '세', ' 개를 샀다.', '관형사', '뒤의 개(명사)를 꾸밈'], ['', '셋', '에 둘을 더하면 다섯이다.', '수사', '수량을 나타내고 조사가 붙음'], ['', '새', ' 옷을 입었다.', '관형사', '뒤의 옷을 꾸미고 모양이 안 바뀜'],
+    ['아주 ', '빨리', ' 달렸다.', '부사', '달렸다(용언)를 꾸밈'], ['친구', '가', ' 왔다.', '조사', '체언 뒤에 붙어 관계를 나타냄'], ['', '와', ', 정말 멋지다!', '감탄사', '느낌을 나타내고 홀로 쓰임'],
+    ['', '학교', '에 간다.', '명사', '사물·장소의 이름'], ['그는 ', '매우', ' 기뻤다.', '부사', '기뻤다를 꾸밈'], ['', '이것', '은 내 책이다.', '대명사', '사물을 가리켜 대신함'],
+    ['그는 형제 중 ', '첫째', '이다.', '수사', '순서를 나타내고 조사가 붙음'], ['꽃이 ', '예쁘다', '.', '형용사', '상태 · -는다가 붙지 않음'], ['바람이 ', '분다', '.', '동사', '움직임'],
+    ['', '어머나', ', 깜짝이야!', '감탄사', '놀람을 나타냄'], ['나', '도', ' 갈래.', '조사', '뜻을 더해 주는 보조사'], ['', '모든', ' 학생이 왔다.', '관형사', '학생을 꾸밈'],
+    ['', '다섯', ' 명이 왔다.', '관형사', '뒤의 명(의존 명사)을 꾸밈'], ['사과 ', '다섯', '을 샀다.', '수사', '조사 을이 붙어 수량을 나타냄'], ['', '우리', '는 친구다.', '대명사', '사람을 대신함'],
+    ['책을 ', '천천히', ' 읽었다.', '부사', '읽었다를 꾸밈'], ['', '저', ' 산이 높다.', '관형사', '뒤의 산을 꾸밈(가리키는 말)'], ['', '저', '는 학생입니다.', '대명사', '말하는 이를 대신하고 조사가 붙음'],
+    ['물이 ', '끓는다', '.', '동사', '움직임 · -는다가 붙음'], ['방이 ', '조용하다', '.', '형용사', '상태'], ['', '사랑', '은 소중하다.', '명사', '추상적인 대상의 이름'],
+    ['키가 ', '크다', '.', '형용사', '상태(-는다가 붙지 않음)'], ['아이가 쑥쑥 ', '큰다', '.', '동사', '자라는 움직임 · -ㄴ다가 붙음'], ['학교', '에서', ' 공부한다.', '조사', '장소를 나타내는 격 조사'],
+    ['', '네', ', 알겠습니다.', '감탄사', '대답하는 말'],
+  ];
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-korpos') || 0; } catch (e) {}
+  $('bins').innerHTML = POS.map(([p, g], i) => `<div><button data-p="${p}">${p}<kbd>${i + 1}</kbd></button><small>${g}</small></div>`).join('');
+  function start() { S = { t: 90, score: 0, hp: 3, combo: 0, deck: [...Q].sort(() => Math.random() - .5), cur: null, on: true, wrong: [] }; $('start').hidden = $('end').hidden = true; next(); last = performance.now(); requestAnimationFrame(loop); }
+  function next() { if (S.cur) S.cur.el.remove(); if (!S.deck.length) S.deck = [...Q].sort(() => Math.random() - .5); const q = S.deck.pop(), el = document.createElement('div'); el.className = 'card'; el.innerHTML = `${q[0]}<u>${q[1]}</u>${q[2]}`; $('well').appendChild(el);
+    S.cur = { q, el, y: 10, v: 34 + (90 - S.t) * .8 }; }
+  function pick(p) { if (!S || !S.on || !S.cur || S.cur.lock) return; const c = S.cur, ok = p === c.q[3]; c.lock = true; c.el.classList.add(ok ? 'ok' : 'bad');
+    if (ok) { S.combo++; S.score += 10 + Math.min(20, (S.combo - 1) * 2); say(`✔ ${c.q[1]}: ${c.q[3]} — ${c.q[4]}`); } else { S.combo = 0; S.hp--; S.wrong.push(c.q); say(`✘ ${c.q[1]}는 ${c.q[3]} — ${c.q[4]}`); }
+    ui(); setTimeout(() => { if (S.on) next(); }, ok ? 350 : 1300); if (S.hp <= 0) end(); }
+  let mt = 0; function say(t) { $('msg').textContent = t; clearTimeout(mt); mt = setTimeout(() => $('msg').textContent = '', 2400); }
+  function ui() { $('sc').textContent = S.score; $('tm').textContent = Math.max(0, Math.ceil(S.t)); $('hp').textContent = '❤'.repeat(Math.max(0, S.hp)) + '♡'.repeat(3 - Math.max(0, S.hp)); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; S.t -= dt; const c = S.cur, floor = $('well').clientHeight - 60;
+    if (c && !c.lock) { c.y += c.v * dt; c.el.style.top = c.y + 'px'; if (c.y > floor) { c.lock = true; c.el.classList.add('bad'); S.hp--; S.combo = 0; S.wrong.push(c.q); say(`⏱ ${c.q[1]}는 ${c.q[3]}`); setTimeout(() => { if (S.on) next(); }, 1200); if (S.hp <= 0) return end(); } }
+    ui(); if (S.t <= 0) return end(); requestAnimationFrame(loop); }
+  function end() { S.on = false; const best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-korpos', rec); } catch (e) {} }
+    $('eT').textContent = S.hp <= 0 ? '목숨을 다 썼어요' : '⏱ 시간 끝!'; $('eL').textContent = `점수 ${S.score} · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`;
+    $('rev').innerHTML = S.wrong.length ? '<b>다시 볼 문장</b><br>' + S.wrong.map(q => `${q[0]}<b>${q[1]}</b>${q[2]} → ${q[3]} (${q[4]})`).join('<br>') : '틀린 문장 없음!'; $('end').hidden = false; $('again').focus(); }
+  $('bins').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(b.dataset.p); });
+  addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 9) pick(POS[n - 1][0]); if (e.key === 'Enter' && !$('start').hidden) start(); });
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__kp = { Q, POS, st: () => S, start, pick };   // 점검용
+}
+</script>
+</body>
+</html>

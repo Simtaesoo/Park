@@ -131,5 +131,13 @@ await p.goto(G('eng-escape'));
 const ee = await p.evaluate(() => { __ee.start(); const S = __ee.st(); __ee.tryAns('8'); const a = S.i; __ee.tryAns('4'); const b = S.i; return { a, b, n: __ee.ROOMS.length }; });
 ok(ee.a === 0 && ee.b === 1 && ee.n === 4, '영어 방 탈출: 틀린 답은 안 열리고, 맞는 답(학생 표 4달러)이면 다음 방', ee);
 
-ok(!errs.length, '열세 게임 화면 오류 없음', errs);
+// ── 국어 중2 품사 분류 러시 · 중3 근거 카드 토론
+await p.goto(G('kor-pos'));
+const kp = await p.evaluate(() => { __kp.start(); const S = __kp.st(), q = S.cur.q; __kp.pick(q[3]); const a = S.score; return { a, posOk: __kp.Q.every(x => __kp.POS.some(p => p[0] === x[3])), pairs: ['저', '다섯'].every(w => new Set(__kp.Q.filter(x => x[1] === w).map(x => x[3])).size === 2) }; });
+ok(kp.a > 0, '품사 분류: 맞는 품사를 고르면 점수', kp); ok(kp.posOk, '문장마다 답이 아홉 품사 가운데 하나', kp); ok(kp.pairs, '같은 낱말이 문장에 따라 다른 품사(저 · 다섯)', kp);
+await p.goto(G('kor-debate'));
+const kd = await p.evaluate(async () => { __kd.start(); const S = __kd.st(), ans = S.cur.ans; __kd.playKey(ans); const ai = S.ai; await new Promise(r => setTimeout(r, 1800)); const wrong = Object.keys(__kd.F).find(k => k !== S.cur.ans && document.querySelector(`[data-k="${k}"]`)); __kd.playKey(wrong); return { ai, me: S.me, hasOk: __kd.R.some(r => r[2] === 'ok') }; });
+ok(kd.ai < 100 && kd.me < 100, '근거 토론: 맞는 반박은 상대 막대 −, 틀리면 내 막대 −', kd); ok(kd.hasOk, '타당한 근거(인정이 정답)도 섞여 있다', kd);
+
+ok(!errs.length, '열다섯 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
