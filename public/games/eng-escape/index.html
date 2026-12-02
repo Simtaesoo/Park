@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영어 방 탈출</title>
+<style>
+/* 영어관 중3 · 영어 방 탈출 — 방마다 영어 쪽지(안내문 · 일기 · 기사 · 메시지)를 읽고 자물쇠 번호(또는 낱말)를 알아내 문을 연다. 4분 안에 네 방을 탈출.
+   중3에서 많이 읽는 관계대명사 · 수동태 · 현재완료 문장이 단서 속에 들어 있다. 실마리를 보면 30초가 줄어든다. 최고 기록은 이 브라우저에만. */
+:root{--bg:#1a1410;--card:#2a211a;--paper:#f3e6c8;--ink:#f6ead6;--mut:#c9b28f;--c:#e8b04a;--ok:#7be0a0;--bad:#ff7a6a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(100% 80% at 50% 0%,#3a2c20,var(--bg));color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:var(--card);border:1px solid #4a3a2a;border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.doors{display:flex;gap:6px;justify-content:center}.doors span{width:44px;height:56px;border-radius:8px 8px 2px 2px;background:#4a3a2a;display:grid;place-items:center;font-size:20px}.doors span.on{outline:3px solid var(--c)}.doors span.ok{background:#2f5a3e}
+.note{background:var(--paper);color:#2a1d10;border-radius:6px;padding:16px 18px;box-shadow:0 10px 24px rgba(0,0,0,.4);transform:rotate(-.6deg);font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.6}
+.note h2{margin:0 0 6px;font-size:18px;font-family:system-ui,sans-serif;color:#7a4a1a}
+.lock{background:var(--card);border:1px solid #4a3a2a;border-radius:18px;padding:14px;display:grid;gap:10px}
+.lock p{margin:0;font-weight:700}.lock .ko{font-size:13px;color:var(--mut);font-weight:500}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+input{font:inherit;font-size:24px;font-weight:900;letter-spacing:.2em;text-align:center;width:min(220px,60vw);padding:8px;border-radius:12px;border:2px solid var(--c);background:#1a1410;color:var(--ink)}
+input:focus{outline:none;box-shadow:0 0 0 4px #e8b04a44}
+button{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:#4a3a2a;color:var(--ink);font-weight:800;cursor:pointer}button.go{background:linear-gradient(#ffd166,#e8902a);color:#2a1000}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.msg{text-align:center;font-weight:800;min-height:24px}
+.shake{animation:shake .3s}@keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+.over{position:fixed;inset:0;background:rgba(10,6,3,.72);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#2a211a;border:1px solid #4a3a2a;border-radius:20px;padding:22px;max-width:480px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>영어 방 탈출<small>쪽지를 읽고 자물쇠를 풀어 네 방을 빠져나가요</small></h1><div class="chip"><b id="tm">4:00</b><span>남은 시간</span></div></header>
+  <div class="doors" id="doors" aria-hidden="true"></div>
+  <article class="note" id="note"></article>
+  <section class="lock" id="lock"><p id="q"></p><p class="ko" id="qk"></p><div class="row"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="자물쇠 답"><button class="go" id="open">🔓 열기</button><button id="hint">💡 실마리 (−30초)</button></div><div class="msg" id="msg" role="status"></div></section>
+</div>
+<div class="over" id="start"><div><h2>🗝 영어 방 탈출</h2><p>방마다 영어 쪽지를 읽고 질문의 답(숫자나 낱말)을 자물쇠에 넣어요.<br>4분 안에 네 방을 모두 빠져나가면 탈출 성공!</p><div class="row"><button class="go" id="go">들어가기</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  /* 방: 쪽지 · 질문 · 답(대소문자 · 공백 무시) · 실마리 — 모두 새로 쓴 글 */
+  const ROOMS = [
+    { title: '📌 Notice on the Door', text: 'Welcome to the City Science Museum! We are open from 9:00 a.m. to 5:30 p.m. and closed on Mondays. Adult tickets are 8 dollars. Students get a 50% discount, so a student ticket is half the adult price.',
+      q: 'How much is a student ticket? (dollars, number only)', ko: '학생 표는 얼마인가요? (달러, 숫자만)', a: ['4'], hint: '"half the adult price" — 어른 표 8 달러의 절반이에요.' },
+    { title: '📓 A Page from a Diary', text: 'Yesterday was my grandmother\'s 70th birthday. We had dinner at a restaurant that she has loved for years. My uncle, who lives in Busan, came by train. It took him three hours to get here, but he said it was worth it.',
+      q: 'Lock code = grandmother\'s new age + the hours of the uncle\'s trip (write them side by side).', ko: '할머니가 된 나이와 삼촌이 오는 데 걸린 시간을 나란히 쓰세요. 예) 65 와 2 → 652', a: ['703'], hint: '70th birthday → 70, "It took him three hours" → 3 → 70과 3을 나란히.' },
+    { title: '📰 Today\'s News', text: 'The painting which was stolen from the museum last month has been found in an old house. The man who found it was given a reward of 500 dollars. The painting will be shown to the public again on May 12.',
+      q: 'What was found in the old house? (one word)', ko: '오래된 집에서 무엇이 발견되었나요? (한 낱말)', a: ['painting', 'the painting', 'a painting'], hint: '"The ______ which was stolen ... has been found" — 관계대명사 which 앞의 낱말이에요.' },
+    { title: '📱 Last Message', text: 'The exit is the door that has a red lamp above it. To open it, type the number of the day when the painting will be shown again. Don\'t forget: the museum is closed on Mondays!',
+      q: 'Type the number that opens the exit.', ko: '출구를 여는 숫자를 넣으세요.', a: ['12'], hint: '앞 방 기사의 마지막 문장 — "shown to the public again on May 12".' },
+  ];
+  const norm = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-engescape') || 0; } catch (e) {}
+  function start() { S = { i: 0, t: 240, on: true, tries: 0, hints: 0 }; $('start').hidden = $('end').hidden = true; show(); last = performance.now(); requestAnimationFrame(loop); }
+  function show() { const r = ROOMS[S.i]; $('note').innerHTML = `<h2>방 ${S.i + 1} · ${r.title}</h2>${r.text}`; $('q').textContent = r.q; $('qk').textContent = r.ko; $('ans').value = ''; $('msg').textContent = ''; $('ans').focus();
+    $('doors').innerHTML = ROOMS.map((_, k) => `<span class="${k < S.i ? 'ok' : k === S.i ? 'on' : ''}">${k < S.i ? '🔓' : '🚪'}</span>`).join(''); }
+  function open() { if (!S || !S.on) return; const r = ROOMS[S.i]; if (r.a.includes(norm($('ans').value))) { $('msg').textContent = '🔓 철컥! 문이 열렸어요'; S.i++; if (S.i >= ROOMS.length) return end(true); setTimeout(show, 700); }
+    else { S.tries++; $('msg').textContent = '자물쇠가 안 열려요 — 쪽지를 다시 읽어 봐요'; $('lock').classList.remove('shake'); void $('lock').offsetWidth; $('lock').classList.add('shake'); } }
+  function hint() { if (!S || !S.on) return; S.t -= 30; S.hints++; $('msg').textContent = '💡 ' + ROOMS[S.i].hint; }
+  function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!S.on) return; S.t -= dt; const s = Math.max(0, Math.ceil(S.t)); $('tm').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (S.t <= 0) return end(false); requestAnimationFrame(loop); }
+  function end(ok) { S.on = false; const left = Math.max(0, Math.floor(S.t)), best = ok && left > rec; if (best) { rec = left; try { localStorage.setItem('park-engescape', rec); } catch (e) {} }
+    $('eT').textContent = ok ? '🏃 탈출 성공!' : '⏱ 시간이 다 됐어요'; $('eL').textContent = ok ? `남은 시간 ${left}초 · 실마리 ${S.hints}번 · ${best ? '🎉 내 최고 기록!' : `내 최고 남은 시간 ${rec}초`}` : `방 ${S.i + 1}에서 멈췄어요`; $('end').hidden = false; $('again').focus(); }
+  $('open').onclick = open; $('hint').onclick = hint; $('ans').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) open(); });
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 남은 시간 ${rec}초` : '';
+  window.__ee = { ROOMS, st: () => S, start, tryAns: v => { $('ans').value = v; open(); } };   // 점검용
+}
+</script>
+</body>
+</html>

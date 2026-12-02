@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어 러시</title>
+<style>
+/* 영어관 중1 · 단어 러시 — 별똥별에 적힌 우리말 뜻을 보고 영어 낱말을 쳐서 도시에 닿기 전에 없앤다(타자 아케이드).
+   어휘는 중학교 1학년 수준 기본 어휘. 첫 글자 힌트 켜기/끄기, 90초 · 도시 방어막 3 · 연속 맞히기 보너스. 최고 점수는 이 브라우저에만. */
+:root{--ink:#f4f0ff;--mut:#b3a8d9;--c:#ffd166;--bad:#ff6b8a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:linear-gradient(#120b2e,#2c1b5c 60%,#4a2a6e);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:960px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.sky{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(120% 70% at 50% 110%,#5a2e7a,transparent 60%),#160d36;border:1px solid rgba(255,255,255,.12)}
+.sky:before{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 10% 20%,#fff8,transparent),radial-gradient(1px 1px at 70% 30%,#fff8,transparent),radial-gradient(1.5px 1.5px at 40% 60%,#fff6,transparent),radial-gradient(1px 1px at 85% 75%,#fff8,transparent),radial-gradient(1px 1px at 25% 85%,#fff6,transparent);background-size:220px 180px}
+.city{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,#0c0820);}
+.city svg{position:absolute;bottom:0;width:100%;height:70px}
+.shield{position:absolute;left:0;right:0;bottom:66px;height:4px;background:linear-gradient(90deg,transparent,#7be0ff,transparent);box-shadow:0 0 16px #7be0ff;opacity:.8}
+.met{position:absolute;top:0;transform:translateX(-50%);background:linear-gradient(160deg,#ffd166,#ff8a5a);color:#2a0f04;font-weight:900;border-radius:14px;padding:6px 12px;white-space:nowrap;box-shadow:0 0 18px #ff8a5a88}
+.met:before{content:'';position:absolute;left:50%;top:-34px;width:3px;height:34px;transform:translateX(-50%);background:linear-gradient(transparent,#ffd16699)}
+.met.t{outline:3px solid #7be0ff}.met small{display:block;font-size:12px;font-weight:700;color:#5a2a10;letter-spacing:.1em}
+.boom{position:absolute;transform:translate(-50%,-50%);color:#7be0ff;font-weight:900;font-size:18px;pointer-events:none;animation:up .7s ease-out forwards}
+@keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
+.bar{display:flex;gap:8px;align-items:center}
+input{flex:1;font:inherit;font-size:22px;font-weight:800;letter-spacing:.04em;padding:10px 14px;border-radius:14px;border:2px solid #7be0ff;background:#1a1240;color:var(--ink);min-width:0}
+input:focus{outline:none;box-shadow:0 0 0 4px #7be0ff44}
+button{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:#3a2a7a;color:var(--ink);font-weight:800;cursor:pointer}button.go{background:linear-gradient(#ffd166,#ff9a3a);color:#2a0f04}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(10,5,25,.7);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#22164a;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:22px;max-width:460px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.miss{font-size:13px;color:var(--mut);text-align:left;max-height:120px;overflow:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>단어 러시<small>별똥별의 뜻을 보고 영어로 쳐서 도시를 지켜요</small></h1><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="cb">0</b><span>연속</span></div><div class="chip"><b id="tm">90</b><span>초</span></div><div class="chip"><b id="hp">🛡🛡🛡</b><span>방어막</span></div></header>
+  <div class="sky" id="sky"><div class="shield"></div><div class="city"><svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70V40h20V28h18v14h14V20h22v24h12V34h20v18h16V24h24v20h14V30h18v22h20V16h22v30h14V36h20v16h16V26h20v22h18V34h22v36z" fill="#0c0820"/></svg></div></div>
+  <div class="bar"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어 낱말을 치고 Enter" aria-label="영어 낱말 입력"><button id="bOk">쏘기</button></div>
+</div>
+<div class="over" id="start"><div><h2>☄️ 단어 러시</h2><p>별똥별에 적힌 <b>우리말 뜻</b>을 보고 <b>영어 낱말</b>을 쳐요.<br>Enter 로 쏘면 맞는 별똥별이 부서져요. 연속으로 맞히면 점수가 커져요.</p>
+  <label class="chk"><input type="checkbox" id="hint" checked style="width:auto"> 첫 글자 힌트</label><div class="row"><button class="go" id="go">시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="miss" id="miss"></div><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), sky = $('sky');
+  const W = `apple 사과|school 학교|friend 친구|family 가족|morning 아침|library 도서관|weather 날씨|breakfast 아침 식사|homework 숙제|teacher 선생님|student 학생|window 창문|kitchen 부엌|river 강|mountain 산|island 섬|animal 동물|flower 꽃|music 음악|science 과학|history 역사|future 미래|dream 꿈|health 건강|hobby 취미|season 계절|spring 봄|summer 여름|winter 겨울|birthday 생일|holiday 휴일|festival 축제|museum 박물관|hospital 병원|market 시장|station 역|airport 공항|weekend 주말|exercise 운동|travel 여행하다|borrow 빌리다|remember 기억하다|forget 잊다|important 중요한|different 다른|popular 인기 있는|delicious 맛있는|careful 조심하는|brave 용감한|quiet 조용한|early 일찍|always 항상|sometimes 가끔|together 함께|answer 대답|question 질문|problem 문제|country 나라|world 세계|language 언어|culture 문화|nature 자연|environment 환경|recycle 재활용하다|volunteer 자원봉사자|plan 계획|classroom 교실|lunch 점심|dinner 저녁 식사|subject 과목|pencil 연필|eraser 지우개|bicycle 자전거|vegetable 채소|weather 날씨|clothes 옷|money 돈|price 가격|gift 선물|letter 편지`.split('|').map(s => { const i = s.indexOf(' '); return { en: s.slice(0, i), ko: s.slice(i + 1) }; }).filter((w, i, a) => a.findIndex(x => x.en === w.en) === i);
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-engrush') || 0; } catch (e) {}
+  function start() { S = { t: 90, score: 0, combo: 0, hp: 3, m: [], gap: .5, on: true, miss: [], deck: [...W].sort(() => Math.random() - .5) }; sky.querySelectorAll('.met,.boom').forEach(e => e.remove()); $('start').hidden = $('end').hidden = true; $('in').value = ''; $('in').focus(); last = performance.now(); requestAnimationFrame(loop); ui(); }
+  function spawn() { if (!S.deck.length) S.deck = [...W].sort(() => Math.random() - .5); const w = S.deck.pop(), el = document.createElement('div'); el.className = 'met';
+    el.innerHTML = `${w.ko}${$('hint').checked ? `<small>${w.en[0]}${'_'.repeat(w.en.length - 1)}</small>` : `<small>${w.en.length}글자</small>`}`; const x = 10 + Math.random() * 80; el.style.left = x + '%'; sky.appendChild(el);
+    S.m.push({ w, el, y: -40, v: 26 + (90 - S.t) * .55 + Math.random() * 10, x }); }
+  function ui() { $('sc').textContent = S.score; $('cb').textContent = S.combo; $('tm').textContent = Math.max(0, Math.ceil(S.t)); $('hp').textContent = '🛡'.repeat(Math.max(0, S.hp)) + '·'.repeat(3 - Math.max(0, S.hp)); const v = $('in').value.trim().toLowerCase(); S.m.forEach(m => m.el.classList.toggle('t', !!v && m.w.en.startsWith(v))); }
+  function shoot() { if (!S || !S.on) return; const v = $('in').value.trim().toLowerCase(); if (!v) return; const hit = S.m.filter(m => m.w.en === v).sort((a, b) => b.y - a.y)[0];
+    if (hit) { S.combo++; const pts = 10 + Math.min(30, (S.combo - 1) * 3) + hit.w.en.length; S.score += pts; boom(hit, `+${pts}`); S.m = S.m.filter(m => m !== hit); hit.el.remove(); $('in').value = ''; }
+    else { S.combo = 0; $('in').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 180); $('in').select(); } ui(); }
+  function boom(m, t) { const b = document.createElement('div'); b.className = 'boom'; b.textContent = t; b.style.left = m.x + '%'; b.style.top = m.y + 'px'; sky.appendChild(b); setTimeout(() => b.remove(), 700); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; S.t -= dt; S.gap -= dt; const floor = sky.clientHeight - 100;
+    if (S.gap <= 0) { spawn(); S.gap = Math.max(1.1, 2.6 - (90 - S.t) * .018); }
+    for (const m of S.m) { m.y += m.v * dt; m.el.style.transform = `translate(-50%, ${m.y}px)`; if (m.y > floor) { m.dead = true; S.hp--; S.combo = 0; S.miss.push(m.w); m.el.remove(); } }
+    S.m = S.m.filter(m => !m.dead); ui(); if (S.t <= 0 || S.hp <= 0) return end(); requestAnimationFrame(loop); }
+  function end() { S.on = false; const best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-engrush', rec); } catch (e) {} }
+    $('eT').textContent = S.hp <= 0 ? '도시 방어막이 다 꺼졌어요' : '⏱ 시간 끝! 도시를 지켰어요'; $('eL').textContent = `점수 ${S.score} · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`;
+    $('miss').innerHTML = S.miss.length ? '<b>놓친 낱말</b><br>' + S.miss.map(w => `${w.ko} — <b>${w.en}</b>`).join('<br>') : '놓친 낱말 없음!'; $('end').hidden = false; $('again').focus(); }
+  $('in').addEventListener('input', () => S && ui()); $('in').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); shoot(); } });
+  $('bOk').onclick = shoot; $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); };
+  $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__er = { W, st: () => S, start, shoot, type: v => { $('in').value = v; ui(); } };   // 점검용
+}
+</script>
+</body>
+</html>

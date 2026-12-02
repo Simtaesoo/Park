@@ -117,5 +117,19 @@ ok(/모자라요/.test(roll), '출발 높이보다 높은 언덕은 넘지 못�
 const fin = await p.evaluate(async () => { __en.start(); const S = __en.st(); S.wait = 0; const want = [12, 6, 16, 6, 10]; S.hl.forEach((h, i) => __en.setHill(i, want[i])); await new Promise(r => { const w = () => (!S.on ? r() : setTimeout(w, 100)); w(); }); return { fail: S.fail, stars: S.stars, gate: S.hl[4].ok }; });
 ok(!fin.fail && fin.stars === 2 && fin.gate, '정답 높이로 두면 끝까지 · 별 2개 · 속력 문 통과', fin);
 
-ok(!errs.length, '열 게임 화면 오류 없음', errs);
+// ── 영어 3개(중1 단어 러시 · 중2 어순 블록 · 중3 방 탈출)
+await p.goto(G('eng-rush'));
+const er = await p.evaluate(() => { __er.start(); const S = __er.st(); S.gap = 99; S.m.forEach(m => m.el.remove()); S.m = []; S.deck = [{ en: 'river', ko: '강' }]; S.gap = 0; return new Promise(r => setTimeout(() => { __er.type('rivr'); __er.shoot(); const a = S.score; __er.type('river'); __er.shoot(); r({ a, b: S.score, left: S.m.length, words: __er.W.length, dup: new Set(__er.W.map(w => w.en)).size === __er.W.length }); }, 150)); });
+ok(er.a === 0 && er.b > 0 && er.left === 0, '단어 러시: 철자가 틀리면 안 맞고, 맞으면 별똥별이 부서진다', er);
+ok(er.words >= 70 && er.dup, '단어 러시: 낱말 70개 이상 · 겹치지 않음', er.words);
+await p.goto(G('eng-order'));
+const eo = await p.evaluate(() => { __eo.start(); const S = __eo.st(), c = S.cur; const wrongFirst = c.w.find((x, j) => j > 0 && x !== c.w[0]); const before = c.t; __eo.tapWord(wrongFirst); const pen = before - c.t;
+  for (const w of c.w) __eo.tapWord(w); return { pen, done: c.done, score: S.score, all: __eo.SEN.every(([en]) => /[.?!]$/.test(en)) }; });
+ok(eo.pen >= 1.9 && eo.done && eo.score > 0, '어순 블록: 틀린 블록은 시간 −2초 · 바른 순서로 누르면 문장 완성', eo);
+ok(eo.all, '어순 블록: 문장마다 끝 문장부호가 있다', eo.all);
+await p.goto(G('eng-escape'));
+const ee = await p.evaluate(() => { __ee.start(); const S = __ee.st(); __ee.tryAns('8'); const a = S.i; __ee.tryAns('4'); const b = S.i; return { a, b, n: __ee.ROOMS.length }; });
+ok(ee.a === 0 && ee.b === 1 && ee.n === 4, '영어 방 탈출: 틀린 답은 안 열리고, 맞는 답(학생 표 4달러)이면 다음 방', ee);
+
+ok(!errs.length, '열세 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

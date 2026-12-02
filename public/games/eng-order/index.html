@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어순 블록</title>
+<style>
+/* 영어관 중2 · 어순 블록 — 우리말 뜻을 보고 흩어진 낱말 블록을 바른 영어 어순으로 눌러 쌓는다. 블록 시계가 다 닳기 전에!
+   문장은 중학교 2학년에서 흔히 배우는 문형(현재완료 · 비교 · to부정사 · 동명사 · 접속사 · 5형식 사역 등). 한 판 10문장 · 목숨 3 · 남은 시간 = 보너스. 최고 점수는 이 브라우저에만. */
+:root{--bg:#0f2a2a;--card:#163a3a;--ink:#eafff9;--mut:#97c9bd;--c:#4ae0b0;--bad:#ff7a6a;--line:#245656}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 50% 0%,#1b4545,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.ko{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;font-size:20px;font-weight:800;text-align:center}
+.ko small{display:block;font-size:12px;color:var(--c);font-weight:700;margin-bottom:4px}
+.clock{height:10px;border-radius:5px;background:#0b1f1f;overflow:hidden}.clock i{display:block;height:100%;background:linear-gradient(90deg,var(--c),#ffd166);transition:width .1s linear}
+.tower{min-height:120px;background:#0b1f1f;border:2px dashed var(--line);border-radius:18px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;font-size:20px}
+.tower span{background:#ffd166;color:#2a1a04;border-radius:10px;padding:8px 12px;font-weight:900;animation:drop .18s ease-out}
+@keyframes drop{from{transform:translateY(-14px);opacity:.3}}
+.pile{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pile button{font:inherit;font-size:20px;font-weight:900;border:0;border-radius:12px;min-height:52px;padding:0 16px;background:linear-gradient(#5af0c0,#2ab890);color:#06231a;cursor:pointer;box-shadow:0 4px 0 #1a7a60}
+.pile button:disabled{visibility:hidden}.pile button.no{background:linear-gradient(#ff9a8a,#e2503a);animation:shake .25s}
+@keyframes shake{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+button{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:#245656;color:var(--ink);font-weight:800;cursor:pointer}button.go{background:linear-gradient(#ffd166,#ff9a3a);color:#2a0f04}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.msg{text-align:center;font-weight:800;min-height:24px;color:var(--c)}
+.over{position:fixed;inset:0;background:rgba(4,15,15,.7);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#163a3a;border:1px solid var(--line);border-radius:20px;padding:22px;max-width:480px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.rev{font-size:14px;color:var(--mut);text-align:left;max-height:160px;overflow:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>어순 블록<small>뜻을 보고 낱말 블록을 바른 순서로 눌러 영어 문장을 쌓아요</small></h1><div class="chip"><b id="no">1/10</b><span>문장</span></div><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="hp">❤❤❤</b><span>목숨</span></div></header>
+  <div class="ko" id="ko" aria-live="polite"></div>
+  <div class="clock" aria-hidden="true"><i id="clk"></i></div>
+  <div class="tower" id="tower" aria-label="쌓은 문장"></div>
+  <div class="pile" id="pile"></div>
+  <div class="msg" id="msg" role="status"></div>
+</div>
+<div class="over" id="start"><div><h2>🧱 어순 블록</h2><p>우리말 뜻을 보고 <b>영어 어순대로</b> 블록을 눌러요.<br>틀린 블록을 누르면 시간이 2초 줄어요. 시계가 다 닳으면 목숨 −1.</p><div class="row"><button class="go" id="go">시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="rev" id="rev"></div><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const SEN = [
+    ['I have lived here for three years.', '나는 여기에서 3년 동안 살아 왔다.', '현재완료(계속)'], ['She has already finished her homework.', '그녀는 이미 숙제를 끝냈다.', '현재완료(완료)'],
+    ['Have you ever been to Jeju?', '너는 제주에 가 본 적이 있니?', '현재완료(경험)'], ['This bag is heavier than that one.', '이 가방이 저것보다 더 무겁다.', '비교급'],
+    ['He is the tallest student in our class.', '그는 우리 반에서 가장 키가 큰 학생이다.', '최상급'], ['My brother is as tall as my father.', '내 남동생은 아빠만큼 키가 크다.', 'as ~ as'],
+    ['I want to be a scientist.', '나는 과학자가 되고 싶다.', 'to부정사(명사)'], ['It is important to protect nature.', '자연을 보호하는 것은 중요하다.', '가주어 it'],
+    ['She went to the library to borrow books.', '그녀는 책을 빌리려고 도서관에 갔다.', 'to부정사(목적)'], ['Do you know how to make kimchi?', '너는 김치 만드는 방법을 아니?', '의문사 + to부정사'],
+    ['I enjoy playing soccer with my friends.', '나는 친구들과 축구하는 것을 즐긴다.', '동명사'], ['Thank you for helping me.', '나를 도와줘서 고마워.', '전치사 + 동명사'],
+    ['I think that English is fun.', '나는 영어가 재미있다고 생각한다.', '접속사 that'], ['If it rains tomorrow, we will stay home.', '내일 비가 오면 우리는 집에 있을 것이다.', '조건 접속사 if'],
+    ['When I got home, my mom was cooking.', '내가 집에 왔을 때 엄마는 요리하고 계셨다.', '접속사 when · 과거진행'], ['You should wear a helmet.', '너는 헬멧을 써야 한다.', '조동사 should'],
+    ['There are many books on the desk.', '책상 위에 책이 많이 있다.', 'There is/are'], ['He made me laugh.', '그는 나를 웃게 했다.', '사역동사 make'],
+    ['She looks happy today.', '그녀는 오늘 행복해 보인다.', '감각동사 + 형용사'], ['I was reading a book at that time.', '나는 그때 책을 읽고 있었다.', '과거진행'],
+  ];
+  /* 낱말 블록: 끝 문장부호는 떼어 내고, 첫 낱말은 I · 고유명사가 아니면 소문자로(대문자로 첫 낱말을 알려 주지 않게) */
+  const PROPER = new Set(['I', 'Jeju', 'English']);
+  const words = s => { const end = s.slice(-1), w = s.slice(0, -1).split(' '); w[0] = PROPER.has(w[0]) ? w[0] : w[0].toLowerCase(); return { w, end }; };
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-engorder') || 0; } catch (e) {}
+  function start() { S = { list: [...SEN].sort(() => Math.random() - .5).slice(0, 10), i: -1, score: 0, hp: 3, on: true, log: [] }; $('start').hidden = $('end').hidden = true; next(); last = performance.now(); requestAnimationFrame(loop); }
+  function next() { S.i++; if (S.i >= S.list.length || S.hp <= 0) return end(); const [en, ko, tag] = S.list[S.i], { w, end: punc } = words(en);
+    S.cur = { en, w, punc, k: 0, max: Math.max(9, 16 - S.i * .6), t: 0 }; S.cur.t = S.cur.max; $('ko').innerHTML = `<small>${tag}</small>${ko}`; $('tower').innerHTML = '';
+    const sh = w.map((x, j) => [x, j]).sort(() => Math.random() - .5); if (sh.every(([, j], k) => j === k) && w.length > 1) sh.reverse();
+    $('pile').innerHTML = sh.map(([x]) => `<button>${x}</button>`).join(''); ui(); }
+  function tap(btn) { if (!S || !S.on) return; const c = S.cur, want = c.w[c.k]; if (btn.textContent === want) { btn.disabled = true; c.k++; $('tower').insertAdjacentHTML('beforeend', `<span>${want}${c.k === c.w.length ? c.punc : ''}</span>`);
+      if (c.k === c.w.length) { const bonus = Math.ceil(c.t); S.score += 20 + bonus * 2; S.log.push(['✔', c.en]); say(`✔ ${c.en}  (+${20 + bonus * 2})`); setTimeout(next, 650); c.done = true; } }
+    else { btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no'); c.t = Math.max(0, c.t - 2); say(`다음 자리에 올 낱말이 아니에요`); } ui(); }
+  let mt = 0; function say(t) { $('msg').textContent = t; clearTimeout(mt); mt = setTimeout(() => $('msg').textContent = '', 2200); }
+  function ui() { $('no').textContent = `${Math.min(S.i + 1, S.list.length)}/${S.list.length}`; $('sc').textContent = S.score; $('hp').textContent = '❤'.repeat(Math.max(0, S.hp)) + '♡'.repeat(3 - Math.max(0, S.hp)); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; const c = S.cur; if (c && !c.done) { c.t -= dt; $('clk').style.width = Math.max(0, c.t / c.max * 100) + '%';
+      if (c.t <= 0) { c.done = true; S.hp--; S.log.push(['✘', c.en]); say(`⏱ 정답: ${c.en}`); $('tower').innerHTML = c.w.map((x, j) => `<span style="background:#ff9a8a">${x}${j === c.w.length - 1 ? c.punc : ''}</span>`).join(''); ui(); setTimeout(next, 1600); } }
+    requestAnimationFrame(loop); }
+  function end() { S.on = false; const best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-engorder', rec); } catch (e) {} }
+    $('eT').textContent = S.hp <= 0 ? '목숨을 다 썼어요' : '🏁 열 문장 완성!'; $('eL').textContent = `점수 ${S.score} · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`; $('rev').innerHTML = S.log.map(([m, s]) => `${m} ${s}`).join('<br>'); $('end').hidden = false; $('again').focus(); }
+  $('pile').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) tap(b); });
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__eo = { SEN, words, st: () => S, start, tapWord: t => { const b = [...$('pile').querySelectorAll('button')].find(x => !x.disabled && x.textContent === t); if (b) tap(b); return !!b; } };   // 점검용
+}
+</script>
+</body>
+</html>
