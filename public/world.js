@@ -49,6 +49,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'plaza', name: '광장', x: 0, z: 0, w: 30, d: 30, col: '#e4d6b8' },
     { id: 'rest', name: '쉼터 숲', x: 0, z: -68, w: 40, d: 36, col: '#c5d6a8' },
     { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
+    { id: 'obby', name: '점프 코스', x: -70, z: 38, w: 56, d: 40, col: '#bcdbe8' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
   road(0, -52, 0, 52, 5);   // 남북 큰길(쉼터 숲 ↔ 광장 ↔ 정원)

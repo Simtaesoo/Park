@@ -48,6 +48,7 @@ aside header h2{margin:0;font-size:18px;flex:1}
 .val{color:#2a1a12;font-weight:700}
 .pop{position:fixed;background:#fffbf2;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;display:grid;gap:6px;z-index:4}
 #ride{position:fixed;inset:0;z-index:7;background:#fffbf2;display:flex;flex-direction:column}#ride .rbar{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #eadfca}#ride .rt{flex:1;min-width:0;display:grid}#ride .rt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}#ride .rt span{font-size:12px;color:#6a5646;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ride .rlink{background:#efe2c8;color:#2a1a12;text-decoration:none;font-weight:600;border-radius:12px;padding:9px 12px;white-space:nowrap;font-size:14px}#rF{flex:1;border:0;width:100%;background:#fff}
+#ob{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px}#ob>*{pointer-events:auto}#ob .obtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(255,251,242,.92);border-radius:16px;padding:6px 8px;align-self:flex-start;max-width:100%}#ob .obtop b{font-size:15px}.oblife{width:90px;height:8px;border-radius:4px;background:#e3d5b8;overflow:hidden}.oblife i{display:block;height:100%;background:#3a9a6a;transition:width .1s}#ob .obmsg{align-self:center;background:rgba(42,26,18,.85);color:#fff5e0;border-radius:999px;padding:8px 16px;font-weight:700;min-height:0}#ob .obmsg:empty{display:none}#ob .obbox{align-self:center;background:rgba(255,251,242,.95);border-radius:18px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-width:min(620px,100%);display:grid;gap:6px}.obnext{font-size:14px;color:#6a5646;text-align:center}.obeq{font-size:22px;font-weight:800;color:#2f6fae;text-align:center;font-variant-numeric:tabular-nums}.obrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.obk{display:flex;align-items:center;gap:6px;background:#f4ecdb;border-radius:14px;padding:4px}.obk span{display:grid;text-align:center;font-size:12px;color:#6a5646;min-width:70px}.obk b{font-size:20px;color:#2a1a12}.obk button{min-width:44px;min-height:44px;padding:0}#obJ{min-height:52px;font-size:18px;padding:0 20px}#obJ small{font-size:11px;font-weight:500;opacity:.8}#ob .obdone{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffbf2;border-radius:20px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(420px,calc(100% - 24px))}#ob .obdone h2{margin:0 0 6px}#ob .obdone p{margin:4px 0}
 #gate{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#efe6d2;padding:24px;text-align:center}#gate h1{margin:0 0 12px;font-size:30px}#gate p{font-size:17px;max-width:420px;margin:0 auto 10px;line-height:1.5}#gate .small{font-size:14px;color:#6a5646}
 @media (max-width:600px){#mini{top:56px;width:110px;height:74px}.demo{display:none}.toast{top:136px}.bar button{padding:9px 10px}}
 </style>
@@ -65,6 +66,15 @@ aside header h2{margin:0;font-size:18px;flex:1}
 <div id="gate" hidden><div><h1>🎪 학습콘텐츠 체험관</h1><p id="gateMsg"></p><p class="small">우리 학교 선생님만 들어오는 과목별 학습 게임 체험관이자 쉼터예요. 접속 기록과 채팅은 저장하지 않아요.</p></div></div>
 <div class="card" id="card" hidden><h3 id="cT"></h3><p id="cP"></p><div class="row" id="cR"></div></div>
 <div class="pop" id="pop" hidden></div>
+<div id="ob" hidden role="region" aria-label="포물선 점프 코스">
+  <div class="obtop"><b id="obT"></b><span class="pill" id="obS"></span><span class="pill" id="obTime"></span><div class="oblife"><i id="obL"></i></div><button class="soft" id="obX">나가기</button></div>
+  <div class="obmsg" id="obMsg" role="status"></div>
+  <div class="obbox"><div class="obnext" id="obN"></div><div class="obeq" id="obEq"></div>
+    <div class="obrow"><div class="obk"><button class="soft" data-k="p" data-d="-1" aria-label="p 줄이기">◀</button><span>꼭짓점 p<b id="obP"></b></span><button class="soft" data-k="p" data-d="1" aria-label="p 늘리기">▶</button></div>
+    <div class="obk"><button class="soft" data-k="q" data-d="-1" aria-label="q 줄이기">▼</button><span>꼭짓점 q<b id="obQ"></b></span><button class="soft" data-k="q" data-d="1" aria-label="q 늘리기">▲</button></div>
+    <button id="obJ">점프! <small>(스페이스)</small></button></div></div>
+  <div class="obdone" id="obD" hidden><h2 id="obDT"></h2><p id="obDL"></p><p id="obDB"></p><div class="obrow"><button id="obDN">다음 코스 ▶</button><button class="soft" id="obDR">다시 하기</button><button class="soft" id="obDX">나가기</button></div></div>
+</div>
 <div id="ride" hidden role="dialog" aria-label="과목관 게임"><div class="rbar"><button id="rBack">← 체험관으로</button><div class="rt"><b id="rT"></b><span id="rU"></span></div><a id="rOpen" class="rlink" target="_blank" rel="noopener">크게 보기 ↗</a></div><iframe id="rF" title="과목관 게임" allow="fullscreen"></iframe></div>
 
 <div class="bar">
@@ -120,6 +130,7 @@ import { makeChibi, animChibi, turnChibi, lodChibi, actChibi } from './chibi.js'
 import { cleanLook, cleanNick } from './look.js';
 import { buildWorld } from './world.js';
 import { HALLS } from './halls.js';
+import { createObby, COURSES } from './obby.js';
 
 /* ───── 값 ───── */
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -180,6 +191,17 @@ const hidden = new Set();
 const LB = $('labels');
 function labels(a) { a.tag = document.createElement('div'); a.tag.className = 'tag' + (a === me ? ' me' : ''); a.bub = document.createElement('div'); a.bub.className = 'bub'; a.bub.hidden = true; LB.append(a.tag, a.bub); }
 labels(me);
+/* 수학 중3 포물선 점프 코스(obby.js) — 코스 안에서는 걷기 · 카메라를 코스가 맡는다 */
+let obMsgT = 0;
+const OB = createObby({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite, me, cam, toast, ui: {
+  show: on => { $('ob').hidden = !on; $('obD').hidden = true; document.querySelector('.bar').hidden = on; document.querySelector('.top').hidden = on; $('card').hidden = true; cardKey = on ? 'ob' : ''; },
+  set: o => { if (o.title) $('obT').textContent = o.title; if (o.step) $('obS').textContent = '발판 ' + o.step; if (o.time !== undefined) $('obTime').textContent = o.time.toFixed(1) + '초'; if (o.life !== undefined) $('obL').style.width = Math.round(o.life * 100) + '%';
+    if (o.p !== undefined) { $('obP').textContent = o.p; $('obQ').textContent = o.q; } if (o.eq) $('obEq').textContent = o.eq; if (o.next !== undefined) $('obN').textContent = o.next; },
+  say: t => { $('obMsg').textContent = t; clearTimeout(obMsgT); obMsgT = setTimeout(() => $('obMsg').textContent = '', 3200); },
+  done: o => { $('obDT').textContent = o.title; $('obDL').textContent = o.line; $('obDB').textContent = o.best; $('obDN').hidden = !o.next; $('obD').hidden = false; $('obDN').hidden || $('obDN').focus(); } } });
+document.querySelectorAll('#ob .obk button').forEach(b => b.onclick = () => OB.nudge(b.dataset.k, +b.dataset.d));
+$('obJ').onclick = () => OB.jump(); $('obX').onclick = $('obDX').onclick = () => OB.exit();
+$('obDR').onclick = () => OB.enter(OB.state().ci); $('obDN').onclick = () => OB.enter(OB.state().ci + 1);
 const PV3 = new THREE.Vector3();
 function placeLabels() {
   for (const a of [me, ...bots]) {
@@ -201,14 +223,14 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null;
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
   if (ray.ray.intersectPlane(PLANE, HIT)) { me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -236,7 +258,8 @@ const P2 = (x, z) => Math.hypot(me.holder.position.x - x, me.holder.position.z -
 function updateCard() {
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
   if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
-    h.games.map(g => [g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir ? 0 : 1]));
+    h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
+  if (!OB.on && P2(OB.pad.x, OB.pad.z) < 3.4) { const R = OB.rec(); return setCard('obby', '🏃 포물선 점프 코스 · 수학 중3', '꼭짓점 (p, q)를 정해 내 캐릭터로 뛰어요. 밟은 발판은 몇 초 뒤 무너져요. 기록은 이 기기에만.', COURSES.map((c, i) => [`${c.name}${R['c' + i] ? ` · ${R['c' + i].t}초 ${'★'.repeat(R['c' + i].s)}` : ''}`, () => OB.enter(i), i ? 1 : 0])); }
   if (P2(BELL.x, BELL.z) < 3.6) return setCard('bell', '종각', '종을 치면 공원에 있는 모두에게 들려요', [['🔔 종 치기', () => { bellT = 2.4; net({ t: 'emo', i: 2 }); toast('뎅— 종소리가 공원에 울렸어요'); }]]);
   const p = PLOTS.find(p => p.mine && P2(p.x, p.z) < 3.6);
   if (p) return setCard('plot' + p.deco.length, '내 땅', `소품 ${p.deco.length}/12 · 지나가는 선생님들이 봐요`, [['🌲 나무', () => addDeco(p, 'tree')], ['🌸 꽃', () => addDeco(p, 'flower'), 1], ['🏮 등', () => addDeco(p, 'lantern'), 1], ['🪑 벤치', () => addDeco(p, 'bench'), 1], ['치우기', () => { const d = p.deco.pop(); if (d) p.g.remove(d); cardKey = ''; }, 1]]);
@@ -250,6 +273,7 @@ function updateCard() {
 let riding = null;
 function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
   $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; $('rBack').focus(); net({ t: 'emo', i: 3 }); }
+function goObby() { me.holder.position.set(OB.pad.x + 1.5, 0, OB.pad.z); me.tx = OB.pad.x + 1.5; me.tz = OB.pad.z; yaw = Math.PI / 2; cardKey = ''; toast('점프 코스 입구예요. 코스를 골라 시작해요'); }
 function closeRide() { $('ride').hidden = true; $('rF').src = 'about:blank'; riding = null; clock.getDelta(); }
 $('rBack').onclick = closeRide; addEventListener('keydown', e => { if (e.key === 'Escape' && riding) closeRide(); });
 
@@ -279,19 +303,21 @@ function moveAv(a, dt, speed) { const p = a.holder.position, dx = a.tx - p.x, dz
   const v = Math.min(d, speed * dt); p.x += dx / d * v; p.z += dz / d * v; turnChibi(a.g, dx, dz, dt * 10); a.sp = Math.min(1, a.sp + dt * 6); animChibi(a.g, dt, a.sp * (speed > 4 ? 1.1 : .8)); return true; }
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
+  if (OB.on) OB.tick(dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2); if (!walking) ring.visible = false;
   // 카메라가 저절로 따라 돎: 걸으면 등 뒤로, 과목관 앞에 서면 광장 쪽에서 건물을 보게. 손으로 돌린 뒤 3초는 그대로 둠
   if (performance.now() - dragAt > 3000) { let want = null; if (walking && Math.hypot(mx0, mz0) > 1.5) want = Math.atan2(-mx0, -mz0); else if (nearHall) want = Math.atan2(-nearHall.x, -nearHall.z);
     if (want !== null) { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += d * Math.min(1, dt * (walking ? 1.4 : 2.5)); } }
+  }
   for (const b of bots) { const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2));
     lodChibi(b.g, b.holder.position.distanceTo(me.holder.position) > 28 ? 1 : 0); }
   for (const a of [me, ...bots]) if (a.sayT > 0 && (a.sayT -= dt) <= 0) a.say = '';
   if (bellT > 0) { bellT -= dt; bell.rotation.z = Math.sin(bellT * 9) * .35 * (bellT / 2.4); }
   hear.position.set(me.holder.position.x, .03, me.holder.position.z); sendPos();
   const tp = me.holder.position, cp = Math.cos(pitch);
-  FWD.set(tp.x + Math.sin(yaw) * cp * dist, Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, 1.3, tp.z);
+  if (!OB.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, 1.3, tp.z); }
   WD.tick(dt, tp);
   if (!riding) R.render(S, cam); placeLabels(); updateCard();
   if (!dress.hidden) { pvT += dt; pvAv.holder.rotation.y = Math.sin(pvT * .7) * .7; if (pvAv.g) animChibi(pvAv.g, dt, 0); pvR.render(pvS, pvC); }
@@ -343,7 +369,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
   connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
 })();
-window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET };   // 점검용
+window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB };   // 점검용
 </script>
 </body>
 </html>
