@@ -83,5 +83,39 @@ ok(idr.gain === 5 + 4, '점수: 영쌍 5 + 만든 수 |+4| = 9', idr.gain);
 const duel = await p.evaluate(async () => { __id.start(); await new Promise(r => setTimeout(r, 2600)); const G = __id.st(); return { ai: G.ai.score, aiTiles: G.ai.b.flat().filter(Boolean).length, on: G.on }; });
 ok(duel.on && (duel.ai > 0 || duel.aiTiles > 2), '정수봇이 실시간으로 판을 민다', duel);
 
-ok(!errs.length, '일곱 게임 화면 오류 없음', errs);
+// ── 알짜힘 썰매 경주(과학 중1): 힘의 평형 · 마찰력 방향 · 알짜힘에 따른 속력 변화
+await p.goto(G('sci-sled'));
+const sl = await p.evaluate(() => { const f = __sl.forces; const r0 = f({ x: 5, v: 0 }, 0), r1 = f({ x: 5, v: 0 }, 3), r2 = f({ x: 5, v: 2 }, 0), r3 = f({ x: 5, v: 2 }, -3);
+  return { rest: [r0.fr, r0.net], push: [r1.fr, r1.net], coast: [r2.fr, r2.net], brake: r3.net }; });
+ok(sl.rest[1] === 0, '멈춰 있고 힘을 안 주면 알짜힘 0(평형)', sl.rest);
+ok(sl.push[0] === -2 && sl.push[1] === 1, '눈길에서 앞으로 3 N 밀면 마찰력 2 N 뒤쪽 · 알짜힘 1 N 앞쪽', sl.push);
+ok(sl.coast[0] === -2 && sl.coast[1] < 0, '움직이는 중 힘을 빼면 마찰력이 운동 반대쪽 → 느려짐', sl.coast);
+ok(sl.brake === -5, '움직이는 중 뒤로 3 N → 알짜힘 5 N 뒤쪽(크게 느려짐)', sl.brake);
+const race = await p.evaluate(async () => { __sl.lv(1); __sl.start(); __sl.setHold(0); await new Promise(r => { const w = () => (!__sl.st().on || __sl.st().ai.done ? r() : setTimeout(w, 100)); w(); }); return { ai: __sl.st().ai.done, me: __sl.st().me.done }; });
+ok(race.ai > 0 && !race.me, '가만히 두면 로봇 썰매가 먼저 주차 칸에 멈춘다', race);
+
+// ── 전기 회로 러시(과학 중2): 전압 = 전류 × 저항 · 직렬/병렬 특징
+await p.goto(G('sci-circuit'));
+const ci = await p.evaluate(() => { __ci.start(); const S = __ci.st(); S.q.forEach(o => o.el.remove()); S.q = []; S.gap = 99;
+  __ci.push({ k: 'v', R: 3, I: 2, name: 't' }); __ci.setV(6); __ci.judge('v'); const a = { score: S.score, hp: S.hp };
+  __ci.push({ k: 'v', R: 4, I: 2, name: 't' }); __ci.setV(6); __ci.judge('v'); const b = { score: S.score, hp: S.hp };
+  __ci.push({ k: 'l', q: 'x', a: 'par', why: '' }); __ci.judge('ser'); const c = { hp: S.hp };
+  return { a, b, c, links: __ci.LINK.map(l => l[1]) }; });
+ok(ci.a.score > 0 && ci.a.hp === 3, '저항 3 Ω · 전류 2 A → 6 V 면 통과', ci.a);
+ok(ci.b.hp === 2, '저항 4 Ω · 전류 2 A 에 6 V 는 틀림(8 V 필요) → 퓨즈 −1', ci.b);
+ok(ci.c.hp === 1, '병렬 주문에 직렬 → 퓨즈 −1', ci.c);
+ok(ci.links.includes('ser') && ci.links.includes('par'), '연결 주문에 직렬 · 병렬 답이 모두 있다', ci.links);
+
+// ── 에너지 롤러(과학 중3): 역학적 에너지 보존 · 출발 높이 이상 언덕은 못 넘음 · 코스마다 정답 높이 있음
+await p.goto(G('sci-energy'));
+const en = await p.evaluate(() => { const { C, vAt } = __en; const sol = C.map(c => c.hills.every(h => { if (h.star) return h.star < c.H && h.star % 2 === 0; if (h.gate) { for (let x = 0; x < c.H; x += 2) if (vAt(c.H, x) >= h.gate) return true; return false; } return true; }));
+  return { v: vAt(20, 0), sol }; });
+ok(Math.abs(en.v - Math.sqrt(2 * 9.8 * 20)) < 1e-9, '높이 20 m → 바닥 속력 √(2 × 9.8 × 20) m/s (에너지 보존)', en.v);
+ok(en.sol.every(Boolean), '코스 3개 모두 단추(2 m 간격)로 맞출 수 있는 정답이 있다', en.sol);
+const roll = await p.evaluate(async () => { __en.lv(0); __en.start(); const S = __en.st(); S.wait = 0; S.hl.forEach((h, i) => __en.setHill(i, 30)); await new Promise(r => { const w = () => (!S.on ? r() : setTimeout(w, 100)); w(); }); return S.fail; });
+ok(/모자라요/.test(roll), '출발 높이보다 높은 언덕은 넘지 못한다', roll);
+const fin = await p.evaluate(async () => { __en.start(); const S = __en.st(); S.wait = 0; const want = [12, 6, 16, 6, 10]; S.hl.forEach((h, i) => __en.setHill(i, want[i])); await new Promise(r => { const w = () => (!S.on ? r() : setTimeout(w, 100)); w(); }); return { fail: S.fail, stars: S.stars, gate: S.hl[4].ok }; });
+ok(!fin.fail && fin.stars === 2 && fin.gate, '정답 높이로 두면 끝까지 · 별 2개 · 속력 문 통과', fin);
+
+ok(!errs.length, '열 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

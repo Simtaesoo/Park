@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에너지 롤러</title>
+<style>
+/* 과학관 중3 · 에너지 롤러 (2022 개정 [9과19-03] 위치 에너지 · 운동 에너지 · [9과19-04] 역학적 에너지의 전환과 보존으로 운동 예측)
+   출발 탑(높이 H)에서 멈춰 있던 수레가 마찰 없는 궤도를 달린다. 역학적 에너지 = 위치 에너지(9.8 × 질량 × 높이) + 운동 에너지(½ × 질량 × 속력²) 는 일정.
+   수레가 오기 전에 앞쪽 언덕 높이를 실시간으로 바꾼다: 출발 높이 이상인 언덕은 넘지 못하고(되돌아감), 별은 언덕 꼭대기 높이가 별 높이와 같을 때, 속력 문은 꼭대기 속력이 기준 이상일 때 통과.
+   모형: 마찰 · 공기 저항 없음, 질량 1 kg, g = 9.8 m/s² (해설의 9.8 과 같음). 기록은 이 브라우저에만. */
+:root{--ink:#2a1a3a;--mut:#6f6290;--pe:#5a6ad6;--ke:#e2503a;--card:#ffffffe6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:linear-gradient(#ffe9d6,#f7e6ff);overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:1100px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:var(--card);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.stage{position:relative;min-height:0}.stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;background:linear-gradient(#bfe1ff,#fff3e6)}
+.en{position:absolute;left:10px;top:10px;background:var(--card);border-radius:14px;padding:8px 10px;font-size:13px;width:230px}
+.en .bar{height:14px;border-radius:7px;background:#eee;display:flex;overflow:hidden;margin:4px 0}.en .bar i{display:block;height:100%}
+.note{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--mut);background:#ffffffb0;border-radius:8px;padding:2px 8px}
+.ctl{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.sel{background:var(--card);border-radius:14px;padding:4px 10px;text-align:center;min-width:150px}.sel b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.sel span{font-size:12px;color:var(--mut)}
+button{font:inherit;border:0;border-radius:12px;min-height:48px;min-width:48px;padding:0 14px;background:#fff;color:var(--ink);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #d9c4e8}
+button.go{background:linear-gradient(#a58aff,#6a4ad6);color:#fff;box-shadow:0 3px 0 #4a2ea8}button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(40,20,60,.4);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#fff;border-radius:20px;padding:22px;max-width:470px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.seg{display:inline-flex;gap:4px;background:#f3ecfb;border-radius:12px;padding:3px}.seg button{min-height:38px;box-shadow:none;background:transparent;color:var(--mut)}.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>에너지 롤러<small>수레가 오기 전에 언덕 높이를 바꿔 별을 모으고 끝까지 달려요</small></h1>
+    <div class="chip"><b id="st">0/0</b><span>별</span></div><div class="chip"><b id="vv">0.0</b><span>속력 m/s</span></div><div class="chip"><b id="hh">0</b><span>높이 m</span></div></header>
+  <div class="stage"><canvas id="cv" aria-label="롤러 궤도. 언덕마다 높이 · 별 · 속력 문 조건이 위에 적혀 있어요."></canvas>
+    <div class="en" aria-live="off"><b>역학적 에너지 <span id="eT"></span> J</b><div class="bar"><i id="bP" style="background:var(--pe)"></i><i id="bK" style="background:var(--ke)"></i></div>
+      <span style="color:var(--pe)">■ 위치 <b id="eP">0</b> J</span> · <span style="color:var(--ke)">■ 운동 <b id="eK">0</b> J</span></div>
+    <div class="note">모형: 마찰·공기 저항 없음 · 질량 1 kg · g = 9.8 m/s² · 화면은 슬로 모션</div></div>
+  <div class="ctl"><button id="pv" aria-label="앞 언덕 고르기">◀ 언덕</button><div class="sel"><span id="sN">언덕 1</span><b id="sH">22 m</b></div><button id="nx" aria-label="다음 언덕 고르기">언덕 ▶</button><button id="dn" aria-label="낮추기">▼ 2 m</button><button id="up" aria-label="높이기">▲ 2 m</button></div>
+</div>
+<div class="over" id="start"><div><h2>🎢 에너지 롤러</h2><p>출발 높이 <b id="h0">20</b> m 에서 멈춰 있던 수레가 출발해요. 에너지가 보존되니 <b>출발 높이 이상인 언덕은 못 넘어요.</b><br>⭐ 별: 꼭대기 높이 = 별 높이 · 🚩 속력 문: 꼭대기 속력 ≥ 기준<br>◀▶ 언덕 고르기 · ▲▼ 높이 (수레가 달리는 중에도!)</p>
+  <div class="seg" role="group" aria-label="코스"><button data-l="0" aria-pressed="true">연습</button><button data-l="1">보통</button><button data-l="2">도전</button></div>
+  <div class="row"><button class="go" id="go">출발!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="rT"></h2><p id="rL"></p><p id="rB"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d'), GR = 9.8, M = 1, X0 = 14, GAP = 26, HW = 11;
+  /* 코스: 출발 높이 · 언덕 조건(star: 꼭대기 높이가 이 값 · gate: 꼭대기 속력이 이 값 이상) */
+  const C = [{ H: 20, hills: [{ star: 12 }, {}, { star: 16 }, {}, { gate: 10 }] },
+    { H: 24, hills: [{ gate: 12 }, { star: 18 }, {}, { star: 22 }, { gate: 14 }, { star: 10 }] },
+    { H: 30, hills: [{ star: 28 }, { gate: 18 }, { star: 20 }, { gate: 22 }, { star: 26 }, {}, { gate: 20 }] }];
+  let lv = 0, S, last, rec = {}; try { rec = JSON.parse(localStorage.getItem('park-energy') || '{}'); } catch (e) {}
+  const vAt = (H, h) => Math.sqrt(Math.max(0, 2 * GR * (H - h)));
+  function y(x) { if (!S) return 0; if (x <= X0) return S.H * (Math.cos(Math.PI * x / X0) + 1) / 2; let m = 0; S.hl.forEach((h, i) => { const c = X0 + GAP * (i + 1) - GAP / 2, d = Math.abs(x - c); if (d < HW) m = Math.max(m, h.h * (Math.cos(Math.PI * d / HW) + 1) / 2); }); return m; }
+  const END = () => X0 + GAP * S.hl.length + 8;
+  function start() { const c = C[lv]; S = { H: c.H, hl: c.hills.map(h => ({ ...h, h: c.H + 2, got: false, ok: null })), x: .4, v: 0, sel: 0, t: 0, stars: 0, on: true, fail: '', wait: 5 }; $('start').hidden = $('end').hidden = true; last = performance.now(); ui(); requestAnimationFrame(loop); }
+  const hillX = i => X0 + GAP * (i + 1) - GAP / 2;
+  function ui() { if (!S) return; const h = S.hl[S.sel]; $('sN').textContent = `언덕 ${S.sel + 1}${h.star ? ` · ⭐ ${h.star} m` : h.gate ? ` · 🚩 ${h.gate} m/s 이상` : ''}`; $('sH').textContent = h.h + ' m';
+    $('st').textContent = `${S.stars}/${S.hl.filter(h => h.star).length}`; const yy = y(S.x), PE = M * GR * yy, KE = .5 * M * S.v * S.v, E = PE + KE;
+    $('eP').textContent = PE.toFixed(0); $('eK').textContent = KE.toFixed(0); $('eT').textContent = E.toFixed(0); $('bP').style.width = (PE / E * 100 || 100) + '%'; $('bK').style.width = (KE / E * 100) + '%'; $('vv').textContent = S.v.toFixed(1); $('hh').textContent = yy.toFixed(1); }
+  function adj(d) { if (!S || !S.on) return; const h = S.hl[S.sel]; if (S.x > hillX(S.sel) - HW) return say('이미 지나가고 있는 언덕은 바꿀 수 없어요'); h.h = Math.max(0, Math.min(S.H + 6, h.h + d * 2)); ui(); }
+  function pick(d) { if (!S) return; S.sel = Math.max(0, Math.min(S.hl.length - 1, S.sel + d)); ui(); }
+  let mt = 0; function say(t) { S.msg = t; clearTimeout(mt); mt = setTimeout(() => { if (S) S.msg = ''; }, 2500); }
+  const SLOW = .35;   // 화면 속도(슬로 모션) — 표시하는 속력 · 에너지는 실제 값
+  function loop(now) { const dt0 = Math.min(.04, (now - last) / 1000); last = now; if (!S.on) return; if (S.wait > 0) { S.wait -= dt0; S.msg = `출발까지 ${Math.ceil(S.wait)}초 — 미리 언덕을 낮춰요`; ui(); draw(); return requestAnimationFrame(loop); } if (S.msg && S.msg.startsWith('출발까지')) S.msg = ''; const dt = dt0 * SLOW; S.t += dt;
+    for (let k = 0; k < 4; k++) { const h = y(S.x), sl = (y(S.x + .05) - y(S.x - .05)) / .1; if (h >= S.H - .02 && S.x > X0) { S.on = false; S.fail = `언덕(높이 ${S.hl.find((q, i) => Math.abs(S.x - hillX(i)) < HW)?.h ?? Math.round(h)} m)이 출발 높이 ${S.H} m 이상이라 역학적 에너지가 모자라요 — 넘지 못하고 되돌아가요`; return end(); }
+      S.v = Math.max(.6, vAt(S.H, h)); S.x += S.v * dt / 4 / Math.sqrt(1 + sl * sl); }
+    S.hl.forEach((h, i) => { if (h.ok === null && S.x >= hillX(i)) { const top = y(hillX(i)), v = vAt(S.H, top); if (h.star) { h.ok = Math.abs(top - h.star) < .01; if (h.ok) { S.stars++; say(`⭐ 꼭대기 ${h.star} m — 별!`); } else say(`별 높이 ${h.star} m 를 놓쳤어요 (꼭대기 ${top.toFixed(0)} m)`); }
+      else if (h.gate) { h.ok = v >= h.gate - 1e-9; say(h.ok ? `🚩 꼭대기 속력 ${v.toFixed(1)} m/s — 통과!` : `🚩 꼭대기 속력 ${v.toFixed(1)} m/s — 기준 ${h.gate} m/s 미달`); } else h.ok = true;
+      if (S.sel === i && i < S.hl.length - 1) S.sel = i + 1; } });
+    ui(); draw(); if (S.x >= END()) return end(); requestAnimationFrame(loop); }
+  function end() { S.on = false; draw(); const tot = S.hl.filter(h => h.star).length, gates = S.hl.filter(h => h.gate), gOk = gates.every(h => h.ok), fin = !S.fail, k = 'l' + lv, score = fin ? S.stars + (gOk ? 1 : 0) : 0, max = tot + 1;
+    const stars = !fin ? 0 : score === max ? 3 : score >= max - 1 ? 2 : 1, old = rec[k] || 0; if (stars > old) { rec[k] = stars; try { localStorage.setItem('park-energy', JSON.stringify(rec)); } catch (e) {} }
+    $('rT').textContent = fin ? '🏁 끝까지 달렸어요!' : '수레가 되돌아갔어요'; $('rL').textContent = fin ? `별 ${S.stars}/${tot} · 속력 문 ${gOk ? '모두 통과' : '못 지난 문 있음'} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : S.fail;
+    $('rB').textContent = '높이 h 에서의 속력: ½v² = 9.8 × (출발 높이 − h)'; $('end').hidden = false; $('again').focus(); }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  function draw() { const W = cv.width, H = cv.height, d = devicePixelRatio || 1; g.clearRect(0, 0, W, H); if (!S) return;
+    const sc = Math.min(W / 46, H * .7 / (S.H + 8)), camX = Math.max(0, Math.min(END() + 4 - W / sc, S.x - W / sc * .3)), X = x => (x - camX) * sc, Y = h => H - 30 * d - h * sc;
+    g.setLineDash([8 * d, 6 * d]); g.strokeStyle = '#6a4ad6aa'; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(0, Y(S.H)); g.lineTo(W, Y(S.H)); g.stroke(); g.setLineDash([]); g.fillStyle = '#6a4ad6'; g.font = `700 ${12 * d}px system-ui`; g.textAlign = 'left'; g.fillText(`출발 높이 ${S.H} m — 이 선을 넘는 언덕은 못 넘어요`, 10 * d, Y(S.H) - 6 * d);
+    g.beginPath(); g.moveTo(X(camX), H); for (let x = camX; x <= camX + W / sc; x += .25) g.lineTo(X(x), Y(y(x))); g.lineTo(W, H); g.closePath(); g.fillStyle = '#d9c7f0'; g.fill();
+    g.strokeStyle = '#4a2ea8'; g.lineWidth = 5 * d; g.beginPath(); for (let x = camX; x <= camX + W / sc; x += .25) { const px = X(x), py = Y(y(x)); x === camX ? g.moveTo(px, py) : g.lineTo(px, py); } g.stroke();
+    S.hl.forEach((h, i) => { const cx = X(hillX(i)), top = Y(h.h), passed = h.ok !== null; g.textAlign = 'center'; g.font = `800 ${13 * d}px system-ui`;
+      if (i === S.sel && S.on) { g.strokeStyle = '#ffb020'; g.lineWidth = 3 * d; g.beginPath(); g.arc(cx, top, 14 * d, 0, 7); g.stroke(); }
+      g.fillStyle = h.h >= S.H ? '#e2503a' : '#2a1a3a'; g.fillText(`${h.h} m`, cx, Y(Math.max(h.h, 0)) + 22 * d);
+      if (h.star) { g.font = `${22 * d}px system-ui`; g.globalAlpha = passed && !h.ok ? .35 : 1; g.fillText(h.ok ? '🌟' : '⭐', cx, Y(h.star) - 4 * d); g.globalAlpha = 1; g.font = `700 ${11 * d}px system-ui`; g.fillStyle = '#7a5a10'; g.fillText(`별 ${h.star} m`, cx, Y(h.star) - 28 * d); }
+      if (h.gate) { g.fillStyle = h.ok === false ? '#e2503a' : '#3a9a6a'; g.fillRect(cx - 30 * d, Y(S.H + 4), 60 * d, 18 * d); g.fillStyle = '#fff'; g.font = `800 ${11 * d}px system-ui`; g.fillText(`≥${h.gate} m/s`, cx, Y(S.H + 4) + 13 * d); } });
+    const cx = X(S.x), cy = Y(y(S.x)), sl = Math.atan2(-(y(S.x + .1) - y(S.x - .1)) * sc, .2 * sc); g.save(); g.translate(cx, cy); g.rotate(sl); g.fillStyle = '#e2503a'; g.beginPath(); g.roundRect(-16 * d, -22 * d, 32 * d, 16 * d, 5 * d); g.fill(); g.fillStyle = '#2a1a3a'; g.beginPath(); g.arc(-9 * d, -5 * d, 5 * d, 0, 7); g.arc(9 * d, -5 * d, 5 * d, 0, 7); g.fill(); g.restore();
+    if (S.msg) { g.fillStyle = 'rgba(42,26,58,.85)'; g.font = `800 ${14 * d}px system-ui`; const tw = g.measureText(S.msg).width + 24 * d; g.beginPath(); g.roundRect(W / 2 - tw / 2, H - 70 * d, tw, 30 * d, 15 * d); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(S.msg, W / 2, H - 50 * d); }
+  }
+  $('pv').onclick = () => pick(-1); $('nx').onclick = () => pick(1); $('up').onclick = () => adj(1); $('dn').onclick = () => adj(-1);
+  addEventListener('keydown', e => { const m = { ArrowLeft: () => pick(-1), ArrowRight: () => pick(1), ArrowUp: () => adj(1), ArrowDown: () => adj(-1) }[e.key]; if (m) { e.preventDefault(); m(); } if (e.key === 'Enter' && !$('start').hidden) start(); });
+  cv.addEventListener('pointerdown', e => { if (!S) return; const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, W = cv.width, sc = Math.min(W / 46, cv.height * .7 / (S.H + 8)), camX = Math.max(0, Math.min(END() + 4 - W / sc, S.x - W / sc * .3)), x = (e.clientX - r.left) * d / sc + camX;
+    let best = 0; S.hl.forEach((_, i) => { if (Math.abs(hillX(i) - x) < Math.abs(hillX(best) - x)) best = i; }); S.sel = best; ui(); draw(); });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { lv = +b.dataset.l; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('h0').textContent = C[lv].H; showRec(); });
+  const showRec = () => { $('rec').textContent = rec['l' + lv] ? `내 최고 ${'★'.repeat(rec['l' + lv])}` : ''; };
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; showRec(); $('go').focus(); };
+  new ResizeObserver(size).observe(cv); showRec();
+  window.__en = { C, vAt, start, st: () => S, setHill: (i, h) => { S.hl[i].h = h; }, lv: v => lv = v };   // 점검용
+}
+</script>
+</body>
+</html>

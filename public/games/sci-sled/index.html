@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알짜힘 썰매 경주</title>
+<style>
+/* 과학관 중1 · 알짜힘 썰매 경주 (2022 개정 [9과05-01] 힘의 평형 · [9과05-02] 마찰력 · [9과05-03] 알짜힘이 0이 아니면 운동 상태가 변함)
+   프로펠러 썰매를 앞 · 뒤로 밀어 주차 칸에 '멈춰' 세운다. 썰매에 작용하는 나란한 힘(추진력 · 마찰력 · 바람)을 화살표로, 그 합력(알짜힘)을 굵은 화살표로 보여 준다.
+   성취기준 해설대로 나란한 힘의 합력만 다룬다. 속력은 알짜힘이 0이면 그대로, 앞쪽이면 빨라지고, 뒤쪽이면 느려진다(식 F = ma 는 보여 주지 않음).
+   모형 값: 추진력 3 N · 눈길 마찰력 2 N · 얼음 마찰력 0.2 N · 바람 1.5 N — 마찰력은 크기를 일정하게 둔 단순 모형(화면에 밝힘). 기록은 이 브라우저에만. */
+:root{--ink:#16324a;--mut:#5d7690;--card:#ffffffd9;--push:#e2503a;--fric:#7a4ad6;--wind:#2a9ad6;--net:#16324a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#dff0fb;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:1100px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:var(--card);border-radius:12px;padding:4px 12px;text-align:center;box-shadow:0 2px 8px rgba(22,50,74,.08)}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.stage{position:relative;min-height:0}.stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:18px}
+.state{position:absolute;left:12px;top:10px;background:var(--card);border-radius:12px;padding:6px 12px;font-weight:800;box-shadow:0 2px 8px rgba(22,50,74,.1)}
+.note{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--mut);background:#ffffffaa;border-radius:8px;padding:2px 8px}
+.ctl{display:flex;gap:10px;justify-content:center;align-items:center}
+button{font:inherit;border:0;border-radius:14px;min-height:56px;min-width:56px;padding:0 18px;background:#fff;color:var(--ink);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #b9cfe0;user-select:none;-webkit-user-select:none;touch-action:none}
+button.on{background:#ffe3dc;box-shadow:0 1px 0 #b9cfe0;transform:translateY(2px)}button.go{background:linear-gradient(#ff8a6a,#e2503a);color:#fff;box-shadow:0 3px 0 #a83420}
+button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(10,30,50,.45);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#fff;border-radius:20px;padding:22px;max-width:460px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.lg{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px}.lg i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.seg{display:inline-flex;gap:4px;background:#eef5fb;border-radius:12px;padding:3px}.seg button{min-height:38px;box-shadow:none;background:transparent;color:var(--mut)}.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>알짜힘 썰매 경주<small>프로펠러로 밀고 당겨 주차 칸에 먼저 <b>멈춰 서면</b> 이겨요</small></h1>
+    <div class="chip"><b id="tm">0.0</b><span>초</span></div><div class="chip"><b id="sp">0.0</b><span>속력 m/s</span></div><div class="chip"><b id="ds">0</b><span>남은 거리 m</span></div></header>
+  <div class="stage"><canvas id="cv" aria-label="썰매 경주 화면. 썰매에 작용하는 힘의 크기와 방향은 위 칸에 글로도 나와요."></canvas><div class="state" id="state" aria-live="polite"></div><div class="note">모형: 마찰력 크기를 일정하게 둔 단순 모형 · 값은 모형 값</div></div>
+  <div class="ctl"><button id="bBack" aria-label="뒤로 미는 힘">◀ 뒤로</button><div class="lg"><span><i style="background:var(--push)"></i>추진력</span><span><i style="background:var(--fric)"></i>마찰력</span><span><i style="background:var(--wind)"></i>바람</span><span><i style="background:var(--net);height:8px"></i>알짜힘</span></div><button id="bFwd" aria-label="앞으로 미는 힘">앞으로 ▶</button></div>
+</div>
+<div class="over" id="start"><div><h2>🛷 알짜힘 썰매 경주</h2><p>▶ 를 누르는 동안 앞으로 <b>3 N</b>, ◀ 는 뒤로 <b>3 N</b>.<br>힘이 <b>평형</b>(알짜힘 0)이면 속력이 그대로, 알짜힘이 있으면 속력이 변해요.<br>깃발 사이 <b>주차 칸</b>에 멈춰 1초 버티면 도착!</p>
+  <div class="seg" role="group" aria-label="코스"><button data-l="0" aria-pressed="true">눈길</button><button data-l="1">얼음 · 눈</button><button data-l="2">바람 골짜기</button></div>
+  <div class="row"><button class="go" id="go">출발!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><p id="eR"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d'), L = 60, BOX = [52, 56];
+  const PUSH = 3, SNOW = 2, ICE = .2, WIND = 1.5;
+  /* 코스: 구간 [시작, 끝, 바닥('snow' | 'ice'), 바람(+앞 / −뒤)] */
+  const C = [{ name: '눈길', z: [[0, 60, 'snow', 0]] },
+    { name: '얼음 · 눈', z: [[0, 14, 'snow', 0], [14, 40, 'ice', 0], [40, 60, 'snow', 0]] },
+    { name: '바람 골짜기', z: [[0, 10, 'snow', 0], [10, 26, 'ice', -WIND], [26, 38, 'snow', WIND], [38, 50, 'ice', 0], [50, 60, 'snow', 0]] }];
+  let lv = 0, S, last, hold = 0, rec = {}; try { rec = JSON.parse(localStorage.getItem('park-sled') || '{}'); } catch (e) {}
+  const zone = x => C[lv].z.find(z => x >= z[0] && x < z[1]) || C[lv].z[C[lv].z.length - 1];
+  /* 한 썰매의 힘과 운동(질량은 모형 값 1, 화면에 식은 보이지 않음) */
+  function forces(s, push) { const z = zone(s.x), mu = z[2] === 'ice' ? ICE : SNOW, wind = z[3], ext = push + wind; let fr;
+    if (Math.abs(s.v) > .02) fr = -Math.sign(s.v) * mu; else fr = Math.abs(ext) <= mu ? -ext : -Math.sign(ext) * mu;   // 멈춰 있을 때는 정지 마찰력이 밖의 힘과 평형(최대 mu)
+    return { push, wind, fr, net: push + wind + fr, mu, ground: z[2] }; }
+  function step(s, push, dt) { const F = forces(s, push), v0 = s.v; s.v += F.net * dt; if (Math.abs(v0) > .02 && Math.sign(s.v) !== Math.sign(v0) && Math.abs(push + F.wind) <= F.mu) s.v = 0; s.x = Math.max(0, Math.min(L + 3, s.x + s.v * dt)); s.F = F;
+    const inBox = s.x >= BOX[0] && s.x <= BOX[1] && Math.abs(s.v) < .15; s.park = inBox ? (s.park || 0) + dt : 0; if (s.park >= 1 && !s.done) s.done = S.t; return F; }
+  function aiPush(s) { const target = (BOX[0] + BOX[1]) / 2, d = target - s.x, vWant = Math.sign(d) * Math.min(4.2, Math.sqrt(2 * 1.6 * Math.abs(d))) * .92; const e = vWant - s.v; return Math.abs(e) < .25 ? (zone(s.x)[2] === 'ice' ? 0 : Math.sign(d) * (Math.abs(d) > .8 ? PUSH : 0)) : Math.sign(e) * PUSH; }
+  function start() { S = { t: 0, me: { x: 1, v: 0 }, ai: { x: 1, v: 0 }, on: true }; $('start').hidden = $('end').hidden = true; last = performance.now(); requestAnimationFrame(loop); }
+  function loop(now) { const dt = Math.min(.04, (now - last) / 1000); last = now; if (!S.on) return;
+    S.t += dt; step(S.me, hold * PUSH, dt); if (!S.ai.done) step(S.ai, aiPush(S.ai), dt);
+    $('tm').textContent = S.t.toFixed(1); $('sp').textContent = Math.abs(S.me.v).toFixed(1); $('ds').textContent = Math.max(0, BOX[0] - S.me.x).toFixed(0); stateText(S.me.F);
+    draw(); if (S.me.done || S.t > 120) return end(); requestAnimationFrame(loop); }
+  function stateText(F) { const n = Math.round(F.net * 10) / 10, v = S.me.v, sv = Math.abs(v) < .02;
+    $('state').textContent = Math.abs(n) < .05 ? (sv ? `힘의 평형 — 알짜힘 0 N · 멈춘 상태 그대로` : `힘의 평형 — 알짜힘 0 N · 속력 그대로`) : `알짜힘 ${Math.abs(n)} N ${n > 0 ? '앞쪽' : '뒤쪽'} → ${sv ? '움직이기 시작' : (n > 0) === (v > 0) ? '빨라져요' : '느려져요'}`; }
+  function end() { S.on = false; const me = S.me.done, ai = S.ai.done, win = me && (!ai || me < ai), k = 'l' + lv; const old = rec[k], best = me && (!old || me < old); if (best) { rec[k] = Math.round(me * 10) / 10; try { localStorage.setItem('park-sled', JSON.stringify(rec)); } catch (e) {} }
+    const stars = !me ? 0 : me <= [16, 17, 19][lv] ? 3 : me <= [21, 22, 24][lv] ? 2 : 1;
+    $('eT').textContent = !me ? '시간이 다 됐어요' : win ? '🏆 먼저 멈춰 섰어요!' : '로봇 썰매가 먼저 들어왔어요'; $('eL').textContent = me ? `${me.toFixed(1)}초 · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} (로봇 ${ai ? ai.toFixed(1) + '초' : '아직'})` : '';
+    $('eR').textContent = (best ? '🎉 내 최고 기록! ' : old ? `내 최고 ${old}초 · ` : '') + '멈추려면 움직이는 반대쪽으로 힘을 줘서 알짜힘을 뒤쪽으로!'; $('end').hidden = false; $('again').focus(); }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  function arrow(x, y, len, col, w, label, d) { if (Math.abs(len) < 1) return; const s = Math.sign(len); g.strokeStyle = g.fillStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len - s * 10 * d, y); g.stroke();
+    g.beginPath(); g.moveTo(x + len, y); g.lineTo(x + len - s * 12 * d, y - 7 * d); g.lineTo(x + len - s * 12 * d, y + 7 * d); g.fill(); if (label) { g.font = `700 ${11 * d}px system-ui`; g.textAlign = 'center'; g.fillText(label, x + len / 2, y - 8 * d); } }
+  function sled(x, y, sc, col, F, me, d) { const w = 70 * sc * d, h = 26 * sc * d;
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x, y + 4 * d, w * .55, 6 * d, 0, 0, 7); g.fill();
+    g.strokeStyle = '#5a3a22'; g.lineWidth = 4 * d * sc; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2 - 8 * d, y); g.quadraticCurveTo(x + w / 2 + 6 * d, y, x + w / 2 + 4 * d, y - 12 * d * sc); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2 + 4 * d, y - h - 6 * d, w - 14 * d, h, 6 * d); g.fill(); g.fillStyle = '#ffffffaa'; g.fillRect(x - w / 2 + 10 * d, y - h - 2 * d, w * .35, 4 * d);
+    const px = x - w / 2, py = y - h * .9 - 6 * d; g.fillStyle = '#3a4a5a'; g.fillRect(px - 6 * d, py - 2 * d, 10 * d, 4 * d); const sp = (performance.now() / 40) % 6.28; g.strokeStyle = '#7a8a9a'; g.lineWidth = 3 * d; g.beginPath(); g.moveTo(px - 8 * d, py - 14 * d * Math.cos(sp) * sc); g.lineTo(px - 8 * d, py + 14 * d * Math.cos(sp) * sc); g.stroke();
+    if (F && me) { const k = 22 * d, ay = y - h - 26 * d; arrow(x, ay, F.push * k, '#e2503a', 5 * d, F.push ? `추진력 ${Math.abs(F.push)} N` : '', d); arrow(x, ay - 26 * d, F.fr * k, '#7a4ad6', 5 * d, Math.abs(F.fr) > .05 ? `마찰력 ${Math.abs(Math.round(F.fr * 10) / 10)} N` : '', d);
+      if (F.wind) arrow(x, ay - 52 * d, F.wind * k, '#2a9ad6', 5 * d, `바람 ${Math.abs(F.wind)} N`, d); const n = Math.round(F.net * 10) / 10; arrow(x, y + 22 * d, n * k, '#16324a', 8 * d, Math.abs(n) > .05 ? `알짜힘 ${Math.abs(n)} N` : '', d); if (Math.abs(n) <= .05) { g.fillStyle = '#16324a'; g.font = `800 ${12 * d}px system-ui`; g.textAlign = 'center'; g.fillText('알짜힘 0', x, y + 26 * d); } } }
+  function draw() {
+    const W = cv.width, H = cv.height, d = devicePixelRatio || 1; if (!W) return; const s = S || { me: { x: 1 }, ai: { x: 1 } }, ppm = Math.max(26 * d, W / 26), camX = Math.max(0, Math.min(L + 4 - W / ppm, s.me.x - W / ppm * .35)), X = m => (m - camX) * ppm;
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#bfe3fa'); sky.addColorStop(1, '#eef8ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#d6e9f5'; g.beginPath(); g.moveTo(0, H * .42); for (let i = 0; i <= 12; i++) g.lineTo(W * i / 12 - (camX * ppm * .2) % (W / 6), H * (.3 + .1 * ((i * 37) % 7) / 7)); g.lineTo(W, H * .55); g.lineTo(0, H * .55); g.fill();
+    const lanes = [H * .5, H * .82];
+    for (const [i, y] of lanes.entries()) { for (const z of C[lv].z) { g.fillStyle = z[2] === 'ice' ? (i ? '#a9dcf5' : '#bfe6f8') : (i ? '#f4f8fb' : '#ffffff'); g.fillRect(X(z[0]), y, X(z[1]) - X(z[0]), H * .1); if (z[2] === 'ice') { g.fillStyle = '#ffffff88'; for (let m = z[0]; m < z[1]; m += 2.5) g.fillRect(X(m), y + 6 * d, 18 * d, 3 * d); }
+        if (z[3]) { g.fillStyle = '#2a9ad6aa'; g.font = `${14 * d}px system-ui`; g.textAlign = 'center'; for (let m = z[0] + 1.5; m < z[1]; m += 3) g.fillText(z[3] > 0 ? '≫' : '≪', X(m) + ((performance.now() / 15) % 30) * Math.sign(z[3]) * d, y - 40 * d); } }
+      g.fillStyle = '#9fb8cc'; g.fillRect(X(0), y + H * .1, X(L + 3) - X(0), 3 * d); }
+    for (const y of lanes) { g.fillStyle = '#ffe58a66'; g.fillRect(X(BOX[0]), y - 70 * d, X(BOX[1]) - X(BOX[0]), 70 * d); for (const m of BOX) { g.fillStyle = '#5a3a22'; g.fillRect(X(m) - 2 * d, y - 60 * d, 4 * d, 60 * d); g.fillStyle = '#e2503a'; g.beginPath(); g.moveTo(X(m) + 2 * d, y - 60 * d); g.lineTo(X(m) + 22 * d, y - 52 * d); g.lineTo(X(m) + 2 * d, y - 44 * d); g.fill(); } }
+    g.fillStyle = '#5d7690'; g.font = `${11 * d}px system-ui`; g.textAlign = 'center'; for (let m = 0; m <= L; m += 10) g.fillText(m + ' m', X(m), lanes[1] + H * .1 + 16 * d);
+    g.fillStyle = '#16324a'; g.textAlign = 'left'; g.font = `700 ${12 * d}px system-ui`; g.fillText('나', 8 * d, lanes[0] - 4 * d); g.fillText('로봇 썰매', 8 * d, lanes[1] - 4 * d);
+    sled(X(s.ai.x), lanes[1], 1.1, '#7aa7c7', null, false, d); sled(X(s.me.x), lanes[0], 1.35, '#ff8a6a', s.me.F, true, d);
+  }
+  const press = (el, v) => { const on = e => { e.preventDefault(); hold = v; el.classList.add('on'); }, off = () => { if (hold === v) hold = 0; el.classList.remove('on'); }; el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off); };
+  press($('bFwd'), 1); press($('bBack'), -1);
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'ArrowRight') { hold = 1; $('bFwd').classList.add('on'); } if (e.key === 'ArrowLeft') { hold = -1; $('bBack').classList.add('on'); } if (e.key === 'Enter' && !$('start').hidden) start(); });
+  addEventListener('keyup', e => { if (e.key === 'ArrowRight' && hold === 1) { hold = 0; $('bFwd').classList.remove('on'); } if (e.key === 'ArrowLeft' && hold === -1) { hold = 0; $('bBack').classList.remove('on'); } });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { lv = +b.dataset.l; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); showRec(); draw(); });
+  const showRec = () => { $('rec').textContent = rec['l' + lv] ? `${C[lv].name} 내 최고 ${rec['l' + lv]}초` : ''; };
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; showRec(); $('go').focus(); };
+  new ResizeObserver(size).observe(cv); showRec(); setInterval(() => { if (!S || !S.on) draw(); }, 60);
+  window.__sl = { forces, step, st: () => S, start, setHold: v => hold = v, lv: v => lv = v };   // 점검용
+}
+</script>
+</body>
+</html>
