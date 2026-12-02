@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>낱말 탐정</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* 국어관 · 낱말 탐정 — 국어 개념어를 자모 단위로 6번 안에 맞힌다. 초록 = 자리까지 맞음 · 노랑 = 들어 있지만 자리가 다름 · 회색 = 없음 */
+:root{--c:#8a5a2b}
+.grid{display:grid;gap:6px;justify-content:center}
+.line{display:grid;grid-auto-flow:column;gap:6px;align-items:center}
+.box{width:min(48px,11vw);aspect-ratio:1;border:2px solid var(--line);border-radius:10px;display:grid;place-items:center;font-size:min(24px,6vw);font-weight:800;background:var(--card);transition:background .2s,border-color .2s}
+.box.f{border-color:#b9a684}
+.box.ok{background:var(--ok);border-color:var(--ok);color:#fff}.box.mid{background:var(--mid);border-color:var(--mid);color:#fff}.box.no{background:var(--no);border-color:var(--no);color:#fff}
+.box.flip{animation:flip .38s ease both}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.word{min-width:48px;font-size:15px;color:var(--mut);font-weight:700;padding-left:4px}
+.clue{background:var(--card);border:1px dashed #c9b48a;border-radius:14px;padding:10px 12px}
+.clue b{color:var(--c)}
+.kb{display:grid;gap:6px;user-select:none;-webkit-user-select:none}
+.kb .kr{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1;max-width:44px;min-height:48px;padding:0;background:#e9dcc2;color:var(--ink);font-size:19px;font-weight:700;border-radius:9px}
+.kb button.w{max-width:76px;font-size:15px}
+.kb button.ok{background:var(--ok);color:#fff}.kb button.mid{background:var(--mid);color:#fff}.kb button.no{background:#cfc6b6;color:#fff}
+.preview{text-align:center;font-size:15px;color:var(--mut);min-height:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="g">
+    <h1>낱말 탐정<small>국어 개념어를 자모 단서로 <b>6번</b> 안에 맞혀요</small></h1>
+    <div class="stat"><div><b id="st">0</b><span>맞힌 낱말</span></div></div>
+  </header>
+  <p class="note">자모를 하나씩 눌러 써요. 예) <b>비유</b> = ㅂ ㅣ ㅇ ㅠ · 겹모음·겹받침은 나눠서 (ㅘ = ㅗ ㅏ)</p>
+  <div class="clue" id="clue"><span id="len"></span> <button class="soft" id="bClue" style="min-height:36px;padding:6px 12px;margin-left:6px">🔍 단서 보기</button><div id="cl" hidden></div></div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+  <div class="preview" id="pv"></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="kb" id="kb"></div>
+</div>
+<div class="over" id="over" hidden><div><h2 id="oT"></h2><p style="font-size:22px;margin:6px 0"><b id="oW"></b></p><p class="note" id="oP" style="margin-bottom:14px"></p><button id="oNext">다음 낱말 ▶</button></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  /* 낱말 · 뜻 (중학교 국어 개념어) */
+  const WORDS = [
+    ['비유', '어떤 것을 그와 비슷한 다른 것에 빗대어 나타내는 표현 방법'], ['상징', '추상적인 생각이나 뜻을 구체적인 사물로 나타내는 것'], ['운율', '시에서 소리의 반복 등으로 생기는 말의 가락'],
+    ['반어', '실제와 반대되는 말로 뜻을 강조하는 표현 방법'], ['역설', '겉으로는 모순되어 보이지만 그 속에 참된 뜻을 담은 표현'], ['풍자', '사회나 인물의 잘못을 빗대어 비웃으며 비판하는 것'],
+    ['해학', '익살스럽고 너그러운 웃음으로 대상을 감싸는 것'], ['묘사', '대상을 그림 그리듯 자세하게 나타내는 방법'], ['서술', '사건이나 생각을 차례대로 적어 나가는 것'],
+    ['논증', '주장이 옳다는 것을 근거를 들어 밝히는 것'], ['주장', '글쓴이가 내세우는 자기의 생각'], ['근거', '주장을 뒷받침하는 까닭이나 자료'], ['요약', '글의 중요한 내용을 간추려 짧게 나타내는 것'],
+    ['반론', '상대의 주장에 반대하여 펴는 의견'], ['화자', '시에서 말하는 사람'], ['시점', '소설에서 이야기를 전하는 사람의 위치와 관점'], ['갈등', '인물과 인물, 인물과 환경 사이의 대립과 충돌'],
+    ['배경', '이야기 속 사건이 일어나는 시간·공간·사회적 환경'], ['주제', '글쓴이가 글에서 말하고자 하는 중심 생각'], ['문단', '하나의 중심 생각으로 묶인 글의 단위'],
+    ['음운', '말의 뜻을 구별해 주는 소리의 가장 작은 단위'], ['품사', '단어를 기능·형태·의미에 따라 나눈 갈래'], ['명사', '사람이나 사물의 이름을 나타내는 품사'], ['동사', '사람이나 사물의 움직임을 나타내는 품사'],
+    ['조사', '체언 뒤에 붙어 다른 말과의 문법적 관계를 나타내는 품사'], ['어미', '용언의 어간 뒤에 붙어 모양이 바뀌는 부분'], ['접사', '단어의 앞이나 뒤에 붙어 새 단어를 만드는 말'],
+    ['비판', '옳고 그름을 따져 평가하는 것'], ['해석', '글이나 작품의 뜻을 이해하여 풀어 설명하는 것'], ['감상', '작품을 읽고 느끼고 생각하는 것'], ['공감', '남의 감정이나 생각을 자기도 그렇다고 느끼는 것'],
+    ['토론', '어떤 문제에 대해 찬반으로 나뉘어 근거를 들어 논의하는 것'], ['협상', '이해관계가 다른 사람들이 합의에 이르려고 의논하는 것'], ['매체', '정보를 전달하는 수단 (신문, 방송, 인터넷 등)'],
+    ['광고', '상품이나 정보를 널리 알리는 일'], ['정의', '어떤 말이나 대상의 뜻을 분명하게 밝혀 정하는 설명 방법'], ['예시', '구체적인 예를 들어 설명하는 방법'], ['대조', '둘 이상의 대상의 차이점을 들어 설명하는 방법'],
+    ['비교', '둘 이상의 대상의 공통점을 들어 설명하는 방법'], ['분류', '기준에 따라 대상을 나누거나 묶는 설명 방법'], ['분석', '대상을 이루는 요소로 나누어 설명하는 방법'], ['인과', '원인과 결과의 관계로 설명하는 방법'],
+    ['문체', '글쓴이의 개성이 드러나는 문장의 특징'], ['어조', '말하는 이의 태도가 드러나는 말투'], ['수필', '일상의 경험과 느낌을 자유롭게 쓴 글'], ['희곡', '공연을 위해 쓴 연극의 대본'],
+  ];
+  /* 한글 자모 나누기 · 합치기 */
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const SPLIT = { 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ', 'ㅚ': 'ㅗㅣ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㅟ': 'ㅜㅣ', 'ㅢ': 'ㅡㅣ', 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+  const JOIN = Object.fromEntries(Object.entries(SPLIT).map(([k, v]) => [v, k]));
+  const isV = j => JUNG.includes(j) && !SPLIT[j], isC = j => CHO.includes(j);
+  const split = w => [...w].flatMap(ch => { const k = ch.charCodeAt(0) - 0xAC00; if (k < 0 || k > 11171) return [ch]; const jo = k % 28, ju = (k / 28 | 0) % 21, ch0 = k / 588 | 0;
+    return [CHO[ch0], ...(SPLIT[JUNG[ju]] || JUNG[ju]), ...(jo ? [...(SPLIT[JONG[jo]] || JONG[jo])] : [])]; });
+  /* 자모 줄 → 글자(초성 + 모음 1~2 + 받침 0~2). 다 쓰는 방법이 있으면 그 글자, 없으면 null */
+  function compose(js) {
+    const memo = new Map(), go = i => { if (i === js.length) return ''; if (memo.has(i)) return memo.get(i); let out = null;
+      const c = js[i]; if (isC(c) && i + 1 < js.length && isV(js[i + 1])) {
+        const vs = [[js[i + 1], 2]]; if (i + 2 < js.length && JOIN[js[i + 1] + js[i + 2]]) vs.push([JOIN[js[i + 1] + js[i + 2]], 3]);
+        for (const [v, n] of vs) { const fs = [['', 0]]; const a = js[i + n], b = js[i + n + 1]; if (a && JONG.includes(a)) fs.push([a, 1]); if (a && b && JOIN[a + b] && JONG.includes(JOIN[a + b])) fs.push([JOIN[a + b], 2]);
+          for (const [f, m] of fs.reverse()) { const rest = go(i + n + m); if (rest !== null) { out = String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(f)) + rest; break; } } if (out !== null) break; } }
+      memo.set(i, out); return out; };
+    return go(0);
+  }
+  const KEYS = [['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ', 'ㅅ', 'ㅛ', 'ㅕ', 'ㅑ', 'ㅐ', 'ㅔ'], ['ㅁ', 'ㄴ', 'ㅇ', 'ㄹ', 'ㅎ', 'ㅗ', 'ㅓ', 'ㅏ', 'ㅣ'], ['ㅋ', 'ㅌ', 'ㅊ', 'ㅍ', 'ㅠ', 'ㅜ', 'ㅡ', '⌫'], ['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ', 'ㅒ', 'ㅖ', '확인']];
+  const CODE = { KeyQ: 'ㅂ', KeyW: 'ㅈ', KeyE: 'ㄷ', KeyR: 'ㄱ', KeyT: 'ㅅ', KeyY: 'ㅛ', KeyU: 'ㅕ', KeyI: 'ㅑ', KeyO: 'ㅐ', KeyP: 'ㅔ', KeyA: 'ㅁ', KeyS: 'ㄴ', KeyD: 'ㅇ', KeyF: 'ㄹ', KeyG: 'ㅎ', KeyH: 'ㅗ', KeyJ: 'ㅓ', KeyK: 'ㅏ', KeyL: 'ㅣ', KeyZ: 'ㅋ', KeyX: 'ㅌ', KeyC: 'ㅊ', KeyV: 'ㅍ', KeyB: 'ㅠ', KeyN: 'ㅜ', KeyM: 'ㅡ' };
+  const SHIFT = { 'ㅂ': 'ㅃ', 'ㅈ': 'ㅉ', 'ㄷ': 'ㄸ', 'ㄱ': 'ㄲ', 'ㅅ': 'ㅆ', 'ㅐ': 'ㅒ', 'ㅔ': 'ㅖ' };
+
+  let ans, A, rows, cur, done, solved = 0, order = [];
+  const pickWord = () => { if (!order.length) order = WORDS.map((_, i) => i).sort(() => Math.random() - .5); return WORDS[order.pop()]; };
+  function start() { ans = pickWord(); A = split(ans[0]); rows = []; cur = []; done = false; $('cl').hidden = true; $('cl').innerHTML = `<b>뜻</b> ${ans[1]}`; $('bClue').hidden = false;
+    $('len').innerHTML = `낱말 <b>${ans[0].length}글자</b> · 자모 <b>${A.length}개</b>`; $('msg').textContent = ''; $('over').hidden = true;
+    $('kb').querySelectorAll('button').forEach(b => b.className = b.dataset.k.length > 1 ? 'w' : ''); draw(); }
+  function draw() {
+    $('grid').innerHTML = Array.from({ length: 6 }, (_, r) => { const R = rows[r], js = R ? R.js : r === rows.length ? cur : [];
+      return `<div class="line">${A.map((_, i) => `<div class="box ${R ? R.res[i] + ' flip' : js[i] ? 'f' : ''}" style="${R ? `animation-delay:${i * 70}ms` : ''}">${js[i] || ''}</div>`).join('')}<span class="word">${R ? R.word : ''}</span></div>`; }).join('');
+    const w = cur.length ? compose(cur) : ''; $('pv').textContent = cur.length ? (w ? `쓰는 중: ${w}` : '쓰는 중: (아직 글자가 안 돼요)') : '';
+  }
+  function grade(js) {   // 같은 자모가 여러 개여도 정답에 있는 개수만큼만 노랑
+    const res = js.map(() => 'no'), left = {}; A.forEach((a, i) => { if (js[i] === a) res[i] = 'ok'; else left[a] = (left[a] || 0) + 1; });
+    js.forEach((j, i) => { if (res[i] !== 'ok' && left[j]) { res[i] = 'mid'; left[j]--; } }); return res; }
+  function key(k) {
+    if (done) return;
+    if (k === '⌫') { cur.pop(); return draw(); }
+    if (k === '확인') {
+      if (cur.length < A.length) return say(`자모 ${A.length}개를 채워 주세요`);
+      const word = compose(cur); if (!word) return say('글자가 되지 않아요. 자음 + 모음 순서를 확인해 주세요');
+      const res = grade(cur); rows.push({ js: cur, res, word }); paintKeys(cur, res); cur = []; draw();
+      if (res.every(r => r === 'ok')) { done = true; solved++; $('st').textContent = solved; setTimeout(() => end(true), 700); }
+      else if (rows.length >= 6) { done = true; setTimeout(() => end(false), 700); }
+      else if (rows.length === 3 && $('cl').hidden) { $('cl').hidden = false; $('bClue').hidden = true; say('단서가 열렸어요'); }
+      return; }
+    if (cur.length < A.length) { cur.push(k); draw(); }
+  }
+  function paintKeys(js, res) { const rank = { ok: 3, mid: 2, no: 1 }; js.forEach((j, i) => { const b = $('kb').querySelector(`[data-k="${j}"]`); if (!b) return; const now = b.classList.contains('ok') ? 3 : b.classList.contains('mid') ? 2 : b.classList.contains('no') ? 1 : 0; if (rank[res[i]] > now) b.className = res[i]; }); }
+  let st = 0; function say(t) { $('msg').textContent = t; clearTimeout(st); st = setTimeout(() => $('msg').textContent = '', 2200); const L = $('grid').children[rows.length]; if (L) { L.classList.remove('shake'); void L.offsetWidth; L.classList.add('shake'); } }
+  function end(ok) { $('oT').textContent = ok ? `🎉 ${rows.length}번 만에 맞혔어요!` : '아쉬워요, 정답은'; $('oW').textContent = ans[0]; $('oP').textContent = ans[1]; $('over').hidden = false; $('oNext').focus(); }
+  $('kb').innerHTML = KEYS.map(r => `<div class="kr">${r.map(k => `<button data-k="${k}" class="${k.length > 1 ? 'w' : ''}" aria-label="${k === '⌫' ? '지우기' : k}">${k}</button>`).join('')}</div>`).join('');
+  $('kb').addEventListener('click', e => { const b = e.target.closest('button'); if (b) key(b.dataset.k); });
+  addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); return $('over').hidden ? key('확인') : start(); } if (e.key === 'Backspace') { e.preventDefault(); return key('⌫'); }
+    let k = CODE[e.code]; if (!k) { if (/^[ㄱ-ㅣ]$/.test(e.key)) k = e.key; else return; } if (e.shiftKey && SHIFT[k]) k = SHIFT[k]; e.preventDefault(); key(k); });
+  $('bClue').onclick = () => { $('cl').hidden = false; $('bClue').hidden = true; };
+  $('oNext').onclick = start;
+  start();
+  window.__kw = { split, compose, grade: js => grade(js), ans: () => ans, key };   // 점검용
+}
+</script>
+</body>
+</html>

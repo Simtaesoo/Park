@@ -1,12 +1,12 @@
-/* 학습콘텐츠 체험관 — 3D 세계(땅 · 하늘 · 산 · 마을 · 놀이기구 · 숲 · 정원)
-   - 놀이기구는 rides.json(tools/build-rides.mjs 가 science · history 의 수업 앱으로 만듦)에서 저절로 세운다. 단원마다 거리 하나.
-   - 많은 것(천막 474채 · 소나무 · 석등)은 한 번에 그리기(InstancedMesh)로 휴대폰에서도 가볍게.
+/* 학습콘텐츠 체험관 — 3D 세계(땅 · 하늘 · 산 · 광장 · 과목관 · 숲 · 정원)
+   - 광장 둘레 둥근 길 바깥에 과목관(halls.js)이 하나씩, 저마다 그 과목다운 건물로 선다.
+   - 많은 것(소나무 · 석등)은 한 번에 그리기(InstancedMesh)로 휴대폰에서도 가볍게.
    - 그림자는 내 캐릭터 둘레만(해가 나를 따라다님). 멀리는 안개와 하늘색이 섞인다. */
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 export function buildWorld(T, S, R, opt = {}) {
-  const W = { BX: 228, BZ: 92 };
+  const W = { BX: 95, BZ: 86 };
   const LM = new Map(), lam = (c, o) => { const k = c + JSON.stringify(o || {}); if (!LM.has(k)) LM.set(k, new T.MeshLambertMaterial(Object.assign({ color: c }, o))); return LM.get(k); };
   const add = (geo, mat, x, y, z, par, sh) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sh !== false) { m.castShadow = true; m.receiveShadow = true; } (par || S).add(m); return m; };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -47,14 +47,13 @@ export function buildWorld(T, S, R, opt = {}) {
 
   const ZONES = W.ZONES = [
     { id: 'plaza', name: '광장', x: 0, z: 0, w: 30, d: 30, col: '#e4d6b8' },
-    { id: 'sci', name: '과학 마을', x: -128, z: 0, w: 194, d: 176, col: '#cfe0cf', gate: -30 },
-    { id: 'his', name: '역사 마을', x: 128, z: 0, w: 194, d: 176, col: '#ecd9bf', gate: 30 },
-    { id: 'rest', name: '쉼터 숲', x: 0, z: -46, w: 40, d: 36, col: '#c5d6a8' },
-    { id: 'gar', name: '선생님 정원', x: 0, z: 44, w: 44, d: 30, col: '#dfe4bf' },
+    { id: 'rest', name: '쉼터 숲', x: 0, z: -68, w: 40, d: 36, col: '#c5d6a8' },
+    { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
-  for (const z of ZONES) if (z.id === 'sci' || z.id === 'his') { const m = add(new T.PlaneGeometry(z.w, z.d), lam(z.col), z.x, .015, z.z, S, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; }
-  road(-31, 0, 31, 0, 5.5); road(0, -30, 0, 30, 5);   // 큰길(동서 · 남북)
+  road(0, -52, 0, 52, 5);   // 남북 큰길(쉼터 숲 ↔ 광장 ↔ 정원)
+  { const t = sand.clone(); t.needsUpdate = true; t.repeat.set(16, 2); const ring = add(new T.RingGeometry(31, 36, 96, 1), new T.MeshLambertMaterial({ map: t }), 0, .022, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; }   // 과목관을 잇는 둥근 길
+  for (const sx of [-1, 1]) road(sx * 15, 0, sx * 31, 0, 4);   // 광장 → 둥근 길(동 · 서)
 
   /* ── 글씨 팻말 ── */
   const sprite = (lines, w = 512, hh = 140, bg = 'rgba(255,251,242,.95)', scale = 1) => { const t = tex(w, hh, (g) => { g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, w - 8, hh - 8, 24); g.fill(); g.strokeStyle = 'rgba(42,26,18,.22)'; g.lineWidth = 4; g.stroke(); g.textAlign = 'center';
@@ -62,16 +61,56 @@ export function buildWorld(T, S, R, opt = {}) {
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w / 100 * scale, hh / 100 * scale, 1); s.renderOrder = 2; return s; };
   W.sprite = sprite;
 
-  /* ── 마을 문: 과학은 둥근 아치, 역사는 홍살문 ── */
-  for (const [x, kind] of [[-30, 'sci'], [30, 'his']]) {
-    const g = new T.Group(); g.position.set(x, 0, 0); g.rotation.y = Math.PI / 2; S.add(g);
-    const col = kind === 'sci' ? '#3d8fd6' : '#b0302a';
-    for (const s of [-1, 1]) add(new T.CylinderGeometry(.32, .38, 6, 12), lam(col), s * 4.4, 3, 0, g);
-    if (kind === 'sci') { const a = add(new T.TorusGeometry(4.4, .3, 10, 32, Math.PI), lam(col), 0, 6, 0, g); a.rotation.z = 0; }
-    else { add(new T.BoxGeometry(10, .35, .35), lam(col), 0, 6.2, 0, g); add(new T.BoxGeometry(9, .25, .25), lam(col), 0, 5.5, 0, g); for (let i = -6; i <= 6; i++) add(new T.BoxGeometry(.08, .9, .08), lam(col), i * .6, 6.7, 0, g); add(new T.BoxGeometry(1.2, 1.2, .1), lam('#e8c060'), 0, 7.4, 0, g); }
-    const s = sprite([[Z[kind].name, 60]], 420, 110, undefined, .9); s.position.set(x, kind === 'sci' ? 8.6 : 8.8, 0); S.add(s);
+  for (const [x, z, name] of [[0, -50, '쉼터 숲'], [0, 50, '선생님 정원']]) { const s = sprite([[name, 56]], 380, 100, undefined, .7); s.position.set(x + 4.2, 3, z); S.add(s); add(new T.CylinderGeometry(.1, .12, 2.4, 8), lam('#6a4a2a'), x + 4.2, 1.2, z); }
+
+  const glowTex = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,200,110,1)'); r.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  /* ── 과목관: 광장 둘레 12자리(30° 간격) 중 11자리. 앞(문)은 광장 쪽. 한 자리는 놀이공원 입구로 비워 둠 ── */
+  W.HALLS = [];
+  W.addHalls = (list) => list.forEach((h, k) => {
+    const a = (15 + 30 * (k >= 6 ? k + 1 : k)) * Math.PI / 180 + Math.PI / 2, R0 = 44, x = Math.cos(a) * R0, z = Math.sin(a) * R0;
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); S.add(g);
+    hall(g, h); const sp = sprite([[h.ic + ' ' + h.name, 58], [h.game ? h.title : '준비 중', 34, h.game ? '#7a5a2a' : '#9a8a7a']], 460, 140, undefined, .85); sp.position.set(0, 9.2, 0); g.add(sp);
+    if (h.game) { const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .45 })); gl.scale.set(7, 5, 1); gl.position.set(0, 2.2, 4.2); g.add(gl); }
+    W.HALLS.push(Object.assign({}, h, { x, z, fx: Math.cos(a) * 37.5, fz: Math.sin(a) * 37.5, g }));
+  });
+  function hall(g, h) {   // 과목다운 건물(크기 약 8 × 6). 문(+z 쪽)이 광장을 본다
+    const c = h.col, wall = '#f3ead6', st = h.style, pillar = (px, pz, hh = 3.4, col = '#9a3426') => add(new T.CylinderGeometry(.2, .22, hh, 10), lam(col), px, hh / 2, pz, g);
+    add(new T.BoxGeometry(9, .5, 7), lam('#cdbf9f'), 0, .25, 0, g); add(new T.BoxGeometry(2, .25, 1.2), lam('#cdbf9f'), 0, .12, 4, g);   // 기단 · 계단
+    if (st === 'hanok' || st === 'pavilion') {
+      add(new T.BoxGeometry(7, 3.2, 4.6), lam(wall), 0, 2.1, -.2, g); for (const px of [-3.2, -1.1, 1.1, 3.2]) pillar(px, 2.2, 3.4, '#8a2e22');
+      add(new T.BoxGeometry(1.6, 2.2, .1), lam(c), 0, 1.6, 2.15, g);
+      const r = add(hanokRoof(), lam(st === 'pavilion' ? '#7a2a22' : '#4a4f55'), 0, 3.8, 0, g); r.scale.set(1.75, 1.35, 1.7); add(new T.BoxGeometry(7.8, .3, .4), lam('#2f3338'), 0, 5.4, 0, g);
+      if (st === 'pavilion') { add(new T.BoxGeometry(3.4, 1.4, 2.6), lam(wall), 0, 5.9, 0, g); const r2 = add(hanokRoof(), lam('#7a2a22'), 0, 6.5, 0, g); r2.scale.set(1, .9, 1); }
+    } else if (st === 'dome') {
+      add(new T.CylinderGeometry(3.6, 3.8, 3.4, 32), lam(wall), 0, 2.2, 0, g); add(new T.SphereGeometry(3.7, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), lam('#e8eef6'), 0, 3.9, 0, g);
+      add(new T.BoxGeometry(.9, 3.4, .2), lam('#2a3a5a'), 0, 5.4, 3.1, g).rotation.x = -.6; add(new T.BoxGeometry(1.6, 2.3, .1), lam(c), 0, 1.65, 3.75, g);
+    } else if (st === 'pyramid') {
+      add(new T.BoxGeometry(7, 2.8, 5.4), lam(wall), 0, 1.9, 0, g); const p = add(new T.ConeGeometry(5, 4.6, 4), new T.MeshLambertMaterial({ color: c, transparent: true, opacity: .88 }), 0, 5.6, 0, g); p.rotation.y = Math.PI / 4;
+      add(new T.BoxGeometry(1.6, 2.1, .1), lam('#2a3a5a'), 0, 1.55, 2.75, g); for (const s2 of [-1, 1]) add(new T.TorusGeometry(.55, .09, 8, 3), lam('#f0c040'), s2 * 2.3, 2.1, 2.76, g);
+    } else if (st === 'modern') {
+      add(new T.BoxGeometry(7.4, 5.2, 5), lam('#e6e8ec'), 0, 3.1, 0, g); for (const y of [2.1, 3.6]) add(new T.BoxGeometry(6.6, .7, .1), lam('#9fd8ff', { emissive: '#3a9adf', emissiveIntensity: .6 }), 0, y, 2.52, g);
+      add(new T.BoxGeometry(7.8, .3, 5.4), lam(c), 0, 5.85, 0, g); add(new T.CylinderGeometry(.06, .06, 2.4, 6), lam('#3a3a3a'), 2.6, 7.2, 0, g); add(new T.SphereGeometry(.2, 10, 8), lam('#ff5a4a', { emissive: '#ff2010', emissiveIntensity: .8 }), 2.6, 8.4, 0, g);
+    } else if (st === 'shell') {
+      add(new T.BoxGeometry(7.6, .9, 5), lam(wall), 0, .95, 0, g); const sh = add(new T.SphereGeometry(4.2, 32, 16, -Math.PI / 2, Math.PI, 0, Math.PI / 2), new T.MeshLambertMaterial({ color: '#f6efe2', side: T.DoubleSide }), 0, 1.4, -1, g); sh.scale.set(1, 1.15, 1);
+      add(new T.TorusGeometry(4.2, .12, 6, 24, Math.PI), lam(c), 0, 1.4, -1, g);
+      for (let i = -2; i <= 2; i++) add(new T.BoxGeometry(.18, .9 + Math.abs(i) * .1, .18), lam('#2a2a2a'), i * .9, 1.85, .6, g);
+    } else if (st === 'globe') {
+      add(new T.BoxGeometry(6.6, 2.6, 5), lam(wall), 0, 1.8, 0, g); const gb = add(new T.SphereGeometry(2.4, 28, 18), lam(c), 0, 5.6, 0, g); gb.rotation.z = .4;
+      add(new T.TorusGeometry(2.7, .1, 8, 40), lam('#d8b050'), 0, 5.6, 0, g).rotation.set(Math.PI / 2, .4, 0); add(new T.BoxGeometry(1.6, 2, .1), lam('#2a3a5a'), 0, 1.5, 2.55, g);
+      for (const [la, lo] of [[.3, .5], [-.4, 2], [.6, 3.6], [-.1, 5]]) add(new T.SphereGeometry(.7, 10, 8), lam('#6aa84a'), Math.cos(lo) * 2.1 * Math.cos(la), 5.6 + Math.sin(la) * 2.1, Math.sin(lo) * 2.1 * Math.cos(la), g).scale.set(1, .5, 1);
+    } else if (st === 'gable') {
+      add(new T.BoxGeometry(6.8, 3.4, 5), lam('#efe3cf'), 0, 2.2, 0, g); const r = add(new T.CylinderGeometry(.01, 3.6, 2.2, 4, 1), lam(c), 0, 5, 0, g); r.rotation.y = Math.PI / 4; r.scale.set(1.35, 1, .95);
+      add(new T.BoxGeometry(1.8, 6.6, 1.8), lam('#e6d8bf'), 2.6, 3.8, 1, g); add(new T.ConeGeometry(1.4, 1.6, 4), lam(c), 2.6, 7.9, 1, g).rotation.y = Math.PI / 4;
+      add(new T.CylinderGeometry(.6, .6, .1, 24), lam('#fffaf0'), 2.6, 6, 1.95, g).rotation.x = Math.PI / 2; add(new T.BoxGeometry(1.4, 2.1, .1), lam('#2a3a5a'), -.8, 1.55, 2.55, g);
+    } else {   // atelier
+      add(new T.BoxGeometry(7, 3.6, 5), lam('#f7f2e8'), 0, 2.3, 0, g); const r = add(new T.BoxGeometry(7.6, .3, 5.8), lam(c), 0, 4.6, -.4, g); r.rotation.x = -.28;
+      add(new T.BoxGeometry(4.4, 2.2, .1), lam('#bfe6ff', { emissive: '#5aa0d0', emissiveIntensity: .25 }), -.6, 2.6, 2.52, g);
+      ['#e0503a', '#f0c040', '#3a9a6a', '#3a6ad6', '#a050c0'].forEach((cc, i) => add(new T.CylinderGeometry(.32, .32, .1, 16), lam(cc), 2.6 + Math.cos(i * 1.2) * .7, 3 + Math.sin(i * 1.2) * .7, 2.56, g).rotation.x = Math.PI / 2);
+    }
   }
-  for (const [x, z, name] of [[0, -27, '쉼터 숲'], [0, 27, '선생님 정원']]) { const s = sprite([[name, 56]], 380, 100, undefined, .7); s.position.set(x + 4.2, 3, z); S.add(s); add(new T.CylinderGeometry(.1, .12, 2.4, 8), lam('#6a4a2a'), x + 4.2, 1.2, z); }
+  /* 기와 맞배지붕: 처마 끝이 살짝 들린 단면을 옆으로 길게 밀어 만든다(용마루는 따로) */
+  function hanokRoof() { const sh = new T.Shape(); sh.moveTo(-2.15, .05); sh.quadraticCurveTo(-1.3, -.05, -.25, 1.15); sh.lineTo(.25, 1.15); sh.quadraticCurveTo(1.3, -.05, 2.15, .05); sh.lineTo(2.05, -.18); sh.quadraticCurveTo(1.2, -.25, 0, .82); sh.quadraticCurveTo(-1.2, -.25, -2.05, -.18); sh.closePath();
+    const g = new T.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false, curveSegments: 8 }); g.translate(0, 0, -2.2); g.rotateY(Math.PI / 2); return g; }
 
   /* ── 광장: 분수 · 종각 · 화단 ── */
   add(new T.CylinderGeometry(3.6, 3.8, .7, 48), lam('#d6c7a6'), 0, .35, 0);
@@ -87,20 +126,20 @@ export function buildWorld(T, S, R, opt = {}) {
   add(new T.LatheGeometry([[0, -1.1], [.62, -1.1], [.6, -.9], [.5, -.3], [.42, 0], [0, .05]].map(([x, y]) => new T.Vector2(x, y)), 24), lam('#7a6a3a'), 0, 0, 0, bell);
 
   /* ── 쉼터 숲: 연못 · 벤치 · 정자 ── */
-  const pond = add(new T.CircleGeometry(6.5, 48), new T.MeshLambertMaterial({ color: '#7fb8c9', emissive: '#1f5a70', emissiveIntensity: .12 }), 0, .04, -48, S, false); pond.rotation.x = -Math.PI / 2; pond.scale.set(1.3, 1, 1); W.water.push(pond.material);
-  const BENCH = W.BENCH = [{ x: -8, z: -40 }, { x: 8, z: -40 }];
+  const pond = add(new T.CircleGeometry(6.5, 48), new T.MeshLambertMaterial({ color: '#7fb8c9', emissive: '#1f5a70', emissiveIntensity: .12 }), 0, .04, -70, S, false); pond.rotation.x = -Math.PI / 2; pond.scale.set(1.3, 1, 1); W.water.push(pond.material);
+  const BENCH = W.BENCH = [{ x: -8, z: -62 }, { x: 8, z: -62 }];
   for (const b of BENCH) { add(new T.BoxGeometry(2.4, .14, .7), lam('#8a5a2b'), b.x, .55, b.z); add(new T.BoxGeometry(2.4, .6, .12), lam('#8a5a2b'), b.x, .9, b.z - .33); for (const s of [-1, 1]) add(new T.BoxGeometry(.12, .55, .6), lam('#5a3a22'), b.x + s, .27, b.z); }
-  { const g = new T.Group(); g.position.set(12, 0, -52); S.add(g); for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) add(new T.CylinderGeometry(.14, .16, 2.8, 8), lam('#9a3426'), dx, 1.4, dz, g);
+  { const g = new T.Group(); g.position.set(12, 0, -74); S.add(g); for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) add(new T.CylinderGeometry(.14, .16, 2.8, 8), lam('#9a3426'), dx, 1.4, dz, g);
     add(new T.BoxGeometry(4.4, .4, 4.4), lam('#8a6a42'), 0, .2, 0, g); const r = add(new T.ConeGeometry(3.9, 1.6, 4), lam('#4a4f55'), 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; }
 
   /* ── 소나무 · 석등 (한 번에 그리기) ── */
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), V3 = new T.Vector3(), SCL = new T.Vector3(), E = new T.Euler();
-  const busy = (x, z, pad) => ZONES.some(q => Math.abs(x - q.x) < q.w / 2 + pad && Math.abs(z - q.z) < q.d / 2 + pad) || (Math.abs(z) < 5 + pad && Math.abs(x) < 34) || (Math.abs(x) < 4.5 + pad && Math.abs(z) < 32);
+  const busy = (x, z, pad) => Math.hypot(x, z) < 52 + pad || ZONES.some(q => Math.abs(x - q.x) < q.w / 2 + pad && Math.abs(z - q.z) < q.d / 2 + pad) || (Math.abs(x) < 4.5 + pad && Math.abs(z) < 56);
   const trees = [];
   let nf = 0;
   for (let i = 0; i < 4000 && trees.length < 480; i++) {
-    const forest = i < 1600 && nf < 170, x = forest ? rnd(-24, 24) : rnd(-W.BX - 40, W.BX + 40), z = forest ? rnd(-66, -28) : rnd(-W.BZ - 40, W.BZ + 40);
-    if (forest) { if (Math.hypot((x) / 1.3, z + 48) < 9.5 || BENCH.some(b => Math.hypot(b.x - x, b.z - z) < 3) || Math.hypot(x - 12, z + 52) < 4.5 || Math.abs(x) < 6.5) continue; nf++; }
+    const forest = i < 1600 && nf < 170, x = forest ? rnd(-24, 24) : rnd(-W.BX - 40, W.BX + 40), z = forest ? rnd(-88, -54) : rnd(-W.BZ - 40, W.BZ + 40);
+    if (forest) { if (Math.hypot((x) / 1.3, z + 70) < 9.5 || BENCH.some(b => Math.hypot(b.x - x, b.z - z) < 3) || Math.hypot(x - 12, z + 74) < 4.5 || Math.abs(x) < 6.5) continue; nf++; }
     else if (busy(x, z, 3)) continue;
     trees.push([x, z, rnd(.8, 1.6), rnd(0, 6)]);
   }
@@ -109,62 +148,14 @@ export function buildWorld(T, S, R, opt = {}) {
   const cones = [[2.2, 1.6, 1.7, '#3d6a44'], [2.6, 1.25, 2.6, '#4a7c4e'], [2.4, .9, 3.4, '#5a8e5a']].map(([hh, r, y, c]) => ({ m: IM(new T.ConeGeometry(r, hh, 8), lam(c), trees.length), y }));
   trees.forEach(([x, z, s, ry], i) => { Q.setFromEuler(E.set(0, ry, 0)); M4.compose(V3.set(x, .7 * s, z), Q, SCL.set(s, s, s)); trunk.setMatrixAt(i, M4); cones.forEach(c => { M4.compose(V3.set(x, c.y * s, z), Q, SCL.set(s, s, s)); c.m.setMatrixAt(i, M4); }); });
   const LAMPS = [];
-  for (let t = 18; t <= 28; t += 5) for (const s of [-1, 1]) { LAMPS.push([t, s * 3.6], [-t, s * 3.6], [s * 3.4, t], [s * 3.4, -t]); }
+  for (let t = 40; t <= 50; t += 5) for (const s of [-1, 1]) LAMPS.push([s * 3.4, t], [s * 3.4, -t]);
+  for (let k = 0; k < 12; k++) { if (k % 6 === 0) continue; const a = (k * 30) * Math.PI / 180 + Math.PI / 2; LAMPS.push([Math.cos(a) * 37.2, Math.sin(a) * 37.2]); }
   const lb = IM(new T.BoxGeometry(.5, .9, .5), lam('#cfc4ad'), LAMPS.length), lh = IM(new T.BoxGeometry(.55, .35, .55), lam('#ffe6a8', { emissive: '#ffb040', emissiveIntensity: night ? 1.4 : .5 }), LAMPS.length, false), lr = IM(new T.ConeGeometry(.5, .35, 4), lam('#b8ad96'), LAMPS.length);
   LAMPS.forEach(([x, z], i) => { Q.setFromEuler(E.set(0, Math.PI / 4, 0)); M4.compose(V3.set(x, .45, z), Q, SCL.set(1, 1, 1)); lb.setMatrixAt(i, M4); M4.compose(V3.set(x, 1.07, z), Q, SCL.set(1, 1, 1)); lh.setMatrixAt(i, M4); M4.compose(V3.set(x, 1.42, z), Q, SCL.set(1, 1, 1)); lr.setMatrixAt(i, M4); });
 
-  /* 기와 맞배지붕: 처마 끝이 살짝 들린 단면을 옆으로 길게 밀어 만든다(용마루는 따로) */
-  function hanokRoof() { const sh = new T.Shape(); sh.moveTo(-2.15, .05); sh.quadraticCurveTo(-1.3, -.05, -.25, 1.15); sh.lineTo(.25, 1.15); sh.quadraticCurveTo(1.3, -.05, 2.15, .05); sh.lineTo(2.05, -.18); sh.quadraticCurveTo(1.2, -.25, 0, .82); sh.quadraticCurveTo(-1.2, -.25, -2.05, -.18); sh.closePath();
-    const g = new T.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false, curveSegments: 8 }); g.translate(0, 0, -2.2); g.rotateY(Math.PI / 2); return g; }
-  /* ── 놀이기구: rides.json → 단원마다 거리 ── */
-  const glowTex = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,200,110,1)'); r.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  W.RIDES = []; W.UNITS = [];
-  W.addRides = (data) => {
-    const SP = { x: 8.2, z: 10 }, byS = { sci: [], his: [] };
-    for (const r of data.list || []) (byS[r.s] || (byS[r.s] = [])).push(r);
-    const style = { sci: { base: '#fbf8f0', roof: null, door: '#2f6fae' }, his: { base: '#eadcc0', roof: '#4a4f55', door: '#9a3426' } };
-    for (const [sid, list] of Object.entries(byS)) {
-      const zo = Z[sid]; if (!zo || !list.length) continue; const dir = zo.x < 0 ? -1 : 1, cols = Math.floor((zo.w - 10) / SP.x);
-      // 단원 덩어리를 차례로: 단원이 바뀌면 새 줄에서 시작(거리 하나 = 단원 하나)
-      // 단원이 바뀌면 칸 하나를 비워 단원 팻말을 세운다(거리 이름표). 줄은 둘씩 서로 마주 본다.
-      let col = 0, row = 0, unit = null; const cells = [], next = () => { if (++col >= cols) { col = 0; row++; } };
-      for (const r of list) { const key = r.b + '|' + r.u; if (key !== unit) { unit = key; W.UNITS.push({ s: sid, b: r.b, u: r.u, row, col }); next(); } cells.push([r, col, row]); next(); }
-      const rows = row + 1, z0 = zo.z - (rows - 1) * SP.z / 2;
-      const n = cells.length, st = style[sid];
-      const base = IM(new T.BoxGeometry(3.4, 2.1, 2.6), lam(st.base), n), door = IM(new T.BoxGeometry(1.2, 1.4, .08), lam(st.door), n, false);
-      const roof = sid === 'his' ? IM(hanokRoof(), lam('#ffffff'), n) : IM(new T.ConeGeometry(2.35, 1.7, 6), lam('#ffffff'), n);
-      const ridgeM = sid === 'his' ? IM(new T.BoxGeometry(4.5, .2, .28), lam('#2f3338'), n) : IM(new T.SphereGeometry(.28, 10, 8), lam('#ffd860', { emissive: '#ffb020', emissiveIntensity: .35 }), n);
-      const C = new T.Color();
-      cells.forEach(([r, c, rw], i) => {
-        const xx = dir < 0 ? zo.x + zo.w / 2 - 6 - c * SP.x : zo.x - zo.w / 2 + 6 + c * SP.x, z = z0 + rw * SP.z, face = rw % 2 ? Math.PI : 0;
-        Object.assign(r, { i: W.RIDES.length, x: xx, z, face, fx: xx, fz: z + (face ? -1.9 : 1.9), lan: r.lan || 0 });
-        Q.setFromEuler(E.set(0, face, 0));
-        M4.compose(V3.set(xx, 1.05, z), Q, SCL.set(1, 1, 1)); base.setMatrixAt(i, M4);
-        M4.compose(V3.set(xx, .75, z + (face ? -1.33 : 1.33)), Q, SCL.set(1, 1, 1)); door.setMatrixAt(i, M4);
-        const hcol = hue(r.b + r.u); C.setHSL((hcol % 360) / 360, sid === 'his' ? .1 : .5, sid === 'his' ? .26 + (hcol % 7) * .012 : .6);
-        if (sid === 'his') { M4.compose(V3.set(xx, 2.1, z), Q, SCL.set(1, 1, 1)); roof.setMatrixAt(i, M4); roof.setColorAt(i, C);
-          M4.compose(V3.set(xx, 3.28, z), Q, SCL.set(1, 1, 1)); ridgeM.setMatrixAt(i, M4); }
-        else { M4.compose(V3.set(xx, 2.95, z), Q, SCL.set(1, 1, 1)); roof.setMatrixAt(i, M4); roof.setColorAt(i, C); M4.compose(V3.set(xx, 3.9, z), Q, SCL.set(1, 1, 1)); ridgeM.setMatrixAt(i, M4); }
-        r.col = '#' + C.getHexString(); W.RIDES.push(r);
-      });
-      roof.instanceColor.needsUpdate = true;
-      // 단원 이름 팻말(거리 입구)
-      for (const u of W.UNITS.filter(u => u.s === sid)) { const ux = dir < 0 ? zo.x + zo.w / 2 - 6 - u.col * SP.x : zo.x - zo.w / 2 + 6 + u.col * SP.x, uz = z0 + u.row * SP.z;
-        const s = sprite([[u.u, 44], [u.b, 30, '#7a6656']], 460, 120, undefined, .6); s.position.set(ux, 3.3, uz); S.add(s); u.x = ux; u.z = uz;
-        add(new T.CylinderGeometry(.09, .11, 2.4, 6), lam('#6a4a2a'), ux, 1.2, uz); add(new T.CylinderGeometry(1.1, 1.2, .35, 16), lam('#b79c74'), ux, .17, uz); }
-    }
-    W.setLan = (r, n) => { r.lan = n; if (!n) { if (r.glow) { S.remove(r.glow); r.glow = null; } return; } if (!r.glow) { r.glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); r.glow.position.set(r.x, 3.2, r.z); S.add(r.glow); } const s = 3 + Math.min(20, n) * .25; r.glow.scale.set(s * 1.3, s, 1); r.glow.material.opacity = clamp(.2 + n * .03, 0, .6); };
-    for (const r of W.RIDES) if (r.lan) W.setLan(r, r.lan);
-  };
-  // 가까운 기구 이름표: 8개를 돌려 씀(474개를 다 그리지 않음)
-  const POOL = []; W.signs = (p, c) => { if (!W.RIDES.length) return; const near = W.RIDES.map(r => [Math.hypot(r.x - p.x, r.z - p.z), r]).filter(a => a[0] < 18 && (!c || Math.hypot(a[1].x - c.x, a[1].z - c.z) > 9)).sort((a, b) => a[0] - b[0]).slice(0, 8).map(a => a[1]);
-    for (const s of POOL) if (!near.includes(s.r)) { S.remove(s.sp); s.sp.material.map.dispose(); s.sp.material.dispose(); s.r = null; }
-    for (let k = POOL.length - 1; k >= 0; k--) if (!POOL[k].r) POOL.splice(k, 1);
-    for (const r of near) if (!POOL.some(s => s.r === r)) { const sp = sprite([[r.t, 46], [(r.s === 'sci' ? '과학' : '역사') + ' · ' + r.u, 30, '#7a6656']], 460, 130, undefined, .58); sp.position.set(r.x, 5.1, r.z); S.add(sp); POOL.push({ r, sp }); } };
-
   /* ── 선생님 정원: 땅 12칸 (T6 에서 가명 id 마다 나눔) ── */
   W.PLOTS = [];
-  for (let i = 0; i < 12; i++) { const c = i % 6, rr = Math.floor(i / 6), mine = i === 2, x = -17 + c * 6.8, z = 39 + rr * 8;
+  for (let i = 0; i < 12; i++) { const c = i % 6, rr = Math.floor(i / 6), mine = i === 2, x = -17 + c * 6.8, z = 61 + rr * 8;
     const p = { x, z, mine, owner: null, deco: [], g: new T.Group() }; S.add(p.g);
     add(new T.BoxGeometry(5.6, .2, 6.4), lam(mine ? '#f4dc9c' : '#e8dfc4'), x, .1, z);
     for (const [dx, dz, w, d] of [[0, -3.2, 5.8, .16], [0, 3.2, 5.8, .16], [-2.85, 0, .16, 6.5], [2.85, 0, .16, 6.5]]) add(new T.BoxGeometry(w, .36, d), lam(mine ? '#c9852a' : '#9a8a6a'), x + dx, .18, z + dz);
@@ -201,7 +192,8 @@ export function buildWorld(T, S, R, opt = {}) {
     const sx = w / (W.BX * 2 + 10), sz = hh / (W.BZ * 2 + 10), X = x => (x + W.BX + 5) * sx, Y = z => (z + W.BZ + 5) * sz;
     g.clearRect(0, 0, w, hh); g.fillStyle = '#b9cc8c'; g.fillRect(0, 0, w, hh);
     for (const z of ZONES) { g.fillStyle = z.col; g.fillRect(X(z.x - z.w / 2), Y(z.z - z.d / 2), z.w * sx, z.d * sz); }
-    g.fillStyle = '#e6d4ac'; g.fillRect(X(-31), Y(-2.5), 62 * sx, 5 * sz); g.fillRect(X(-2.5), Y(-30), 5 * sx, 60 * sz);
+    g.fillStyle = '#e6d4ac'; g.fillRect(X(-2.5), Y(-52), 5 * sx, 104 * sz); g.strokeStyle = '#e6d4ac'; g.lineWidth = 5 * sx; g.beginPath(); g.ellipse(X(0), Y(0), 33.5 * sx, 33.5 * sz, 0, 0, 7); g.stroke();
+    for (const h of W.HALLS) { g.fillStyle = h.game ? h.col : '#b8ad96'; g.fillRect(X(h.x) - 3, Y(h.z) - 3, 6, 6); }
     g.fillStyle = '#7a6656'; for (const o of others) g.fillRect(X(o.x) - 1.5, Y(o.z) - 1.5, 3, 3);
     const mx = X(me.x), my = Y(me.z); g.fillStyle = '#d6402a'; g.beginPath(); g.arc(mx, my, 3.5, 0, 7); g.fill();
     g.strokeStyle = '#d6402a'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx - Math.sin(yaw) * 10, my - Math.cos(yaw) * 10); g.stroke();

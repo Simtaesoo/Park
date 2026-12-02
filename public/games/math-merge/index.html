@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>분수 합치기</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* 수학관 · 분수 합치기 — 크기가 같은 분수(모양이 달라도) 두 개를 밀어 합치면 두 배가 된다. 1/8 에서 시작해 32 까지. */
+:root{--c:#2f6fae}
+.board{position:relative;width:min(100%,calc(100vh - 250px));min-width:260px;margin:0 auto;aspect-ratio:1;outline:none;background:#d6c3a0;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.12)}
+.cell{position:absolute;border-radius:12px;background:rgba(255,250,240,.42)}
+.tile{position:absolute;left:0;top:0;transition:transform .12s ease-in-out;will-change:transform;z-index:2}
+.tile .in{width:100%;height:100%;border-radius:12px;display:grid;place-items:center;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.tile.dead{z-index:1}
+.frac{display:inline-grid;justify-items:center;line-height:1.02}
+.frac .n{border-bottom:.09em solid currentColor;padding:0 .14em .05em}
+.frac .d{padding-top:.04em}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:76px}
+.log h2{margin:0 0 4px;font-size:13px;color:var(--mut);font-weight:600}
+.log ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.log li{font-size:16px;font-variant-numeric:tabular-nums}
+.log li:first-child{font-weight:800;color:var(--c)}
+.pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center}
+.pad button{padding:0;min-height:44px}
+@media (min-width:700px){.pad{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="g">
+    <h1>분수 합치기<small>크기가 같은 두 분수를 밀어 합쳐 <b>32</b>를 만들어요</small></h1>
+    <div class="stat"><div><b id="sc">0</b><span>점수</span></div><div><b id="mx">1/8</b><span>가장 큰 수</span></div></div>
+  </header>
+  <div class="row" style="justify-content:space-between">
+    <div class="seg" role="group" aria-label="어려움">
+      <button data-m="0">쉬움</button><button data-m="1" aria-pressed="true">보통</button><button data-m="2">어려움</button>
+    </div>
+    <button class="soft" id="again">↻ 새로 하기</button>
+  </div>
+  <p class="note" id="help">모양이 달라도 크기가 같으면 합쳐져요. 예) <b>2/8</b> 와 <b>1/4</b> → <b>1/2</b></p>
+  <div class="board" id="board" aria-label="분수 판. 방향키나 밀기로 움직여요." tabindex="0"></div>
+  <div class="pad" aria-label="방향 단추"><span></span><button data-d="0" aria-label="위로">▲</button><span></span><button data-d="3" aria-label="왼쪽으로">◀</button><button data-d="2" aria-label="아래로">▼</button><button data-d="1" aria-label="오른쪽으로">▶</button></div>
+  <section class="log" aria-live="polite"><h2>방금 합친 것</h2><ol id="log"><li class="note">타일을 밀어 보세요 (방향키 · 화면 밀기)</li></ol></section>
+</div>
+<div class="over" id="over" hidden><div><h2 id="oT"></h2><p class="note" id="oP" style="margin-bottom:14px"></p><div class="row" style="justify-content:center"><button id="oGo">계속하기</button><button class="soft" id="oNew">새로 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), N = 4, GOAL = 8;   // e: 값 = 2^e / 8 (0 → 1/8 … 3 → 1 … 8 → 32)
+  const val = e => 2 ** e / 8, pick = a => a[Math.floor(Math.random() * a.length)];
+  const COL = ['#fbf3e0', '#f6e3b8', '#f3c98a', '#ef9f6a', '#e7785a', '#d6574a', '#7fb3d5', '#4a90c8', '#2f6fae', '#6a4ab0', '#3a2a5a', '#2a1a12'];
+  let mode = 1, G, tiles, score, best, seq = 0, won = false, busy = false, log = [];
+
+  /* 보이는 모양: 쉬움 = 기약분수 · 보통 = 크기가 같은 여러 분수 · 어려움 = 소수도 */
+  function form(e) {
+    const v = val(e);
+    if (v >= 1) { if (mode && v <= 4 && Math.random() < .3) { const k = pick([2, 3, 4]); return { n: v * k, d: k }; } return { n: v, d: 1 }; }
+    if (mode === 2 && Math.random() < .3) return { dec: String(v) };
+    if (mode === 0) return { n: 1, d: 1 / v };
+    const ds = [2, 3, 4, 5, 6, 8, 10, 12, 16].filter(d => Number.isInteger(v * d) && v * d >= 1); return (d => ({ n: v * d, d }))(pick(ds));
+  }
+  const txt = f => f.dec || (f.d === 1 ? String(f.n) : `${f.n}/${f.d}`);
+  const simple = e => { const v = val(e); return v >= 1 ? String(v) : `1/${1 / v}`; };
+  const html = f => f.dec ? `<span>${f.dec}</span>` : f.d === 1 ? `<span>${f.n}</span>` : `<span class="frac"><span class="n">${f.n}</span><span class="d">${f.d}</span></span>`;
+
+  const B = $('board'); let S = 0, GAP = 0;
+  function layout() { const w = B.clientWidth; GAP = Math.max(6, w * .025); S = (w - GAP * (N + 1)) / N;
+    B.querySelectorAll('.cell').forEach((c, i) => Object.assign(c.style, { width: S + 'px', height: S + 'px', left: GAP + (i % N) * (S + GAP) + 'px', top: GAP + Math.floor(i / N) * (S + GAP) + 'px' }));
+    tiles.forEach(paint1); }
+  function paint1(t) { const el = t.el; el.style.width = el.style.height = S + 'px'; el.style.transform = `translate(${GAP + t.c * (S + GAP)}px,${GAP + t.r * (S + GAP)}px)`;
+    const f = t.f, len = (f.dec || (String(f.n) + String(f.d))).length; el.firstChild.style.fontSize = S * (f.d > 1 && !f.dec ? (len > 3 ? .26 : .3) : len > 3 ? .26 : len > 2 ? .32 : .42) + 'px'; }
+  function make(e, r, c, hidden) { const t = { id: ++seq, e, r, c, f: form(e) }, el = document.createElement('div'); el.className = 'tile'; el.innerHTML = `<div class="in">${html(t.f)}</div>`;
+    Object.assign(el.firstChild.style, { background: COL[Math.min(e, COL.length - 1)], color: e >= 3 ? '#fff' : '#2a1a12' }); el.setAttribute('aria-label', txt(t.f));
+    if (hidden) el.style.visibility = 'hidden'; t.el = el; B.appendChild(el); tiles.push(t); paint1(t); return t; }
+  function spawn() { const free = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c]) free.push([r, c]); if (!free.length) return; const [r, c] = pick(free), t = make(Math.random() < .88 ? 0 : 1, r, c); G[r][c] = t; t.el.firstChild.classList.add('pop'); }
+  function start() { G = Array.from({ length: N }, () => Array(N).fill(null)); (tiles || []).forEach(t => t.el.remove()); tiles = []; score = 0; best = 0; won = false; log = [];
+    B.innerHTML = Array.from({ length: N * N }, () => '<div class="cell"></div>').join(''); layout(); spawn(); spawn(); show(); $('log').innerHTML = '<li class="note">타일을 밀어 보세요 (방향키 · 화면 밀기)</li>'; $('over').hidden = true; }
+  function show() { $('sc').textContent = score; best = Math.max(best, ...tiles.filter(t => !t.dead).map(t => t.e)); $('mx').textContent = simple(best); }
+  function canMove() { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const t = G[r][c]; if (!t) return true; if (c < N - 1 && G[r][c + 1] && G[r][c + 1].e === t.e) return true; if (r < N - 1 && G[r + 1][c] && G[r + 1][c].e === t.e) return true; } return false; }
+
+  /* 한 번 밀기: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽. 한 칸에서는 한 번만 합쳐진다 */
+  function move(d) {
+    if (busy || !$('over').hidden) return; const [vr, vc] = [[-1, 0], [0, 1], [1, 0], [0, -1]][d];
+    const rows = [...Array(N).keys()], cols = [...Array(N).keys()]; if (vr === 1) rows.reverse(); if (vc === 1) cols.reverse();
+    let moved = false; const done = new Set(), merges = [];
+    for (const r of rows) for (const c of cols) { const t = G[r][c]; if (!t) continue; let nr = r, nc = c, merged = false;
+      for (;;) { const rr = nr + vr, cc = nc + vc; if (rr < 0 || rr >= N || cc < 0 || cc >= N) break; const o = G[rr][cc];
+        if (!o) { nr = rr; nc = cc; continue; }
+        if (o.e === t.e && !done.has(rr * N + cc)) { G[r][c] = null; t.r = rr; t.c = cc; t.dead = o.dead = true; const nt = make(t.e + 1, rr, cc, true); G[rr][cc] = nt; done.add(rr * N + cc); merges.push([o, t, nt]); merged = moved = true; }
+        break; }
+      if (!merged && (nr !== r || nc !== c)) { G[r][c] = null; G[nr][nc] = t; t.r = nr; t.c = nc; moved = true; } }
+    if (!moved) { B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake'); return; }
+    tiles.forEach(paint1); busy = true;
+    setTimeout(() => {
+      for (const [a, b, nt] of merges) { a.el.remove(); b.el.remove(); nt.el.style.visibility = ''; nt.el.firstChild.classList.add('pop'); score += 2 ** nt.e;
+        log.unshift(`${txt(a.f)} + ${txt(b.f)} = ${simple(nt.e)}`); }
+      tiles = tiles.filter(t => !t.dead); log = log.slice(0, 3); if (merges.length) $('log').innerHTML = log.map(s => `<li>${s}</li>`).join('');
+      spawn(); show(); busy = false;
+      if (!won && best >= GOAL) { won = true; over('🎉 32 완성!', '1/8 에서 시작해 32 까지 — 두 배를 여덟 번 했어요. 계속해서 64 에 도전해 볼까요?', true); }
+      else if (!canMove()) over('더 움직일 수 없어요', `가장 큰 수 ${simple(best)} · 점수 ${score}`, false);
+    }, 130);
+  }
+  function over(t, p, cont) { $('oT').textContent = t; $('oP').textContent = p; $('oGo').hidden = !cont; $('over').hidden = false; (cont ? $('oGo') : $('oNew')).focus(); }
+
+  /* 조작: 방향키 · WASD · 화면 밀기 · 단추 */
+  addEventListener('keydown', e => { const k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 }[e.code]; if (k !== undefined) { e.preventDefault(); move(k); } });
+  let p0 = null; B.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; B.setPointerCapture(e.pointerId); });
+  B.addEventListener('pointerup', e => { if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; p0 = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); });
+  document.querySelectorAll('.pad [data-d]').forEach(b => b.onclick = () => move(+b.dataset.d));
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { mode = +b.dataset.m; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('help').innerHTML = ['기약분수끼리만 나와요. 같은 수 두 개를 합치면 두 배가 돼요. 예) <b>1/8</b> + <b>1/8</b> → <b>1/4</b>', '모양이 달라도 크기가 같으면 합쳐져요. 예) <b>2/8</b> 와 <b>1/4</b> → <b>1/2</b>', '소수도 섞여 나와요. 예) <b>0.25</b> 와 <b>2/8</b> → <b>1/2</b>'][mode]; start(); });
+  $('again').onclick = start; $('oNew').onclick = start; $('oGo').onclick = () => { $('over').hidden = true; B.focus(); };
+  new ResizeObserver(() => tiles && layout()).observe(B);
+  start(); B.focus();
+  window.__mm = { G: () => G.map(r => r.map(t => t ? t.e : null)), score: () => score, move, start, set(m) { tiles.forEach(t => t.el.remove()); tiles = []; G = m.map((row, r) => row.map((e, c) => e === null ? null : (() => { const t = make(e, r, c); return t; })())); show(); } };   // 점검용
+}
+</script>
+</body>
+</html>

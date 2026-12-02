@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연표 끼우기</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* 역사관 · 연표 끼우기 — 새 사건 카드를 연표의 알맞은 틈에 끼운다. 틀리면 카드가 제자리로 가고 목숨 하나가 줄어든다(3개). 같은 해는 앞뒤 어디든 정답. */
+:root{--c:#9a3426}
+.hand{background:linear-gradient(160deg,#fffaf0,#f6ead2);border:2px solid var(--c);border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(154,52,38,.18);position:sticky;top:8px;z-index:3}
+.hand .tag,.card .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 9px;margin-bottom:4px}
+.hand h2{margin:2px 0 2px;font-size:21px;line-height:1.25}
+.hand p,.card p{margin:0;color:var(--mut);font-size:14px}
+.line{position:relative;display:grid;gap:0;padding-left:22px}
+.line:before{content:'';position:absolute;left:9px;top:6px;bottom:6px;width:4px;border-radius:2px;background:linear-gradient(#c9b48a,#9a3426)}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0}
+.card:before{content:'';position:absolute;left:-19px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--c)}
+.card .y{float:right;font-weight:800;font-size:18px;color:var(--c);font-variant-numeric:tabular-nums;margin-left:8px}
+.card h3{margin:0;font-size:16px}
+.card.new{animation:pop .3s ease-out;border-color:var(--ok);box-shadow:0 0 0 3px rgba(58,154,106,.25)}
+.card.wrong{border-color:var(--bad);box-shadow:0 0 0 3px rgba(196,69,58,.25)}
+.slot{display:block;width:100%;min-height:40px;margin:2px 0;padding:6px 10px;border:2px dashed #c9b48a;background:rgba(255,250,240,.6);color:var(--c);font-weight:700;border-radius:12px;text-align:left}
+.slot:hover,.slot:focus-visible{background:#fff3dc;border-color:var(--c)}
+.lives{font-size:20px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="g">
+    <h1>연표 끼우기<small>새 사건을 연표의 알맞은 자리에 끼워요</small></h1>
+    <div class="stat"><div><b id="sc">0</b><span>맞힌 카드</span></div><div><b class="lives" id="lv">❤❤❤</b><span>목숨</span></div></div>
+  </header>
+  <div class="row" style="justify-content:space-between">
+    <div class="seg" role="group" aria-label="시대">
+      <button data-e="all" aria-pressed="true">전체</button><button data-e="old">고대~고려</button><button data-e="jo">조선</button><button data-e="mod">근현대</button>
+    </div>
+    <button class="soft" id="again">↻ 새로 하기</button>
+  </div>
+  <section class="hand" id="hand" aria-live="polite"></section>
+  <p class="note">아래 연표에서 <b>＋ 여기에</b> 를 눌러 끼워요. 위쪽이 옛날이에요.</p>
+  <div class="line" id="line"></div>
+</div>
+<div class="over" id="over" hidden><div><h2 id="oT"></h2><p class="note" id="oP" style="margin-bottom:14px"></p><button id="oNew">다시 하기</button></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  /* 사건 · 해(기원전은 음수) · 시대 묶음 · 한 줄 설명 */
+  const EV = [
+    ['고조선 건국', -2333, 'old', '단군왕검이 세웠다고 전하는 우리 역사의 첫 나라'], ['고구려, 불교 수용과 태학 설립', 372, 'old', '소수림왕이 불교를 받아들이고 태학을 세움'],
+    ['광개토 대왕 즉위', 391, 'old', '고구려의 영토를 크게 넓힌 왕이 즉위함'], ['신라, 불교 공인', 527, 'old', '법흥왕 때 이차돈의 순교를 계기로 불교를 공인함'],
+    ['살수 대첩', 612, 'old', '을지문덕이 살수에서 수나라 군대를 크게 물리침'], ['백제 멸망', 660, 'old', '나당 연합군의 공격으로 사비성이 함락됨'], ['고구려 멸망', 668, 'old', '나당 연합군의 공격으로 평양성이 함락됨'],
+    ['신라의 삼국 통일', 676, 'old', '나당 전쟁에서 이겨 당의 세력을 몰아냄'], ['발해 건국', 698, 'old', '대조영이 고구려 유민과 말갈인을 이끌고 세움'], ['고려 건국', 918, 'old', '왕건이 궁예를 몰아내고 고려를 세움'],
+    ['귀주 대첩', 1019, 'old', '강감찬이 귀주에서 거란군을 크게 물리침'], ['무신 정변', 1170, 'old', '무신들이 문신 중심 정치에 반발해 권력을 잡음'], ['몽골의 고려 침입 시작', 1231, 'old', '몽골군이 처음 고려에 쳐들어옴'],
+    ['팔만대장경 완성', 1251, 'old', '부처의 힘으로 몽골을 물리치려는 뜻으로 새긴 대장경을 완성함'], ['위화도 회군', 1388, 'old', '이성계가 요동 정벌 중 군대를 돌려 권력을 잡음'],
+    ['조선 건국', 1392, 'jo', '이성계가 새 왕조 조선을 세움'], ['훈민정음 반포', 1446, 'jo', '세종이 백성을 위한 글자를 만들어 널리 알림'], ['『경국대전』 완성', 1485, 'jo', '조선의 기본 법전이 완성되어 시행됨'],
+    ['임진왜란', 1592, 'jo', '일본이 조선을 침략해 7년 동안 전쟁이 이어짐'], ['대동법 시행', 1608, 'jo', '공납을 토지에 따라 쌀 등으로 내게 한 제도를 경기도부터 시행함'], ['병자호란', 1636, 'jo', '청이 조선에 쳐들어와 인조가 남한산성에서 항전함'],
+    ['수원 화성 완공', 1796, 'jo', '정조가 새로운 도시로 계획한 화성을 완성함'], ['흥선 대원군 집권', 1863, 'mod', '고종이 즉위하고 아버지 흥선 대원군이 정치를 이끔'], ['병인양요', 1866, 'mod', '프랑스군이 강화도를 침략함'],
+    ['신미양요', 1871, 'mod', '미국군이 강화도를 침략함'], ['강화도 조약', 1876, 'mod', '일본과 맺은 우리나라 최초의 근대적 조약이자 불평등 조약'], ['갑신정변', 1884, 'mod', '김옥균 등 급진 개화파가 일으킨 정변'],
+    ['동학 농민 운동', 1894, 'mod', '농민들이 탐관오리와 외세에 맞서 일어남'], ['대한 제국 수립', 1897, 'mod', '고종이 황제로 즉위하고 나라 이름을 대한 제국으로 바꿈'], ['을사늑약', 1905, 'mod', '일본이 강제로 대한 제국의 외교권을 빼앗음'],
+    ['국권 피탈', 1910, 'mod', '일본이 대한 제국을 강제로 병합함'], ['3·1 운동', 1919, 'mod', '전국에서 일어난 만세 운동'], ['대한민국 임시 정부 수립', 1919, 'mod', '상하이에서 독립운동을 이끌 임시 정부를 세움'],
+    ['청산리 대첩', 1920, 'mod', '김좌진 · 홍범도 등이 이끈 독립군이 일본군을 크게 물리침'], ['8·15 광복', 1945, 'mod', '일제의 식민 지배에서 벗어남'], ['대한민국 정부 수립', 1948, 'mod', '5·10 총선거 뒤 대한민국 정부가 세워짐'],
+    ['6·25 전쟁 발발', 1950, 'mod', '북한군의 남침으로 전쟁이 일어남'], ['4·19 혁명', 1960, 'mod', '부정 선거에 맞서 학생과 시민이 일어남'], ['5·18 민주화 운동', 1980, 'mod', '광주에서 시민들이 민주주의를 지키려 일어남'],
+    ['6월 민주 항쟁', 1987, 'mod', '대통령 직선제를 이끌어 낸 국민의 항쟁'], ['서울 올림픽 개최', 1988, 'mod', '서울에서 제24회 하계 올림픽이 열림'], ['첫 남북 정상 회담', 2000, 'mod', '남북 정상이 처음으로 만나 6·15 남북 공동 선언을 발표함'],
+  ].map(([t, y, e, d], i) => ({ i, t, y, e, d }));
+  const ERA = { old: '고대~고려', jo: '조선', mod: '근현대' }, yr = y => y < 0 ? `기원전 ${-y}년` : `${y}년`;
+  let era = 'all', deck, line, hand, score, lives, last = null;
+  const shuffle = a => a.sort(() => Math.random() - .5);
+  function start() { deck = shuffle(EV.filter(e => era === 'all' || e.e === era)); line = [deck.pop()]; score = 0; lives = 3; last = null; $('over').hidden = true; next(); }
+  function next() { hand = deck.pop(); if (!hand) return end(true); draw(); }
+  function draw() {
+    $('sc').textContent = score; $('lv').textContent = '❤'.repeat(lives) + '♡'.repeat(3 - lives);
+    $('hand').innerHTML = `<span class="tag">${ERA[hand.e]} · 남은 카드 ${deck.length + 1}장</span><h2>${hand.t}</h2><p>${hand.d}</p>`;
+    const slot = k => `<button class="slot" data-k="${k}">＋ 여기에${k === 0 ? ' (가장 옛날)' : k === line.length ? ' (가장 최근)' : ''}</button>`;
+    $('line').innerHTML = line.map((c, k) => slot(k) + `<div class="card${last && last.c === c ? ' ' + last.cls : ''}"><span class="y">${yr(c.y)}</span><span class="tag">${ERA[c.e]}</span><h3>${c.t}</h3><p>${c.d}</p></div>`).join('') + slot(line.length);
+  }
+  function place(k) {   // k = 몇 번째 틈. 앞 카드 해 ≤ 새 카드 해 ≤ 뒤 카드 해 이면 정답(같은 해는 어느 쪽이든)
+    const prev = line[k - 1], nx = line[k], ok = (!prev || prev.y <= hand.y) && (!nx || hand.y <= nx.y);
+    let at = k; if (!ok) { at = line.findIndex(c => c.y > hand.y); if (at < 0) at = line.length; lives--; } else score++;
+    line.splice(at, 0, hand); last = { c: hand, cls: ok ? 'new' : 'wrong' }; const was = hand;
+    if (lives <= 0) { draw(); return end(false); }
+    next(); requestAnimationFrame(() => { const el = $('line').querySelector('.card.new, .card.wrong'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    if (!ok) $('hand').insertAdjacentHTML('afterbegin', `<p style="color:var(--bad);font-weight:700;margin-bottom:6px">앗! ‘${was.t}’는 ${yr(was.y)}이에요</p>`);
+  }
+  function end(clear) { $('oT').textContent = clear ? '🎉 연표 완성!' : '목숨을 다 썼어요'; $('oP').textContent = `카드 ${score}장을 제자리에 끼웠어요.${clear ? ' 모든 사건을 연표에 올렸어요.' : ' 연표를 훑어보고 다시 도전해 보세요.'}`; $('over').hidden = false; $('oNew').focus(); }
+  $('line').addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) place(+b.dataset.k); });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { era = b.dataset.e; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); start(); });
+  $('again').onclick = start; $('oNew').onclick = start;
+  start();
+  window.__tl = { line: () => line, hand: () => hand, place, st: () => ({ score, lives }), EV };   // 점검용
+}
+</script>
+</body>
+</html>
