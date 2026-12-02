@@ -69,8 +69,9 @@ export function buildWorld(T, S, R, opt = {}) {
   W.addHalls = (list) => list.forEach((h, k) => {
     const a = (15 + 30 * (k >= 6 ? k + 1 : k)) * Math.PI / 180 + Math.PI / 2, R0 = 44, x = Math.cos(a) * R0, z = Math.sin(a) * R0;
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); S.add(g);
-    hall(g, h); const sp = sprite([[h.ic + ' ' + h.name, 58], [h.game ? h.title : '준비 중', 34, h.game ? '#7a5a2a' : '#9a8a7a']], 460, 140, undefined, .85); sp.position.set(0, 9.2, 0); g.add(sp);
-    if (h.game) { const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .45 })); gl.scale.set(7, 5, 1); gl.position.set(0, 2.2, 4.2); g.add(gl); }
+    const n = h.games.filter(x => x.dir).length, tag = h.kind === 'grade' ? h.games.map(x => x.gr).join('·') : h.games.map(x => x.gr).join(' · ');
+    hall(g, h); const sp = sprite([[h.ic + ' ' + h.name, 58], [`${tag} · ${n ? `게임 ${n}개` : '준비 중'}`, 32, n ? '#7a5a2a' : '#9a8a7a']], 480, 140, undefined, .85); sp.position.set(0, 9.2, 0); g.add(sp);
+    if (n) { const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .45 })); gl.scale.set(7, 5, 1); gl.position.set(0, 2.2, 4.2); g.add(gl); }
     W.HALLS.push(Object.assign({}, h, { x, z, fx: Math.cos(a) * 37.5, fz: Math.sin(a) * 37.5, g }));
   });
   function hall(g, h) {   // 과목다운 건물(크기 약 8 × 6). 문(+z 쪽)이 광장을 본다
@@ -193,7 +194,7 @@ export function buildWorld(T, S, R, opt = {}) {
     g.clearRect(0, 0, w, hh); g.fillStyle = '#b9cc8c'; g.fillRect(0, 0, w, hh);
     for (const z of ZONES) { g.fillStyle = z.col; g.fillRect(X(z.x - z.w / 2), Y(z.z - z.d / 2), z.w * sx, z.d * sz); }
     g.fillStyle = '#e6d4ac'; g.fillRect(X(-2.5), Y(-52), 5 * sx, 104 * sz); g.strokeStyle = '#e6d4ac'; g.lineWidth = 5 * sx; g.beginPath(); g.ellipse(X(0), Y(0), 33.5 * sx, 33.5 * sz, 0, 0, 7); g.stroke();
-    for (const h of W.HALLS) { g.fillStyle = h.game ? h.col : '#b8ad96'; g.fillRect(X(h.x) - 3, Y(h.z) - 3, 6, 6); }
+    for (const h of W.HALLS) { g.fillStyle = h.games.some(x => x.dir) ? h.col : '#b8ad96'; g.fillRect(X(h.x) - 3, Y(h.z) - 3, 6, 6); }
     g.fillStyle = '#7a6656'; for (const o of others) g.fillRect(X(o.x) - 1.5, Y(o.z) - 1.5, 3, 3);
     const mx = X(me.x), my = Y(me.z); g.fillStyle = '#d6402a'; g.beginPath(); g.arc(mx, my, 3.5, 0, 7); g.fill();
     g.strokeStyle = '#d6402a'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx - Math.sin(yaw) * 10, my - Math.cos(yaw) * 10); g.stroke();

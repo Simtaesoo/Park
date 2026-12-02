@@ -39,5 +39,25 @@ const r2 = await p.evaluate(() => { const L = __tl.line(), h = __tl.hand(); let 
 ok(r2.fine || r2.lives === 2, '틀린 틈이면 목숨 -1', r2); ok(r2.sorted, '틀려도 카드는 제자리로 가서 연표는 늘 해 순서', r2);
 ok(await p.evaluate(() => new Set(__tl.EV.map(e => e.t)).size === __tl.EV.length && __tl.EV.every(e => Number.isInteger(e.y) && e.d)), '사건 카드 이름이 겹치지 않고 해 · 설명이 다 있다');
 
-ok(!errs.length, '세 게임 화면 오류 없음', errs);
+// ── 직선 명중(중2 일차함수): 단계마다 정답이 단추로 닿는 값인지 · 틀린 직선은 실패
+await p.goto(G('math-line'));
+const ANS = [[1, 3], [2, 0], [2, 3], [-2, -2], [.5, 2], [-1.5, 2], [2, -5], [2, -6], [.5, 2], [-.75, 1]];
+const lineRes = await p.evaluate(async (ANS) => { const out = []; for (let i = 0; i < ANS.length; i++) { __ml.load(i); __ml.set(...ANS[i]); __ml.fire(); await new Promise(r => setTimeout(r, 800)); out.push(__ml.st().done.includes(i)); document.getElementById('over').hidden = true; } return out; }, ANS);
+ok(lineRes.every(Boolean), '직선 명중: 10단계 모두 정답 직선으로 통과', lineRes);
+const wrong = await p.evaluate(async () => { __ml.load(2); __ml.set(1, 1); __ml.fire(); await new Promise(r => setTimeout(r, 800)); return { done: !document.getElementById('over').hidden, msg: document.getElementById('msg').textContent }; });   // 앞에서 이미 깬 단계라 '명중 창이 안 뜨는지'로 봄
+ok(!wrong.done && /빗나갔/.test(wrong.msg), '틀린 직선은 빗나감 안내', wrong);
+const par = await p.evaluate(async () => { __ml.load(6); __ml.set(1, -2); __ml.fire(); await new Promise(r => setTimeout(r, 800)); return document.getElementById('msg').textContent; });
+ok(/평행/.test(par), '평행 단계: 별만 맞히고 기울기가 다르면 안내', par);
+ok(await p.evaluate(() => __ml.L.every(l => l.t.every(([x, y]) => Math.abs(x) <= 9 && Math.abs(y) <= 9))), '별이 모두 좌표평면 안');
+
+// ── 포물선 슛(중3 이차함수): 단계마다 단추로 닿는 꼭짓점 중 골이 되는 것이 있는지(전수 조사)
+await p.goto(G('math-parabola'));
+const sol = await p.evaluate(() => __mp.L.map((_, i) => { __mp.load(i); for (let P = .5; P <= 11.5; P += .5) for (let Q = .5; Q <= 9; Q += .5) { __mp.set(P, Q); if (__mp.judge().ok) return [P, Q]; } return null; }));
+ok(sol.every(Boolean), '포물선 슛: 8단계 모두 골이 되는 꼭짓점이 있다', sol);
+const up = await p.evaluate(() => { __mp.load(0); __mp.set(3, 1); return __mp.judge(); });
+ok(!up.ok && /높아야/.test(up.why), '꼭짓점이 출발점보다 낮으면 안내', up.why);
+const wall = await p.evaluate(() => { __mp.load(3); __mp.set(5, 5); return __mp.judge(); });
+ok(!wall.ok && /기둥/.test(wall.why), '기둥에 맞으면 안내', wall.why);
+
+ok(!errs.length, '다섯 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

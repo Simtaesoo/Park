@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직선 명중</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* 수학관 중2 · 직선 명중 (2022 개정 · 일차함수와 그래프) — 기울기 a 와 y절편 b 를 정해 y = ax + b 직선을 쏘아 별을 모두 맞힌다. 직선은 쏜 뒤에만 보인다. */
+:root{--c:#2f6fae}
+.plane{position:relative;width:min(100%,calc(100vh - 300px));min-width:260px;margin:0 auto;aspect-ratio:1;background:#fffaf0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.plane canvas{position:absolute;inset:0;width:100%;height:100%}
+.eq{font-size:26px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--c)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knob{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.knob b{font-size:15px}.knob output{font-size:20px;font-weight:800;min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
+.knob button{min-width:44px;padding:0;font-size:22px}
+.knob.lock{opacity:.5}
+.lv{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.lv span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#ebdfc6;color:var(--mut)}
+.lv span.on{background:var(--c);color:#fff}.lv span.ok{background:var(--ok);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="g">
+    <h1>직선 명중<small>y = ax + b 의 <b>a</b>(기울기)와 <b>b</b>(y절편)를 정해 별을 모두 맞혀요</small></h1>
+    <div class="stat"><div><b id="lvN">1</b><span>단계</span></div><div><b id="shots">0</b><span>쏜 횟수</span></div></div>
+  </header>
+  <div class="lv" id="lvs" aria-hidden="true"></div>
+  <p class="note" id="hint"></p>
+  <div class="plane"><canvas id="cv" aria-label="좌표평면. 별의 좌표는 아래에 글로도 적혀 있어요."></canvas></div>
+  <p class="note" id="pts" style="text-align:center"></p>
+  <div class="eq" id="eq" aria-live="polite"></div>
+  <div class="ctl">
+    <div class="knob" id="kA"><button class="soft" data-k="a" data-d="-1" aria-label="기울기 줄이기">−</button><div style="text-align:center"><b>기울기 a</b><br><output id="oA"></output></div><button class="soft" data-k="a" data-d="1" aria-label="기울기 늘리기">＋</button></div>
+    <div class="knob" id="kB"><button class="soft" data-k="b" data-d="-1" aria-label="y절편 줄이기">−</button><div style="text-align:center"><b>y절편 b</b><br><output id="oB"></output></div><button class="soft" data-k="b" data-d="1" aria-label="y절편 늘리기">＋</button></div>
+  </div>
+  <div class="row" style="justify-content:center"><button id="fire">🚀 발사</button><button class="soft" id="tip">💡 도움말</button></div>
+  <div class="msg" id="msg" role="status"></div>
+</div>
+<div class="over" id="over" hidden><div><h2 id="oT"></h2><p class="note" id="oP" style="margin-bottom:14px"></p><div class="row" style="justify-content:center"><button id="oNext">다음 단계 ▶</button><button class="soft" id="oStay">이 단계 다시</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), R = 9;   // 좌표평면 −9 ~ 9
+  /* 단계: 별 좌표 · 잠근 값 · 점선(평행) · a 한 칸 크기 · 도움말 */
+  const L = [
+    { t: [[0, 3]], lockA: 1, hint: '기울기는 1로 정해져 있어요. y절편 b 만 바꿔 별 (0, 3)을 맞혀요.' },
+    { t: [[2, 4]], lockB: 0, hint: 'b = 0 이면 원점을 지나요. 기울기 a 를 바꿔 (2, 4)를 맞혀요.' },
+    { t: [[-2, -1], [2, 7]], hint: '두 별을 지나는 직선! 기울기 = (y의 증가량) ÷ (x의 증가량)' },
+    { t: [[0, -2], [3, -8]], hint: '오른쪽으로 갈수록 내려가면 기울기는 음수예요.' },
+    { t: [[-4, 0], [2, 3]], hint: 'x가 6 늘 때 y는 3 늘어요. 기울기는 분수가 될 수 있어요.' },
+    { t: [[-2, 5], [2, -1]], hint: '기울기가 음수인 분수예요.' },
+    { t: [[3, 1]], ref: [2, 1], par: true, hint: '점선 y = 2x + 1 과 평행하면서 (3, 1)을 지나는 직선을 쏘아요. 평행하면 기울기가 같아요.' },
+    { t: [[3, 0], [0, -6]], hint: 'x축 위의 별은 x절편, y축 위의 별은 y절편이에요.' },
+    { t: [[-6, -1], [0, 2], [4, 4]], hint: '별 세 개가 한 직선 위에 있어요. 한 번에 모두!' },
+    { t: [[-8, 7], [8, -5]], step: .25, hint: '마지막 단계! 기울기 한 칸이 1/4 이에요.' },
+  ];
+  let k = 0, a, b, shots, beam = null, done = new Set(), hits = [];
+  const cv = $('cv'), g = cv.getContext('2d');
+  const frac = v => { if (Number.isInteger(v)) return String(v); for (let d = 2; d <= 8; d++) if (Math.abs(v * d - Math.round(v * d)) < 1e-9) return `${v < 0 ? '−' : ''}${Math.abs(Math.round(v * d))}/${d}`; return v.toFixed(2); };
+  const sgn = s => s.replace('-', '−');
+  const eqText = (A, B) => { const ax = A === 0 ? '' : A === 1 ? 'x' : A === -1 ? '−x' : Number.isInteger(A) ? `${sgn(frac(A))}x` : `(${sgn(frac(A))})x`; const bt = B === 0 ? (A === 0 ? '0' : '') : (ax ? (B > 0 ? ` + ${B}` : ` − ${-B}`) : sgn(String(B))); return `y = ${ax}${bt}`; };
+  function load(i) { k = i; const l = L[k]; a = l.lockA ?? 1; b = l.lockB ?? 0; shots = 0; beam = null; hits = [];
+    $('hint').textContent = l.hint; $('kA').classList.toggle('lock', l.lockA !== undefined); $('kB').classList.toggle('lock', l.lockB !== undefined);
+    $('pts').textContent = '별: ' + l.t.map(([x, y]) => `(${x}, ${y})`).join(' · ') + (l.ref ? ` · 점선: ${eqText(...l.ref)}` : ''); $('msg').textContent = ''; $('over').hidden = true; ui(); }
+  function ui() { $('oA').textContent = sgn(frac(a)); $('oB').textContent = sgn(String(b)); $('eq').textContent = eqText(a, b); $('lvN').textContent = k + 1; $('shots').textContent = shots;
+    $('lvs').innerHTML = L.map((_, i) => `<span class="${i === k ? 'on' : done.has(i) ? 'ok' : ''}">${i + 1}</span>`).join(''); draw(); }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  const X = x => (x + R) / (2 * R) * cv.width, Y = y => (R - y) / (2 * R) * cv.height;
+  function star(x, y, r, fill) { g.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); } g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = '#7a5a10'; g.lineWidth = r * .12; g.stroke(); }
+  function draw(tt = 1) {
+    const W = cv.width, u = W / (2 * R), d = devicePixelRatio || 1; g.clearRect(0, 0, W, W);
+    g.lineWidth = d; for (let i = -R; i <= R; i++) { g.strokeStyle = i % 5 ? '#efe4cc' : '#e0d0ae'; g.beginPath(); g.moveTo(X(i), 0); g.lineTo(X(i), W); g.moveTo(0, Y(i)); g.lineTo(W, Y(i)); g.stroke(); }
+    g.strokeStyle = '#7a6656'; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.moveTo(X(0), 0); g.lineTo(X(0), W); g.stroke();
+    g.fillStyle = '#7a6656'; g.font = `${11 * d}px system-ui`; g.textAlign = 'center'; for (const i of [-8, -4, 4, 8]) { g.fillText(i, X(i), Y(0) + 14 * d); g.fillText(i, X(0) - 10 * d, Y(i) + 4 * d); } g.fillText('O', X(0) - 8 * d, Y(0) + 14 * d);
+    const l = L[k]; if (l.ref) { g.setLineDash([8 * d, 6 * d]); g.strokeStyle = '#9a8a7a'; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(X(-R), Y(l.ref[0] * -R + l.ref[1])); g.lineTo(X(R), Y(l.ref[0] * R + l.ref[1])); g.stroke(); g.setLineDash([]); }
+    if (beam) { const x1 = -R + 2 * R * Math.min(1, tt); g.strokeStyle = beam.ok ? '#3a9a6a' : '#c4453a'; g.lineWidth = 4 * d; g.shadowColor = g.strokeStyle; g.shadowBlur = 10 * d; g.beginPath(); g.moveTo(X(-R), Y(beam.a * -R + beam.b)); g.lineTo(X(x1), Y(beam.a * x1 + beam.b)); g.stroke(); g.shadowBlur = 0; }
+    l.t.forEach(([x, y], i) => { const hit = hits[i] && (!beam || -R + 2 * R * tt >= x); star(X(x), Y(y), u * .55 * (hit ? 1.15 : 1), hit ? '#ffd84a' : '#fff3c4'); if (hit) { g.fillStyle = 'rgba(255,216,74,.25)'; g.beginPath(); g.arc(X(x), Y(y), u * .9, 0, 7); g.fill(); } });
+  }
+  function fire() {
+    if (beam && beam.run) return; const l = L[k]; shots++; hits = l.t.map(([x, y]) => Math.abs(a * x + b - y) < 1e-9); const all = hits.every(Boolean) && (!l.par || a === l.ref[0]);
+    beam = { a, b, ok: all, run: true }; const t0 = performance.now(); ui();
+    const step = now => { const tt = (now - t0) / 700; draw(tt); if (tt < 1) return requestAnimationFrame(step); beam.run = false;
+      const n = hits.filter(Boolean).length;
+      if (all) { done.add(k); $('msg').textContent = ''; $('oT').textContent = shots === 1 ? '🎯 한 번에 명중! ★★★' : `🎯 명중! ${shots <= 3 ? '★★' : '★'}`; $('oP').textContent = `${eqText(a, b)} 로 별을 모두 맞혔어요.`; $('oNext').textContent = k < L.length - 1 ? '다음 단계 ▶' : '처음부터 ↻'; $('over').hidden = false; $('oNext').focus(); ui(); }
+      else $('msg').textContent = l.par && hits.every(Boolean) ? '별은 맞혔지만 점선과 평행하지 않아요 (기울기가 같아야 해요)' : `빗나갔어요 · 맞힌 별 ${n}/${l.t.length} · 직선이 어디를 지나는지 보고 다시 맞춰 봐요`; };
+    requestAnimationFrame(step);
+  }
+  function nudge(key, dir) { const l = L[k]; if (key === 'a' && l.lockA === undefined) a = Math.max(-4, Math.min(4, Math.round((a + dir * (l.step || .5)) * 100) / 100)); if (key === 'b' && l.lockB === undefined) b = Math.max(-R, Math.min(R, b + dir)); beam = null; hits = []; $('msg').textContent = ''; ui(); }
+  document.querySelectorAll('.knob button').forEach(bt => bt.onclick = () => nudge(bt.dataset.k, +bt.dataset.d));
+  addEventListener('keydown', e => { if (!$('over').hidden) return; const m = { ArrowUp: ['b', 1], ArrowDown: ['b', -1], ArrowRight: ['a', 1], ArrowLeft: ['a', -1] }[e.key]; if (m) { e.preventDefault(); nudge(...m); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); } });
+  $('fire').onclick = fire; $('tip').onclick = () => { $('msg').textContent = '기울기 a: x가 1 늘 때 y가 얼마나 느는지 · y절편 b: 직선이 y축과 만나는 점의 y좌표 (방향키 ←→ 는 a, ↑↓ 는 b, Enter 는 발사)'; };
+  $('oNext').onclick = () => load(k < L.length - 1 ? k + 1 : 0); $('oStay').onclick = () => load(k);
+  new ResizeObserver(size).observe(cv); load(0);
+  window.__ml = { L, set: (A, B) => { a = A; b = B; ui(); }, fire, load, st: () => ({ k, shots, done: [...done] }) };   // 점검용
+}
+</script>
+</body>
+</html>

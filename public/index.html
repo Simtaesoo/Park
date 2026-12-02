@@ -235,8 +235,8 @@ function setCard(key, title, sub, btns) { if (key === cardKey) return; cardKey =
 const P2 = (x, z) => Math.hypot(me.holder.position.x - x, me.holder.position.z - z);
 function updateCard() {
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
-  if (h) return setCard('h' + h.id, `${h.ic} ${h.name} · ${h.title}`, h.game ? h.blurb : `${h.blurb.replace(' (준비 중)', '')} — 지금 만들고 있어요. 조금만 기다려 주세요.`,
-    h.game ? [['▶ 들어가기', () => openGame(h)], ['크게 보기 ↗', () => window.open('games/' + h.game + '/', '_blank', 'noopener'), 1]] : []);
+  if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
+    h.games.map(g => [g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir ? 0 : 1]));
   if (P2(BELL.x, BELL.z) < 3.6) return setCard('bell', '종각', '종을 치면 공원에 있는 모두에게 들려요', [['🔔 종 치기', () => { bellT = 2.4; net({ t: 'emo', i: 2 }); toast('뎅— 종소리가 공원에 울렸어요'); }]]);
   const p = PLOTS.find(p => p.mine && P2(p.x, p.z) < 3.6);
   if (p) return setCard('plot' + p.deco.length, '내 땅', `소품 ${p.deco.length}/12 · 지나가는 선생님들이 봐요`, [['🌲 나무', () => addDeco(p, 'tree')], ['🌸 꽃', () => addDeco(p, 'flower'), 1], ['🏮 등', () => addDeco(p, 'lantern'), 1], ['🪑 벤치', () => addDeco(p, 'bench'), 1], ['치우기', () => { const d = p.deco.pop(); if (d) p.g.remove(d); cardKey = ''; }, 1]]);
@@ -248,8 +248,8 @@ function updateCard() {
 
 /* ───── 과목관 게임: 체험관 안의 창으로 연다(새 탭 아님). 게임은 public/games/<폴더>/ ───── */
 let riding = null;
-function openGame(h) { riding = h; $('rT').textContent = `${h.ic} ${h.title}`; $('rU').textContent = `${h.name} · ${h.blurb}`; $('rOpen').href = 'games/' + h.game + '/';
-  $('rF').src = 'games/' + h.game + '/'; $('ride').hidden = false; $('rBack').focus(); net({ t: 'emo', i: 3 }); }
+function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
+  $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; $('rBack').focus(); net({ t: 'emo', i: 3 }); }
 function closeRide() { $('ride').hidden = true; $('rF').src = 'about:blank'; riding = null; clock.getDelta(); }
 $('rBack').onclick = closeRide; addEventListener('keydown', e => { if (e.key === 'Escape' && riding) closeRide(); });
 

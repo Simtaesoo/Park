@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포물선 슛</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* 수학관 중3 · 포물선 슛 (2022 개정 · 이차함수와 그래프) — 공은 출발점 (0, 2)를 지나는 포물선 y = a(x − p)² + q 를 따라 날아간다.
+   꼭짓점 (p, q)를 정하면 a 가 저절로 정해진다. 내려오면서 골대를 지나면 골! 기둥은 넘어야 한다. */
+:root{--c:#d6553a}
+.court{position:relative;width:100%;max-width:calc((100vh - 300px) * 1.33);min-width:280px;margin:0 auto;aspect-ratio:4/3;background:linear-gradient(#eaf3fb,#fffaf0 70%);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.court canvas{position:absolute;inset:0;width:100%;height:100%}
+.eq{font-size:24px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:#2f6fae}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knob{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.knob b{font-size:15px}.knob output{font-size:20px;font-weight:800;min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
+.knob button{min-width:44px;padding:0;font-size:22px}
+.lv{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.lv span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#ebdfc6;color:var(--mut)}
+.lv span.on{background:var(--c);color:#fff}.lv span.ok{background:var(--ok);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="g">
+    <h1>포물선 슛<small>꼭짓점 <b>(p, q)</b>를 정해 공을 골대에 넣어요</small></h1>
+    <div class="stat"><div><b id="lvN">1</b><span>단계</span></div><div><b id="shots">0</b><span>던진 횟수</span></div></div>
+  </header>
+  <div class="lv" id="lvs" aria-hidden="true"></div>
+  <p class="note" id="hint"></p>
+  <div class="court"><canvas id="cv" aria-label="농구 코트 좌표평면. 골대와 기둥 좌표는 아래에 글로도 적혀 있어요."></canvas></div>
+  <p class="note" id="pts" style="text-align:center"></p>
+  <div class="eq" id="eq" aria-live="polite"></div>
+  <div class="ctl">
+    <div class="knob"><button class="soft" data-k="p" data-d="-1" aria-label="꼭짓점 x좌표 줄이기">−</button><div style="text-align:center"><b>꼭짓점 p</b><br><output id="oP"></output></div><button class="soft" data-k="p" data-d="1" aria-label="꼭짓점 x좌표 늘리기">＋</button></div>
+    <div class="knob"><button class="soft" data-k="q" data-d="-1" aria-label="꼭짓점 y좌표 줄이기">−</button><div style="text-align:center"><b>꼭짓점 q</b><br><output id="oQ"></output></div><button class="soft" data-k="q" data-d="1" aria-label="꼭짓점 y좌표 늘리기">＋</button></div>
+  </div>
+  <div class="row" style="justify-content:center"><button id="shoot">🏀 슛</button><button class="soft" id="tip">💡 도움말</button></div>
+  <div class="msg" id="msg" role="status"></div>
+</div>
+<div class="over" id="over" hidden><div><h2 id="oT"></h2><p class="note" id="oPp" style="margin-bottom:14px"></p><div class="row" style="justify-content:center"><button id="oNext">다음 단계 ▶</button><button class="soft" id="oStay">이 단계 다시</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), XM = 12, YM = 9, S0 = [0, 2], TOL = .25;   // 코트 x 0~12 · y 0~9 · 출발점 (0, 2)
+  /* 단계: 골대 [x, y] · 기둥 [x, 높이] · 도움말 */
+  const L = [
+    { h: [6, 2], hint: '골대가 출발점과 높이가 같아요. 포물선은 꼭짓점을 지나는 세로선에 대해 대칭이에요.' },
+    { h: [8, 2], hint: '대칭축(x = p)이 출발점과 골대의 가운데에 오게 해 봐요.' },
+    { h: [8, 4.5], hint: '골대가 더 높아요. 공은 꼭짓점을 지나 내려오면서 들어가야 해요.' },
+    { h: [10, 5], w: [5, 6], hint: '높이 6 인 기둥(x = 5)을 넘겨야 해요.' },
+    { h: [7, 6], hint: '높은 골대! 꼭짓점이 골대보다 높고, 골대보다 왼쪽이어야 해요.' },
+    { h: [11, 3], w: [8, 5], hint: '먼 골대 앞에 기둥이 있어요.' },
+    { h: [4, 6], hint: '가까운 골대에 높이 던지기 — a 가 아주 작은(절댓값이 큰) 음수가 돼요.' },
+    { h: [9, 7], w: [4, 7.5], hint: '마지막 단계! 높은 기둥과 높은 골대.' },
+  ];
+  let k = 0, p, q, shots, ball = null, done = new Set();
+  const cv = $('cv'), g = cv.getContext('2d');
+  const A = () => (S0[1] - q) / (p * p), f = x => A() * (x - p) ** 2 + q;
+  const frac = v => { if (Number.isInteger(v)) return String(v); for (let d = 2; d <= 256; d++) if (Math.abs(v * d - Math.round(v * d)) < 1e-9) return `${v < 0 ? '−' : ''}${Math.abs(Math.round(v * d))}/${d}`; return v.toFixed(3); };
+  const num = v => (v < 0 ? '−' : '') + Math.abs(v);
+  function load(i) { k = i; p = 3; q = 5; shots = 0; ball = null; const l = L[k]; $('hint').textContent = l.hint; $('msg').textContent = ''; $('over').hidden = true;
+    $('pts').textContent = `출발 (0, 2) · 골대 (${l.h[0]}, ${l.h[1]})` + (l.w ? ` · 기둥 x = ${l.w[0]}, 높이 ${l.w[1]}` : ''); ui(); }
+  function ui() { $('oP').textContent = num(p); $('oQ').textContent = num(q); const a = A(); $('eq').textContent = `y = ${frac(a) === '1' ? '' : frac(a) === '−1' ? '−' : frac(a)}(x − ${p})² + ${q}`;
+    $('lvN').textContent = k + 1; $('shots').textContent = shots; $('lvs').innerHTML = L.map((_, i) => `<span class="${i === k ? 'on' : done.has(i) ? 'ok' : ''}">${i + 1}</span>`).join(''); draw(); }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  const X = x => (x + .6) / (XM + 1.2) * cv.width, Y = y => cv.height - (y + .5) / (YM + 1) * cv.height;
+  /* 슛 결과: 공이 지나간 길 · 골 여부 · 이유 */
+  function judge() { const l = L[k], a = A(), path = []; if (a >= 0) return { path, ok: false, why: '꼭짓점이 출발점(높이 2)보다 높아야 공이 위로 올라가요' };
+    for (let x = 0; x <= XM + .001; x += .05) { const y = f(x); path.push([x, y]);
+      if (l.w && Math.abs(x - l.w[0]) < .03 && y <= l.w[1]) return { path, ok: false, why: `기둥에 맞았어요 (x = ${l.w[0]} 에서 높이 ${y.toFixed(1)})` };
+      if (Math.abs(x - l.h[0]) < .03) { const ok = Math.abs(y - l.h[1]) <= TOL && x > p; if (ok) return { path, ok: true }; }
+      if (y < 0) break; }
+    const yh = f(l.h[0]); return { path, ok: false, why: l.h[0] <= p ? '공이 아직 올라가는 중에 골대를 지나요. 꼭짓점이 골대보다 왼쪽이어야 해요' : yh > l.h[1] ? `골대 위로 지나갔어요 (x = ${l.h[0]} 에서 높이 ${yh.toFixed(1)})` : `골대 아래로 지나갔어요 (x = ${l.h[0]} 에서 높이 ${yh.toFixed(1)})` }; }
+  function draw(tt = 1) {
+    const W = cv.width, H = cv.height, d = devicePixelRatio || 1, l = L[k]; g.clearRect(0, 0, W, H);
+    g.lineWidth = d; for (let i = 0; i <= XM; i++) { g.strokeStyle = '#e8dcc4'; g.beginPath(); g.moveTo(X(i), Y(0)); g.lineTo(X(i), Y(YM)); g.stroke(); } for (let j = 0; j <= YM; j++) { g.beginPath(); g.moveTo(X(0), Y(j)); g.lineTo(X(XM), Y(j)); g.stroke(); }
+    g.fillStyle = '#d9b98a'; g.fillRect(0, Y(0), W, H - Y(0)); g.fillStyle = '#7a6656'; g.font = `${11 * d}px system-ui`; g.textAlign = 'center'; for (let i = 0; i <= XM; i += 2) g.fillText(i, X(i), Y(0) + 14 * d); for (let j = 2; j <= YM; j += 2) g.fillText(j, X(0) - 12 * d, Y(j) + 4 * d);
+    if (l.w) { g.fillStyle = '#8a5a2b'; g.fillRect(X(l.w[0]) - 5 * d, Y(l.w[1]), 10 * d, Y(0) - Y(l.w[1])); }
+    // 골대: 받침대 · 판 · 고리
+    const [hx, hy] = l.h; g.fillStyle = '#5a5a5a'; g.fillRect(X(hx + .55) - 3 * d, Y(hy + 1.2), 6 * d, Y(0) - Y(hy + 1.2)); g.fillStyle = '#fff'; g.strokeStyle = '#5a5a5a'; g.lineWidth = 2 * d; g.fillRect(X(hx + .45), Y(hy + 1.3), 5 * d, Y(hy - .2) - Y(hy + 1.3)); g.strokeRect(X(hx + .45), Y(hy + 1.3), 5 * d, Y(hy - .2) - Y(hy + 1.3));
+    g.strokeStyle = '#e0503a'; g.lineWidth = 4 * d; g.beginPath(); g.moveTo(X(hx - TOL * 1.6), Y(hy)); g.lineTo(X(hx + .45), Y(hy)); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = d; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(X(hx - .35 + i * .22), Y(hy)); g.lineTo(X(hx - .25 + i * .15), Y(hy - .6)); g.stroke(); }
+    // 출발점 · 꼭짓점(정한 값) · 대칭축
+    g.setLineDash([5 * d, 5 * d]); g.strokeStyle = 'rgba(47,111,174,.5)'; g.lineWidth = 1.5 * d; g.beginPath(); g.moveTo(X(p), Y(0)); g.lineTo(X(p), Y(YM)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#2f6fae'; g.beginPath(); g.arc(X(p), Y(q), 6 * d, 0, 7); g.fill(); g.fillText(`(${p}, ${q})`, X(p), Y(q) - 10 * d);
+    g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(X(0), Y(2), 5 * d, 0, 7); g.fill();
+    if (ball) { const n = Math.max(1, Math.floor(ball.path.length * Math.min(1, tt))); g.strokeStyle = ball.ok ? 'rgba(58,154,106,.8)' : 'rgba(196,69,58,.7)'; g.setLineDash([3 * d, 5 * d]); g.lineWidth = 2.5 * d; g.beginPath(); ball.path.slice(0, n).forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); g.setLineDash([]);
+      const [bx, by] = ball.path[n - 1] || S0; const r = 9 * d; g.fillStyle = '#ef8a3a'; g.beginPath(); g.arc(X(bx), Y(by), r, 0, 7); g.fill(); g.strokeStyle = '#7a3a1a'; g.lineWidth = 1.5 * d; g.beginPath(); g.arc(X(bx), Y(by), r, 0, 7); g.moveTo(X(bx) - r, Y(by)); g.lineTo(X(bx) + r, Y(by)); g.stroke(); }
+  }
+  function shoot() { if (ball && ball.run) return; shots++; const r = judge(); ball = { ...r, run: true }; const t0 = performance.now(), dur = 300 + r.path.length * 6; ui();
+    const step = now => { const tt = (now - t0) / dur; draw(tt); if (tt < 1) return requestAnimationFrame(step); ball.run = false;
+      if (r.ok) { done.add(k); $('oT').textContent = shots === 1 ? '🏀 한 번에 골! ★★★' : `🏀 골! ${shots <= 3 ? '★★' : '★'}`; $('oPp').textContent = `${$('eq').textContent} — 꼭짓점 (${p}, ${q})`; $('oNext').textContent = k < L.length - 1 ? '다음 단계 ▶' : '처음부터 ↻'; $('over').hidden = false; $('oNext').focus(); ui(); }
+      else $('msg').textContent = r.why; };
+    if (!r.path.length) { ball = null; shots--; $('msg').textContent = r.why; ui(); return; } requestAnimationFrame(step); }
+  function nudge(key, dir) { if (key === 'p') p = Math.max(.5, Math.min(XM - .5, p + dir * .5)); else q = Math.max(.5, Math.min(YM, q + dir * .5)); ball = null; $('msg').textContent = ''; ui(); }
+  document.querySelectorAll('.knob button').forEach(bt => bt.onclick = () => nudge(bt.dataset.k, +bt.dataset.d));
+  addEventListener('keydown', e => { if (!$('over').hidden) return; const m = { ArrowRight: ['p', 1], ArrowLeft: ['p', -1], ArrowUp: ['q', 1], ArrowDown: ['q', -1] }[e.key]; if (m) { e.preventDefault(); nudge(...m); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shoot(); } });
+  $('shoot').onclick = shoot; $('tip').onclick = () => { $('msg').textContent = 'y = a(x − p)² + q 의 꼭짓점은 (p, q), 대칭축은 x = p. 출발점 (0, 2)를 지나야 하니 a = (2 − q) ÷ p² 로 정해져요. (←→ p · ↑↓ q · Enter 슛)'; };
+  $('oNext').onclick = () => load(k < L.length - 1 ? k + 1 : 0); $('oStay').onclick = () => load(k);
+  new ResizeObserver(size).observe(cv); load(0);
+  window.__mp = { L, set: (P, Q) => { p = P; q = Q; ui(); }, judge, load, st: () => ({ k, shots, done: [...done] }) };   // 점검용
+}
+</script>
+</body>
+</html>
