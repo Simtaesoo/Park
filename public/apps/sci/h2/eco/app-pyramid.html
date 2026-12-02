@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>태양 에너지 택배 피라미드 · 에너지 흐름과 생태 피라미드</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/critter.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:15px;min-width:120px;min-height:54px;padding:2px 12px;border-radius:14px;border:3px solid #2a1a05;background:#fff8e0;color:#2a1a05;box-shadow:0 4px 0 #2a1a05;cursor:pointer}
+.bar button.go{background:#ffb23a}
+.bar button:disabled{opacity:.4}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:10px;z-index:5;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:14px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #2a1a05;background:#fff;color:#2a1a05;box-shadow:0 3px 0 #2a1a05;cursor:pointer;max-width:560px}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-02-02] 에너지 흐름과 생태 피라미드 — 3차시. 슬라이드 3차시(slides4) 내용만:
+     에너지의 근원은 태양 에너지, 생산자가 광합성으로 유기물 속 화학 에너지로 들여온다. 에너지는 먹이 사슬을 따라 한 방향으로 흐르다가 열로 빠져나간다.
+     다음 단계로 전달되는 에너지는 약 10 %(나머지는 호흡·열·배설물). 에너지는 흐르고(재사용 불가), 물질은 분해자를 거쳐 순환한다.
+     시뮬 기록: 생산자 10 000 → 1 000 → 100 → 10 kJ. 예제 2: 매(3차 소비자) 하루 50 kJ → 생산자 50 000 kJ. 예제 3·오늘의 사건: 곡물을 직접 먹으면 고기보다 약 10배 많은 사람을 먹인다.
+     생태 피라미드: 개체 수·생물량·에너지양이 상위 단계로 갈수록 줄어든다.
+     태양 에너지 택배 피라미드(2026-11-06): 자원을 흘려보내 목표를 채우는 생산 라인 시뮬레이션에서 원리만 얻음(베끼지 않음). 규칙 = 전달률 10 %.
+     - 풀밭 타일 하나 = 생산자에 하루 10 000 kJ 저장(모형). 가동하면 단계마다 10 %만 위로, 90 %는 호흡·열(빨간 물결)로 빠져나간다. 맨 위 동물에게 필요한 에너지를 채우면 성공, 풀밭을 적게 쓸수록 효율 보너스.
+     모형 한계: 전달률을 단계마다 정확히 10 %로 두었지만 실제로는 생태계·생물에 따라 약 5~20 %로 다르다. 풀밭 타일 하나의 에너지와 동물의 필요량은 계산하기 쉽게 정한 값이다. 사람의 필요 에너지는 비교를 위해 단순화했다. -->
+<script>
+const MIS = [
+  {n: '1판 · 사바나의 사자 무리', chain: [['🌾', '풀(생산자)'], ['🦓', '얼룩말(1차 소비자)'], ['🦁', '사자(2차 소비자)']], need: 300, land: 8, best: 3, say: '사자 무리가 하루에 300 kJ의 에너지가 필요해요. 풀밭 타일 하나는 10 000 kJ — 몇 개면 될까?'},
+  {n: '2판 · 매 한 마리를 위해', chain: [['🌾', '풀(생산자)'], ['🦗', '메뚜기(1차)'], ['🐸', '개구리(2차)'], ['🦅', '매(3차 소비자)']], need: 50, land: 8, best: 5, say: '매(3차 소비자)가 하루에 50 kJ이 필요해요(슬라이드 예제 2). 단계가 하나 더 늘었어요!'},
+  {n: '3판 · 두 섬의 식탁', isl: true, land: 10, say: '넓이가 같은 두 섬(풀밭 타일 10개 = 100 000 kJ). 사람 한 명이 하루 1 000 kJ(모형)이 필요하다면, 곡물을 직접 먹는 섬과 소를 길러 고기만 먹는 섬은 몇 명씩 먹일까?'}];
+const ASK = {q: '먹이 사슬의 위로 갈수록 생물의 수가 줄어드는 까닭은?', o: ['위 단계 동물이 덜 먹어서', '단계마다 에너지의 대부분이 호흡·열로 빠져나가서', '위 단계 동물이 더 오래 살아서'], a: 1, ex: '한 단계 위로 갈 때마다 에너지의 대부분(약 90 %)이 호흡·열로 빠져나가 위 단계가 쓸 수 있는 에너지가 적어요. 그래서 상위 단계로 갈수록 개체 수·생물량·에너지양이 줄어요.'};
+const app = AppKit({
+  id: 'pyramid', title: '태양 에너지 택배 피라미드', unit: '통합과학2 · 생태계와 환경 · 3차시', back: '../../index.html#hi2', sim: 'sim.html#pyramid', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#f0a020', shirt: '#2a3a5a', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2ab060', face: 'happy', prop: 'clipboard'}, say: ['태양 에너지 택배 회사에 오신 걸 환영해요!', '햇빛을 받은 풀밭에서 출발한 에너지를 맨 위 동물까지 배달해요 — 단계마다 대부분이 열로 새요!'], symbols: ['☀', '🌾', '🦓', '🦁', '🔥', '🦅']},
+  modes: [{key: 'std', icon: '☀', name: '세 판', desc: '사자 · 매 · 두 섬'}, {key: 'isl', icon: '🏝', name: '두 섬만', desc: '3판'}],
+  lead: '땅을 눌러 <b>풀밭 타일</b>을 심어요(타일 하나 = 생산자 10 000 kJ). <b>▶ 가동</b>하면 에너지가 먹이 단계를 따라 올라가는데, 단계마다 <b>10 %만</b> 전달되고 90 %는 <b>호흡·열</b>로 빠져나가요. 맨 위 동물의 필요량을 채우되, 풀밭은 <b>최소로</b>!',
+  howto: ['땅 칸을 누르면 풀밭이 생기고, 다시 누르면 없어져요.', '▶ 가동 — 단계마다 에너지 막대와 빠져나간 열이 보여요.', '맨 위가 필요량을 채우면 성공, 최소 풀밭이면 효율 보너스!'],
+  recap: '생태계의 에너지는 <b>태양</b>에서 와서 생산자가 광합성으로 들여오고, 먹이 사슬을 따라 <b>한 방향</b>으로 흐르다가 <b>열</b>로 빠져나가요. 다음 단계로 전달되는 에너지는 약 <b>10 %</b>이고 나머지는 호흡·열·배설물이에요(10 000 → 1 000 → 100 → 10 kJ). 그래서 상위 단계로 갈수록 개체 수·생물량·에너지양이 줄어 <b>생태 피라미드</b>를 이루고, 최종 소비자 하나를 위해 넓은 생산자 바탕이 필요해요. 곡물을 직접 먹으면 고기를 먹을 때보다 약 10배 많은 사람을 먹일 수 있어요. 에너지는 흐르고, 물질은 순환해요.',
+  startLabel: '배달 시작', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'vest', color: '#f0a020', shirt: '#2a3a5a', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2ab060', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'clipboard' : 'none', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], mi = 0, M = null, tiles = [], run = null, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, ok = 0, tot = 0, choiceUI = null, isl = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const nT = () => tiles.filter(Boolean).length;
+function energies(n, levels){ const E = [n * 10000]; for (let i = 1; i < levels; i++) E.push(E[i - 1] * .1); return E; }
+/* ---------- 흐름 ---------- */
+function misStart(){ M = MIS[plan[mi]]; app.setLevel(mi, plan.length); tiles = Array(M.land).fill(false); run = null; isl = null; if (M.isl) return islStart(); phase = 'plant'; bar.hidden = false; syncBar(); talk(`${M.n} — ${M.say}`, 'focus', 7); }
+function syncBar(){ bar.querySelector('.go').disabled = phase !== 'plant' || !nT(); }
+function go(){ if (phase !== 'plant' || !nT()) return; phase = 'run'; run = {t: 0, E: energies(nT(), M.chain.length), parts: []}; sfx.click(); syncBar(); talk('가동! 단계마다 10 %만 위로 — 빨간 물결은 호흡·열로 빠져나가는 에너지예요(다시 쓸 수 없어요).', 'focus', 4); }
+function runEnd(){ tot++; const top = run.E[run.E.length - 1], good = top >= M.need - 1e-6, eff = nT() === M.best; phase = 'result';
+  if (good) { ok++; const pts = 120 + (eff ? 80 : 0); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(30); talk(`성공! 맨 위 ${Math.round(top)} kJ ≥ 필요 ${M.need} kJ. ${eff ? `풀밭 ${nT()}개 — 최소 설계 보너스!` : `풀밭 ${nT()}개 — 더 줄일 수 있어요(최소 ${M.best}개).`} 생산자 ${run.E[0].toLocaleString()} kJ 중 맨 위까지 온 것은 ${(top / run.E[0] * 100).toPrecision(2)} %뿐이에요.`, 'wow', 6.5); setTimeout(() => { mi++; if (mi >= plan.length) return finish(); misStart(); }, auto ? 300 : 6500); }
+  else { sfx.bad(); talk(`모자라요: 맨 위 ${Math.round(top)} kJ < 필요 ${M.need} kJ. 거꾸로 계산해 봐요 — ${M.need} kJ ÷ 0.1${M.chain.length > 3 ? ' ÷ 0.1' : ''} ÷ 0.1 = 생산자에 ${(M.need * Math.pow(10, M.chain.length - 1)).toLocaleString()} kJ!`, 'worry', 7); setTimeout(() => { phase = 'plant'; run = null; syncBar(); }, auto ? 200 : 4000); } }
+/* ---------- 두 섬 ---------- */
+function islStart(){ phase = 'isl'; bar.hidden = true; isl = {t: 0, show: false}; talk(`${M.n} — ${M.say}`, 'focus', 7); setTimeout(() => choose('곡물을 직접 먹는 A섬과 소를 길러 고기만 먹는 B섬 — 어느 섬이 몇 배쯤 많은 사람을 먹일까?', ['B섬이 약 10배', '두 섬이 같다', 'A섬이 약 10배'], i => { tot++; if (i === 2) { ok++; score += 120; app.addScore(120); sfx.win(); } else sfx.bad(); isl.show = true; talk(`${i === 2 ? '정답!' : '땡!'} A섬: 풀밭 100 000 kJ → 사람(1차 소비자) 10 000 kJ → 10명. B섬: 100 000 → 소 10 000 → 사람(2차 소비자) 1 000 kJ → 1명. 단계가 하나 줄면 약 10배!`, i === 2 ? 'wow' : 'worry', 8); setTimeout(() => { mi++; if (mi >= plan.length) return finish(); misStart(); }, auto ? 300 : 8000); }), auto ? 50 : 3500); }
+function finish(){ phase = 'over'; bar.hidden = true; const st = ok >= tot ? 3 : ok >= tot - 2 ? 2 : 1;
+  app.finish({stars: st, title: '배달 끝 ☀', summary: `성공 ${ok}/${tot} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 에너지는 단계마다 약 10 %만 전달되고 나머지는 호흡·열로 빠져나가요. 그래서 상위 단계로 갈수록 줄어 피라미드가 되고, 먹이 사슬이 짧을수록 에너지를 효율적으로 써요.`, best: score + '점', bestValue: score}); }
+function choose(q, opts, cb){ talk('🔮 ' + q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); bar.innerHTML = '<button type="button" class="go">▶ 가동</button><button type="button" class="clr">↺ 풀밭 비우기</button>'; app.stage.appendChild(bar); bar.addEventListener('pointerdown', e => e.stopPropagation()); bar.querySelector('.go').onclick = go; bar.querySelector('.clr').onclick = () => { if (phase !== 'plant') return; tiles.fill(false); syncBar(); };
+function geo(W, H){ const nar = W < 720, n = M ? M.land : 8, cols = nar ? 4 : 8, ts = nar ? Math.min(70, (W - 40) / 4) : Math.min(80, (W * .55 - 40) / 8), x0 = nar ? (W - cols * ts) / 2 : 30, y0 = nar ? H * .62 : H - 190; return {nar, ts, cols, x0, y0, n}; }
+app.pointer({down(x, y){ if (phase !== 'plant') return; const G = geo(S.w, S.h), c = Math.floor((x - G.x0) / G.ts), r = Math.floor((y - G.y0) / G.ts), i = r * G.cols + c; if (c >= 0 && c < G.cols && r >= 0 && i < G.n) { tiles[i] = !tiles[i]; sfx.pop(); syncBar(); } }});
+app.onStart = o => { plan = o.mode === 'isl' ? [2] : [0, 1, 2]; mi = 0; score = 0; pred = 0; ok = 0; tot = 0; M = null; bar.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('에너지 흐름', '<p>태양 → 생산자 → 소비자 → 열 · 단계마다 약 10 % 전달 · 한 방향(재사용 불가)</p>'); app.panel('생태 피라미드', '<p>10 000 → 1 000 → 100 → 10 kJ · 개체 수·생물량·에너지양이 위로 갈수록 줄어듦</p>');
+  phase = 'ask'; choose(ASK.q, ASK.o, i => { const k = i === ASK.a; if (k) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ASK.ex}`, k ? 'wow' : 'worry', 6); phase = 'wait'; setTimeout(misStart, auto ? 50 : 5600); }); };
+function autoStep(dt){ if ((aw += dt) < .4) return; aw = 0; if (choiceUI) { const i = phase === 'ask' ? ASK.a : 2; return choiceUI.querySelector(`[data-i="${i}"]`).click(); } if (phase === 'plant') { if (nT() < M.best) { tiles[tiles.indexOf(false)] = true; syncBar(); } else go(); } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (run && phase === 'run') { run.t += dt; if (run.t > (auto ? 1.5 : 5)) runEnd(); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 생물 그림은 assets/critter.js(Critter.draw, 이모지 대신 직접 그림): 발이 (x, y), 키가 s 쯤. 오른쪽을 봄. 크기 비율은 서로 맞추지 않았다(칸에 맞춘 그림) */
+const FARM = Person.img(Person.svg({outfit: 'overall', color: '#2f6fd0', shirt: '#fff3c4', skin: '#e9b48a', hair: '#3a2a1e', hairStyle: 'short', hat: 'cap', hatColor: '#d84a3a', face: 'happy', pose: 'stand', size: 120}));
+function critter(g, kd, x, y, s){ if (kd !== 'person') return Critter.draw(g, kd, x, y, s, tt); g.save(); g.translate(x, y);
+  { if (FARM.complete && FARM.naturalWidth) { const h = s * 1.15, w = h * FARM.naturalWidth / FARM.naturalHeight; g.drawImage(FARM, -w / 2, -h, w, h); } }
+  g.restore(); }
+const KD = {'🌾': 'grass', '🦓': 'zebra', '🦁': 'lion', '🦗': 'hopper', '🐸': 'frog', '🦅': 'hawk', '🐄': 'cow', '🧑': 'person'};
+function pyramid(g, x, y, w, h, chain, E, prog, need){ x += 46; w -= 52; const L = chain.length, lh = h / L, fr = i => E ? Math.max(.14, Math.log10(E[i] + 1) / Math.log10(E[0] + 1)) : 1 - i / L * .8;
+  for (let i = 0; i < L; i++) { const yy = y + h - (i + 1) * lh, bw = w * fr(i), tw = i < L - 1 ? w * (fr(i) * .4 + fr(i + 1) * .6) : bw * .72, on = !E || prog > i / L, cx = x + w / 2, c = ['#7ac84a', '#f0c040', '#f08a3a', '#d84a3a'][i], gr = g.createLinearGradient(0, yy, 0, yy + lh); gr.addColorStop(0, on ? c : '#e9dcc0'); gr.addColorStop(1, on ? Draw.shade ? Draw.shade(c, -.18) : c : '#dccdaa');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(cx - bw / 2, yy + lh - 2); g.lineTo(cx - tw / 2, yy + 3); g.lineTo(cx + tw / 2, yy + 3); g.lineTo(cx + bw / 2, yy + lh - 2); g.closePath(); g.fill(); g.strokeStyle = on ? 'rgba(58,42,20,.7)' : 'rgba(58,42,20,.25)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.moveTo(cx - tw / 2 + 3, yy + 5); g.lineTo(cx + tw / 2 - 3, yy + 5); g.lineTo(cx + tw / 2, yy + 10); g.lineTo(cx - tw / 2, yy + 10); g.fill();
+    const kd = chain[i][1].startsWith('곡물') ? 'grain' : KD[chain[i][0]] || 'grass'; critter(g, kd, cx - bw / 2 - 22, yy + lh - 6, Math.min(40, lh * .62));
+    g.font = '800 12px sans-serif'; g.textAlign = 'center'; const tx = `${chain[i][1]}${E && on ? ` · ${Math.round(E[i]).toLocaleString()} kJ` : ''}`, twd = g.measureText(tx).width + 12; if (twd > tw) { g.fillStyle = 'rgba(255,253,244,.85)'; rr(g, cx - twd / 2, yy + lh / 2 - 10, twd, 20, 6); g.fill(); } g.fillStyle = '#1a1a1a'; g.fillText(tx, cx, yy + lh / 2 + 5);
+    if (E && on && i < L - 1 && prog < 1.2) { for (let k = 0; k < 4; k++) { const p = (tt * .8 + k / 4) % 1; g.strokeStyle = `rgba(230,60,40,${.7 * (1 - p)})`; g.lineWidth = 2.5; g.beginPath(); const sx = cx + (k % 2 ? 1 : -1) * bw * .3, sy = yy + lh * .3; for (let q = 0; q < 6; q++) g.lineTo(sx + (k % 2 ? 1 : -1) * (q * 8 + p * 40), sy - q * 4 - p * 20 + Math.sin(q * 2 + tt * 8) * 3); g.stroke(); }
+      const p = (tt * .6) % 1; g.fillStyle = `rgba(255,210,63,${1 - p})`; g.beginPath(); g.moveTo(cx, yy - 2 - p * 10); g.lineTo(cx - 7, yy + 8 - p * 10); g.lineTo(cx + 7, yy + 8 - p * 10); g.fill(); } }
+  if (E && need) { const ok2 = E[L - 1] >= need; g.fillStyle = ok2 ? '#1f7a3a' : '#c8321f'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(`맨 위 필요 ${need} kJ ${prog >= 1 ? (ok2 ? '✓ 채움' : '✕ 모자람') : ''}`, x + w / 2, y - 8); } }
+function savanna(g, W, H){ const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#ffe9a8'); bg.addColorStop(.5, '#fff4d2'); bg.addColorStop(1, '#f1dca0'); g.fillStyle = bg; g.fillRect(0, 0, W, H); const hy = H * .52;
+  g.fillStyle = 'rgba(214,170,96,.35)'; g.beginPath(); g.moveTo(0, hy); for (let x = 0; x <= W; x += 20) g.lineTo(x, hy - 26 - Math.sin(x * .006) * 18 - Math.sin(x * .017 + 1) * 8); g.lineTo(W, hy + 30); g.lineTo(0, hy + 30); g.fill();
+  g.fillStyle = 'rgba(226,196,128,.55)'; g.fillRect(0, hy, W, H - hy); [[.07, 1], [.33, .7], [.5, .85], [.93, .9]].forEach(q => { const x = q[0] * W, s2 = 46 * q[1]; g.fillStyle = 'rgba(120,88,48,.4)'; g.beginPath(); g.moveTo(x - 3, hy + 6); g.lineTo(x - 1, hy - s2); g.lineTo(x - s2 * .6, hy - s2 * 1.5); g.lineTo(x + 2, hy - s2 * 1.15); g.lineTo(x + s2 * .7, hy - s2 * 1.5); g.lineTo(x + 3, hy - s2); g.lineTo(x + 4, hy + 6); g.fill(); g.fillStyle = 'rgba(110,140,60,.45)'; g.beginPath(); g.ellipse(x, hy - s2 * 1.55, s2 * 1.25, s2 * .32, 0, 0, 7); g.fill(); }); }
+app.draw = (g, W, H) => { const nar = W < 720; savanna(g, W, H); Draw.glow(g, nar ? W - 50 : 80, 120, 60, '255,200,60', .8); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(nar ? W - 50 : 80, 120, 24, 0, 7); g.fill(); if (!M) return;
+  if (M.isl) { const sh = isl && isl.show; ['A섬 · 곡물을 직접', 'B섬 · 소를 길러 고기만'].forEach((nm, i) => { const x = nar ? 12 : 40 + i * (W - 80) / 2, w = nar ? W - 24 : (W - 120) / 2, y = nar ? 150 + i * 250 : 160, h = nar ? 230 : H - 260; g.fillStyle = 'rgba(255,255,255,.6)'; rr(g, x, y, w, h, 16); g.fill(); g.fillStyle = '#2a1a05'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText(nm, x + w / 2, y + 22); const chain = i ? [['🌾', '곡물·풀'], ['🐄', '소'], ['🧑', '사람']] : [['🌾', '곡물'], ['🧑', '사람']]; pyramid(g, x + 20, y + 50, w - 40, h - 120, chain, sh ? energies(10, chain.length) : null, 2, 0); if (sh) { const ppl = i ? 1 : 10; for (let q = 0; q < ppl; q++) critter(g, 'person', x + w / 2 + (q - (ppl - 1) / 2) * Math.min(30, (w - 30) / 10), y + h - 24, 30); g.fillStyle = '#2a1a05'; g.font = '900 14px sans-serif'; g.fillText(`${ppl}명`, x + w / 2, y + h - 8); } }); }
+  else { const G = geo(W, H); g.fillStyle = '#5a3a1a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`땅 (풀밭 ${nT()}/${M.land} · 타일 하나 = 10 000 kJ)`, G.x0, G.y0 - 8);
+    for (let i = 0; i < M.land; i++) { const c = i % G.cols, r = Math.floor(i / G.cols), x = G.x0 + c * G.ts, y = G.y0 + r * G.ts; const tg = g.createLinearGradient(0, y, 0, y + G.ts); tg.addColorStop(0, tiles[i] ? '#8fd45a' : '#d6b886'); tg.addColorStop(1, tiles[i] ? '#5aa630' : '#b8946a'); g.fillStyle = tg; rr(g, x + 3, y + 3, G.ts - 6, G.ts - 6, 8); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.stroke(); if (!tiles[i]) { g.fillStyle = 'rgba(90,58,26,.3)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(x + 10 + (k * 37 + i * 11) % (G.ts - 20), y + 10 + (k * 23 + i * 7) % (G.ts - 20), 1.6, 0, 7); g.fill(); } } if (tiles[i]) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '800 9px sans-serif'; g.textAlign = 'center'; g.fillText('10 000 kJ', x + G.ts / 2, y + 15); g.strokeStyle = '#3a8a2a'; g.lineWidth = 2; for (let k = 0; k < 6; k++) { const gx = x + 10 + k * (G.ts - 20) / 5; g.beginPath(); g.moveTo(gx, y + G.ts - 10); g.quadraticCurveTo(gx + Math.sin(tt * 2 + k) * 3, y + G.ts * .5, gx + 2, y + 14); g.stroke(); } } }
+    const px = nar ? 16 : W * .58, pw = nar ? W - 32 : W * .4 - 20, py = nar ? 140 : 110, ph = nar ? H * .62 - 196 : H - 252; pyramid(g, px, py + 20, pw, ph, M.chain, run ? run.E : null, run ? Math.min(1.2, run.t / (auto ? 1.2 : 4)) : 0, M.need);
+    if (!nar) { g.fillStyle = '#5a3a1a'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; g.fillText('빨간 물결 = 호흡·열로 빠져나가는 에너지(약 90 %) · 막대 길이는 로그 눈금', px, H - 96); } }
+  if (say) { const fs = nar ? 12 : 13.5, bw = nar ? W - 16 : Math.min(W - 40, 760), bx = nar ? 8 : 16, by = nar ? 52 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,253,244,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#2a1a05'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#2a1a05'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; savanna(g, W, H); pyramid(g, W * (W > 900 ? .6 : .1), H * .25, Math.min(360, W * .35), H * .5, MIS[1].chain, energies(5, 4), 1.1, 50); };
+app.demo = [
+  {say: '땅 칸을 눌러 <b>풀밭</b>을 심어요. 타일 하나가 생산자 10 000 kJ!', wait: 5000},
+  {say: '<b>▶ 가동</b> — 단계마다 10 %만 위로, 나머지는 <b>호흡·열</b>(빨간 물결)로 빠져나가요. 맨 위 필요량을 최소 풀밭으로!', wait: 6000}];
+</script>
+</body>
+</html>

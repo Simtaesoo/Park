@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 중부 지역 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u9">← 사회(지리 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>중부 지역 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"travel": {"name": "여행지", "q": "카드를 알맞은 지역으로 보내자.", "bins": [["수도권", ""], ["강원", ""], ["충청", ""]], "cards": [["수원 화성", 0], ["여의도", 0], ["판교", 0], ["설악산", 1], ["경포호", 1], ["태백", 1], ["공산성", 2], ["도담삼봉", 2], ["보령", 2]]}, "change": {"name": "변화", "q": "변화 카드를 알맞은 장소로 보내자.", "bins": [["구로 · 가산", ""], ["태백 · 정선", ""], ["세종", ""]], "cards": [["공단 → 디지털 단지", 0], ["역 이름이 바뀜", 0], ["탄광 폐쇄", 1], ["리조트 · 박물관", 1], ["정부 부처 이전", 2], ["인구 빠르게 증가", 2]]}, "balance": {"name": "불균형", "q": "카드를 알맞은 상자로 보내자.", "bins": [["수도권의 문제", ""], ["비수도권의 문제", ""], ["완화 노력", ""]], "cards": [["높은 집값", 0], ["교통 혼잡", 0], ["청년 유출", 1], ["학교 · 병원 감소", 1], ["혁신 도시", 2], ["행정 도시 세종", 2], ["지역 대학 · 기업 협력", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

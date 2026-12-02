@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>바다 휘젓기 · 바람 문지르기</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.oq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.oq button{font-family:inherit;font-weight:900;font-size:14px;min-height:54px;padding:3px 14px;border-radius:14px;border:3px solid #0a1a3a;background:#eaf6ff;color:#0a1a3a;box-shadow:0 3px 0 #0a1a3a;cursor:pointer;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none}
+.oq button small{display:block;font-size:10.5px;font-weight:700;opacity:.75}
+.oq button.wind{min-width:170px;background:#cfeaff}.oq button.wind.on{background:#8ad0ff;transform:translateY(3px);box-shadow:0 0 0 #0a1a3a}
+.oq button.no{background:#ffb0a0}
+.oq button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.oq[hidden]{display:none!important}
+@media (max-width:560px){.oq button{font-size:12.5px;flex:1 1 40%}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과18-02] 해수의 층상 구조(혼합층·수온 약층·심해층), 위도와 바람에 따른 차이 — 2차시(슬라이드 2차시: 저위도 모형 0~70 m 27 ℃ 일정, 670 m 4 ℃, 2000 m 2.2 ℃ / 고위도 표층 3 ℃·2000 m 2 ℃ → 층 구분 어려움 / 바람이 강할수록 혼합층이 두꺼움, 겨울 동해 혼합층 두꺼움, 태풍이 혼합층을 두껍게 하고 찬물을 끌어 올림 / 표층 수온은 태양 에너지, 혼합층 두께는 바람이 결정).
+     바다 휘젓기(2026-11-05): 바람 문지르기 — 아이들이 즐기는 '화면을 빠르게 문질러 힘을 내는' 게임에서 원리만 얻음. 규칙 = 바람과 혼합층.
+     - 바다 위를 빠르게 문지를수록 바람이 세지고, 혼합층(수온이 일정한 층)이 두꺼워진다. 바람이 멎으면 햇빛이 표면을 데워 혼합층이 천천히 얇아진다.
+     - 혼합층 아래 수온 약층(깊어질수록 수온이 급격히 낮아짐, 안정)과 심해층(약 4 ℃ 이하로 낮고 일정)은 바람이 바꾸지 못한다. 매우 깊게 섞으면(태풍) 아래의 찬물이 섞여 표층 수온이 내려간다.
+     모형 한계: 깊이 0~1000 m만 그렸고, 혼합층이 두꺼워지고 얇아지는 빠르기와 수온 곡선은 놀이용 모형이다(실제로는 며칠~계절에 걸쳐 변함). -->
+<script>
+const SEAS = [{n: '1판 · 저위도의 잔잔한 바다', Ts: 27, lo: 50, hi: 90, need: 5, lat: 'low', tip: '저위도는 햇빛이 강해 표층이 따뜻해요. 바람을 살살 — 혼합층 50~90 m!'},
+  {n: '2판 · 겨울 동해(북서 계절풍)', Ts: 11, lo: 150, hi: 240, need: 5, lat: 'mid', tip: '겨울엔 강한 북서 계절풍! 세게 문질러 혼합층을 150~240 m로 두껍게.'},
+  {n: '3판 · 태풍이 지나간다', Ts: 28, lo: 300, hi: 420, need: 4, lat: 'low', tip: '태풍처럼 아주 세게! 혼합층이 깊어지면 표층 수온은 어떻게 될까요?'},
+  {n: '4판 · 고위도 바다', Ts: 3, lo: 0, hi: 0, need: 4, lat: 'high', tip: '고위도 바다 — 마음껏 휘저어 보고 층이 보이는지 살펴봐요.'}];
+const app = AppKit({
+  id: 'stir', title: '바다 휘젓기', unit: '중3 · 03 수권과 해수의 순환 · 2차시', back: '../../index.html#g3', sim: 'sim.html#layer', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#1a7ab8', shirt: '#ffffff', skin: '#5a3a24', hair: '#0a0808', hairStyle: 'curly', hat: 'cap', hatColor: '#1a7ab8', face: 'happy', prop: 'tablet'}, symbols: ['🌊', '💨', '🌡', '🐟', '🌀', '❄'],
+    say: ['해양학자 바다예요!\n오늘은 바람이 되어 바다를 휘저어요.', '바람이 표층을 섞으면 수온이 일정한\n혼합층이 생겨요.', '바다 위를 빠르게 문질러 봐요 —\n깊이에 따른 수온 그래프가 어떻게 바뀔까요?']},
+  modes: [{key: 'std', icon: '💨', name: '네 바다', desc: '저위도 · 겨울 동해 · 태풍 · 고위도'}, {key: 'pro', icon: '🎯', name: '좁은 목표', desc: '목표 두께 구간이 좁아요'}],
+  lead: '바다 위를 손가락(마우스)으로 <b>빠르게 문지르면 바람</b>이 불어요(💨 단추를 연타해도 돼요). 바람이 셀수록 표층이 섞여 <b>혼합층</b>이 두꺼워져요. 목표 두께 구간에 혼합층 밑면을 맞춰 몇 초 버티면 성공! 오른쪽 <b>깊이-수온 그래프</b>로 세 층을 확인해요.',
+  howto: ['문지르는 속도 = 바람 세기. 💨 단추를 누르고만 있으면 약한 바람, 연타할수록 센 바람. 멈추면 햇빛이 표면을 데워 혼합층이 천천히 얇아져요.', '혼합층 아래는 수온이 급히 낮아지는 수온 약층, 그 아래는 차갑고 일정한 심해층 — 바람이 못 바꿔요.', '판이 끝나면 질문 하나에 답해요.'],
+  recap: '해수는 깊이에 따른 수온으로 <b>혼합층</b>(바람에 섞여 수온 일정, 바람이 강할수록 두꺼움) · <b>수온 약층</b>(깊어질수록 수온이 급격히 낮아짐, 매우 안정해 위아래 물질·에너지 교환을 막음) · <b>심해층</b>(약 4 ℃ 이하로 낮고 일정, 계절 변화 거의 없음)으로 나뉘어요. 표층 수온은 <b>태양 에너지</b>, 혼합층 두께는 <b>바람</b>이 결정해요. 고위도는 표층과 깊은 곳의 수온 차가 작아 층 구분이 어려워요. 태풍 같은 강한 바람은 혼합층을 두껍게 하고 찬물을 끌어 올려요.',
+  startLabel: '배 띄우기', options: []
+});
+const {S, sfx, toast} = app;
+const OC = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => OC[f] = Person.img(Person.svg({outfit: 'vest', color: '#1a7ab8', shirt: '#ffffff', skin: '#5a3a24', hair: '#0a0808', hairStyle: 'curly', hat: 'cap', hatColor: '#1a7ab8', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 160})));
+const QS = [{t: '바람이 강할수록 혼합층은?', o: ['두꺼워진다', '얇아진다', '변하지 않는다'], a: 0}, {t: '혼합층을 두껍게 만든 것은?', o: ['바람', '태양 에너지', '심해층의 열'], a: 0}, {t: '태풍이 지나간 뒤 표층 수온은?', o: ['낮아졌다(찬물이 섞임)', '높아졌다', '그대로'], a: 0}, {t: '고위도 바다에서 층 구분이 어려운 까닭은?', o: ['표층과 깊은 곳의 수온 차가 작아서', '바람이 없어서', '심해층이 따뜻해서'], a: 0}];
+let phase = 'idle', si = 0, pro = false, D = 30, wind = 0, imp = 0, sw = [], hold = false, inT = 0, tt = 0, Tsurf = 20, score = 0, miss = 0, auto = false, aw = 0, say = null, face = 'happy', t = 0, V = null, waves = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const oq = app.el('div', {class: 'oq', hidden: ''}); app.stage.appendChild(oq); oq.addEventListener('pointerdown', e => e.stopPropagation());
+function windUI(){ oq.innerHTML = '<button type="button" class="wind">💨 바람<small>연타하거나 누르고 있기</small></button>'; oq.hidden = false; const b = oq.querySelector('.wind'); b.addEventListener('pointerdown', e => { e.preventDefault(); hold = true; imp = Math.min(1.2, imp + .22); b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { hold = false; b.classList.remove('on'); })); }
+/* 깊이 z(m)에서 수온 — 혼합층 D 아래로 수온 약층(약 700 m까지 급감) → 심해층 */
+function temp(z){ const S0 = SEAS[si] || SEAS[0], deep = S0.lat === 'high' ? 2 : 4; if (S0.lat === 'high') return Tsurf - (Tsurf - 2) * Math.min(1, z / 1500); if (z <= D) return Tsurf; const zb = Math.max(D + 120, 700), k = Math.min(1, (z - D) / (zb - D)); if (z <= zb) return deep + (Tsurf - deep) * Math.pow(1 - k, 2.2); return deep - (deep - 2.5) * Math.min(1, (z - zb) / 1300); }
+function sea(){ const S0 = SEAS[si]; phase = 'play'; D = S0.lat === 'high' ? 0 : S0.lat === 'mid' ? 40 : 25; Tsurf = S0.Ts; inT = 0; tt = 0; wind = 0; imp = 0; app.setLevel(si, SEAS.length); windUI(); talk(S0.tip, 'focus', 4); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; si = 0; score = 0; miss = 0; app.panel('세 층', '<p>혼합층(바람이 섞음, 수온 일정) · 수온 약층(급감, 안정) · 심해층(약 4 ℃ 이하, 일정)</p>'); app.panel('누가 정할까', '<p>표층 수온 ← 태양 에너지<br>혼합층 두께 ← 바람</p>'); sea(); };
+app.stage.addEventListener('pointermove', e => { if (phase !== 'play' || !V) return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (y < V.sy - 120 || y > V.sy + 40 || x < V.x0 || x > V.x0 + V.w) return; sw.push([performance.now(), x]); });
+addEventListener('keydown', e => { if (phase === 'play' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) imp = Math.min(1.2, imp + .22); hold = true; } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } waves += dt * (1 + wind * 6); if (auto && phase === 'quiz' && (aw += dt) > .5) { aw = 0; const b = oq.querySelectorAll('button')[QS[si].a]; b && b.click(); } if (phase !== 'play') return; const S0 = SEAS[si]; tt += dt;
+  /* 바람 세기: 문지르기 속도 + 단추 연타(충격) + 누르고 있기 */ const now = performance.now(); sw = sw.filter(p => now - p[0] < 250); let sp = 0; for (let i = 1; i < sw.length; i++) sp += Math.abs(sw[i][1] - sw[i - 1][1]); sp = sp / .25 / Math.max(300, V ? V.w : 600);
+  imp = Math.max(0, imp - dt * .9); if (auto) { const want = S0.lat === 'high' ? .8 : ((S0.lo + S0.hi) / 2 - 20) / 380; imp = want; }
+  const target = Math.min(1, sp * .9 + imp + (hold ? .12 : 0)); wind += (target - wind) * Math.min(1, dt * 3);
+  if (S0.lat !== 'high') { const Dt = 20 + wind * 380; D += (Dt - D) * (Dt > D ? .9 : .12) * dt; if (D > 160) Tsurf = Math.max(S0.Ts - 6, Tsurf - dt * (D - 160) / 300); else Tsurf = Math.min(S0.Ts, Tsurf + dt * .05); }
+  const lo = S0.lo + (pro ? 10 : 0), hi = S0.hi - (pro ? 10 : 0);
+  if (S0.lat === 'high') { inT += dt * wind; if (tt > 7 && inT > 2) end(true); }
+  else { if (D >= lo && D <= hi) inT += dt; else inT = Math.max(0, inT - dt * .5); if (inT >= S0.need) end(true); else if (tt > 40) end(false); } };
+function end(win){ const S0 = SEAS[si]; phase = 'quiz'; oq.hidden = true; wind *= .5; if (win) { const p = Math.max(80, Math.round(260 - tt * 4)); score += p; app.addScore(p); sfx.win(); app.confetti && app.confetti(40); } else { miss++; sfx.bad(); }
+  talk(S0.lat === 'high' ? '아무리 휘저어도 위아래 수온 차가 거의 없어요(3 ℃ → 2 ℃). 층 구분이 어려워요!' : si === 2 ? `혼합층이 깊어지자 아래의 찬물이 섞여 표층 수온이 ${S0.Ts} → ${Tsurf.toFixed(0)} ℃로 내려갔어요!` : win ? `성공! 혼합층 약 ${Math.round(D)} m. 그 아래 수온 약층에서 수온이 급히 낮아져요.` : '시간이 다 됐어요. 바람 세기를 조절해 보세요.', win ? 'wow' : 'worry', 3.6);
+  setTimeout(() => { const q = QS[si]; talk(q.t, 'focus', 30); oq.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); oq.hidden = false; oq.querySelectorAll('button').forEach(b => b.onclick = () => { if (phase !== 'quiz') return; phase = 'pause'; if (+b.dataset.i === q.a) { score += 60; app.addScore(60); sfx.ok(); talk('맞아요!', 'wow', 1.5); } else { miss++; sfx.bad(); b.classList.add('no'); talk(`정답: ${q.o[q.a]}`, 'worry', 2.6); } setTimeout(() => { oq.hidden = true; si++; if (si >= SEAS.length) return finish(); sea(); }, auto ? 200 : 2400); }); }, auto ? 50 : 2600); }
+function finish(){ phase = 'over'; oq.hidden = true; app.finish({stars: miss === 0 ? 3 : miss <= 2 ? 2 : 1, title: '네 바다 탐사 끝! 🌊', summary: `점수 ${score} · 실수 ${miss}번<br>과학 한 줄: 바람이 표층을 섞어 수온이 일정한 혼합층을 만들고(바람이 강할수록 두꺼움), 그 아래 수온 약층에서 수온이 급히 낮아지며, 심해층은 차갑고 일정해요. 고위도는 위아래 수온 차가 작아 층 구분이 어려워요.`, best: score + '점', bestValue: score}); }
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const col = T => { const k = Math.max(0, Math.min(1, (T - 2) / 26)), A = [10, 32, 80], B = [24, 110, 170], C = [60, 196, 200], m = (p, q, u) => p.map((v, i) => Math.round(v + (q[i] - v) * u)); const c = k < .5 ? m(A, B, k * 2) : m(B, C, (k - .5) * 2); return `rgb(${c})`; };   /* 차가움: 짙은 남색 → 따뜻함: 맑은 청록 */
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720, S0 = SEAS[si] || SEAS[3]; const sky = g.createLinearGradient(0, 0, 0, H * .3); sky.addColorStop(0, '#6ab0e8'); sky.addColorStop(1, '#cfe8f8'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const x0 = 10, w = narrow ? W * .58 : W * .55, sy = narrow ? 200 : 170, bot = H - (narrow ? 76 : 20), Z = z => sy + Math.min(1000, z) / 1000 * (bot - sy); V = {x0, w, sy};
+  /* 바다 단면 — 깊이마다 수온 색 */ for (let y = sy; y < bot; y += 3) { const z = (y - sy) / (bot - sy) * 1000; g.fillStyle = col(temp(z)); g.fillRect(x0, y, w, 3.5); }
+  /* 물결·바람 */ g.fillStyle = col(Tsurf); g.beginPath(); g.moveTo(x0, sy); for (let i = 0; i <= 40; i++) { const x = x0 + w * i / 40; g.lineTo(x, sy - (3 + wind * 14) * Math.sin(i * .8 + waves * 2) - 2); } g.lineTo(x0 + w, sy + 4); g.lineTo(x0, sy + 4); g.fill();
+  g.strokeStyle = `rgba(255,255,255,${.25 + wind * .6})`; g.lineWidth = 2.5; for (let i = 0; i < 4 + wind * 10; i++) { const y = sy - 30 - (i * 17) % 90, x = x0 + ((tm * (200 + wind * 700) + i * 131) % (w + 120)) - 60; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 30, y - 6, x + 60 + wind * 40, y); g.stroke(); }
+  /* 혼합층 소용돌이 */ if (S0.lat !== 'high') for (let i = 0; i < 6; i++) { const cx = x0 + w * (.1 + i * .16), cy = sy + (Z(D) - sy) * .5, r = Math.min(30, (Z(D) - sy) * .4); if (r > 4) { g.strokeStyle = `rgba(255,255,255,${.15 + wind * .4})`; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r, waves * 2 + i, waves * 2 + i + 4.5); g.stroke(); } }
+  /* 경계·이름 */ const tb = Math.max(D + 120, 700); if (S0.lat !== 'high') { g.setLineDash([7, 5]); g.strokeStyle = '#fff'; g.lineWidth = 2; [[D, '혼합층 밑면'], [tb, '수온 약층 밑면']].forEach(([z, lab]) => { g.beginPath(); g.moveTo(x0, Z(z)); g.lineTo(x0 + w, Z(z)); g.stroke(); }); g.setLineDash([]); g.fillStyle = '#fff'; g.font = `900 ${narrow ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; if (Z(D) - sy > 16) g.fillText(`혼합층 (${Math.round(D)} m)`, x0 + 8, (sy + Z(D)) / 2 + 5); g.fillText('수온 약층', x0 + 8, (Z(D) + Z(tb)) / 2 + 5); g.fillText('심해층', x0 + 8, (Z(tb) + bot) / 2 + 5); }
+  else { g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText('층 구분이 잘 안 돼요', x0 + 8, sy + 60); }
+  if (S0.hi) { const lo = S0.lo + (pro ? 10 : 0), hi = S0.hi - (pro ? 10 : 0); g.fillStyle = 'rgba(255,230,80,.28)'; g.fillRect(x0 + w - 46, Z(lo), 40, Z(hi) - Z(lo)); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.strokeRect(x0 + w - 46, Z(lo), 40, Z(hi) - Z(lo)); g.fillStyle = '#ffd23f'; g.font = '900 11px sans-serif'; g.textAlign = 'right'; g.fillText('목표', x0 + w - 50, Z(lo) + 12); }
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '700 10.5px sans-serif'; g.textAlign = 'right'; [0, 200, 400, 600, 800, 1000].forEach(z => g.fillText(z + ' m', x0 + w - 4, Z(z) - 2 + (z === 0 ? 14 : 0)));
+  /* 물고기 */ for (let i = 0; i < 4; i++) { const fx = x0 + ((tm * 30 + i * 140) % (w + 60)) - 30, fy = sy + 20 + i * 18; g.fillStyle = '#ffb04a'; g.beginPath(); g.ellipse(fx, fy, 9, 4.5, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(fx - 8, fy); g.lineTo(fx - 15, fy - 5); g.lineTo(fx - 15, fy + 5); g.fill(); }
+  /* 배와 해양학자 */ const bx = x0 + w * .62, by = sy - 6 + Math.sin(waves * 2) * (2 + wind * 6); g.fillStyle = '#c84a3a'; g.beginPath(); g.moveTo(bx - 48, by - 14); g.lineTo(bx + 48, by - 14); g.lineTo(bx + 34, by + 6); g.lineTo(bx - 34, by + 6); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(bx - 20, by - 34, 34, 20); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + 30, by - 14); g.lineTo(bx + 30, by + 40 + D * .05); g.stroke(); const im = OC[face]; if (im.complete) g.drawImage(im, bx - 46, by - 80, 50, 66);
+  /* 바람 계기 */ g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, x0, sy - 150 + (narrow ? 20 : 0), 170, 34, 10); g.fill(); g.fillStyle = '#0a1a3a'; g.font = '900 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`💨 바람 ${Math.round(wind * 100)} %`, x0 + 10, sy - 128 + (narrow ? 20 : 0)); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(x0 + 96, sy - 138 + (narrow ? 20 : 0), 64, 9); g.fillStyle = '#3a9ad8'; g.fillRect(x0 + 96, sy - 138 + (narrow ? 20 : 0), 64 * wind, 9);
+  if (phase === 'play') { g.fillStyle = '#0a1a3a'; g.font = '800 12px sans-serif'; g.fillText(S0.hi ? `목표 구간 유지 ${inT.toFixed(1)} / ${S0.need}초` : '마음껏 휘저어 봐요', x0 + 180, sy - 128 + (narrow ? 20 : 0)); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('← 여기 바다 위를 빠르게 문질러요 →', x0 + w / 2, sy - 52); }
+  /* 깊이-수온 그래프 */ const gx = x0 + w + (narrow ? 38 : 60), gw = W - gx - 16, X = T => gx + (T + 0) / 30 * gw; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, gx - (narrow ? 32 : 46), sy - 40, gw + (narrow ? 40 : 56), bot - sy + 60, 12); g.fill(); g.strokeStyle = '#dde'; g.lineWidth = 1; g.fillStyle = '#556'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; [0, 10, 20, 30].forEach(T => { g.beginPath(); g.moveTo(X(T), sy); g.lineTo(X(T), bot); g.stroke(); g.fillText(T + (T === 30 ? '℃' : ''), X(T), sy - 6); }); g.textAlign = 'right'; [0, 500, 1000].forEach(z => g.fillText(z + 'm', gx - 4, Z(z) + 3)); g.fillStyle = '#0a1a3a'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText(narrow ? '깊이-수온' : '깊이에 따른 수온', gx - (narrow ? 26 : 40), sy - 22);
+  g.strokeStyle = '#d04a2a'; g.lineWidth = 3; g.beginPath(); for (let z = 0; z <= 1000; z += 10) { const x = X(temp(z)), y = Z(z); z ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.fillStyle = '#0a1a3a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText(`표층 ${Tsurf.toFixed(0)} ℃`, X(Math.min(22, Tsurf)) + 4, sy + 14);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 40, 640); g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 22).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bxx = narrow ? 10 : (W - bw) / 2, byy = narrow ? 64 : 64; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw, bh, 12); g.fill(); g.strokeStyle = '#0a1a3a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#0a1a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + 11, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { for (let y = 0; y < H; y += 4) { const z = Math.max(0, y - H * .3) / (H * .7) * 1000; g.fillStyle = y < H * .3 ? '#8ac8f0' : col(z < 80 ? 26 : 4 + 22 * Math.pow(Math.max(0, 1 - (z - 80) / 620), 2.2)); g.fillRect(0, y, W, 4); } g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { const x = ((tm * 300 + i * 160) % (W + 100)) - 50, y = H * .2 + i * 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 50, y); g.stroke(); } };
+app.demo = [
+  {say: '바다 위를 <b>빠르게 문지르면</b> 바람이 불어요 — 💨 단추를 연타해도 돼요.', wait: 3500},
+  {say: '바람이 셀수록 <b>혼합층</b>이 두꺼워져요. 혼합층 밑면을 <b>노란 목표 구간</b>에 맞춰 버텨요!', wait: 5000}];
+</script>
+</body>
+</html>

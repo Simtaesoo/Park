@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우주 개발 위원회 · 우주개발과 연구 윤리</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.cw{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none}
+.cw[hidden]{display:none!important}
+.cw > *{pointer-events:auto}
+.cw .w{display:flex;flex-direction:column;align-items:center;background:#0e1430;border:2px solid #9ab8ff;border-radius:12px;padding:3px 6px;color:#e8f0ff;min-width:84px}
+.cw .w b{font-size:11px}
+.cw .w div{display:flex;gap:3px;align-items:center}
+.cw .w button{font:inherit;font-weight:900;font-size:15px;width:32px;height:34px;border-radius:8px;border:2px solid #9ab8ff;background:#1a2450;color:#fff;cursor:pointer}
+.cw .w span{min-width:26px;text-align:center;font-weight:900;font-size:16px}
+.cw .go{font:inherit;font-weight:900;font-size:15px;min-height:54px;padding:2px 14px;border-radius:14px;border:3px solid #fff;background:#5a7aff;color:#fff;cursor:pointer}
+.cw button:focus-visible,.cq button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.cq{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:5;width:min(580px,94%);background:#f0f4ff;border:3px solid #0e1430;border-radius:16px;padding:12px;color:#0e1430;font-weight:700}
+.cq p{margin:0 0 8px;line-height:1.45}
+.cq button{display:block;width:100%;margin:5px 0;font:inherit;font-weight:800;text-align:left;padding:9px;border-radius:12px;border:2px solid #0e1430;background:#fff;cursor:pointer}
+@media (max-width:620px){.cw .w{min-width:0;flex:1 1 30%}}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험2 [12과탐2-02-03] 우주개발 평가와 연구 윤리 — 3차시 게임 '우주 개발 위원회'(2026-11-07).
+     착안: 정치·협상 시뮬레이션(이해관계자를 설득해 과반을 얻기)에서 원리만 얻음 — 인물·사업·규칙은 모두 가상으로 새로 만듦.
+     과학 규칙(슬라이드 3차시): 평가 기준 — 과학적 가치 · 경제적 이익 · 환경 보전 · 안전 · 공정한 나눔. 가중치(무엇을 중요하게 여기는가)에 따라 순위가 바뀐다 → 가중치와 까닭을 함께 밝힌다.
+       기록 예: 모든 기준 ×2 → 우주 쓰레기 줄이기 1위 38/50, 경제 ×3·환경·나눔 ×0 → 소행성 자원 채굴 1위 27/35 (게임 점수표가 이 결과를 그대로 낸다).
+       사례: 다누리(2022, NASA 섀도캠 탑재 — 국제 협력), 달 극지 물 얼음(정주 공간), 희토류, 우주 쓰레기.
+       연구 윤리: 생명 존중, 연구 진실성(위조 = 꾸며 냄, 변조 = 바꿈), 지식 재산권(표절 = 출처 없이 베낌).
+     모형 한계: 사업 점수(1~5)와 위원의 가중치는 토론을 위한 가상 값이다. 실제 정책 결정은 더 많은 기준과 자료, 사회적 합의 과정을 거친다. -->
+<script>
+const CR = [{k: 'sci', n: '과학적 가치', ic: '🔭'}, {k: 'eco', n: '경제적 이익', ic: '💰'}, {k: 'env', n: '환경 보전', ic: '🌍'}, {k: 'safe', n: '안전', ic: '🛡'}, {k: 'fair', n: '공정한 나눔', ic: '🤝'}];
+const PJ = [{n: '우주 쓰레기 줄이기', ic: '🛰', s: {sci: 3, eco: 2, env: 5, safe: 5, fair: 4}}, {n: '소행성 자원 채굴', ic: '☄', s: {sci: 4, eco: 5, env: 1, safe: 2, fair: 1}}, {n: '달 극지 기지(물 얼음)', ic: '🌙', s: {sci: 4, eco: 3, env: 3, safe: 3, fair: 3}}, {n: '국제 공동 달 탐사', ic: '🤝', s: {sci: 5, eco: 1, env: 4, safe: 3, fair: 5}}];
+const MEM = [{n: '천문학자 하늘', w: {sci: 3}, o: {outfit: 'lab', color: '#fff', shirt: '#2a3a6a', skin: '#f0c8a0', hair: '#141010', hairStyle: 'bob', eyes: 'glasses', prop: 'tablet'}}, {n: '기업 대표 민준', w: {eco: 3, sci: 1}, o: {outfit: 'trench', color: '#2a2a3a', shirt: '#fff', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'short', tie: '#c0302a'}}, {n: '환경 단체 소윤', w: {env: 3, fair: 1}, o: {outfit: 'vest', color: '#2fae6a', shirt: '#f4f0d8', skin: '#c98a5c', hair: '#141010', hairStyle: 'curly'}}, {n: '안전 기관 도현', w: {safe: 3, env: 1}, o: {outfit: 'vest', color: '#ff8a1a', shirt: '#2a3550', skin: '#8a5a3a', hair: '#141010', hairStyle: 'short', hat: 'hardhat', hatColor: '#ffd23f'}}, {n: '이웃 나라 대표 아리', w: {fair: 3, sci: 1}, o: {outfit: 'uniform', color: '#6a2a8a', skin: '#f4d8b8', hair: '#d8b070', hairStyle: 'long'}}];
+const ETH = [{t: '실험이 잘 안 나오자 연구원이 하지도 않은 측정값을 표에 꾸며 넣었다.', a: 1}, {t: '그래프가 예쁘게 보이도록 튀는 측정값 몇 개를 슬쩍 다른 값으로 바꿨다.', a: 2}, {t: '다른 연구팀의 사진과 문장을 출처 없이 보고서에 그대로 옮겼다.', a: 3}, {t: '필요 없이 실험 동물을 더 많이 쓰고 고통을 줄이는 방법을 쓰지 않았다.', a: 4}, {t: '측정값을 있는 그대로 기록하고, 남의 자료를 쓸 때 출처를 밝혔다.', a: 0}];
+const EOPT = [['문제없음', 0], ['위조 (꾸며 냄)', 1], ['변조 (바꿈)', 2], ['표절 (출처 없이 베낌)', 3], ['생명 존중 위반', 4]];
+const MODES = {std: {}, hard: {}, quick: {}};
+const app = AppKit({
+  id: 'council', title: '우주 개발 위원회', unit: '고1 · 과학탐구실험2 · 02 미래 사회와 과학 · 3차시', back: '../../index.html', sim: 'sim.html#space', theme: 'cosmos', immersive: true, dark: true,
+  intro: {person: {outfit: 'uniform', color: '#0e1430', skin: '#c98a5c', hair: '#141010', hairStyle: 'bun', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['우주 개발 위원회 의장석에 앉은 걸 환영해요. 나는 사무총장 윤서.', '올해 예산은 사업 하나에만! 위원 다섯 명은 저마다 중요하게 여기는 기준이 달라요.', '기준의 가중치를 조정해 4명 이상이 찬성하는 사업을 찾고, 왜 그렇게 정했는지 까닭을 밝혀 주세요.'], symbols: ['⚖', '🛰', '🌙', '☄', '🤝', '📜']},
+  modes: [{key: 'std', icon: '⚖', name: '정기 위원회', desc: '사업 결정 + 연구 윤리'}, {key: 'hard', icon: '🔥', name: '간결한 결정', desc: '가중치 합 8 이하로'}, {key: 'quick', icon: '📜', name: '윤리 법정만', desc: '연구 윤리 사건 판정'}],
+  lead: '평가 기준(<b>과학적 가치·경제적 이익·환경 보전·안전·공정한 나눔</b>)에 <b>가중치</b>를 매기면 사업의 순위가 바뀌어요. 무엇을 중요하게 여기는지(가치 판단)에 따라 결론이 달라지죠. 위원 다섯 중 <b>4명 이상이 찬성</b>하는 결론을 찾고, <b>가중치와 까닭을 함께</b> 밝혀요!',
+  howto: ['아래 − + 로 기준마다 가중치(0~3)를 정해요. 사업 순위가 바로 바뀌어요.', '위원은 1위 사업이 자기 기준으로 2위 안이면 찬성해요(얼굴이 웃어요).', '4명 이상 찬성이면 [🔨 의결] — 그다음 결정의 까닭을 골라요.', '마지막은 연구 윤리 법정: 위조·변조·표절·생명 존중을 가려요.'],
+  recap: '<b>가치 판단</b>: 같은 자료라도 어떤 기준을 얼마나 중요하게 여기느냐(가중치)에 따라 결론이 달라져요 → 가중치와 까닭을 함께 밝혀야 해요. 우주개발은 국제 협력·자원·우주 쓰레기·공정한 나눔(환경정의)을 함께 따져요. <b>연구 윤리</b>: 생명 존중, 연구 진실성(위조·변조 금지), 출처 밝히기(표절 금지).',
+  startLabel: '회의장 입장', options: []
+});
+const {S, sfx} = app;
+const YS = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => YS[f] = Person.img(Person.svg({outfit: 'uniform', color: '#0e1430', skin: '#c98a5c', hair: '#141010', hairStyle: 'bun', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 120})));
+const MF = MEM.map(m => ({happy: Person.img(Person.svg(Object.assign({face: 'happy', pose: 'cheer', size: 110}, m.o))), worry: Person.img(Person.svg(Object.assign({face: 'worry', pose: 'stand', size: 110}, m.o)))}));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', W8 = {sci: 1, eco: 1, env: 1, safe: 1, fair: 1}, score = 0, ethOK = 0, decided = null, cq = null, aw = 0, ei = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const tot = (p, w) => CR.reduce((a, c) => a + (w[c.k] || 0) * p.s[c.k], 0), maxT = w => CR.reduce((a, c) => a + (w[c.k] || 0) * 5, 0);
+const rank = w => PJ.map((p, i) => ({i, v: tot(p, w)})).sort((a, b) => b.v - a.v || a.i - b.i);
+const approves = (m, win) => rank(m.w).slice(0, 2).some(r => r.i === win);
+/* ---------- 조작 ---------- */
+const cw = app.el('div', {class: 'cw', hidden: ''}); app.stage.appendChild(cw); cw.addEventListener('pointerdown', e => e.stopPropagation());
+function renderCW(){ cw.innerHTML = CR.map(c => `<div class="w"><b>${c.ic} ${c.n}</b><div><button type="button" data-k="${c.k}" data-d="-1">−</button><span>×${W8[c.k]}</span><button type="button" data-k="${c.k}" data-d="1">+</button></div></div>`).join('') + '<button type="button" class="go" id="vt">🔨 의결</button>'; cw.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { W8[b.dataset.k] = Math.max(0, Math.min(3, W8[b.dataset.k] + +b.dataset.d)); sfx.tick(); renderCW(); }); cw.querySelector('#vt').onclick = vote; }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; score = 0; ethOK = 0; decided = null; W8 = {sci: 2, eco: 2, env: 2, safe: 2, fair: 2}; app.panel('평가표 (1~5점)', PJ.map(p => `<p>${p.ic} <b>${p.n}</b>: ${CR.map(c => `${c.ic}${p.s[c.k]}`).join(' ')}</p>`).join('') + '<p>기록 예: 모두 ×2 → 우주 쓰레기 1위 38/50</p>'); if (mode === 'quick') return ethics(); phase = 'meet'; cw.hidden = false; renderCW(); app.setLevel(0, 2); talk('지금은 모든 기준 ×2 — 우주 쓰레기 줄이기가 1위(38/50)지만 찬성은 3명뿐이에요. 가중치를 바꿔 4명 이상의 찬성을 얻어 봐요!', 'focus', 6.5); };
+function vote(){ if (phase !== 'meet') return; const sum = CR.reduce((a, c) => a + W8[c.k], 0); if (mode === 'hard' && sum > 8) { sfx.bad(); talk(`✂ 간결한 결정 모드: 가중치 합이 ${sum} — 8 이하로 줄여요. 꼭 중요한 기준만!`, 'worry', 4); return; } const win = rank(W8)[0].i, yes = MEM.filter(m => approves(m, win)).length; if (yes < 4) { sfx.bad(); talk(`🗳 찬성 ${yes}명 — 과반이 모자라요(4명 이상). 반대하는 위원이 중요하게 여기는 기준을 살펴봐요.`, 'worry', 4.5); return; }
+  decided = win; phase = 'why'; cw.hidden = true; const pts = 120 + (mode === 'hard' ? 60 : 0); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(16); talk(`🔨 의결! 「${PJ[win].n}」 — 찬성 ${yes}명.`, 'wow', 3); setTimeout(askWhy, auto ? 500 : 2200); }
+function askWhy(){ const top = CR.slice().sort((a, b) => W8[b.k] - W8[a.k])[0]; cq = app.el('div', {class: 'cq'}); const opts = [[`가장 크게 둔 「${top.n}」(×${W8[top.k]})을 중요하게 여겼고, 「${PJ[decided].n}」이 그 기준에서 점수가 높아 여러 위원이 함께 받아들일 수 있었다`, 1], ['점수 합계가 가장 컸으니 가중치를 밝힐 필요는 없다', 0], ['의장인 내가 좋아하는 사업이라서', 0]];
+  cq.innerHTML = '<p>📜 결정문에 적을 <b>까닭</b>은? (가중치와 까닭을 함께 밝혀요)</p>' + opts.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation()); cq.querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.k; cq.remove(); cq = null; if (k) { score += 60; app.addScore(60); sfx.ok(); talk('👍 같은 자료라도 가치 판단(가중치)에 따라 결론이 달라지니, 가중치와 까닭을 함께 밝혀야 해요.', 'wow', 5); } else { sfx.bad(); talk('🙅 순위는 가중치에 따라 달라지는 가치 판단이에요. 어떤 기준을 얼마나 중요하게 여겼는지 까닭을 밝혀야 해요.', 'worry', 5); } setTimeout(ethics, auto ? 600 : 4200); }); }
+function ethics(){ phase = 'eth'; cw.hidden = true; ei = 0; app.setLevel(1, 2); talk('⚖ 다음 안건: 연구 윤리 위원회 — 접수된 사건을 판정해요.', 'focus', 3); showEth(); }
+function showEth(){ if (cq) cq.remove(); if (ei >= ETH.length) { cq = null; return finish(); } const E = ETH[ei]; cq = app.el('div', {class: 'cq'}); cq.innerHTML = `<p>📁 사건 ${ei + 1}/${ETH.length}: ${E.t}</p>` + EOPT.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+  cq.querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.k, ok = k === E.a; if (ok) { ethOK++; score += 30; app.addScore(30); sfx.ok(); } else { sfx.bad(); talk(`이 사건은 「${EOPT.find(o => o[1] === E.a)[0]}」이에요.`, 'worry', 3.5); } ei++; showEth(); }); }
+function finish(){ if (phase === 'over') return; phase = 'over'; cw.hidden = true; const st = (mode === 'quick' ? ethOK === 5 : decided != null && ethOK >= 5) ? 3 : ethOK >= 3 ? 2 : 1;
+  app.finish({stars: st, title: '위원회 폐회 ⚖', summary: `${decided != null ? `결정: ${PJ[decided].n} · ` : ''}연구 윤리 ${ethOK}/5 · 점수 ${score}<br>과학 한 줄: 무엇을 중요하게 여기는지(가중치)에 따라 결론이 달라져요 — 가중치와 까닭을 함께 밝히고, 연구는 생명 존중·진실성(위조·변조 금지)·출처 밝히기(표절 금지)를 지켜요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); };
+function autoStep(dt){ if ((aw += dt) < .4) return; aw = 0; if (cq) { const E = phase === 'eth' ? ETH[ei] : null; const b = cq.querySelector(`[data-k="${E ? E.a : 1}"]`); if (b) b.click(); return; } if (phase === 'meet') { const tgt = mode === 'hard' ? {sci: 3, eco: 0, env: 1, safe: 0, fair: 3} : {sci: 3, eco: 0, env: 2, safe: 1, fair: 3}; for (const c of CR) if (W8[c.k] !== tgt[c.k]) { W8[c.k] += Math.sign(tgt[c.k] - W8[c.k]); return renderCW(); } vote(); } }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({phase, decided, ethOK, yes: MEM.filter(m => approves(m, rank(W8)[0].i)).length});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 회의장 그림. 한계: 정거장·창·홀로그램은 꾸민 무대이고 달·궤도선 크기 비율은 실제와 다르다 */
+function chamber(g, W, H, cx, cy, rx, ry, nar){ const wx = cx - rx * 1.45, ww = rx * 2.9, wy = cy - 44, wh = nar ? 150 : 190, fy = wy + wh;
+  g.fillStyle = '#141a36'; g.fillRect(0, wy - 14, W, H); g.save(); rr(g, wx, wy, ww, wh, 26); g.clip(); const sp = g.createLinearGradient(0, wy, 0, fy); sp.addColorStop(0, '#02030c'); sp.addColorStop(1, '#0a1030'); g.fillStyle = sp; g.fillRect(wx, wy, ww, wh); g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { g.globalAlpha = .25 + .5 * Math.abs(Math.sin(tt * .6 + i)); g.fillRect(wx + (i * 97) % ww, wy + (i * 61) % wh, 1.4, 1.4); } g.globalAlpha = 1;
+  /* 달 표면(아래쪽 둥근 가장자리)과 구덩이 */ const mr = ww * .9, mx = cx - ww * .12, my = fy + mr - wh * .42, mg = g.createRadialGradient(mx - mr * .3, my - mr * .8, mr * .2, mx, my, mr); mg.addColorStop(0, '#e2e2ea'); mg.addColorStop(1, '#8e8ea0'); g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); [[-.3, .1, 22], [-.05, .06, 14], [.18, .12, 26], [.34, .2, 12], [-.45, .22, 16], [.05, .2, 9], [.5, .28, 18]].forEach(q => { const px = mx + q[0] * ww, py = my - mr + q[1] * wh * 1.6 + Math.abs(q[0]) * ww * Math.abs(q[0]) * .55, r = q[2] * (nar ? .6 : 1); g.fillStyle = 'rgba(70,70,90,.35)'; g.beginPath(); g.ellipse(px, py, r, r * .45, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(240,240,250,.5)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(px, py, r, r * .45, 0, .2, Math.PI - .2); g.stroke(); });
+  /* 궤도선 */ const ox = wx + ((tt * 14) % (ww + 80)) - 40, oy = wy + wh * .28 + Math.sin(tt * .5) * 4; g.fillStyle = '#d8b24a'; g.fillRect(ox - 6, oy - 5, 12, 10); g.fillStyle = '#3a5ab0'; g.fillRect(ox - 22, oy - 3, 14, 6); g.fillRect(ox + 8, oy - 3, 14, 6); g.strokeStyle = '#c8d4f4'; g.lineWidth = 1; g.beginPath(); g.moveTo(ox, oy - 5); g.lineTo(ox + 4, oy - 12); g.stroke(); g.beginPath(); g.arc(ox + 4, oy - 13, 3, 0, Math.PI); g.stroke(); g.restore();
+  g.strokeStyle = '#56689e'; g.lineWidth = 6; rr(g, wx, wy, ww, wh, 26); g.stroke(); g.lineWidth = 3; g.beginPath(); [.25, .5, .75].forEach(k => { g.moveTo(wx + ww * k, wy); g.lineTo(wx + ww * k, fy); }); g.stroke(); g.strokeStyle = '#8fa6dc'; g.lineWidth = 1.5; rr(g, wx + 3, wy + 3, ww - 6, wh - 6, 23); g.stroke();
+  /* 바닥 */ const fl = g.createLinearGradient(0, fy, 0, H); fl.addColorStop(0, '#1c2550'); fl.addColorStop(1, '#0c1230'); g.fillStyle = fl; g.fillRect(0, fy + 6, W, H - fy); g.strokeStyle = 'rgba(154,184,255,.16)'; g.lineWidth = 2; [1.15, 1.6, 2.1].forEach(k => { g.beginPath(); g.ellipse(cx, cy + ry * 2.2, rx * k, ry * k * 1.5, 0, 0, 7); g.stroke(); });
+  g.fillStyle = '#f4ecd0'; g.font = `900 ${nar ? 12 : 14}px sans-serif`; g.textAlign = 'center'; g.fillText('우주 개발 위원회', cx, wy + 20); }
+function holo(g, x, y, rx, ry, pi){ /* 홀로그램 탁자: 지금 가중 합계 1위 사업을 선 그림으로 띄움 */ g.fillStyle = '#2a3566'; g.beginPath(); g.ellipse(x, y + 8, rx, ry, 0, 0, 7); g.fill(); g.fillStyle = '#3d4c8a'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.strokeStyle = '#9ab8ff'; g.lineWidth = 2; g.stroke(); const hg = g.createLinearGradient(0, y - 70, 0, y); hg.addColorStop(0, 'rgba(90,224,255,0)'); hg.addColorStop(1, 'rgba(90,224,255,.3)'); g.fillStyle = hg; g.beginPath(); g.moveTo(x - rx * .7, y); g.lineTo(x - rx * .95, y - 72); g.lineTo(x + rx * .95, y - 72); g.lineTo(x + rx * .7, y); g.fill();
+  g.save(); g.translate(x, y - 38 + Math.sin(tt * 2) * 2); g.strokeStyle = '#8ff0ff'; g.fillStyle = 'rgba(90,224,255,.2)'; g.lineWidth = 1.8; g.lineJoin = 'round'; g.shadowColor = '#5ae0ff'; g.shadowBlur = 8;
+  if (pi === 0) { g.strokeRect(-7, -6, 14, 12); g.strokeRect(-25, -4, 16, 8); g.strokeRect(9, -4, 16, 8); g.beginPath(); g.moveTo(0, 6); g.lineTo(-14, 22); g.quadraticCurveTo(0, 30, 14, 22); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(-7, 14); g.lineTo(7, 14); g.moveTo(-4, 8); g.lineTo(-8, 24); g.moveTo(4, 8); g.lineTo(8, 24); g.stroke(); g.fillRect(-3, 17, 6, 5); }
+  else if (pi === 1) { g.beginPath(); [[-18, -4], [-8, -16], [8, -14], [20, -2], [14, 12], [-4, 16], [-16, 8]].forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(-4, -2, 4, 0, 7); g.arc(8, 4, 3, 0, 7); g.stroke(); g.beginPath(); g.moveTo(22, -22); g.lineTo(8, -10); g.moveTo(16, -24); g.lineTo(26, -16); g.stroke(); }
+  else if (pi === 2) { g.beginPath(); g.moveTo(-28, 16); g.quadraticCurveTo(0, 8, 28, 16); g.stroke(); g.beginPath(); g.arc(-4, 12, 15, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.strokeRect(13, 2, 9, 10); g.beginPath(); g.moveTo(17, 2); g.lineTo(17, -12); g.moveTo(12, -12); g.lineTo(22, -12); g.stroke(); g.beginPath(); g.moveTo(-10, 12); g.lineTo(-10, 4); g.lineTo(2, 4); g.lineTo(2, 12); g.stroke(); }
+  else { g.beginPath(); g.arc(0, 2, 13, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(-4, -1, 3, 0, 7); g.arc(5, 6, 2, 0, 7); g.stroke(); g.beginPath(); g.ellipse(0, 2, 27, 9, -.3, 0, 7); g.stroke(); [[-24, 10], [24, -6]].forEach(q => { g.strokeRect(q[0] - 4, q[1] - 3, 8, 6); }); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(-24, 10); g.lineTo(24, -6); g.stroke(); g.setLineDash([]); }
+  g.restore(); g.fillStyle = '#8ff0ff'; g.font = '800 10.5px sans-serif'; g.textAlign = 'center'; g.fillText('지금 1위: ' + PJ[pi].n, x, y + 4); }
+app.draw = (g, W, H) => { const nar = W < 720; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#05081a'); bg.addColorStop(1, '#141c44'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { g.globalAlpha = .2 + .3 * Math.abs(Math.sin(tt * .5 + i)); g.fillRect((i * 97) % W, (i * 61) % H, 1.5, 1.5); } g.globalAlpha = 1; if (phase === 'idle') return; const top = nar ? 150 : 96;
+  /* 회의장: 달 궤도 정거장의 전망 창(달 표면·궤도선) → 가운데 홀로그램 탁자(지금 1위 사업) → 반원으로 앉은 위원 다섯(책상·이름패·찬반 표시등) */ const cx = nar ? W / 2 : W * .4, cy = top + (nar ? 40 : 50), rx = nar ? W * .4 : Math.min(W * .26, 300), ry = nar ? 44 : 56, win = rank(W8)[0].i;
+  chamber(g, W, H, cx, cy, rx, ry, nar); holo(g, cx, cy + 34, rx * .5, ry * .42, win);
+  MEM.forEach((m, i) => { const a = Math.PI - (i + .5) / MEM.length * Math.PI, x = cx + Math.cos(a) * rx * 1.02, y = cy + 20 + Math.sin(a) * ry * 2.4 + (nar ? 60 : 80); const ok = approves(m, win), im = MF[i][ok ? 'happy' : 'worry'], sz = nar ? 54 : 74, dw = nar ? 60 : 104, dy = y - sz * .3; if (im.complete) g.drawImage(im, x - sz / 2, y - sz * 1.1, sz, sz * 1.15);
+    const dg = g.createLinearGradient(0, dy, 0, dy + 46); dg.addColorStop(0, '#3a4c84'); dg.addColorStop(1, '#1a2450'); g.fillStyle = dg; g.beginPath(); g.moveTo(x - dw * .44, dy); g.lineTo(x + dw * .44, dy); g.lineTo(x + dw / 2, dy + 46); g.lineTo(x - dw / 2, dy + 46); g.closePath(); g.fill(); g.strokeStyle = '#9ab8ff'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#56689e'; g.fillRect(x - dw * .46, dy - 3, dw * .92, 5);
+    g.strokeStyle = '#c8d4f4'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + dw * .3, dy - 2); g.quadraticCurveTo(x + dw * .32, dy - 16, x + dw * .2, dy - 18); g.stroke(); g.fillStyle = '#1a1a2a'; g.beginPath(); g.arc(x + dw * .19, dy - 18, 3, 0, 7); g.fill();
+    g.shadowColor = ok ? '#5aff9a' : '#ff6a5a'; g.shadowBlur = 10; g.fillStyle = ok ? '#5aff9a' : '#ff7a6a'; g.beginPath(); g.arc(x - dw * .32, dy + 11, 5, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = `800 ${nar ? 9 : 10.5}px sans-serif`; g.textAlign = 'left'; g.fillText(ok ? '찬성' : '반대', x - dw * .32 + 9, dy + 15);
+    g.fillStyle = '#f4ecd0'; rr(g, x - dw * .44, dy + 21, dw * .88, 15, 3); g.fill(); g.fillStyle = '#0e1430'; g.font = `800 ${nar ? 8.5 : 10.5}px sans-serif`; g.textAlign = 'center'; g.fillText(nar ? m.n.split(' ').pop() : m.n, x, dy + 32); g.fillStyle = '#c4d2ff'; g.font = '700 9.5px sans-serif'; g.fillText(CR.filter(c => m.w[c.k]).map(c => `${c.ic}×${m.w[c.k]}`).join(' '), x, dy + 58); });
+  /* 순위판 */ if (phase === 'meet' || phase === 'why') { const R = rank(W8), bx = nar ? 8 : W - 330, by = nar ? cy + ry * 2.4 + 170 : top, bw = nar ? W - 16 : 320; g.fillStyle = 'rgba(240,244,255,.95)'; rr(g, bx, by, bw, 30 + R.length * 30, 12); g.fill(); g.fillStyle = '#0e1430'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`📊 가중 합계 (만점 ${maxT(W8)})`, bx + 10, by + 18); R.forEach((r, k) => { const p = PJ[r.i], y = by + 30 + k * 30; g.fillStyle = k === 0 ? '#ffd23f' : '#d8e0ff'; g.fillRect(bx + 10, y, (bw - 20) * r.v / Math.max(1, maxT(W8)), 22); g.fillStyle = '#0e1430'; g.font = '800 12px sans-serif'; g.fillText(`${k + 1}. ${p.ic} ${p.n} — ${r.v}`, bx + 14, y + 16); }); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360, yes = MEM.filter(m => approves(m, rank(W8)[0].i)).length; g.fillStyle = 'rgba(240,244,255,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#0e1430'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'meet' ? `⚖ 지금 1위에 찬성 ${yes}/5 · 점수 ${score}` : `⚖ 윤리 ${ethOK} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(240,244,255,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#0e1430'; g.lineWidth = 2; g.stroke(); const fi = YS[face] || YS.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#0e1430'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#05081a'; g.fillRect(0, 0, W, H); g.fillStyle = '#c8c8d8'; g.beginPath(); g.arc(W * .7, H * .4, 60, 0, 7); g.fill(); g.fillStyle = '#2f6fd0'; g.beginPath(); g.arc(W * .3, H * .6, 40, 0, 7); g.fill(); g.strokeStyle = '#9ab8ff'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(W * .3, H * .6); g.quadraticCurveTo(W * .5, H * .1 + Math.sin(tm) * 20, W * .7, H * .4); g.stroke(); g.setLineDash([]); };
+app.demo = [
+  {say: '아래 − + 로 기준의 <b>가중치</b>를 바꾸면 오른쪽 순위가 바로 바뀌어요. 위원 얼굴이 웃으면 찬성!', wait: 4500},
+  {say: '반대하는 위원이 중요하게 여기는 기준(이름 아래 표시)을 올려 보며 <b>4명 이상</b>의 찬성을 찾아요.', until: () => phase !== 'meet', wait: 800},
+  {say: '결정문엔 가중치와 까닭을 함께! 다음은 연구 윤리 법정이에요. 이제 직접!', wait: 2000}];
+</script>
+</body>
+</html>

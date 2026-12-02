@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>감각 분류 공장 · 컨베이어 분류</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중3 [9과19-02] 귀·코·혀·피부의 구조와 기능 — 2차시(슬라이드 2차시: 소리 → 고막 → 귓속뼈 → 달팽이관(청각 세포). 반고리관 = 회전, 전정 기관 = 기울어짐, 귀인두관 = 고막 안팎 압력 조절. 코 = 후각 상피의 후각 세포(예민하지만 쉽게 피로), 혀 = 맛봉오리의 맛세포, 기본 맛 5가지(단·짠·신·쓴·감칠), 매운맛은 맛이 아니라 통각. 피부 감각점: 통점·압점·촉점·냉점·온점).
+     감각 분류 공장(2026-11-05): 컨베이어 분류 — 아이들이 즐기는 '흘러오는 물건을 알맞은 상자에 넣는' 분류 게임에서 원리만 얻음. 규칙 = 자극과 감각 기관(감각 세포)의 짝.
+     모형 한계: 한 자극을 한 곳으로만 보냈지만, 실제로는 여러 감각이 함께 일어나기도 한다(예: 음식 맛 = 미각 + 후각). 상자 이름은 그 자극을 받아들이는 곳이다. -->
+<script>
+const LV = [{n: '1라인 · 귀 공장', bins: [['coch', '달팽이관', '소리'], ['semi', '반고리관', '회전'], ['vest', '전정 기관', '기울어짐'], ['eust', '귀인두관', '압력 조절']],
+  items: [['🎵', '음악 소리', 'coch'], ['🔔', '종소리', 'coch'], ['🗣', '친구 목소리', 'coch'], ['🎠', '회전목마가 빙글빙글', 'semi'], ['🌀', '제자리에서 빙빙 돌기', 'semi'], ['🛝', '미끄럼틀에서 몸이 기울어짐', 'vest'], ['🚌', '버스가 기울어 몸이 쏠림', 'vest'], ['✈', '비행기 이륙 때 귀가 먹먹', 'eust'], ['⛰', '높은 산에서 귀가 먹먹', 'eust']]},
+  {n: '2라인 · 코와 혀', bins: [['nose', '코 (후각 세포)', '냄새'], ['tong', '혀 (맛세포)', '기본 맛'], ['pain', '피부 통점', '매운맛·아픔']],
+  items: [['🌸', '꽃향기', 'nose'], ['☕', '커피 향', 'nose'], ['🍋', '레몬의 신맛', 'tong'], ['🍬', '사탕의 단맛', 'tong'], ['🧂', '소금의 짠맛', 'tong'], ['🌿', '쓴 약의 쓴맛', 'tong'], ['🍲', '다시마 국물의 감칠맛', 'tong'], ['🌶', '고추의 매운맛', 'pain'], ['🔥', '떡볶이가 매워 혀가 아픔', 'pain'], ['🍞', '빵 굽는 냄새', 'nose']]},
+  {n: '3라인 · 피부 감각점', bins: [['pain', '통점', '아픔'], ['pres', '압점', '누름'], ['touch', '촉점', '닿음·스침'], ['cold', '냉점', '차가움'], ['warm', '온점', '따뜻함']],
+  items: [['📌', '압정에 찔림', 'pain'], ['🤏', '꼬집힘', 'pain'], ['✋', '손으로 꾹 누름', 'pres'], ['🎒', '무거운 가방이 어깨를 누름', 'pres'], ['🪶', '깃털이 살짝 스침', 'touch'], ['🐜', '개미가 피부 위를 기어감', 'touch'], ['🧊', '얼음이 닿음', 'cold'], ['❄', '차가운 바람', 'cold'], ['♨', '따뜻한 손난로', 'warm'], ['☀', '햇볕에 데워진 의자', 'warm']]}];
+const app = AppKit({
+  id: 'sort', title: '감각 분류 공장', unit: '중3 · 05 자극과 반응 · 2차시', back: '../../index.html#g3', sim: 'sim.html#sense', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#e07a2a', shirt: '#fff4d8', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'pony', hat: 'hardhat', hatColor: '#ffd23f', face: 'happy', prop: 'clipboard'}, symbols: ['👂', '👃', '👅', '✋', '📦', '⚙'],
+    say: ['감각 공장 반장 하린이에요!\n자극이 컨베이어를 타고 흘러와요.', '자극을 받아들이는 곳의 상자에 넣어요 —\n소리는 달팽이관, 냄새는 코!', '조심! 매운맛은 맛이 아니라\n통증(통점)이에요.']},
+  modes: [{key: 'std', icon: '📦', name: '세 라인', desc: '귀 → 코·혀 → 피부'}, {key: 'pro', icon: '⚡', name: '빠른 벨트', desc: '컨베이어가 빨라요'}],
+  lead: '컨베이어에 <b>자극 카드</b>가 흘러와요. 카드를 누르고(또는 끌어서) 그 자극을 <b>받아들이는 곳</b>의 상자를 누르면 넣어져요. 놓치면 벨트 끝에서 떨어져요! 라인마다 상자가 달라요.',
+  howto: ['카드를 누르면 집어 들어요 → 상자를 누르면 넣어요. 끌어다 놓아도 돼요.', '틀린 상자에 넣으면 감점, 카드가 끝까지 가면 놓침.', '매운맛 = 통각, 회전 = 반고리관, 기울어짐 = 전정 기관!'],
+  recap: '<b>귀</b>: 소리는 고막 → 귓속뼈 → <b>달팽이관</b>(청각 세포) → 청각 신경 → 대뇌. <b>반고리관</b>은 회전, <b>전정 기관</b>은 기울어짐을 느끼고, <b>귀인두관</b>은 고막 안팎의 압력을 같게 해요. <b>코</b>는 후각 상피의 후각 세포가 냄새(기체 상태의 화학 물질)를 받아들이고, 예민하지만 쉽게 피로해져요. <b>혀</b>는 맛봉오리의 맛세포가 기본 맛 5가지(단맛·짠맛·신맛·쓴맛·감칠맛)를 느끼며, <b>매운맛은 통각</b>이에요. <b>피부</b>에는 통점·압점·촉점·냉점·온점이 있어요.',
+  startLabel: '공장 가동', options: []
+});
+const {S, sfx, toast} = app;
+const HR = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => HR[f] = Person.img(Person.svg({outfit: 'overall', color: '#e07a2a', shirt: '#fff4d8', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'pony', hat: 'hardhat', hatColor: '#ffd23f', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 160})));
+const PER = 12;
+let phase = 'idle', li = 0, pro = false, items = [], sent = 0, held = null, drag = null, ok = 0, bad = 0, drop = 0, score = 0, combo = 0, spT = 0, auto = false, aw = 0, say = null, face = 'happy', t = 0, BX = [], fx = [], deck = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function line(){ const L = LV[li]; phase = 'play'; items = []; sent = 0; held = null; spT = .5; deck = []; app.setLevel(li, LV.length); talk(`${L.n} — 상자: ${L.bins.map(b => b[1]).join(' · ')}`, 'focus', 3.6); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; li = 0; ok = 0; bad = 0; drop = 0; score = 0; combo = 0; app.panel('귀', '<p>달팽이관 소리 · 반고리관 회전 · 전정 기관 기울어짐 · 귀인두관 압력</p>'); app.panel('코·혀·피부', '<p>후각 세포 · 맛세포(기본 맛 5) · 매운맛 = 통각<br>통점·압점·촉점·냉점·온점</p>'); line(); };
+function nextCard(){ const L = LV[li]; if (!deck.length) deck = L.items.slice().sort(() => Math.random() - .5); return deck.pop(); }
+function put(it, key){ if (!it || phase !== 'play') return; const L = LV[li], b = L.bins.find(x => x[0] === key); items = items.filter(x => x !== it); held = null; const bx = BX.find(x => x.k === key);
+  if (it.c[2] === key) { ok++; combo++; const p = 30 + Math.min(combo, 8) * 5; score += p; app.addScore(p); sfx.pop(); fx.push({x: bx ? bx.x + bx.w / 2 : 0, y: bx ? bx.y : 0, s: `+${p}`, c: '#7aff9a', life: 1}); }
+  else { bad++; combo = 0; sfx.bad(); const right = L.bins.find(x => x[0] === it.c[2]); fx.push({x: bx ? bx.x + bx.w / 2 : 0, y: bx ? bx.y : 0, s: '✗', c: '#ff6a5a', life: 1}); talk(`'${it.c[1]}'은(는) ${right[1]}(${right[2]})예요.`, 'worry', 3); } check(); }
+function check(){ if (sent >= PER && !items.length) { phase = 'pause'; sfx.win(); app.confetti && app.confetti(40); talk(`${LV[li].n} 끝!`, 'wow', 2); setTimeout(() => { li++; if (li >= LV.length) return finish(); line(); }, auto ? 300 : 2400); } }
+function finish(){ phase = 'over'; app.finish({stars: bad + drop <= 2 ? 3 : bad + drop <= 6 ? 2 : 1, title: '감각 공장 마감! 📦', summary: `바르게 넣음 ${ok} · 틀림 ${bad} · 놓침 ${drop} · 점수 ${score}<br>과학 한 줄: 소리는 달팽이관, 회전은 반고리관, 기울어짐은 전정 기관이 느끼고, 냄새는 후각 세포, 기본 맛 5가지는 맛세포가 받아들여요. 매운맛은 통각이고, 피부에는 통점·압점·촉점·냉점·온점이 있어요.`, best: score + '점', bestValue: score}); }
+const local = e => { const r = app.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const hitItem = (x, y) => items.find(it => it.sx !== undefined && Math.abs(x - it.sx) < it.w / 2 && Math.abs(y - it.sy) < it.h / 2);
+const hitBin = (x, y) => BX.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const [x, y] = local(e), b = hitBin(x, y); if (held && b) return put(held, b.k); const it = hitItem(x, y); if (it) { held = it; drag = {x, y, moved: false}; sfx.click(); } });
+addEventListener('pointermove', e => { if (!drag || !held) return; const [x, y] = local(e); if (Math.hypot(x - drag.x, y - drag.y) > 12) drag.moved = true; drag.x = x; drag.y = y; });
+addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; if (d.moved && held) { const b = hitBin(d.x, d.y); if (b) put(held, b.k); } });
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } fx.forEach(f => f.life -= dt); fx = fx.filter(f => f.life > 0); if (phase !== 'play') return; const sp = (pro ? .085 : .062) + li * .008;
+  if (sent < PER && (spT -= dt) <= 0) { items.push({c: nextCard(), u: 1.05}); sent++; spT = (pro ? 1.8 : 2.4) - li * .15; }
+  items.forEach(it => { if (it !== held || !drag || !drag.moved) it.u -= sp * dt; }); const fall = items.filter(it => it.u < -.05); if (fall.length) { drop += fall.length; combo = 0; sfx.bad(); items = items.filter(it => it.u >= -.05); if (held && fall.includes(held)) held = null; talk(`놓쳤어요! '${fall[0].c[1]}' → ${LV[li].bins.find(b => b[0] === fall[0].c[2])[1]}`, 'worry', 2.6); check(); }
+  if (auto && (aw += dt) > .55) { aw = 0; const it = items.filter(x => x.u < .8).sort((a, b) => a.u - b.u)[0]; if (it) put(it, it.c[2]); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function organ(g, k, x, y, s){ g.save(); g.translate(x, y); g.lineWidth = 3 * s; g.strokeStyle = '#4a2a2a'; g.fillStyle = '#f4b4a0';
+  if (k === 'coch') { g.beginPath(); for (let a = 0; a < 12; a += .2) { const r = (2 + a * 1.5) * s; a ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(r, 0); } g.stroke(); }
+  else if (k === 'semi') { g.strokeStyle = '#c84a6a'; [[0, -6], [-8, 4], [8, 4]].forEach(([a, b], i) => { g.beginPath(); g.ellipse(a * s, b * s, 9 * s, 6 * s, i, 0, 7); g.stroke(); }); }
+  else if (k === 'vest') { g.fillStyle = '#e0a0c0'; g.beginPath(); g.ellipse(0, 0, 12 * s, 9 * s, .3, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-6 * s + i * 3 * s, -2 * s, 1.6 * s, 0, 7); g.fill(); } }
+  else if (k === 'eust') { g.strokeStyle = '#a86a5a'; g.lineWidth = 6 * s; g.beginPath(); g.moveTo(-12 * s, -8 * s); g.quadraticCurveTo(0, 0, 12 * s, 10 * s); g.stroke(); }
+  else if (k === 'nose') { g.beginPath(); g.moveTo(0, -14 * s); g.quadraticCurveTo(6 * s, 2 * s, 10 * s, 8 * s); g.quadraticCurveTo(0, 14 * s, -10 * s, 8 * s); g.quadraticCurveTo(-6 * s, 2 * s, 0, -14 * s); g.fill(); g.stroke(); }
+  else if (k === 'tong') { g.fillStyle = '#f08a9a'; g.beginPath(); g.ellipse(0, 2 * s, 10 * s, 13 * s, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, -8 * s); g.lineTo(0, 8 * s); g.stroke(); }
+  else { const c = {pain: '#e04a3a', pres: '#7a5ad8', touch: '#3aa8d8', cold: '#2a6ad8', warm: '#f08a2a'}[k] || '#888'; g.fillStyle = '#f2c49b'; rr(g, -14 * s, -6 * s, 28 * s, 16 * s, 4 * s); g.fill(); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(0, 2 * s, 5 * s, 0, 7); g.fill(); }
+  g.restore(); }
+function card(g, it, x, y, w, h, sel){ g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, x - w / 2 + 3, y - h / 2 + 5, w, h, 12); g.fill(); g.fillStyle = sel ? '#fff4c0' : '#ffffff'; rr(g, x - w / 2, y - h / 2, w, h, 12); g.fill(); g.strokeStyle = sel ? '#ffb000' : '#1a2a4a'; g.lineWidth = sel ? 4 : 2.5; g.stroke(); g.font = `${Math.round(h * .38)}px sans-serif`; g.textAlign = 'center'; g.fillText(it.c[0], x, y - h * .06); g.fillStyle = '#1a2a4a'; g.font = `800 ${Math.max(10, Math.round(h * .14))}px sans-serif`; wrap(g, it.c[1], w - 12).slice(0, 2).forEach((l, k) => g.fillText(l, x, y + h * .26 + k * h * .16)); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720, L = LV[li] || LV[2]; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a3a5a'); bg.addColorStop(1, '#1a2238'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  /* 컨베이어 */ const by = narrow ? 210 : H * .36, bh = narrow ? 104 : 130, bx0 = 10, bw = W - 20; g.fillStyle = '#3a3a44'; rr(g, bx0, by - bh / 2, bw, bh, 16); g.fill(); g.fillStyle = '#26262e'; g.fillRect(bx0 + 10, by - bh / 2 + 10, bw - 20, bh - 20); g.strokeStyle = '#4a4a56'; g.lineWidth = 3; const off = (tm * 60) % 40; for (let x = bx0 + 10 - off; x < bx0 + bw - 10; x += 40) { if (x < bx0 + 10) continue; g.beginPath(); g.moveTo(x, by - bh / 2 + 10); g.lineTo(x, by + bh / 2 - 10); g.stroke(); } [bx0 + 20, bx0 + bw - 20].forEach(x => { g.fillStyle = '#8a8a96'; g.beginPath(); g.arc(x, by, 14, 0, 7); g.fill(); g.fillStyle = '#5a5a66'; g.beginPath(); g.arc(x, by, 5, 0, 7); g.fill(); });
+  g.fillStyle = '#ff6a5a'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText('◀ 끝까지 가면 놓침', bx0 + 30, by - bh / 2 - 8); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(`${L.n} · ${Math.min(sent, PER)}/${PER}`, bx0 + bw - 20, by - bh / 2 - 8);
+  const cw = narrow ? 92 : 120, ch = narrow ? 84 : 108; items.forEach(it => { const x = (it === held && drag && drag.moved) ? drag.x : bx0 + 40 + it.u * (bw - 80), y = (it === held && drag && drag.moved) ? drag.y : by; it.sx = x; it.sy = y; it.w = cw; it.h = ch; card(g, it, x, y + (it === held ? -8 : 0), cw, ch, it === held); });
+  /* 상자 */ BX = []; const n = L.bins.length, gap = 10, top = by + bh / 2 + (narrow ? 26 : 44), bw2 = (W - 20 - gap * (n - 1)) / n, bh2 = narrow ? Math.min(150, H - top - 110) : Math.min(190, H - top - 30);
+  L.bins.forEach(([k, nm, sub], i) => { const x = 10 + i * (bw2 + gap), y = top, hot = held && true; g.fillStyle = '#c89a5a'; rr(g, x, y + 14, bw2, bh2 - 14, 10); g.fill(); g.fillStyle = '#a87a3a'; g.fillRect(x, y + 14, bw2, 16); g.strokeStyle = hot ? '#ffd23f' : '#5a3a1a'; g.lineWidth = hot ? 4 : 2.5; rr(g, x, y + 14, bw2, bh2 - 14, 10); g.stroke(); g.fillStyle = '#fff8e8'; rr(g, x + 8, y + 36, bw2 - 16, bh2 - 50, 8); g.fill(); organ(g, k, x + bw2 / 2, y + 36 + (bh2 - 50) * .32, narrow ? 1.1 : 1.6); g.fillStyle = '#2a1a0a'; g.font = `900 ${narrow ? (n > 3 ? 11 : 12.5) : 15}px sans-serif`; g.textAlign = 'center'; wrap(g, nm, bw2 - 18).slice(0, 2).forEach((l, kk) => g.fillText(l, x + bw2 / 2, y + 36 + (bh2 - 50) * .66 + kk * 15)); g.font = `700 ${narrow ? 10 : 12}px sans-serif`; g.fillStyle = '#7a5a3a'; g.fillText(sub, x + bw2 / 2, y + bh2 - 20); BX.push({k, x, y, w: bw2, h: bh2}); });
+  fx.forEach(f => { g.globalAlpha = f.life; g.fillStyle = f.c; g.font = '900 24px sans-serif'; g.textAlign = 'center'; g.fillText(f.s, f.x, f.y - (1 - f.life) * 30); g.globalAlpha = 1; });
+  if (held) { g.fillStyle = '#ffd23f'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('▼ 이 자극을 받아들이는 곳의 상자를 눌러요', W / 2, top + 4 + (narrow ? -6 : 0)); }
+  g.fillStyle = '#fff'; g.font = '800 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`바르게 ${ok} · 틀림 ${bad} · 놓침 ${drop}${combo > 2 ? ` · ${combo}연속!` : ''}`, 12, narrow ? H - 16 : 80);
+  if (say) { const fs = narrow ? 12 : 13.5, bw3 = narrow ? W - 20 : Math.min(W - 40, 560), ms = narrow ? 0 : 52; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw3 - ms - 20).slice(0, 3), bh3 = 10 + ls.length * fs * 1.45, bxx = narrow ? 10 : W - bw3 - 20, byy = narrow ? 62 : 64; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw3, bh3, 12); g.fill(); const im = HR[face]; if (ms && im.complete) g.drawImage(im, bxx + 3, byy + bh3 - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = '#1a2a4a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + ms + 8, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#2a3a5a'; g.fillRect(0, 0, W, H); g.fillStyle = '#26262e'; g.fillRect(0, H * .4, W, 90); ['👂', '👃', '👅', '✋'].forEach((e, i) => { const x = ((tm * 80 + i * W / 4) % (W + 100)) - 50; g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText(e, W - x, H * .4 + 60); }); };
+app.demo = [
+  {say: '흘러오는 <b>자극 카드</b>를 누르고, 그 자극을 <b>받아들이는 곳</b>의 상자를 눌러요.', wait: 3800},
+  {say: '끝까지 가면 떨어져요! 매운맛은 맛이 아니라 <b>통각</b> — 헷갈리지 마요.', wait: 4500}];
+</script>
+</body>
+</html>

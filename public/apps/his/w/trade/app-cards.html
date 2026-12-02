@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 교역망 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u2">← 세계사 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>교역망 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ dyn:{name:'어느 왕조일까',q:'카드를 그 왕조 · 세력으로 보내자.',bins:[['송 · 요 · 금','10~12세기'],['원','몽골'],['명','14~17세기'],['이슬람 세력','셀주크 · 델리 술탄 · 티무르']],cards:[
+  ['왕안석의 신법',0],['전연의 맹약',0],['맹안 · 모극제',0],['연운 16주',0],
+  ['대도 천도',1],['수시력',1],['역참',1],['남송 멸망',1],
+  ['정화의 원정',2],['자금성',2],['일조편법',2],['감합 무역',2,'무로마치 막부와.'],
+  ['술탄 칭호',3],['쿠트브 미나르',3],['사마르칸트',3],['앙카라 전투',3]]},
+ sea:{name:'바다의 주인',q:'카드를 알맞은 나라로 보내자.',bins:[['포르투갈',''],['에스파냐',''],['영국',''],['네덜란드','']],cards:[
+  ['바스쿠 다 가마',0],['고아 · 마카오',0],['호르무즈 · 믈라카',0],
+  ['콜럼버스 후원',1],['마닐라 갤리언',1],['포토시 은광',1],['레판토 해전',1],
+  ['무적함대 격파',2],['플라시 전투',2],['동인도 회사(1600)',2],
+  ['바타비아(자와)',3],['데지마',3],['동인도 회사(1602)',3]]},
+ claim:{name:'기록일까 해석일까',q:'자료를 가려내자.',bins:[['기록 · 사실','자료에 있는 것'],['해석 · 주장','평가나 논쟁']],cards:[
+  ['1492년 콜럼버스가 서인도 제도에 닿았다.',0],['콜럼버스가 아메리카를 ‘발견’하였다.',1,'원주민의 관점에서는 다른 이야기.'],
+  ['포토시 은광에서 원주민이 강제 노동을 하였다.',0],['은 덕분에 모든 대륙이 함께 부유해졌다.',1,'이익은 고르지 않았다.'],
+  ['1571년 에스파냐가 마닐라를 건설하였다.',0],['몽골 제국은 파괴만 남겼다.',1,'교류의 측면을 보지 않은 주장.'],
+  ['영국은 1807년 노예 무역을 폐지하였다.',0],['노예 무역 폐지는 영국인의 선의 덕분이다.',1,'노예의 저항과 경제적 변화도 있었다.'],
+  ['1517년 루터가 95개조 반박문을 발표하였다.',0],['인쇄술이 없었다면 종교 개혁은 실패했을 것이다.',1,'가정에 근거한 해석.']]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

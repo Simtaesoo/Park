@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나침반 정원 퍼즐 · 전류가 만드는 자기장</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.cb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.cb[hidden]{display:none!important}
+.cb button{font:inherit;font-weight:900;font-size:14px;min-height:52px;min-width:100px;padding:2px 12px;border-radius:14px;border:2px solid #2a4a2a;background:#f4f8e8;color:#2a4a2a;cursor:pointer}
+.cb button.go{background:#3a8a3a;color:#fff;border-color:#fff}
+.cb button small{display:block;font-size:10px}
+.cb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #e2541a;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f4f8e8;border:3px solid #2a4a2a;border-radius:16px;padding:12px;color:#2a4a2a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #2a4a2a;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자01-03] 전류가 만드는 자기장(이미 그려진 자기력선 해석, 직선 전류 세기는 전류에 비례·거리에 반비례) — 자기장과 전자기 유도 1차시 게임 '나침반 정원 퍼즐'(2026-11-08).
+     착안: 스위치를 바꿔 판 전체를 목표 모양으로 맞추는 논리 퍼즐(불 끄기 퍼즐 등)에서 원리만 얻음 — 정원·나침반·인물 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 1차시): 종이면에 수직인 직선 도선 — 전류가 나오는 방향(⊙)이면 자기장은 시계 반대 방향 동심원, 들어가는 방향(⊗)이면 시계 방향(오른손 법칙).
+       세기 B ∝ I/r(거리 2배 → 1/2배). 여러 도선의 자기장은 벡터 합. 나침반 N극은 자기장 방향을 가리킨다. 같은 방향 두 전류 한가운데의 자기장은 0, 반대 방향이면 두 배.
+       같은 방향 전류끼리는 끌어당기고, 반대 방향 전류끼리는 밀어낸다. 식으로 그리지 않고, 계산한 방향·세기를 나침반과 자기력선 그림으로 해석하게 한다.
+     모형 한계: 지구 자기장은 도선의 자기장보다 아주 약하다고 보아 뺐다(자기장이 거의 0이면 나침반이 멈칫거림). 도선은 무한히 긴 직선으로 보았다. -->
+<script>
+const LV = [
+  {n: '1정원 · 외딴 기둥', wires: [[0, 0]], comp: [[1.6, 0], [0, 1.6], [-1.6, 0], [0, -1.6]], sol: [1], tip: '도선 하나와 나침반 넷. 나침반이 <b>시계 반대 방향</b>으로 돌아가며 가리키게 전류 방향을 정해요.'},
+  {n: '2정원 · 쌍둥이 기둥 (멈춘 나침반)', wires: [[-1.4, 0], [1.4, 0]], comp: [[0, 0], [0, 1.8], [-2.8, 0]], sol: [-1, -1], zero: [0], tip: '가운데 나침반을 <b>멈추게</b>(자기장 0) 하고, 나머지 나침반도 맞춰요.'},
+  {n: '3정원 · 강한 바람길', wires: [[-1.4, 0], [1.4, 0]], comp: [[0, 0], [0, 1.6], [0, -1.6]], sol: [1, -1], tip: '이번엔 가운데 자기장을 <b>두 배로</b>! 두 전류의 방향은?'},
+  {n: '4정원 · 세 기둥 미로', wires: [[-2, -.6], [0, 1.2], [2, -.6]], comp: [[0, -.6], [-1, .5], [1, .5], [0, 2.6], [-3.2, -.6]], sol: [1, -1, 1], tip: '도선 셋, 나침반 다섯! 하나씩 바꾸며 어떤 나침반이 어떻게 반응하는지 보세요.'},
+  {n: '5정원 · 전선 집게 로봇', wires: [[-1.6, 0], [0, 0], [1.6, 0]], comp: [], force: true, tip: '전선끼리의 힘! <b>왼쪽–가운데는 끌어당기고</b>, <b>가운데–오른쪽은 밀어내게</b> 전류를 정해요.'}];
+const QE = [
+  {t: '종이면에서 나오는 방향(⊙)의 직선 전류 주위 자기력선은?', o: [['시계 반대 방향 동심원', 1], ['시계 방향 동심원', 0], ['도선에서 퍼져 나가는 직선', 0]]},
+  {t: '직선 도선에서 거리가 2배인 곳의 자기장 세기는?', o: [['1/2배', 1], ['1/4배', 0], ['2배', 0]]},
+  {t: '나란한 두 도선에 같은 방향 전류가 흐르면?', o: [['서로 끌어당기고, 한가운데 자기장은 0', 1], ['서로 밀어내고, 한가운데 자기장은 두 배', 0], ['아무 힘도 작용하지 않는다', 0]]}];
+const app = AppKit({
+  id: 'compassgarden', title: '나침반 정원 퍼즐', unit: '고3 · 전자기와 양자 · 자기장과 전자기 유도 · 1차시', back: '../../index.html', sim: 'sim.html#bfield', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#3a8a3a', shirt: '#ffe9a0', skin: '#e0b48a', hair: '#5a3a1e', hairStyle: 'pony', hat: 'straw', hatColor: '#e8c060', face: 'happy', pose: 'wave', prop: 'can'}, say: ['어서 와, 나침반 정원의 정원사 초록이야!', '정원 기둥 속에 전선이 지나가. 전류를 흘리면 둘레에 자기장이 생겨서 나침반들이 돌아가지.', '오른손 엄지를 전류 방향으로 세우면 감아쥔 손가락이 자기장 방향! 정원 그림처럼 나침반을 맞춰 줘.'], symbols: ['⊙', '⊗', 'B', 'I/r', '🧭', '✋']},
+  modes: [{key: 'std', icon: '🌿', name: '정원 가꾸기', desc: '퍼즐 5개 + 질문'}, {key: 'blind', icon: '🙈', name: '미리보기 없이', desc: '정할 때까지 나침반 가림'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '기둥(도선)마다 전류를 <b>⊙ 나오는 방향 / ⊗ 들어가는 방향 / 끄기</b>로 정해요. 나오는 전류 둘레의 자기장은 <b>시계 반대 방향</b>, 들어가는 전류는 <b>시계 방향</b>(오른손 법칙). 가까울수록 세고(B ∝ I/r), 여러 도선의 자기장은 더해져요. 황금 테 나침반이 목표 방향을 가리키게 맞추세요!',
+  howto: ['기둥을 누를 때마다 ⊙ → ⊗ → 끄기 순서로 바뀌어요.', '황금 테 나침반: 바깥의 금색 세모가 목표 방향. 🛑 표시는 자기장 0(멈춤)이 목표.', '맞췄다 싶으면 ✔ 확인.', '마지막 정원: 도선끼리 끌어당김·밀어냄!'],
+  recap: '<b>전류가 만드는 자기장</b>: 직선 전류 둘레의 자기력선은 동심원(오른손 법칙), 세기는 전류에 비례하고 거리에 반비례. 자기력선의 접선 방향 = 자기장 방향, 촘촘할수록 셈, 교차하지 않음. 원형 전류는 중심에서 면에 수직, 솔레노이드 내부는 균일. 같은 방향 전류 사이 인력, 반대 방향 전류 사이 척력.',
+  startLabel: '정원 열기', options: []
+});
+const {sfx} = app;
+const GD = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => GD[f] = Person.img(Person.svg({outfit: 'overall', color: '#3a8a3a', shirt: '#ffe9a0', skin: '#e0b48a', hair: '#5a3a1e', hairStyle: 'pony', hat: 'straw', hatColor: '#e8c060', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'can', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', li = -1, L = null, st = [], needle = [], tries = 0, solved = 0, score = 0, cq = null, qOK = 0, view = null;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const Bat = (x, y, ws, ss) => { let bx = 0, by = 0; ws.forEach(([wx, wy], i) => { const I = ss[i]; if (!I) return; const dx = x - wx, dy = y - wy, r2 = Math.max(.05, dx * dx + dy * dy); bx += I * -dy / r2; by += I * dx / r2; }); return [bx, by]; };
+function targets(lv){ return lv.comp.map(([x, y], i) => (lv.zero || []).includes(i) ? null : Bat(x, y, lv.wires, lv.sol)); }
+function ok(){ if (L.force) { const f = (a, b) => st[a] && st[b] ? Math.sign(st[a] * st[b]) : 0; return f(0, 1) > 0 && f(1, 2) < 0; } const T = targets(L); return L.comp.every(([x, y], i) => { const b = Bat(x, y, L.wires, st), m = Math.hypot(...b); if (T[i] == null) return m < .05; if (m < .05) return false; const tm = Math.hypot(...T[i]); return (b[0] * T[i][0] + b[1] * T[i][1]) / (m * tm) > Math.cos(20 * Math.PI / 180); }); }
+/* ---------- 단추 ---------- */
+const cb = app.el('div', {class: 'cb', hidden: ''}); app.stage.appendChild(cb); cb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderCB(){ cb.innerHTML = '<button type="button" id="rs">↺ 모두 끄기</button><button type="button" class="go" id="ok">✔ 확인</button>'; cb.querySelector('#rs').onclick = () => { st = st.map(() => 0); sfx.click(); }; cb.querySelector('#ok').onclick = check; }
+app.pointer({down(px, py){ if (phase !== 'run' || !view) return; const i = L.wires.findIndex(w => { const [wx, wy] = view.P(...w); return Math.hypot(px - wx, py - wy) < 30; }); if (i >= 0) { st[i] = st[i] === 0 ? 1 : st[i] === 1 ? -1 : 0; sfx.click(); } }});
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; li = -1; solved = 0; score = 0; qOK = 0; app.panel('정원사 수첩', '<p>⊙ 나오는 전류 → 시계 <b>반대</b> 방향</p><p>⊗ 들어가는 전류 → 시계 방향</p><p>B ∝ I/r (거리 2배 → 1/2)</p><p>여러 도선 → 벡터 합</p><p>같은 방향 전류 → 끌어당김<br>반대 방향 → 밀어냄</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ li++; if (li >= LV.length) return ask(QE, finish); L = LV[li]; st = L.wires.map(() => 0); needle = L.comp.map(() => Math.random() * 6); tries = 0; phase = 'run'; cb.hidden = false; renderCB(); app.setLevel(li, LV.length + 1); talk(`🌿 ${L.n} — ${L.tip}`, 'focus', 6); }
+function check(){ if (phase !== 'run') return; tries++; if (ok()) { solved++; const pts = Math.max(40, 140 - (tries - 1) * 30); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(14); phase = 'done'; cb.hidden = true;
+    const why = li === 1 ? '같은 방향 두 전류 한가운데에선 두 자기장이 크기가 같고 방향이 반대 — 합이 0!' : li === 2 ? '반대 방향 전류면 한가운데 자기장이 같은 방향으로 겹쳐 두 배!' : li === 4 ? '같은 방향 전류끼리는 끌어당기고, 반대 방향끼리는 밀어내요.' : '오른손 엄지 = 전류, 감아쥔 손가락 = 자기장!'; talk(`✅ 정원 완성! ${why}`, 'wow', 6); setTimeout(next, auto ? 900 : 6000); }
+  else { sfx.bad(); score = Math.max(0, score - 10); talk('아직 안 맞는 나침반이 있어요. 기둥 하나씩 바꿔 가며 어느 나침반이 반응하는지 보세요.', 'worry', 3.5); } }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; cb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; cb.hidden = true; const s3 = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : solved >= 5 && qOK >= 2 ? 3 : solved >= 3 ? 2 : 1;
+  app.finish({stars: s3, title: '정원 완성 🌿', summary: `${mode === 'quiz' ? '' : `완성한 정원 ${solved}/5 · `}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 직선 전류 둘레의 자기장은 동심원(오른손 법칙)이고 거리에 반비례해요. 여러 도선의 자기장은 더해지고, 같은 방향 전류끼리 끌어당겨요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (L) L.comp.forEach(([x, y], i) => { const b = Bat(x, y, L.wires, st), m = Math.hypot(...b), want = m < .05 ? needle[i] + Math.sin(tt * 3 + i) * .02 : Math.atan2(b[1], b[0]); let d = Math.atan2(Math.sin(want - needle[i]), Math.cos(want - needle[i])); needle[i] += d * Math.min(1, dt * 6); });
+  if (auto && phase === 'run' && tt % .5 < dt) { const sol = L.force ? [1, 1, -1] : L.sol, k = st.findIndex((s, i) => s !== sol[i]); if (k >= 0) st[k] = st[k] === 0 ? 1 : st[k] === 1 ? -1 : 0; else check(); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({li, phase, solved, qOK, st});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 정원(위에서 봄): 잔디·꽃, 가운데 자갈 마당(퍼즐 자리), 가장자리 산울타리, 구석 연못과 디딤돌 */
+function lawn(g, W, H){ const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#cfe8b0'); b.addColorStop(1, '#9cc878'); g.fillStyle = b; g.fillRect(0, 0, W, H); for (let i = 0; i < 160; i++) { const x = (i * 97) % W, y = (i * 61) % H; g.strokeStyle = 'rgba(60,110,40,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 6); g.stroke(); } for (let i = 0; i < 14; i++) { const x = (i * 211) % W, y = (i * 137) % H; g.fillStyle = ['#ff8aa0', '#ffd23f', '#fff'][i % 3]; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 4, y + Math.sin(k * 1.26) * 4, 3, 0, 7); g.fill(); } g.fillStyle = '#ffb020'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); } garden(g, W, H); }
+function garden(g, W, H){ const nar = W < 720, cx = nar ? W / 2 : W * .42, cy = H * .52, rx = nar ? W * .48 : W * .38, ry = H * .36; g.fillStyle = '#e4d8bc'; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fill(); g.strokeStyle = '#b8a888'; g.lineWidth = 4; g.stroke(); for (let i = 0; i < 260; i++) { const a = i * 2.39996, r = Math.sqrt(i / 260); g.fillStyle = i % 3 ? 'rgba(160,140,110,.45)' : 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(cx + Math.cos(a) * r * rx * .97, cy + Math.sin(a) * r * ry * .97, 1.6, 0, 7); g.fill(); }
+  g.fillStyle = '#4a8a3a'; for (let x = 0; x < W; x += 26) { g.beginPath(); g.arc(x + 13, H - 6, 16, Math.PI, 0); g.fill(); } g.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 0; x < W; x += 26) { g.beginPath(); g.arc(x + 9, H - 14, 5, 0, 7); g.fill(); }
+  if (!nar) { const px = W - 90, py = 120; const pg = g.createRadialGradient(px, py, 5, px, py, 60); pg.addColorStop(0, '#7ac8e8'); pg.addColorStop(1, '#3a88b0'); g.fillStyle = '#8a7a5a'; g.beginPath(); g.ellipse(px, py, 66, 40, .2, 0, 7); g.fill(); g.fillStyle = pg; g.beginPath(); g.ellipse(px, py, 60, 35, .2, 0, 7); g.fill(); g.fillStyle = '#5cb548'; [[-24, 6], [14, -10]].forEach(([dx, dy]) => { g.beginPath(); g.arc(px + dx, py + dy, 7, .4, 6); g.lineTo(px + dx, py + dy); g.fill(); }); g.fillStyle = '#c8bca8'; [[px - 80, py + 60], [px - 110, py + 92], [px - 136, py + 128]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 14, 9, .3, 0, 7); g.fill(); }); } }
+function compass(g, x, y, r, a, tgt, zero, done){ g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 3, y + r * .9, r, r * .3, 0, 0, 7); g.fill(); g.fillStyle = tgt !== undefined ? '#d8a830' : '#8a6a3a'; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.fill(); g.fillStyle = '#fbf6e8'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 1; for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(t) * r * .8, y + Math.sin(t) * r * .8); g.lineTo(x + Math.cos(t) * r * .95, y + Math.sin(t) * r * .95); g.stroke(); }
+  if (tgt) { const m = Math.hypot(...tgt), ux = tgt[0] / m, uy = -tgt[1] / m, c = done ? '#3a8a3a' : '#c88a10'; g.fillStyle = c; g.beginPath(); g.moveTo(x + ux * (r + 18), y + uy * (r + 18)); g.lineTo(x + ux * (r + 6) - uy * 8, y + uy * (r + 6) + ux * 8); g.lineTo(x + ux * (r + 6) + uy * 8, y + uy * (r + 6) - ux * 8); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
+  if (zero) { g.fillStyle = '#e2341a'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('🛑 0', x, y - r - 8); }
+  if (mode === 'blind' && phase === 'run') { g.fillStyle = '#8a6a3a'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText('?', x, y + 5); return; }
+  g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = '#e2341a'; g.beginPath(); g.moveTo(r * .82, 0); g.lineTo(0, -r * .16); g.lineTo(0, r * .16); g.fill(); g.fillStyle = '#e8eef4'; g.beginPath(); g.moveTo(-r * .82, 0); g.lineTo(0, -r * .16); g.lineTo(0, r * .16); g.fill(); g.strokeStyle = '#3a3a3a'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(0, 0, 2.5, 0, 7); g.fill(); g.restore(); }
+app.draw = (g, W, H) => { const nar = W < 720; lawn(g, W, H); if (!L || phase === 'quiz' || phase === 'idle') { hud(g, W, H, nar); return; } const top = nar ? 128 : 80, bot = nar ? 90 : 80, cx = nar ? W / 2 : W * .42, cy = top + (H - top - bot) / 2, s = Math.min((nar ? W - 30 : W * .7) / (nar ? 7 : 8), (H - top - bot) / 6.5), P = (x, y) => [cx + x * s, cy - y * s]; view = {P};
+  if (phase === 'done' || mode !== 'blind') { g.strokeStyle = 'rgba(42,74,42,.25)'; g.lineWidth = 1; L.wires.forEach(([wx, wy], i) => { if (!st[i]) return; for (let r = .6; r < 3.2; r += .6) { const [px, py] = P(wx, wy); g.beginPath(); g.arc(px, py, r * s, 0, 7); g.stroke(); const a = tt * .6 * st[i] + r; Draw.arrow(g, px + Math.cos(a) * r * s, py - Math.sin(a) * r * s, px + Math.cos(a + .25 * st[i]) * r * s, py - Math.sin(a + .25 * st[i]) * r * s, 'rgba(42,74,42,.45)', 1.5); } }); }
+  const T = targets(L); L.comp.forEach(([x, y], i) => { const [px, py] = P(x, y); compass(g, px, py, Math.max(16, s * .32), needle[i], T[i] === undefined ? undefined : T[i], T[i] === null, phase === 'done'); });
+  L.wires.forEach(([wx, wy], i) => { const [px, py] = P(wx, wy), r = 22; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(px + 4, py + r * .9, r, 7, 0, 0, 7); g.fill(); g.fillStyle = '#6a6e78'; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.fillStyle = '#9aa0aa'; for (let k = 0; k < 6; k++) { const aa = k * 1.047; g.beginPath(); g.arc(px + Math.cos(aa) * r * .82, py + Math.sin(aa) * r * .82, 2, 0, 7); g.fill(); } const gr = g.createRadialGradient(px - 5, py - 5, 2, px, py, r * .68); gr.addColorStop(0, '#ffd8a8'); gr.addColorStop(1, '#b8682a'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, r * .68, 0, 7); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.stroke(); if (st[i]) { Draw.glow(g, px, py, r * 1.6, '255,180,80', .25 + .1 * Math.sin(tt * 5)); }
+    g.fillStyle = st[i] ? '#c8341a' : '#8a7a5a'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText(st[i] === 1 ? '⊙' : st[i] === -1 ? '⊗' : '·', px, py + 8); g.fillStyle = '#2a4a2a'; g.font = '800 10px sans-serif'; g.fillText(st[i] === 1 ? '나옴' : st[i] === -1 ? '들어감' : '꺼짐', px, py + r + 14); });
+  if (L.force) { for (let i = 0; i < 2; i++) { if (!st[i] || !st[i + 1]) continue; const [ax, ay] = P(...L.wires[i]), [bx] = P(...L.wires[i + 1]), att = st[i] * st[i + 1] > 0, mx = (ax + bx) / 2; g.fillStyle = att ? '#2e6fe0' : '#e2341a'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(att ? '→ 끌어당김 ←' : '← 밀어냄 →', mx, ay - 40); } g.fillStyle = '#2a4a2a'; g.font = '800 12px sans-serif'; g.fillText('목표: 왼쪽–가운데 끌어당김 · 가운데–오른쪽 밀어냄', cx, cy + 80); }
+  if (!nar) { const im = GD[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 160, H - 230, 130, 150); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(244,248,232,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.strokeStyle = '#2a4a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a4a2a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(L && phase !== 'quiz' ? `🌿 ${L.n} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(244,248,232,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a4a2a'; g.lineWidth = 2; g.stroke(); const fi = GD[face] || GD.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a4a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; lawn(g, W, H); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = W / 2 + Math.cos(a) * 110, y = H / 2 + Math.sin(a) * 110; compass(g, x, y, 22, -a - Math.PI / 2 + Math.sin(tm) * .1); } g.fillStyle = '#c8341a'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText('⊙', W / 2, H / 2 + 10); };
+app.demo = [
+  {say: '기둥을 누르면 ⊙(나오는 전류) → ⊗(들어가는 전류) → 끄기. 나침반들이 도선 둘레를 따라 돌아가요.', do: () => { auto = false; st[0] = 1; }, wait: 3500},
+  {say: '⊙ 이면 시계 반대 방향 — 오른손 엄지를 화면 밖으로 세워 보세요. 황금 테 점선과 맞으면 ✔ 확인!', do: () => { auto = true; }, until: () => solved >= 1, wait: 1500},
+  {say: '이제 직접 정원을 가꿔요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 타지마할 대칭</title>
+<meta name="description" content="무굴 제국의 건축 현장에서 도르래에 매달려 흔들리는 돌을 손가락으로 끌어 맞추고 놓아 쌓는 게임. 아크바르의 판치 마할(정책을 고르면 다음 층이 넓어지거나 좁아짐), 샤 자한의 타지마할(왼쪽 · 오른쪽을 거울처럼 맞추는 대칭), 아우랑제브의 바드샤히 모스크(지즈야 부활 뒤 거세지는 바람).">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.tj-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.tj-ui > *{pointer-events:auto}
+.tj-hud{position:absolute;left:16px;top:16px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 32px)}
+.tj-hud span{background:rgba(251,243,224,.95);color:#1c2a4a;border:2px solid #1c2a4a;border-radius:3px;padding:3px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #a8402a}
+.tj-hud b{font:700 16px var(--f-display)}
+.tj-say{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:min(600px,calc(100% - 28px));pointer-events:none!important;background:#fbf3e0;color:#1c2a4a;border:2px solid #1c2a4a;border-radius:3px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.tj-say.on{opacity:1}.tj-say.bad{background:#fbd8c8}.tj-say.good{background:#e2f0d8}
+.tj-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,16,32,.62);z-index:6;padding:14px}
+.tj-ev[hidden]{display:none}
+.tj-ev .c{max-width:600px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#2a2018;border:3px solid #1c2a4a;border-radius:3px;padding:16px 18px;background:linear-gradient(#fbf5e4,#efe0b8);box-shadow:0 0 0 4px #e8b850,0 0 0 7px #a8402a,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.tj-ev .art svg{width:110px;height:auto}
+.tj-ev h3{margin:0 0 6px;font:700 22px var(--f-display);color:#a8402a;letter-spacing:1px}
+.tj-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.tj-ev .ups{display:grid;gap:6px;margin:6px 0}
+.tj-ev .ups button{text-align:left;border:2px solid #1c2a4a;border-radius:3px;background:#fffaf0;padding:9px 11px;font:700 14.5px var(--f-body);color:#1c2a4a;box-shadow:0 3px 0 #a8402a;min-height:46px}
+.tj-ev .ups button small{display:block;font-weight:400;font-size:12.5px;color:#4a4a5a}
+.tj-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:3px;background:#a8402a;color:#fbf3e0;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #3a0a06}
+@media (max-width:640px){.tj-hud{left:12px;top:12px}.tj-hud span{font-size:11.5px;padding:2px 6px}.tj-hud b{font-size:14px}.tj-ev .c{grid-template-columns:1fr}.tj-ev .art{display:none}.tj-say{font-size:12.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 타지마할 대칭 (역사① 4단원 4차시 · 무굴 제국, 9역04-02) — 도르래 돌 쌓기 =====================
+   착안(원리만): 탑 쌓기 게임의 '흔들리는 블록을 알맞은 때 놓아 한 층씩 올리는' 손맛 + 기중기 게임의 '움직이면 짐이 흔들리니 멈춰 세운다'(진자).
+   2-3 왕의 길(박자 누르기) · 4-3 은의 흐름(길 그리기)과 겹치지 않게: 손가락으로 도르래를 끌어 흔들림을 잡고, 떼면 떨어진다.
+   계획표의 '거울 붓 대칭 그리기'는 2-6 간다라(따라 깎기) · 4-3(선 긋기)과 조작이 겹쳐, 대칭은 '왼쪽 · 오른쪽 짝을 거울 자리에 놓기'로 살렸다.
+   역사 지식이 곧 규칙(지시 14):
+   · 1막 아크바르(파테푸르 시크리 판치 마할, 1570년대): 층을 올리기 전에 정책을 고른다 — 라지푸트와 혼인 동맹, 지즈야 폐지(1564), 만사브(등급 · 봉급 · 군사, 대물림 없음),
+     이바다트 하나의 종교 토론(술흐이쿨). 실제 정책을 고르면 다음 층이 넓고 바람이 잔잔하며, 다른 길을 고르면 좁고 바람이 분다(믿음이 다른 다수를 다스리는 문제).
+   · 2막 샤 자한(타지마할, 1632~1653 무렵): 붉은 사암 기단 → 마크라나 흰 대리석 기단 → 본당(페르시아식 큰 아치 이완) → 인도식 작은 정자(차트리) 한 쌍 → 드럼 → 돔 → 꼭대기 장식 → 미나렛 한 쌍.
+     짝은 거울 자리(대칭)에 놓아야 아름다움 점수. 돌마다 비용 → 국고가 바닥나면 공사가 멈춘다(큰 비용은 재정 부담).
+   · 3막 아우랑제브(바드샤히 모스크, 1670년대~): 제국은 가장 넓지만, 1679년 지즈야를 되살리자 라지푸트 · 마라타 · 시크의 저항 → 바람(흔들림)이 거세지고 데칸 전쟁 비용으로 국고가 줄어든다.
+   모형의 한계: 정책과 바람을 잇는 것은 비유다(실제 제국의 안정은 전쟁 · 재정 · 지방 세력 등 여러 까닭이 얽혀 있다). 건물 모양 · 크기는 정면에서 본 것을 단순화했고, 짓는 순서도 줄였다.
+   판치 마할 각 층을 누가 지었는지는 게임용 이름이다(실제로는 여러 지역 장인이 함께 지었다). 2만 명이 일했다는 이야기는 전해지는 숫자다. */
+const D = Draw;
+/* ---------- 조각 ---------- */
+const P = (k, n, w, h, o) => Object.assign({k, n, w, h}, o || {});
+const ACTS = [
+  {n: '1막 · 아크바르', y: '1570년대 · 파테푸르 시크리', bld: '판치 마할', wind: .5, cost: 0,
+    who: {n: '아크바르', look: {hat: 'pagri', hatColor: '#f2e2b0', coat: 'caftan', robe: '#f6f0e0', trim: '#c9a14a', sash: '#c0392b', beard: 'short', skin: '#d8a070'}},
+    pieces: [P('base', '기단 — 붉은 사암', 400, 26), P('floor', '1층 — 기둥 84개', 360, 46, {pill: 9}), P('floor', '2층 — 기둥 56개', 300, 42, {pill: 7, ch: 0}), P('floor', '3층 — 기둥 20개', 230, 40, {pill: 5, ch: 1}), P('floor', '4층 — 기둥 12개', 160, 38, {pill: 4, ch: 2}), P('chhatri', '꼭대기 정자(차트리)', 90, 48, {ch: 3})],
+    card: ['파테푸르 시크리의 판치 마할', '<p>무굴의 셋째 황제 <b>아크바르</b>는 새 도읍 파테푸르 시크리를 붉은 사암으로 지었다. 5층 정자 <b>판치 마할</b>은 위로 갈수록 좁아지고, 기둥마다 무늬가 다르다 — 이슬람 · 힌두 · 자이나 장인의 솜씨가 섞였다.</p><p>황제는 이슬람교를 믿지만 백성 대부분은 힌두교도. 층을 올리기 전마다 <b>다스림의 방법</b>을 골라요 — 믿음이 다른 사람들을 어떻게 다스릴까?</p><p><b>화면을 누른 채 끌어</b> 도르래를 옮기고, <b>떼면</b> 돌이 떨어져요. 끌면 흔들리니 멈춰 세운 뒤 놓아요!</p>']},
+  {n: '2막 · 샤 자한', y: '1632~1653 무렵 · 아그라', bld: '타지마할', wind: .8, cost: 7, gold: 100,
+    who: {n: '샤 자한', look: {hat: 'pagri', hatColor: '#f8f4ea', coat: 'caftan', robe: '#e8a030', trim: '#2a6a4a', sash: '#c0392b', beard: 'long', skin: '#d8a070'}},
+    pieces: [P('base', '기단 — 붉은 사암', 420, 24), P('plinth', '흰 대리석 기단 — 마크라나(라자스탄)', 360, 30), P('iwan', '본당 — 페르시아식 큰 아치(이완)', 196, 80), P('chhatri', '인도식 정자(차트리) — 왼쪽', 34, 36, {pair: 'L', on: 2, off: 76}), P('chhatri', '인도식 정자(차트리) — 오른쪽', 34, 36, {pair: 'R', on: 2, off: 76}),
+      P('drum', '드럼', 98, 22), P('dome', '이중 돔 — 페르시아 · 티무르식', 128, 74), P('finial', '꼭대기 장식(피니얼)', 18, 30), P('minaret', '미나렛 — 왼쪽', 24, 156, {pair: 'L', on: 1, off: 156}), P('minaret', '미나렛 — 오른쪽', 24, 156, {pair: 'R', on: 1, off: 156})],
+    card: ['타지마할 — 거울처럼', '<p><b>샤 자한</b>은 세상을 떠난 왕비 <b>뭄타즈 마할</b>을 기리려고 아그라에 무덤을 지었다 — 모스크가 아니라 <b>무덤</b>이다. 페르시아 · 이슬람의 돔과 아치에, 인도의 정자(차트리) · 흰 대리석 상감 기술이 어우러졌다.</p><p>타지마할은 가운데 줄을 따라 왼쪽과 오른쪽이 거울처럼 같다. <b>짝(정자 · 미나렛)</b>은 오른쪽을 왼쪽의 <b>거울 자리</b>에 놓아요. 돌 하나마다 국고가 들어요(큰 비용은 제국 재정의 짐이 되었다).</p>']},
+  {n: '3막 · 아우랑제브', y: '1670~1700년대 · 라호르', bld: '바드샤히 모스크', wind: 1.2, cost: 6, gold: 90, drain: .25,
+    who: {n: '아우랑제브', look: {hat: 'pagri', hatColor: '#ffffff', coat: 'caftan', robe: '#f2ead8', trim: '#c9a14a', sash: '#2a6a4a', beard: 'long', hair: '#9a9088', skin: '#c89060'}},
+    pieces: [P('base', '기단 — 붉은 사암', 420, 24), P('hall', '예배당 — 붉은 사암 아치', 330, 62), P('iwan', '가운데 큰 아치', 120, 40, {red: 1}), P('sdome', '작은 돔 — 왼쪽', 66, 40, {pair: 'L', on: 1, off: 112}), P('sdome', '작은 돔 — 오른쪽', 66, 40, {pair: 'R', on: 1, off: 112}),
+      P('dome', '가운데 큰 돔', 104, 60), P('minaret', '미나렛 — 왼쪽', 24, 150, {pair: 'L', on: 0, off: 188, red: 1}), P('minaret', '미나렛 — 오른쪽', 24, 150, {pair: 'R', on: 0, off: 188, red: 1})],
+    card: ['가장 넓은 제국, 흔들리는 탑', '<p>아크바르의 증손자 <b>아우랑제브</b> 때 제국의 땅은 가장 넓었다. 그는 정통 이슬람을 앞세워 라호르에 큰 <b>바드샤히 모스크</b>를 짓고, <b>1679년 지즈야를 되살렸다</b>.</p><p>라지푸트 · 마라타 · 시크가 맞서고 데칸의 긴 전쟁이 이어진다 — <b>바람이 거세지고</b> 국고가 저절로 줄어요. 짝(돔 · 미나렛)은 거울 자리에!</p>']}];
+const CHOICES = [   /* 1막: 층을 올리기 전에 고르는 다스림(A = 아크바르가 실제로 한 일) */
+  {q: '라지푸트 왕족을 어떻게 대할까?', a: ['혼인 동맹을 맺고 장군 · 관리로 쓴다', '라지푸트 장군이 제국의 기둥이 된다'], b: ['군대로만 누르고 자리는 주지 않는다', '싸움이 끝나지 않는다'], ex: '아크바르는 1562년 라지푸트 왕족과 <b>혼인 동맹</b>을 맺고 그들을 장군 · 관리로 썼다. 힌두교도 라지푸트가 무굴 군대의 큰 힘이 되었다.'},
+  {q: '비무슬림이 내는 인두세 지즈야는?', a: ['없앤다 — 힌두 순례세도 없앤다', '다수의 백성이 짐을 던다'], b: ['그대로 걷는다', '힌두교도 백성의 불만이 쌓인다'], ex: '아크바르는 1564년 <b>지즈야</b>를 없애고 힌두 순례자에게 걷던 세금도 없앴다. 인구 대부분이 힌두교도인 땅에서 다스림을 안정시키려는 정책이었다(3단원 이슬람 제국의 지즈야와 견주어 보기).'},
+  {q: '관리와 장군의 자리는 어떻게 매길까?', a: ['등급(만사브)을 주고 그만큼 봉급과 군사를 맡긴다', '공에 따라 오르내린다'], b: ['집안 대대로 물려주게 한다', '힘센 집안이 황제를 넘본다'], ex: '아크바르는 관리 · 장군에게 <b>만사브</b>(등급)를 주고 그에 맞춰 봉급과 거느릴 군사 수를 정했다. 자리는 대물림되지 않아 황제에게 충성해야 했다.'},
+  {q: '여러 종교의 학자들을 어떻게 할까?', a: ['예배의 집(이바다트 하나)에 불러 토론하게 한다', '이슬람 · 힌두 · 자이나 · 조로아스터 · 예수회'], b: ['황제와 같은 종교 학자만 부른다', '다른 믿음은 궁정에서 멀어진다'], ex: '아크바르는 <b>이바다트 하나</b>에 여러 종교 학자를 불러 토론하게 하고 ‘모두와의 평화(<b>술흐이쿨</b>)’를 내세웠다. 진심 어린 관용이었다는 해석과, 넓은 제국을 다스리려는 현실 정치였다는 해석이 함께 있다. 『아크바르나마』는 황제의 측근이 쓴 책이라 황제를 좋게 그렸다는 점도 생각해 봐요.'}];
+const EVENTS3 = {1: ['1679 · 지즈야를 되살리다', '아우랑제브는 아크바르가 없앤 <b>지즈야</b>를 다시 걷고 일부 힌두 사원을 헐었다. 라지푸트가 등을 돌린다 — <b>바람이 거세진다</b>.', 1.6], 3: ['마라타의 저항', '데칸의 <b>마라타</b>(시바지)가 무굴에 맞서 싸운다. 바람이 <b>세차게 몰아친다</b>(돌풍).', 2.1], 5: ['데칸의 긴 전쟁', '아우랑제브는 남은 생애 대부분을 데칸 전쟁터에서 보냈다. 끝없는 전쟁 비용으로 <b>국고가 빨리 준다</b>. 시크도 맞섰다.', 2.4]};
+const ME = {hat: 'pagri', hatColor: '#c04a5a', coat: 'caftan', robe: '#4a8a6a', trim: '#e9b949', sash: '#e9b949', beard: 'short', skin: '#c89060', face: 'happy'};
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-taj', theme: 'mughal', immersive: true, dark: true, back: '../index.html#u4',
+  title: '타지마할 대칭', unit: '역사① 4단원 4차시 · 무굴 제국',
+  lead: '도르래에 매달린 돌을 끌어 흔들림을 잡고, 놓아서 한 층씩 쌓아요. 아크바르의 판치 마할, 샤 자한의 타지마할, 아우랑제브의 바드샤히 모스크 — 다스림이 바뀌면 바람도 바뀌어요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['어서 오시오, 나는 무굴의 석공 우두머리라네!', '돌은 도르래에 매달려 흔들리지 — 멈춰 세운 뒤 놓게.', '타지마할은 왼쪽 오른쪽이 거울처럼 같다네. 짝을 맞춰 보게!'],
+    symbols: ['تاج', 'अकबर', '۱۶۳۲', '☾', '❀', '◈', 'जज़िया', '۷۸۶']},
+  modes: [{key: 'story', name: '세 황제의 건축', desc: '아크바르 → 샤 자한 → 아우랑제브', icon: '🕌'}, {key: 'pool', name: '거울 연못', desc: '짝 맞추기만 끝없이 · 세 번 놓치면 끝', icon: '🪞'}],
+  howto: ['화면을 <b>누른 채 끌면</b> 도르래가 따라와요. 끌면 돌이 흔들리니, 멈춰 세운 뒤 <b>떼면</b> 떨어져요(짧게 누르면 그 자리에서 놓아요). 키보드: ← → 옮기기, 스페이스 놓기.', '아래 층 한가운데에 가깝게 얹어요(<b>완벽!</b>). 떨어뜨리면 실수 — 세 번이면 실패. 한쪽으로 자꾸 쏠리면 탑이 기울어 무너져요.', '1막: 층마다 아크바르의 <b>다스림</b>을 골라요 — 실제 정책이면 다음 층이 넓고 바람이 잔잔해요.', '2 · 3막: <b>짝</b>은 점선 거울 자리에. 돌마다 국고가 들어요.'],
+  recap: '<b>무굴 제국</b>(1526~1857): 중앙아시아 출신 <b>바부르</b>(티무르 · 칭기즈 칸의 후손)가 1526년 파니파트 전투에서 이겨 세웠다. ‘무굴’은 ‘몽골’에서 나온 말.<br><b>아크바르</b>(재위 1556~1605): 라지푸트 왕족과 혼인 동맹, <b>지즈야 폐지</b>(1564), 관리 등급 <b>만사브</b>, 이바다트 하나의 종교 토론 — ‘모두와의 평화(술흐이쿨)’. 관용이었다는 해석과 현실 정치였다는 해석이 함께 있다.<br><b>인도 · 이슬람 문화</b>: 페르시아어와 힌디어가 섞인 <b>우르두어</b>, 페르시아 세밀화에 인도의 색을 더한 <b>무굴 회화</b>, 힌두교와 이슬람의 영향을 받은 <b>시크교</b>(나나크), 그리고 샤 자한이 왕비를 기리려 지은 무덤 <b>타지마할</b>(모스크가 아님).<br><b>아우랑제브</b>(재위 1658~1707): 땅은 가장 넓었지만 1679년 지즈야를 되살리고 일부 힌두 사원을 헐었다. 라지푸트 · 마라타 · 시크의 저항과 긴 데칸 전쟁으로 제국이 약해졌다 — 종교 정책 탓으로 보는 시각과 전쟁 · 재정이 더 큰 까닭이었다는 시각이 함께 있다.',
+  startLabel: '첫 돌 매달기'
+});
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'tj-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'tj-hud'}); ui.appendChild(hud);
+const say = app.el('div', {class: 'tj-say'}); ui.appendChild(say);
+const ev = app.el('div', {class: 'tj-ev', hidden: ''}); ui.appendChild(ev);
+ev.addEventListener('pointerdown', x => x.stopPropagation());
+let sayT = 0; function tell(m, k, s){ say.innerHTML = m; say.className = 'tj-say on ' + (k || ''); sayT = s || 3.2; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 140}, o))); pimgC.set(key, im); } return im; }
+const L = 150, GR = 620, GF = 1500;   /* 밧줄 길이 · 진자 중력 · 떨어지는 중력(단위/초²) */
+function newGame(mode){ G = {mode, n: 0, total: 0, log: [], over: false, pause: true, retry: 0, sym: [], perfAll: 0}; startAct(0); }
+function startAct(i){ const pool = G.mode === 'pool', A = pool ? {n: '거울 연못', y: '타지마할 정원 · 끝없이', bld: '거울 연못', wind: .7, cost: 0, who: ACTS[1].who, pieces: [ACTS[1].pieces[0], ACTS[1].pieces[1]]} : ACTS[i]; G.n = i; G.A = A;
+  Object.assign(G, {t: 0, pi: 0, placed: [], miss: 0, pts: 0, perf: 0, combo: 0, gold: A.gold || 0, windK: A.wind, gust: 0, gustT: 4, cur: null, fall: null, hx: 0, vh: 0, ax: 0, th: 0, om: 0, cam: 0, hang: 0, fx: [], dust: [], symAct: [], wide: 1, done: false});
+  buildSide(); nextPiece(); renderHud();
+  if (pool) card('거울 연못', '<p>타지마할 정원의 긴 연못에는 건물이 거울처럼 비친다. 짝(정자 · 미나렛)을 <b>거울 자리</b>에 끝없이 놓아요 — 떨어뜨리기 세 번이면 끝. 갈수록 바람이 세져요.</p>', ACTS[1].who.look);
+  else card(`${A.n} · ${A.card[0]}`, A.card[1], A.who.look); }
+function card(t, html, look, next, ups, upFn){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${ups ? `<div class="ups">${ups.map((u, k) => `<button type="button" class="tj-up" data-k="${k}"><b>${u[0]}</b><small>${u[1]}</small></button>`).join('')}</div>` : ''}</div>${ups ? '' : '<button type="button" class="ok" id="tjOk">계속</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (ups) ev.querySelectorAll('.tj-up').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; upFn(+b.dataset.k); }); else { const ok = ev.querySelector('#tjOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* 다음 조각 · 1막 정책 고르기 · 3막 사건 */
+function poolPiece(){ const k = Math.random() < .5 ? 'chhatri' : 'minaret', off = k === 'minaret' ? 120 + Math.random() * 50 : 60 + Math.random() * 60; return [P(k, (k === 'minaret' ? '미나렛' : '정자') + ' — 왼쪽', k === 'minaret' ? 24 : 34, k === 'minaret' ? 120 : 36, {pair: 'L', on: 1, off}), P(k, (k === 'minaret' ? '미나렛' : '정자') + ' — 오른쪽', k === 'minaret' ? 24 : 34, k === 'minaret' ? 120 : 36, {pair: 'R', on: 1, off})]; }
+function nextPiece(){ const A = G.A; if (G.mode === 'pool' && G.pi >= A.pieces.length) { A.pieces.push(...poolPiece()); G.placed = G.placed.filter(p => !p.pair); }
+  if (G.pi >= A.pieces.length) return endAct(true);
+  const pc = Object.assign({}, A.pieces[G.pi]); if (G.n === 0 && pc.k !== 'base' && G.mode !== 'pool') pc.w *= G.wide;
+  G.cur = pc; G.hang = 0; G.hx = target() + (Math.random() < .5 ? -1 : 1) * (90 + Math.random() * 60); G.aim = G.hx; G.vh = 0; G.th = (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .15); G.om = 0; renderHud();
+  if (G.n === 0 && G.mode !== 'pool' && pc.k !== 'base' && G.pi >= 2 && G.pi <= 5 && !G['ch' + G.pi]) { G['ch' + G.pi] = 1; const C = CHOICES[G.pi - 2], sw = Math.random() < .5, opts = sw ? [C.b, C.a] : [C.a, C.b];
+    card(`아크바르의 어전 — ${C.q}`, '<p>다음 층을 올리기 전에, 황제는 어떻게 다스릴까?</p>', A.who.look, null, opts, k => { const good = opts[k] === C.a; G.wide = good ? 1 : .62; G.windK = A.wind * (good ? 1 : 2.6); G.cur.w = A.pieces[G.pi].w * G.wide; G.choice = (G.choice || 0) + (good ? 1 : 0);
+      card(good ? '아크바르가 실제로 고른 길' : '아크바르는 다른 길을 갔다', `<p>${C.ex}</p><p>${good ? '→ 다음 층이 <b>넓고</b> 바람이 잔잔해요.' : '→ 다음 층이 <b>좁고</b> 바람이 불어요.'}</p>`, A.who.look); }); }
+  if (G.n === 2 && G.mode !== 'pool' && EVENTS3[G.pi] && !G['ev' + G.pi]) { G['ev' + G.pi] = 1; const E = EVENTS3[G.pi]; G.windK = A.wind * E[2]; if (G.pi === 5) G.A = Object.assign({}, A, {drain: .9}); card(E[0], `<p>${E[1]}</p>`, A.who.look); } }
+const supOf = pc => pc.pair ? G.placed.find(p => p.idx === pc.on) : G.placed.filter(p => !p.pair).slice(-1)[0];
+function target(){ const pc = G.cur || (G.fall && G.fall.pc); if (!pc) return 0; const s = supOf(pc); if (!s) return 0; if (!pc.pair) return s.x; if (pc.pair === 'L') return s.x - pc.off; const l = G.placed.find(p => p.pairOf === G.pi - 1); return l ? 2 * s.x - l.x : s.x + pc.off; }   /* 오른쪽 짝 = 왼쪽의 거울 자리 */
+function topY(){ return G.placed.reduce((m, p) => Math.max(m, p.pair ? 0 : p.y + p.h), 0); }
+/* ---------- 놓기 · 떨어짐 ---------- */
+function drop(){ if (!G || G.pause || !G.cur || G.fall) return; const pc = G.cur, x = G.hx + L * Math.sin(G.th), vx = G.vh + L * G.om * Math.cos(G.th);
+  G.fall = {pc, x, y: hookY() - L * Math.cos(G.th) - pc.h, vx, vy: 0, rot: G.th * .5}; G.cur = null; app.sfx.whoosh(); }
+function land(f){ const pc = f.pc, s = supOf(pc), base = !s, sy = base ? 0 : s.y + s.h, tx = target(), dx = f.x - tx, tol = base ? 1e9 : pc.pair ? Math.max(pc.w * 1.4, 22) : Math.max(14, s.w / 2 * .6);
+  if (Math.abs(dx) > tol) return false;
+  const perfect = Math.abs(dx) < (pc.pair ? 3 : 5); let x = perfect ? tx : f.x; if (base) x = 0;
+  const p = Object.assign({}, pc, {x, y: sy, idx: G.pi}); if (pc.pair === 'L') p.pairOf = G.pi; G.placed.push(p); G.fall = null;
+  let gain = perfect ? 3 : Math.abs(dx) < tol * .35 ? 2 : 1; G.combo = perfect ? G.combo + 1 : 0; if (perfect) { G.perf++; G.perfAll++; }
+  if (G.A.cost) G.gold = Math.max(0, G.gold - G.A.cost);
+  let msg = perfect ? `완벽! ${pc.n}${G.combo > 1 ? ` · ${G.combo}연속` : ''}` : pc.n;
+  if (pc.pair === 'R') { const l = G.placed.find(q => q.pairOf === G.pi - 1), sp = supOf(pc), e = Math.abs((x - sp.x) + (l.x - sp.x)); const grade = e < 4 ? 2 : e < 14 ? 1 : 0; gain += [0, 2, 5][grade]; G.symAct.push(e); G.sym.push(e); msg = ['짝이 비뚤어졌다 — 거울 자리에서 ' + Math.round(e) + '만큼', '거의 대칭 — ' + Math.round(e) + '만큼 어긋남', '완벽한 대칭!'][grade]; if (grade === 2) app.sfx.win(); }
+  const body = G.placed.filter(q => !q.pair), m = body.reduce((a, q) => a + q.w * q.h, 0), com = body.reduce((a, q) => a + q.x * q.w * q.h, 0) / m; G.lean = com;   /* 무게 중심이 기단 밖으로 쏠리면 무너짐 */
+  if (Math.abs(com) > body[0].w * .2) { G.fall = null; tell('무게가 한쪽으로 쏠려 탑이 기울었다!', 'bad', 3); app.sfx.bad(); G.after = [.6, () => endAct(false, '탑이 한쪽으로 기울어 무너졌다')]; return true; }
+  G.pts += gain; G.fx.push({x, y: sy + pc.h + 20, txt: (perfect ? '완벽! ' : '') + '+' + gain, t: 0, life: 1.2}); tell(msg, perfect || /대칭!/.test(msg) ? 'good' : '', 2.2); app.sfx[perfect ? 'ok' : 'pop']();
+  G.pi++; if (G.A.cost && G.gold <= 0 && G.pi < G.A.pieces.length) { G.after = [.3, () => endAct(false, '국고가 바닥나 공사가 멈췄다')]; return true; } G.after = [.35, nextPiece]; return true; }
+function missed(f){ G.miss++; G.combo = 0; G.fall = null; for (let k = 0; k < 14; k++) G.dust.push({x: f.x + (Math.random() - .5) * f.pc.w, y: 4, vx: (Math.random() - .5) * 120, vy: 60 + Math.random() * 120, t: 0}); if (G.A.cost) G.gold = Math.max(0, G.gold - G.A.cost * 1.5);
+  app.sfx.bad(); tell(`떨어뜨렸다! (실수 ${G.miss}/3) ${f.pc.pair ? '점선 거울 자리를 노려요.' : '아래 층 위에 얹혀야 해요.'}`, 'bad', 2.6);
+  if (G.miss >= 3 || (G.A.cost && G.gold <= 0)) { G.after = [.5, () => endAct(false, G.miss >= 3 ? '돌을 세 번 떨어뜨렸다' : '국고가 바닥나 공사가 멈췄다')]; return; }
+  G.after = [.45, nextPiece]; renderHud(); }
+/* ---------- 흐름 ---------- */
+let Wd = 800, Hd = 600, U = 1;
+const TOPR = () => Hd > Wd * 1.05 ? 124 : 64, hookY = () => G.cam + (Hd - 72 - TOPR()) / U;   /* 위쪽 글자판 아래에 도르래 */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'tj-say'; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); G.dust.forEach(d => { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy -= 300 * dt; }); G.dust = G.dust.filter(d => d.t < 1);
+  const ty = topY(), need = G.cur ? G.cur.h : 40; G.cam += ((Math.max(0, ty + L + need + 64 - (Hd - 72 - TOPR()) / U)) - G.cam) * Math.min(1, dt * 2.5);
+  if (G.pause) return; G.t += dt; const A = G.A; if (G.after && (G.after[0] -= dt) <= 0) { const f = G.after[1]; G.after = null; f(); if (G.pause || G.done) return; }
+  if (A.drain) { G.gold = Math.max(0, G.gold - A.drain * dt); if (G.gold <= 0 && !G.done) return endAct(false, '전쟁 비용으로 국고가 바닥나 공사가 멈췄다'); }
+  /* 바람: 잔잔한 흔들림 + 이따금 돌풍 */ const wk = G.windK * (G.mode === 'pool' ? 1 + Math.min(1.6, G.pi / 16) : 1); G.gustT -= dt; if (G.gustT <= 0) { G.gustT = 3.5 + Math.random() * 3.5; G.gust = (Math.random() < .5 ? -1 : 1) * wk * (.5 + Math.random() * .5); }
+  G.gust *= Math.exp(-dt * 1.1); const wind = wk * (.55 * Math.sin(G.t * .7) + .35 * Math.sin(G.t * 1.9 + 1)) * 10 + G.gust * 34;
+  /* 도르래: 손가락 쪽으로 끌려가는 용수철 */ const lim = 230; G.aim = D.clamp(G.aim, -lim, lim); const vh0 = G.vh; G.vh += ((G.aim - G.hx) * 22 - G.vh * 8.5) * dt; G.vh = D.clamp(G.vh, -520, 520); G.hx += G.vh * dt; const ah = (G.vh - vh0) / Math.max(dt, 1e-3);
+  if (G.cur) { G.om += (-(GR / L) * Math.sin(G.th) - ah / L * Math.cos(G.th) + wind / L - .55 * G.om) * dt; G.th += G.om * dt; G.th = D.clamp(G.th, -1, 1); G.hang += dt; if (G.hang > 11 && !app.demoOn) { tell('너무 오래 매달려 일꾼들이 밧줄을 놓쳤다!', 'bad'); drop(); } }
+  if (G.fall) { const f = G.fall; f.vy -= GF * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.vx *= Math.exp(-dt * .5); f.rot *= Math.exp(-dt * 6); const s = supOf(f.pc), sy = s ? s.y + s.h : 0;
+    if (f.y <= sy) { if (!land(f)) { if (f.y <= 0) missed(f); } }
+    if (G.fall && f.y < -200) missed(f); }
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function endAct(win, why){ if (G.done) return; G.done = true; if (G.attract) { app._ag = 0; return; } G.pause = true; G.cur = null; const A = G.A;
+  if (G.mode === 'pool') { G.over = true; const n = G.symAct.length, good = G.symAct.filter(e => e < 14).length, stars = good >= 10 ? 3 : good >= 5 ? 2 : good >= 2 ? 1 : 0, prev = app.store.get('m1-taj:best-pool', 0); if (good > prev) app.store.set('m1-taj:best-pool', good);
+    return app.finish({stars, best: `대칭 짝 ${good}`, bestValue: good, title: stars >= 3 ? '거울 같은 연못' : stars >= 2 ? '거의 대칭' : '비뚤어진 정원', summary: `놓은 짝 ${n} · 대칭(어긋남 14 미만) ${good} · 완벽 ${G.perf}(최고 ${Math.max(prev, good)})<br>타지마할은 가운데 줄을 따라 왼쪽 · 오른쪽이 거울처럼 같다 — 페르시아식 정원(차르바그)도 네 칸으로 나뉜 대칭이다.`}); }
+  G.log.push({n: A.n, win, pts: G.pts, miss: G.miss, why}); if (win) G.total += G.pts;
+  if (win) { app.sfx.win(); app.confetti(50); const symTxt = G.symAct.length ? ` · 짝 어긋남 ${G.symAct.map(e => Math.round(e)).join(' · ')}` : '';
+    const msgs = ['<p>판치 마할이 섰다. ' + (G.choice >= 4 ? '네 번 모두 아크바르가 실제로 고른 길 — 믿음이 다른 다수를 끌어안는 다스림이었다.' : `아크바르가 실제로 고른 길 ${G.choice || 0}/4.`) + '</p>', '<p>타지마할이 섰다 — 연못에 거울처럼 비친다. 그러나 큰 비용은 제국 재정에 짐이 되었다.</p>', '<p>모스크는 섰다. 그러나 1707년 아우랑제브가 죽은 뒤 제국은 빠르게 약해졌다 — 종교 정책 탓일까, 끝없는 전쟁과 재정 탓일까?</p>'];
+    if (G.n < 2) return card(`${A.n} — ${A.bld} 완성`, `${msgs[G.n]}<p>점수 ${G.pts} · 완벽 ${G.perf} · 실수 ${G.miss}${symTxt}</p>`, A.who.look, () => startAct(G.n + 1));
+    return card(`${A.n} — ${A.bld} 완성`, `${msgs[2]}<p>점수 ${G.pts} · 실수 ${G.miss}${symTxt}</p>`, A.who.look, finish); }
+  if (!G.retry) { G.retry = 1; G.log.pop(); return card(`${A.n} — ${why}`, `<p>${G.n === 0 ? '도르래를 끌면 돌이 흔들려요 — 멈춰 세운 뒤 놓아요. 정책에 따라 층의 넓이가 달라져요.' : G.n === 1 ? '짝은 점선 거울 자리에! 떨어뜨릴 때마다 국고가 더 들어요.' : '바람이 거셀수록 도르래를 살살 — 흔들림이 가운데를 지날 때 놓아요.'}</p><p>한 번 더 해 볼 수 있어요.</p>`, A.who.look, () => startAct(G.n)); }
+  finish(); }
+function finish(){ G.over = true; const won = G.log.filter(l => l.win).length, stars = won >= 3 && !G.retry ? 3 : won >= 3 ? 2 : won ? 1 : 0, prev = app.store.get('m1-taj:best-story', 0); if (G.total > prev) app.store.set('m1-taj:best-story', G.total);
+  const sy = G.sym.length ? Math.round(G.sym.reduce((a, b) => a + b, 0) / G.sym.length) : null;
+  setTimeout(() => app.finish({stars, best: `세 황제 ${G.total}점`, bestValue: G.total, title: won >= 3 ? '무굴의 세 건물을 세웠다' : won ? '공사를 해 냈다' : '공사가 멈췄다', summary: `${G.log.map(l => `${l.n.split(' · ')[1]} ${l.win ? '✔' : '✘'} ${l.pts}점`).join(' · ')}${sy != null ? ` · 짝 평균 어긋남 ${sy}` : ''} · 완벽 ${G.perfAll}<br>아크바르는 믿음이 다른 다수를 끌어안았고(지즈야 폐지 · 혼인 동맹 · 만사브), 아우랑제브는 지즈야를 되살렸다. 타지마할은 페르시아 · 이슬람과 인도가 어우러진 무덤이다.`}), 400); }
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G) return; const A = G.A, pc = G.cur || (G.fall && G.fall.pc);
+  hud.innerHTML = `<span><b>${A.n}</b> ${A.y}</span><span>${pc ? pc.n : A.bld}</span><span>실수 <b>${G.miss}</b>/3</span><span>점수 <b>${G.pts}</b></span>${A.gold ? `<span>국고 <b>${Math.round(G.gold)}</b></span>` : ''}${G.mode === 'pool' ? `<span>대칭 짝 <b>${G.symAct.filter(e => e < 14).length}</b></span>` : ''}`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 건물의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0">${G.n === 0 && G.mode !== 'pool' ? '<li><b>아크바르</b>: 라지푸트와 혼인 동맹, <b>지즈야 폐지</b>(1564), <b>만사브</b>, 이바다트 하나의 토론(술흐이쿨).</li><li>실제 정책 → 다음 층이 넓고 바람이 잔잔. 다른 길 → 좁고 바람.</li><li>판치 마할: 위로 갈수록 기둥이 줄어드는 5층 정자.</li>' : G.n === 1 || G.mode === 'pool' ? '<li><b>타지마할</b>: 샤 자한이 왕비 뭄타즈 마할을 기린 <b>무덤</b>(모스크 아님).</li><li>페르시아 · 이슬람의 돔 · 아치 + 인도의 정자(차트리) · 흰 대리석 상감.</li><li>가운데 줄을 따라 <b>좌우 대칭</b> — 짝은 거울 자리에.</li><li>돌마다 국고가 든다(큰 비용).</li>' : '<li><b>아우랑제브</b>: 땅은 가장 넓었지만 <b>1679년 지즈야 부활</b>, 일부 힌두 사원 파괴.</li><li>라지푸트 · 마라타 · 시크의 저항 → 바람이 거세짐.</li><li>데칸 전쟁 비용 → 국고가 저절로 줆.</li>'}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">정책과 바람을 잇는 것은 비유예요 — 실제 제국의 안정은 전쟁 · 재정 · 지방 세력 등 여러 까닭이 얽혀 있어요. 건물은 정면에서 본 모양을 단순하게 그렸고, 짓는 순서도 줄였어요. 판치 마할 층 이름의 기둥 수는 대강이에요. 타지마할에 2만 명이 일했다는 이야기는 전해지는 숫자예요.</p>'); }
+/* ---------- 그리기 ---------- */
+const SX = x => Wd / 2 + x * U, SY = y => Hd - 72 - (y - G.cam) * U;
+const RED = '#b5533a', REDD = '#8a3a26', MARB = '#f6f2ea', MARBD = '#d8d0c0', GOLD = '#d8a838', INK = '#2a1a12';
+function ogee(g, x, y, w, h){ g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, y - h * .55); g.quadraticCurveTo(x - w / 2, y - h * .9, x, y - h); g.quadraticCurveTo(x + w / 2, y - h * .9, x + w / 2, y - h * .55); g.lineTo(x + w / 2, y); }
+function arches(g, x0, x1, yb, h, n, fill){ const w = (x1 - x0) / n; for (let k = 0; k < n; k++) { const cx = x0 + w * (k + .5); g.beginPath(); ogee(g, cx, yb, w * .62, h); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = 'rgba(42,26,18,.55)'; g.lineWidth = 1; g.stroke(); } }
+function onion(g, cx, yb, w, h, col, dark){ const gr = g.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, col); gr.addColorStop(1, dark); g.fillStyle = gr; g.beginPath(); g.moveTo(cx - w * .36, yb); g.bezierCurveTo(cx - w * .62, yb - h * .45, cx - w * .4, yb - h * .82, cx, yb - h); g.bezierCurveTo(cx + w * .4, yb - h * .82, cx + w * .62, yb - h * .45, cx + w * .36, yb); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+  g.fillStyle = GOLD; g.beginPath(); g.moveTo(cx - 2, yb - h); g.lineTo(cx, yb - h - Math.max(6, h * .2)); g.lineTo(cx + 2, yb - h); g.fill(); }
+function pieceDraw(g, p, cx, yb, s){ const w = p.w * s, h = p.h * s, x0 = cx - w / 2, x1 = cx + w / 2, yt = yb - h, red = p.red;
+  g.save(); g.lineJoin = 'round';
+  if (p.k === 'base') { g.fillStyle = RED; g.fillRect(x0, yt, w, h); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x0, yt, w, h); g.strokeStyle = MARB; g.lineWidth = 1.5; g.strokeRect(x0 + 4 * s, yt + 4 * s, w - 8 * s, h - 8 * s); for (let k = 1; k < 8; k++) { const xx = x0 + w * k / 8; g.beginPath(); g.moveTo(xx, yt + 4 * s); g.lineTo(xx, yb - 4 * s); g.stroke(); } }
+  else if (p.k === 'plinth') { g.fillStyle = MARB; g.fillRect(x0, yt, w, h); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x0, yt, w, h); arches(g, x0 + 6 * s, x1 - 6 * s, yb - 4 * s, h * .7, 16, 'rgba(160,150,130,.55)'); }
+  else if (p.k === 'floor' || p.k === 'hall') { const col = p.k === 'hall' ? RED : '#c46a48'; g.fillStyle = col; g.fillRect(x0, yt, w, h * .2); g.fillRect(x0 - 4 * s, yt - 3 * s, w + 8 * s, 4 * s); g.strokeStyle = INK; g.lineWidth = 1.2; g.strokeRect(x0 - 4 * s, yt - 3 * s, w + 8 * s, h * .2 + 3 * s);
+    if (p.k === 'hall') { g.fillStyle = col; g.fillRect(x0, yt, w, h); g.strokeRect(x0, yt, w, h); arches(g, x0 + 6 * s, x1 - 6 * s, yb, h * .78, 7, '#5a2418'); g.strokeStyle = MARB; g.lineWidth = 1.2; g.strokeRect(x0 + 3 * s, yt + 3 * s, w - 6 * s, h - 6 * s); }
+    else { g.fillStyle = 'rgba(40,20,14,.55)'; g.fillRect(x0, yt + h * .2, w, h * .8); const n = p.pill || 6; for (let k = 0; k <= n; k++) { const xx = x0 + w * k / n; g.fillStyle = col; g.fillRect(xx - 3 * s, yt + h * .2, 6 * s, h * .8); g.strokeRect(xx - 3 * s, yt + h * .2, 6 * s, h * .8); g.fillStyle = '#e8c890'; g.fillRect(xx - 4 * s, yt + h * .2, 8 * s, 3 * s); } }
+    g.fillStyle = col; g.fillRect(x0 - 2 * s, yb - 3 * s, w + 4 * s, 3 * s); }
+  else if (p.k === 'iwan') { const c = red ? RED : MARB, cd = red ? REDD : MARBD; g.fillStyle = c; g.beginPath(); g.moveTo(x0 + w * .08, yb); g.lineTo(x0, yb - h * .1); g.lineTo(x0, yt); g.lineTo(x1, yt); g.lineTo(x1, yb - h * .1); g.lineTo(x1 - w * .08, yb); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = GOLD; g.lineWidth = 2.2; g.strokeRect(cx - w * .2, yt + h * .08, w * .4, h * .92); g.beginPath(); ogee(g, cx, yb, w * .3, h * .82); g.fillStyle = red ? '#5a2418' : '#b8aea0'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    if (!red) { [[-1], [1]].forEach(([d]) => { for (let r = 0; r < 2; r++) { g.beginPath(); ogee(g, cx + d * w * .34, yt + h * (r ? .95 : .48), w * .14, h * .36); g.fillStyle = '#c8bfb0'; g.fill(); g.strokeStyle = 'rgba(42,26,18,.6)'; g.stroke(); } }); g.fillStyle = cd; g.fillRect(x0, yt, w, 3 * s); } }
+  else if (p.k === 'chhatri') { const c = G.n === 0 && G.mode !== 'pool' ? '#c46a48' : MARB; g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 1.2; const ph = h * .45; [-.38, .38].forEach(d => { g.fillRect(cx + d * w - 2 * s, yb - ph, 4 * s, ph); g.strokeRect(cx + d * w - 2 * s, yb - ph, 4 * s, ph); }); g.fillRect(x0 - 3 * s, yb - ph - 4 * s, w + 6 * s, 4 * s); g.strokeRect(x0 - 3 * s, yb - ph - 4 * s, w + 6 * s, 4 * s);
+    onion(g, cx, yb - ph - 4 * s, w * .9, h * .5, c === MARB ? '#ebe5d8' : '#c46a48', c === MARB ? '#b8ae9a' : REDD); }
+  else if (p.k === 'drum') { g.fillStyle = MARB; g.fillRect(x0, yt, w, h); g.strokeStyle = INK; g.lineWidth = 1.2; g.strokeRect(x0, yt, w, h); arches(g, x0 + 4 * s, x1 - 4 * s, yb - 3 * s, h * .7, 6, 'rgba(160,150,130,.6)'); }
+  else if (p.k === 'dome' || p.k === 'sdome') { onion(g, cx, yb, w, h, '#efe9dc', '#b0a690'); g.strokeStyle = 'rgba(160,150,130,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - w * .3, yb - h * .08); g.quadraticCurveTo(cx, yb - h * .02, cx + w * .3, yb - h * .08); g.stroke(); g.fillStyle = GOLD; g.beginPath(); g.ellipse(cx, yb - h - 1, w * .06, 3 * s, 0, 0, 7); g.fill(); }
+  else if (p.k === 'finial') { g.fillStyle = GOLD; g.strokeStyle = INK; g.lineWidth = 1; g.fillRect(cx - 1.5 * s, yt + h * .3, 3 * s, h * .7); g.strokeRect(cx - 1.5 * s, yt + h * .3, 3 * s, h * .7); [.75, .55].forEach(f => { g.beginPath(); g.arc(cx, yt + h * f, 3.5 * s, 0, 7); g.fill(); g.stroke(); }); g.beginPath(); g.arc(cx, yt + h * .16, 6 * s, Math.PI * .15, Math.PI * .85, true); g.lineWidth = 2.5 * s; g.strokeStyle = GOLD; g.stroke(); }   /* 초승달 장식 */
+  else if (p.k === 'minaret') { const c = red ? RED : MARB, cd = red ? REDD : MARBD, gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.5, c); gr.addColorStop(1, cd); g.fillStyle = gr; g.strokeStyle = INK; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(x0, yb); g.lineTo(cx - w * .38, yt + h * .22); g.lineTo(cx + w * .38, yt + h * .22); g.lineTo(x1, yb); g.closePath(); g.fill(); g.stroke(); [.25, .5, .75].forEach(f => { const yy = yb - (h * .78) * f, ww = w * (1 - f * .2) + 8 * s; g.fillStyle = c; g.fillRect(cx - ww / 2, yy - 3 * s, ww, 4 * s); g.strokeRect(cx - ww / 2, yy - 3 * s, ww, 4 * s); });
+    const top = yt + h * .22; [-.3, .3].forEach(d => { g.fillStyle = c; g.fillRect(cx + d * w - 1.2 * s, top - h * .08, 2.4 * s, h * .08); }); g.fillRect(cx - w * .55, top - h * .08 - 3 * s, w * 1.1, 3 * s); onion(g, cx, top - h * .08 - 3 * s, w * .9, h * .11, '#ebe5d8', '#b0a690'); }
+  g.restore(); }
+function scene(g, w, h, t){ const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1e2e62'); sky.addColorStop(.55, '#4a6aa0'); sky.addColorStop(1, '#f0dcb0'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  /* 세밀화 구름(금선) */ g.strokeStyle = 'rgba(232,184,80,.5)'; g.lineWidth = 1.5; for (let k = 0; k < 5; k++) { const cx = ((k * 260 + t * 6) % (w + 300)) - 150, cy = 60 + (k % 3) * 70 - (G ? G.cam * U * .1 % 60 : 0); g.fillStyle = 'rgba(250,240,220,.22)'; g.beginPath(); for (let j = 0; j < 4; j++) g.arc(cx + j * 26, cy + Math.sin(j) * 4, 16, Math.PI, 0); g.fill(); g.stroke(); }
+  g.fillStyle = '#f8e0a0'; g.beginPath(); g.arc(w * .82, 90, 26, 0, 7); g.fill(); D.glow(g, w * .82, 90, 90, '248,224,160', .3);
+  const gy = SY(0); if (gy < h + 20) { /* 야무나강 · 정원(차르바그) */ g.fillStyle = '#6a8a7a'; g.fillRect(0, gy - 14, w, 14); g.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 0; x < w; x += 40) g.fillRect(x + (t * 10 % 40), gy - 9, 18, 1.5);
+    g.fillStyle = '#5a7a3a'; g.fillRect(0, gy, w, h - gy); g.fillStyle = '#c8b890'; g.fillRect(0, gy + 6, w, 5); g.fillRect(w / 2 - 40, gy, 80, h - gy);
+    const pool = g.createLinearGradient(0, gy, 0, h); pool.addColorStop(0, '#5a7ab0'); pool.addColorStop(1, '#3a5a90'); g.fillStyle = pool; g.fillRect(w / 2 - 30, gy + 2, 60, h - gy);
+    for (let k = 0; k < 10; k++) { const x = (k + .5) * w / 10; if (Math.abs(x - w / 2) < 52) continue; const cy = gy + 30 + (k % 2) * 12; g.fillStyle = '#2a4a2a'; g.beginPath(); g.ellipse(x, cy - 16, 6, 20, 0, 0, 7); g.fill(); g.fillStyle = '#c0392b'; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(x - 12 + j * 6, cy + 8, 2, 0, 7); g.fill(); } } }   /* 사이프러스 · 꽃밭 */
+  /* 테두리(세밀화 여백) */ g.strokeStyle = GOLD; g.lineWidth = 4; g.strokeRect(5, 5, w - 10, h - 10); g.strokeStyle = '#a8402a'; g.lineWidth = 1.5; g.strokeRect(11, 11, w - 22, h - 22); g.fillStyle = GOLD; for (let x = 20; x < w - 10; x += 22) { g.beginPath(); g.arc(x, 8, 1.6, 0, 7); g.arc(x, h - 8, 1.6, 0, 7); g.fill(); } }
+app.draw = (g, w, h) => { if (!G) return; Wd = w; Hd = h; U = Math.min(w * .84, 560) / 430; const t = performance.now() / 1000; scene(g, w, h, t);
+  const lean = G.lean || 0, sway = D.clamp(lean * .00035, -.03, .03) + (Math.abs(lean) * .0001 + .0006 * (G.windK || .5)) * Math.sin(t * 1.7);
+  /* 연못에 비친 건물(대칭) */ const gy = SY(0); if (G.placed.length && gy < h) { g.save(); g.beginPath(); g.rect(w / 2 - 30, gy + 2, 60, h - gy); g.clip(); g.globalAlpha = .35; g.translate(0, gy * 2); g.scale(1, -1); for (const p of G.placed) pieceDraw(g, p, SX(p.x), SY(p.y), U); g.restore(); }
+  const b0 = G.placed[0]; if (b0) pieceDraw(g, b0, SX(b0.x), SY(b0.y), U); const py = b0 ? SY(b0.y + b0.h) : gy; g.save(); g.translate(SX(0), py); g.rotate(sway); g.translate(-SX(0), -py); for (const p of G.placed.slice(1)) pieceDraw(g, p, SX(p.x), SY(p.y), U); g.restore();   /* 기단은 그대로, 위층만 흔들림 */
+  /* 짝의 거울 자리 */ const pc = G.cur || (G.fall && G.fall.pc); if (pc && pc.pair) { const s = supOf(pc); if (s) { const tx = target(), yb = SY(s.y + s.h); g.save(); g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,240,200,.9)'; g.lineWidth = 2; g.strokeRect(SX(tx) - pc.w * U / 2, yb - pc.h * U, pc.w * U, pc.h * U); g.strokeStyle = 'rgba(232,184,80,.7)'; g.beginPath(); g.moveTo(SX(s.x), yb - pc.h * U - 30); g.lineTo(SX(s.x), gy + 40); g.stroke(); g.restore(); D.text(g, pc.pair === 'R' ? '거울 자리' : '자리', SX(tx), yb - pc.h * U - 12, {size: 12, weight: 900, color: '#fff4d0', stroke: '#1c2a4a', strokeW: 3}); } }
+  /* 도르래 · 밧줄 · 매달린 돌 */ const hy = SY(hookY()), hxS = SX(G.hx); g.fillStyle = '#6a4a2a'; g.fillRect(0, hy - 20, w, 6); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(-1, hy - 20, w + 2, 6);
+  g.fillStyle = '#8a6a3a'; g.beginPath(); g.arc(hxS, hy - 8, 9, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.beginPath(); g.arc(hxS, hy - 8, 3, 0, 7); g.fillStyle = INK; g.fill();
+  if (G.cur) { const bx = G.hx + L * Math.sin(G.th), byTop = hookY() - L * Math.cos(G.th); g.strokeStyle = '#c8a060'; g.lineWidth = 2; g.beginPath(); g.moveTo(hxS, hy - 8); g.lineTo(SX(bx), SY(byTop)); g.stroke();
+    g.save(); g.translate(SX(bx), SY(byTop)); g.rotate(-G.th * .5); pieceDraw(g, G.cur, 0, G.cur.h * U, U); g.restore();
+    if (G.hang > 7) { g.strokeStyle = '#ff7a5a'; g.lineWidth = 3; g.beginPath(); g.arc(hxS, hy - 8, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - (G.hang - 7) / 4)); g.stroke(); }
+    const tx = target(); g.save(); g.setLineDash([2, 6]); g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(SX(tx), hy); g.lineTo(SX(tx), SY(topY()) - 4); g.stroke(); g.restore(); }
+  if (G.fall) { const f = G.fall; g.save(); g.translate(SX(f.x), SY(f.y)); g.rotate(-f.rot); pieceDraw(g, f.pc, 0, 0, U); g.restore(); }
+  for (const d of G.dust) { g.fillStyle = `rgba(230,210,170,${1 - d.t})`; g.beginPath(); g.arc(SX(d.x), SY(d.y), 5 + d.t * 8, 0, 7); g.fill(); }
+  for (const f of G.fx) { g.globalAlpha = 1 - f.t / f.life; D.text(g, f.txt, SX(f.x), SY(f.y) - f.t * 30, {size: 18, weight: 900, color: '#fff4d0', stroke: '#1c2a4a', strokeW: 4}); g.globalAlpha = 1; }
+  /* 황제 */ const em = G.A.who, im = pimg(em.n, em.look), por = h > w * 1.05, fh = por ? 64 : Math.min(120, h * .17); if (gy < h) { g.drawImage(im, por ? 14 : 22, Math.min(h - fh - 14, gy - fh + (por ? 56 : 40)), fh * 200 / 262, fh); } };
+/* ---------- 조작 ---------- */
+let press = null;
+app.pointer({down(x, y){ if (!G || G.pause) return; press = {x, t: performance.now(), moved: false}; },
+  move(x, y, dn){ if (!G || G.pause || !dn || !press) return; if (Math.abs(x - press.x) > 6) press.moved = true; if (press.moved) G.aim = (x - Wd / 2) / U; },
+  up(){ if (!G || G.pause || !press) return; press = null; drop(); }});
+addEventListener('keydown', e => { if (!G || G.pause) return; if (e.key === 'ArrowLeft') { G.aim -= 24; e.preventDefault(); } if (e.key === 'ArrowRight') { G.aim += 24; e.preventDefault(); } if (e.key === ' ' || e.key === 'ArrowDown') { drop(); e.preventDefault(); } });
+app.onStart = o => newGame(o.mode || 'story');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('story'); startAct(1); G.attract = true; G.windK = .5; ev.hidden = true; G.pause = false; app._ag = 1; }
+  if (G.cur && !G.fall) { const tx = target(); G.aim = tx; const px = G.hx + L * Math.sin(G.th); if (Math.abs(px - tx) < 3 && Math.abs(G.om) < .3) drop(); }
+  if (!ev.hidden) { ev.hidden = true; G.pause = false; } app.step(1 / 60); app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { app._ag = 0; newGame('story'); startAct(1); G.windK = .2; G.placed = [Object.assign({}, ACTS[1].pieces[0], {x: 0, y: 0, idx: 0})]; G.pi = 1; nextPiece(); ev.hidden = true; G.pause = false; G.th = .2; G.gold = 100; } };
+const hookS = () => [SX(G.hx), SY(hookY()) + 40], overT = () => [SX(target()), SY(hookY()) + 40];
+app.demo = [
+  {say: '도르래에 <b>흰 대리석 기단</b>이 매달려 흔들려요. 아래 붉은 사암 기단 위에 얹어야 해요.', wait: 2200},
+  {say: '화면을 <b>누른 채 끌어</b> 도르래를 가운데 위로 — 흔들림이 잦아들면 <b>손을 떼요</b>!', drag: () => [hookS(), overT()], ms: 1400, hold: () => Math.abs(G.th) < .04 && Math.abs(G.om) < .12, wait: 400},
+  {say: '쿵! 한가운데면 <b>완벽</b>. 이렇게 한 층씩 올려요.', until: () => !G.fall, wait: 1600},
+  {say: '짝(정자 · 미나렛)은 점선 <b>거울 자리</b>에 — 타지마할은 왼쪽 · 오른쪽이 거울처럼 같아요.', wait: 2600},
+  {say: '1막 아크바르는 층마다 <b>다스림</b>을 골라요. 실제 정책이면 층이 넓고 바람이 잔잔!', wait: 2800}];
+window.__tj = {get G(){ return G; }, L, target, supOf, hookY, drop, setAim: x => { G.aim = x; }, step: dt => { for (let k = 0; k < dt / .02; k++) app.step(.02); }, ok: () => { const b = document.querySelector('#tjOk'); if (b) { b.click(); return true; } return false; }, choose: good => { const bs = [...document.querySelectorAll('.tj-up')]; if (!bs.length) return false; const C = bs.find(b => CHOICES.some(c => (good ? c.a : c.b)[0] === b.querySelector('b').textContent)); (C || bs[0]).click(); return true; }};   /* 점검용 */
+</script>
+</body>
+</html>

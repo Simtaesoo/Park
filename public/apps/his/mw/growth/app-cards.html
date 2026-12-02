@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 성장과 생태 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u3">← 역사로 탐구하는 현대 세계 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>성장과 생태 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ eco:{name:'성장의 시대',q:'카드를 알맞은 시기로 보내자.',bins:[['황금시대','1950~1973'],['위기','1970년대'],['새 성장','1980년대~']],cards:[
+  ['마셜 계획',0],['라인강의 기적',0],['컨테이너선',0],['일본의 고도 성장',0],
+  ['닉슨 쇼크',1],['석유 파동',1],['스태그플레이션',1],
+  ['중국의 개혁 · 개방',2],['아시아의 네 마리 용',2],['월드 와이드 웹',2]]},
+ env:{name:'환경의 약속',q:'카드를 알맞은 협약으로 보내자.',bins:[['오존',''],['기후',''],['그 밖의 환경','']],cards:[
+  ['프레온 가스',0],['몬트리올 의정서',0],['남극 오존 구멍',0],
+  ['교토 의정서',1],['파리 협정',1],['1.5℃',1],['IPCC',1],['탄소 중립',1],
+  ['미나마타 협약',2],['스톡홀름 인간 환경 회의',2],['생물 다양성 협약',2]]},
+ two:{name:'빛과 그늘',q:'카드를 알맞은 상자로 보내자.',bins:[['풍요 · 혁신',''],['대가 · 위험','']],cards:[
+  ['녹색 혁명의 식량 증산',0],['스마트폰',0],['텔레비전',0],['신칸센',0],['원자력 발전',0],
+  ['지하수 고갈',1],['전자 쓰레기',1],['체르노빌',1],['미나마타병',1],['플라스틱 쓰레기',1]]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

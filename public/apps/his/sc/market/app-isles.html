@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 물물교환 섬</title>
+<meta name="description" content="물고기 잡기에 특화한 섬사람이 되어 돛단배를 몰고 섬을 오가며 과일 · 도자기 · 옷감을 구한다. 물물교환은 서로 원하는 것이 맞아야만 이루어져 섬을 몇 번이고 돌아야 하지만, 조개 화폐가 생기고 장날이 서면 거래가 훨씬 쉬워진다 — 시장이 왜 필요한지 몸으로.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.is-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.is-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.is-hud span{background:rgba(255,252,240,.95);color:#1a2a3a;border:2px solid #1a2a3a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.is-hud b{font:400 15px var(--f-display);color:#e0602a}
+.is-trade{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:min(560px,calc(100% - 16px));background:#fffcf0;border:3px solid #1a2a3a;border-radius:12px;box-shadow:0 4px 0 #2a8aa8;padding:8px 12px;color:#1a2a3a;pointer-events:auto;display:grid;grid-template-columns:62px 1fr;gap:4px 10px}
+.is-trade[hidden]{display:none}
+.is-trade svg{width:62px;height:auto;grid-row:span 2}
+.is-trade p{margin:0;font:700 13.5px/1.45 var(--f-body)}
+.is-trade .bt{display:flex;flex-wrap:wrap;gap:6px}
+.is-trade button,.is-ev button{border:2px solid #1a2a3a;border-radius:10px;background:#fffcf0;color:#1a2a3a;font:800 14px var(--f-body);padding:7px 12px;min-height:44px;box-shadow:0 3px 0 #1a2a3a}
+.is-trade button:disabled{opacity:.4;box-shadow:none}
+.is-trade button.go2,.is-ev button.go2{background:#2a8aa8;color:#fff}
+.is-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,30,44,.55);z-index:6;padding:12px}
+.is-ev[hidden]{display:none}
+.is-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1a2a3a;border:3px solid #1a2a3a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffcf0;box-shadow:0 7px 0 #e0602a}
+.is-ev .art svg{width:104px;height:auto}
+.is-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.is-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.is-ev small{color:#5a6a7a}
+.is-ev table{border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;width:100%}.is-ev td{border-bottom:1px dashed #b8c8d0;padding:3px 6px}.is-ev td:last-child{text-align:right;font-weight:800}
+.is-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.is-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.is-ev button small{display:block;font-weight:600;font-size:11.5px;color:#5a6a7a;text-align:left}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.is-hud span{font-size:11.5px;padding:1px 6px}.is-trade{grid-template-columns:44px 1fr;padding:6px 8px}.is-trade svg{width:44px}.is-trade p{font-size:12px}.is-trade button{font-size:12.5px;padding:5px 8px}.is-ev .c{grid-template-columns:1fr}.is-ev .art{display:none}.is-ev .acts.grid{grid-template-columns:1fr}#stage .toast{top:70px}}
+body .demo-bar{top:44px;bottom:auto}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 물물교환 섬 (사회 일반사회 9단원 1차시 · 9사(일사)09-01 시장의 의미와 필요성) — 돛단배 몰기 · 교환 =====================
+   착안(원리만): 항해 무역 게임의 '배를 몰아 항구를 오가며 사고팔기' + 퍼즐의 '고리를 거꾸로 짚어 길 찾기'.
+   사회 과목 처음 쓰는 조작: 바다를 누르고 있으면 배가 손가락 쪽으로 돛을 펴고 감(떼면 멈춤) · 방향키.
+   교과 개념이 곧 규칙:
+   · 특화: 잘하는 일(물고기)에 집중하면 혼자 다 만들 때보다 훨씬 많이 생산 → 쓰고 남는 생산물 → 교환이 필요.
+   · 물물교환: 서로 원하는 것이 맞아야(욕구의 이중 일치) 바꿀 수 있다 → 물고기 → 소금 → 옷감 → 도자기 → 과일 고리를 따라 여러 번 오가야 한다 = 거래 상대를 찾는 시간 · 비용.
+   · 화폐(조개): 누구나 받으니 원하는 것이 달라도 거래 가능 → 오가는 길이 줄어듦.
+   · 시장(장날): 사려는 사람 · 팔려는 사람이 한곳에 모임 → 거래 상대 · 정보를 찾는 시간과 비용이 가장 적음.
+   · 끝에 세 막의 걸린 시간 · 항해 거리를 견줌.
+   모형의 한계: 값은 모두 1:1(조개 하나)로 줄였다. 실제 화폐의 발달 · 가치 저장 기능은 말로만 짚는다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#2a8aa8', trim: '#fff', sash: '#e0602a', pants: '#3a3a4a', skin: '#c89a70', boots: '#5a3a22', face: 'happy'}, o || {}));
+const GOODS = {fish: {n: '물고기', c: '#5a9ac8'}, salt: {n: '소금', c: '#e8e8f0'}, cloth: {n: '옷감', c: '#c84a6a'}, pot: {n: '도자기', c: '#c8783a'}, fruit: {n: '과일', c: '#f0b82a'}};
+const ISLES = {
+  home: {n: '우리 섬', has: 'fish', want: null, lx: .12, ly: .78, px: .2, py: .86, who: {robe: '#2a8aa8', hair: '#1a1a1a', hairStyle: 'short', skin: '#c89a70'}},
+  salt: {n: '소금 섬', has: 'salt', want: 'fish', lx: .78, ly: .2, px: .72, py: .12, who: {robe: '#e8e8f0', hair: '#5a3a22', hairStyle: 'bun', skin: '#e8b890'}},
+  cloth: {n: '베 짜는 섬', has: 'cloth', want: 'salt', lx: .42, ly: .8, px: .78, py: .66, who: {robe: '#c84a6a', hair: '#2a1a10', hairStyle: 'braid', skin: '#d8a878'}},
+  pot: {n: '도자기 섬', has: 'pot', want: 'cloth', lx: .2, ly: .2, px: .2, py: .14, who: {robe: '#c8783a', hair: '#d8d8d8', hairStyle: 'short', beard: 'short', skin: '#c89a70'}},
+  fruit: {n: '과일 섬', has: 'fruit', want: 'pot', lx: .84, ly: .7, px: .8, py: .38, who: {robe: '#3a8a3a', hair: '#1a1a1a', hairStyle: 'curly', skin: '#8a5a3a'}},
+  mkt: {n: '가운데 섬', has: null, want: null, lx: .5, ly: .48, px: .48, py: .44, who: {robe: '#e0602a', hair: '#2a1a10', hairStyle: 'short', skin: '#e8b890'}}};
+const NEED = ['fruit', 'pot', 'cloth'];
+const ACTS = [
+  {key: 'barter', name: '1막 · 물물교환', dur: 150, money: false, market: false},
+  {key: 'money', name: '2막 · 조개 화폐', dur: 120, money: true, market: false},
+  {key: 'market', name: '3막 · 장날', dur: 90, money: true, market: true}];
+const isleSvg = {}; const NPC = k => isleSvg[k] || (isleSvg[k] = Figure.person(Object.assign({size: 90, pose: 'wave', hat: 'none', coat: 'tunic', trim: '#fff', sash: '#3a3a3a', pants: '#3a3a4a', boots: '#5a3a22', face: 'smile'}, ISLES[k].who)));
+const app = AppKit({
+  id: 'sc-isles', theme: 'lagoon', immersive: true, dark: false, back: '../index.html#u9', players: false,
+  title: '물물교환 섬', unit: '사회(일반사회) 9단원 1차시 · 시장의 의미와 필요성',
+  lead: '물고기 잡기에 <b>특화</b>한 섬사람! 돛단배를 몰아 섬을 오가며 <b>과일 · 도자기 · 옷감</b>을 구해요. 물물교환 → 조개 화폐 → 장날, 거래가 어떻게 쉬워질까?',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['물고기는 많은데\n과일이 없어!', '서로 원하는 게\n맞아야 바꾸지…', '장날엔 다\n모이잖아!'],
+    symbols: ['특화', '교환', '물물교환', '화폐', '시장', '거래 비용', '재화', '서비스']},
+  modes: [{key: 'story', name: '세 막', desc: '물물교환 → 조개 화폐 → 장날', icon: '⛵'},
+          {key: 'free', name: '물물교환만', desc: '화폐도 시장도 없이 가장 빨리', icon: '🐟'}],
+  howto: ['바다를 <b>누르고 있으면</b> 배가 그쪽으로 가요(떼면 멈춤). 방향키 · W A S D도 돼요.', '섬에 닿으면 섬사람이 <b>가진 것</b>과 <b>원하는 것</b>을 말해요.', '물물교환은 <b>내가 가진 것 = 그 사람이 원하는 것</b>일 때만! 고리를 거꾸로 따라가 봐요.', '과일 · 도자기 · 옷감을 하나씩 모아 <b>우리 섬</b>으로 돌아오면 그 막 끝.'],
+  recap: '<b>특화</b>: 잘하는 일에 집중 → 생산이 늘고 쓰고 남는 생산물이 생김 → <b>교환</b>이 필요.<br><b>물물교환</b>의 어려움: 서로 원하는 것이 맞아야(욕구의 이중 일치) — 거래 상대를 찾는 데 시간 · 비용이 큼. <b>화폐</b>: 누구나 받아 교환을 쉽게. <b>시장</b>: 사려는 사람과 팔려는 사람이 만나 거래가 이루어지는 곳 — 거래 상대 · 정보를 찾는 시간과 비용을 줄여 줌.<br>시장의 종류: 전통 시장 · 수상 시장처럼 보이는 시장, 온라인 쇼핑 · 주식 시장처럼 보이지 않는 시장, 노동 시장(노동), 국제 시장(나라 사이).',
+  startLabel: '돛 올리기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'is-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="is-hud"></div><div class="is-trade" hidden></div>';
+const ev = app.el('div', {class: 'is-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.is-hud'), trEl = ui.querySelector('.is-trade');
+[ev, trEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 배치 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; L.top = 40; L.bot = 10; L.pt = {}; Object.entries(ISLES).forEach(([k, s]) => { L.pt[k] = [(por ? s.px : s.lx) * w, L.top + (por ? s.py : s.ly) * (h - L.top - L.bot)]; }); L.r = D.clamp(Math.min(w, h) * .075, 30, 58); L.dock = L.r * 1.55; }
+/* ---------- 막 ---------- */
+function startAct(i){ const A = ACTS[i]; app.setLevel(i, CAMP.mode === 'free' ? 1 : ACTS.length); const [hx, hy] = L.pt.home;
+  G = {A, t: 0, x: hx + L.r * 1.4, y: hy - L.r * .6, a: -Math.PI / 4, v: 0, inv: {fish: 6, salt: 0, cloth: 0, pot: 0, fruit: 0}, shell: 0, dist: 0, trades: 0, at: null, hold: null, pause: true, over: false, wake: []};
+  renderHud(); trEl.hidden = true;
+  const pre = ['<b>물물교환</b>만 있어요. 섬사람은 <b>자기가 원하는 것</b>을 받아야만 바꿔 줘요. 아무도 물고기를 원하지 않으면? 원하는 사람을 먼저 찾고, 고리를 따라가요!', '이제 모두가 <b>조개</b>를 돈으로 받아요(화폐). 어느 섬에서든 물고기를 조개로 팔고, 조개로 무엇이든 사요 — 가까운 섬부터 돌아도 돼요.', '오늘은 <b>장날</b>! 가운데 섬에 모든 섬사람이 물건을 들고 모였어요(시장).'][i];
+  card(ME(), `${A.name}`, `<p>물고기 잡기에 <b>특화</b>했더니 하루 <b>6마리</b>를 잡았어요(혼자 다 만들면 물고기 1 · 과일 1 · … 겨우 조금씩). 남는 물고기로 <b>과일 · 도자기 · 옷감</b>을 하나씩 구해 오세요.</p><p>${pre}</p><p><small>제한 시간 ${A.dur}초</small></p>`, [['출항', () => { G.pause = false; }]]); }
+function renderHud(){ if (!G) return; const I = G.inv; hudEl.innerHTML = `<span><b>${G.A.name}</b> ⏳ ${Math.max(0, Math.ceil(G.A.dur - G.t))}초</span><span>배에 🐟${I.fish} 🧂${I.salt} 🧵${I.cloth} 🏺${I.pot} 🍊${I.fruit}${G.A.money ? ` 🐚${G.shell}` : ''}</span><span>모을 것 ${NEED.map(k => (I[k] ? '✔' : '☐') + GOODS[k].n).join(' ')}</span>`; }
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const H = G.hold; let tx = null, ty = null;
+  if (H) { tx = H.x; ty = H.y; } const kx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), ky = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); if (kx || ky) { tx = G.x + kx * 100; ty = G.y + ky * 100; }
+  if (G.auto) { tx = G.auto[0]; ty = G.auto[1]; }
+  if (tx != null) { /* 섬을 겨냥했고 이미 그 섬에 닿았으면 멈춤(섬 둘레를 맴돌지 않게) */ for (const k in ISLES) { const [px, py] = L.pt[k]; if (Math.hypot(tx - px, ty - py) < L.r * 1.3 && Math.hypot(G.x - px, G.y - py) < L.dock * .92) { tx = ty = null; if (G.auto) G.auto = null; break; } } }
+  const maxV = Math.max(130, Math.min(S.w, S.h) * .36);
+  if (tx != null) { const want = Math.atan2(ty - G.y, tx - G.x); let da = ((want - G.a + Math.PI) % TAU + TAU) % TAU - Math.PI; G.a += D.clamp(da, -dt * 4, dt * 4); G.v = Math.min(maxV, G.v + dt * maxV * 1.8) * (Math.abs(da) > 1.4 ? .96 : 1); } else G.v = Math.max(0, G.v - dt * maxV * 1.6);
+  let nx = G.x + Math.cos(G.a) * G.v * dt, ny = G.y + Math.sin(G.a) * G.v * dt, blocked = false; Object.keys(ISLES).forEach(k => { const [px, py] = L.pt[k], d = Math.hypot(nx - px, ny - py), R = L.r * 1.02; if (d < R) { /* 모래톱을 따라 미끄러지듯 돌아감: 바깥으로 밀고, 접선 쪽으로 비켜 감 */ const ux = (nx - px) / (d || 1), uy = (ny - py) / (d || 1), side = G.side || (G.side = Math.sign(Math.cos(G.a) * uy - Math.sin(G.a) * ux) || 1), step = G.v * dt; blocked = true; nx = px + ux * R - uy * side * step; ny = py + uy * R + ux * side * step; G.a = Math.atan2(ux * side, -uy * side); } });
+  if (!blocked) G.side = 0;
+  nx = D.clamp(nx, 10, S.w - 10); ny = D.clamp(ny, L.top, S.h - 10); G.dist += Math.hypot(nx - G.x, ny - G.y); G.x = nx; G.y = ny;
+  if (G.v > 20 && Math.random() < dt * 20) G.wake.push({x: G.x - Math.cos(G.a) * 14, y: G.y - Math.sin(G.a) * 14, t: 0}); G.wake.forEach(w => w.t += dt); G.wake = G.wake.filter(w => w.t < 1.2);
+  /* 닿은 섬 */ let at = null; Object.keys(ISLES).forEach(k => { const [px, py] = L.pt[k]; if (Math.hypot(G.x - px, G.y - py) < L.dock) at = k; }); if (at !== G.at) { G.at = at; renderTrade(); }
+  if (Math.floor(G.t * 2) !== Math.floor((G.t - dt) * 2)) renderHud();
+  if (G.t >= G.A.dur) endAct(false); };
+function renderTrade(){ const k = G.at; if (!k || G.over) { trEl.hidden = true; return; } const I = ISLES[k], A = G.A, inv = G.inv; let msg = '', bt = [];
+  if (k === 'home') { const ok = NEED.every(n => inv[n] > 0); msg = ok ? '다 모았어요! 집에 내려놓을까요?' : `아직 모자라요: ${NEED.filter(n => !inv[n]).map(n => GOODS[n].n).join(' · ')}`; if (ok) bt.push(`<button type="button" class="go2" data-a="home">🏠 집에 내려놓기</button>`); }
+  else if (k === 'mkt') { if (!A.market) msg = '가운데 섬 — 오늘은 장이 서지 않아 아무도 없어요.'; else { msg = '장날! 모든 섬사람이 여기 모였어요. 물고기를 팔고, 필요한 것을 사요.'; bt.push(`<button type="button" data-a="sellfish" ${inv.fish ? '' : 'disabled'}>🐟→🐚 물고기 팔기</button>`); NEED.forEach(n => bt.push(`<button type="button" data-a="buy:${n}" ${G.shell && !inv[n] ? '' : 'disabled'}>🐚→${GOODS[n].n} 사기</button>`)); } }
+  else { msg = `<b>${I.n}</b>: “나는 <b>${GOODS[I.has].n}</b>이 많아. 내가 원하는 건 <b>${GOODS[I.want].n}</b>!”`; if (A.market) msg = `<b>${I.n}</b>: “오늘은 장날이라 다들 가운데 섬에 가 있어. 거기로 가 봐!”`;
+    else { bt.push(`<button type="button" class="go2" data-a="barter" ${inv[I.want] ? '' : 'disabled'}>${GOODS[I.want].n} 주고 ${GOODS[I.has].n} 받기</button>`);
+      if (A.money) { if (true) bt.push(`<button type="button" data-a="sellfish" ${inv.fish ? '' : 'disabled'}>🐟→🐚 물고기 조개로 팔기</button>`); bt.push(`<button type="button" data-a="buy:${I.has}" ${G.shell ? '' : 'disabled'}>🐚→${GOODS[I.has].n} 사기</button>`); } } }
+  trEl.hidden = false; trEl.innerHTML = `${k === 'home' ? ME({size: 62}) : NPC(k)}<p>${msg}</p><div class="bt">${bt.join('')}</div>`;
+  trEl.querySelectorAll('[data-a]').forEach(b => b.onclick = () => trade(b.dataset.a)); }
+function trade(a){ const I = ISLES[G.at], inv = G.inv;
+  if (a === 'barter') { inv[I.want]--; inv[I.has]++; G.trades++; app.sfx.ok(); app.toast(`🔁 ${GOODS[I.want].n} → ${GOODS[I.has].n} (물물교환)`, 'good'); }
+  else if (a === 'sellfish') { inv.fish--; G.shell++; G.trades++; app.sfx.pop(); app.toast('🐟 → 🐚 조개 하나(화폐)', 'good'); }
+  else if (a.startsWith('buy:')) { const g = a.slice(4); G.shell--; inv[g]++; G.trades++; app.sfx.ok(); app.toast(`🐚 → ${GOODS[g].n}`, 'good'); }
+  else if (a === 'home') return endAct(true);
+  renderHud(); renderTrade(); }
+function endAct(ok){ G.over = true; G.pause = true; trEl.hidden = true; const A = G.A; RES.push({key: A.key, ok, t: Math.round(G.t), dist: Math.round(G.dist / Math.min(S.w, S.h) * 10), trades: G.trades}); app.sfx[ok ? 'win' : 'bad'](); if (ok) app.confetti(50);
+  const tip = ['물물교환은 <b>서로 원하는 것이 맞아야</b> 해서, 물고기 → 소금 → 옷감 → 도자기 → 과일처럼 여러 번 오가야 했어요. 거래 상대를 찾는 시간과 비용이 컸죠.', '<b>조개 화폐</b>는 누구나 받으니 원하는 것이 달라도 거래할 수 있었어요. 오가는 길이 줄었죠.', '<b>장날(시장)</b>에는 사려는 사람과 팔려는 사람이 한곳에 모여 — 한 번에 끝! 시장은 거래 상대와 정보를 찾는 시간 · 비용을 줄여 줘요.'][ACTS.indexOf(A)];
+  const last = CAMP.mode === 'free' || ACTS.indexOf(A) >= ACTS.length - 1;
+  card(ME({face: ok ? 'happy' : 'worry'}), ok ? `${A.name} — 다 모았어요!` : `${A.name} — 해가 졌어요`, `<p>${ok ? `걸린 시간 <b>${Math.round(G.t)}초</b> · 거래 ${G.trades}번 · 항해 거리 ${Math.round(G.dist / Math.min(S.w, S.h) * 10)}` : '시간 안에 다 모으지 못했어요.'}</p><p>${tip}</p>`, [[last ? '결과 보기' : '다음 막', () => { if (last) return finishAll(); CAMP.i++; startAct(CAMP.i); }]]); }
+function finishAll(){ const ok = RES.filter(r => r.ok).length, n = CAMP.mode === 'free' ? 1 : ACTS.length, score = app.player.score; RES.forEach(r => { if (r.ok) app.addScore(Math.max(10, 200 - r.t)); });
+  const rows = RES.map(r => `${ACTS.find(a => a.key === r.key).name.split(' · ')[1]} ${r.ok ? r.t + '초' : '실패'}`).join(' → ');
+  app.finish({stars: ok >= n ? 3 : ok >= n - 1 && n > 1 ? 2 : ok ? 1 : 0, title: ok >= n ? (n > 1 ? '시장이 거래를 쉽게 만들었다' : '물물교환의 달인') : '섬에서 해가 졌다…', best: app.player.score, bestValue: app.player.score, summary: `${rows}${n > 1 ? ' — 화폐와 시장이 생길수록 거래 상대를 찾는 시간이 줄었어요.' : ''}`}); }
+
+/* ---------- 입력 ---------- */
+const keys = {}; addEventListener('keydown', e => keys[e.key.toLowerCase()] = true); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+app.pointer({down(x, y){ if (G && !G.pause) G.hold = {x, y}; }, move(x, y){ if (G && G.hold) G.hold = {x, y}; }, up(){ if (G) G.hold = null; }, long(){}});
+addEventListener('pointerup', () => { if (G) G.hold = null; });
+
+/* ---------- 그리기 ---------- */
+function drawGood(g, k, x, y, s){ g.save(); g.translate(x, y); g.scale(s / 20, s / 20); g.strokeStyle = '#1a2a3a'; g.lineWidth = 1.6; const c = GOODS[k].c; g.fillStyle = c;
+  if (k === 'fish') { g.beginPath(); g.ellipse(0, 0, 9, 5, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(8, 0); g.lineTo(13, -5); g.lineTo(13, 5); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#1a2a3a'; g.beginPath(); g.arc(-5, -1, 1.2, 0, TAU); g.fill(); }
+  else if (k === 'salt') { g.beginPath(); g.moveTo(-9, 6); g.lineTo(0, -8); g.lineTo(9, 6); g.closePath(); g.fill(); g.stroke(); }
+  else if (k === 'cloth') { g.fillRect(-9, -6, 18, 12); g.strokeRect(-9, -6, 18, 12); g.strokeStyle = '#f4d8e0'; g.beginPath(); g.moveTo(-9, -2); g.lineTo(9, -2); g.moveTo(-9, 2); g.lineTo(9, 2); g.stroke(); }
+  else if (k === 'pot') { g.beginPath(); g.moveTo(-4, -8); g.lineTo(4, -8); g.quadraticCurveTo(10, 0, 5, 8); g.lineTo(-5, 8); g.quadraticCurveTo(-10, 0, -4, -8); g.fill(); g.stroke(); }
+  else if (k === 'fruit') { g.beginPath(); g.arc(0, 1, 7, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#3a8a3a'; g.beginPath(); g.ellipse(3, -7, 4, 2, -.5, 0, TAU); g.fill(); }
+  g.restore(); }
+function drawIsle(g, k, t){ const [x, y] = L.pt[k], r = L.r, I = ISLES[k], A = G ? G.A : null, near = G && G.at === k;
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x, y + 3, r * 1.18 + Math.sin(t * 2 + x) * 2, r * .86, 0, 0, TAU); g.fill();
+  g.fillStyle = '#f0dca0'; g.beginPath(); g.ellipse(x, y, r * 1.05, r * .75, 0, 0, TAU); g.fill(); g.fillStyle = '#7ab85a'; g.beginPath(); g.ellipse(x - r * .1, y - r * .1, r * .72, r * .48, 0, 0, TAU); g.fill();
+  /* 야자수 */ const tx = x + r * .45, ty = y - r * .15; g.strokeStyle = '#8a5a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(tx, ty + 6); g.quadraticCurveTo(tx + 4, ty - r * .4, tx - 2, ty - r * .7); g.stroke(); g.fillStyle = '#3a8a3a'; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .6 + Math.sin(t + i) * .05; g.beginPath(); g.ellipse(tx - 2 + Math.cos(a) * 10, ty - r * .7 + Math.sin(a) * 6, 11, 4, a, 0, TAU); g.fill(); }
+  /* 오두막 */ const hx = x - r * .3, hy = y - r * .05; g.fillStyle = '#c89a5a'; g.fillRect(hx - 10, hy - 6, 20, 14); g.fillStyle = '#a8742a'; g.beginPath(); g.moveTo(hx - 14, hy - 6); g.lineTo(hx, hy - 18); g.lineTo(hx + 14, hy - 6); g.closePath(); g.fill();
+  if (k === 'mkt' && A && A.market) { ['#e0602a', '#2a8aa8', '#f0b82a', '#c84a6a'].forEach((c, i) => { const sx = x - r * .7 + i * r * .45, sy = y + r * .15; g.fillStyle = c; g.beginPath(); g.moveTo(sx - 9, sy); g.lineTo(sx, sy - 10); g.lineTo(sx + 9, sy); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(sx - 7, sy, 14, 6); }); D.text(g, '장날', x, y - r * .95, {size: 12, weight: 800, color: '#fff', stroke: '#e0602a', strokeW: 4}); }
+  if (I.has && !(A && A.market)) { const bx = x + r * .95, by = y - r * .7; g.fillStyle = '#fffcf0'; D.rr(g, bx - 18, by - 16, 36 + (I.want ? 32 : 0), 30, 8); g.fill(); g.strokeStyle = '#1a2a3a'; g.lineWidth = 1.5; g.stroke(); drawGood(g, I.has, bx, by - 1, 18); if (I.want) { D.text(g, '→?', bx + 22, by, {size: 11, weight: 800, color: '#e0602a'}); if (G && G.seen && G.seen[k]) drawGood(g, I.want, bx + 36, by - 1, 14); } }
+  g.font = `800 ${L.por ? 11 : 12.5}px 'IBM Plex Sans KR',sans-serif`; const tw = g.measureText(I.n).width + 14; g.fillStyle = near ? '#e0602a' : '#1a2a3a'; D.rr(g, x - tw / 2, y + r * .62, tw, 20, 10); g.fill(); D.text(g, I.n, x, y + r * .62 + 10, {size: L.por ? 11 : 12.5, weight: 800, color: '#fff'});
+  if (near) { g.strokeStyle = 'rgba(224,96,42,.6)'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.arc(x, y, L.dock, 0, TAU); g.stroke(); g.setLineDash([]); } }
+function drawBoat(g, t){ g.save(); g.translate(G.x, G.y); g.rotate(G.a); const s = L.por ? .85 : 1; g.scale(s, s); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(2, 4, 20, 8, 0, 0, TAU); g.fill();
+  g.fillStyle = '#8a5a2a'; g.beginPath(); g.moveTo(-18, -7); g.lineTo(14, -7); g.quadraticCurveTo(24, 0, 14, 7); g.lineTo(-18, 7); g.closePath(); g.fill(); g.strokeStyle = '#1a2a3a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#c89a5a'; g.fillRect(-14, -4, 26, 8);
+  const sail = G.v > 10 ? 1 : .5; g.fillStyle = '#fffcf0'; g.beginPath(); g.moveTo(-2, 0); g.lineTo(-2 - 4 * sail, -20 * sail); g.quadraticCurveTo(10, -10 * sail, 8, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+function sea(g, w, h, t){ const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5ab8d8'); gr.addColorStop(1, '#2a8ab0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; const rr = D.rng(5); for (let i = 0; i < 40; i++) { const x = (rr() * w + t * 12) % (w + 40) - 20, y = rr() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 4, x + 16, y); g.stroke(); } }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; sea(g, w, h, t); Object.keys(ISLES).forEach(k => drawIsle(g, k, t)); if (!G) return;
+  G.wake.forEach(wk => { g.strokeStyle = `rgba(255,255,255,${.5 * (1 - wk.t / 1.2)})`; g.lineWidth = 2; g.beginPath(); g.arc(wk.x, wk.y, 4 + wk.t * 14, 0, TAU); g.stroke(); });
+  if (G.hold) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([5, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(G.x, G.y); g.lineTo(G.hold.x, G.hold.y); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(G.hold.x, G.hold.y, 10, 0, TAU); g.stroke(); }
+  drawBoat(g, t); if (G.at && G.at !== 'home' && G.at !== 'mkt') (G.seen = G.seen || {})[G.at] = 1; };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); sea(g, w, h, t); Object.keys(ISLES).forEach(k => drawIsle(g, k, t)); };
+app.onStart = o => { RES = []; G = null; CAMP = {mode: o.mode || 'story', i: 0}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('시장이 생기는 까닭', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>특화</b>: 잘하는 일에 집중 → 남는 생산물</li><li><b>교환</b>: 필요한 것과 바꾸기</li><li><b>물물교환</b>: 서로 원하는 것이 맞아야</li><li><b>화폐</b>: 누구나 받아 교환이 쉬움</li><li><b>시장</b>: 사려는 사람 + 팔려는 사람이 만나는 곳 — 거래 상대를 찾는 시간 · 비용 ↓</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">값은 모두 1:1(조개 하나)로 줄였어요. 실제로는 물건마다 값이 다르고, 시장에는 서비스 · 노동도 거래돼요.</p>');
+  startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; RES = []; G = null; CAMP = {mode: 'story', i: 0}; layout(); startAct(0); ev.hidden = true; G.pause = false; } else if (G) G.auto = null; };
+app.demo = [
+  {say: '우리 섬은 물고기가 남아요. 과일이 필요한데… 과일 섬은 <b>도자기</b>를 원해요. 그럼 물고기를 원하는 사람부터!', wait: 2800},
+  {say: '바다를 <b>누르고 있으면</b> 배가 그쪽으로 — <b>소금 섬</b>으로 가요.', do: () => { G.auto = L.pt.salt; }, until: () => G && G.at === 'salt', wait: 700},
+  {say: '소금 섬은 물고기를 원해요 — <b>물고기 주고 소금 받기</b>(물물교환).', click: '.is-trade [data-a="barter"]', wait: 1800},
+  {say: '이제 소금을 원하는 <b>베 짜는 섬</b>으로… 고리를 따라가야 해요. 장날이 있다면 한 번에 끝날 텐데!', do: () => { G.auto = L.pt.cloth; }, until: () => G && G.at === 'cloth', wait: 1600}];
+window.__is = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, get L(){ return L; }, trade, ISLES, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

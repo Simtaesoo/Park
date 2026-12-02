@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자연 다큐 촬영 감독 · 렌즈와 광학 기기</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.db{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;touch-action:none}
+.db[hidden]{display:none!important}
+.db .grp{display:flex;gap:3px;align-items:center;background:#1e2a1a;border:2px solid #b8d870;border-radius:12px;padding:3px}
+.db .grp span{color:#e8f8c8;font-weight:900;font-size:11px;padding:0 4px}
+.db button{font:inherit;font-weight:900;font-size:13.5px;min-height:50px;min-width:66px;padding:2px 9px;border-radius:10px;border:2px solid #b8d870;background:#2a3a22;color:#e8f8c8;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.db .grp button{border:none;min-width:46px}
+.db button[aria-pressed="true"],.db button.on{background:#b8d870;color:#1e2a1a}
+.db button.go{background:#ff6a3a;color:#fff;border-color:#fff;min-width:96px}
+.db button small{display:block;font-size:10px}
+.db button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f2fae6;border:3px solid #1e2a1a;border-radius:16px;padding:12px;color:#1e2a1a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1e2a1a;background:#fff;cursor:pointer}
+@media (max-width:520px){.db button{min-width:0;font-size:12px;padding:2px 5px}.db .grp span{display:none}}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자02-02] 광학 기기(카메라·망원경·현미경, 정성적 원리 위주) — 광학 기기와 빛의 활용 1차시 게임 '자연 다큐 촬영 감독'(2026-11-08).
+     착안: 움직이는 동물을 쫓아 초점을 맞춰 찍는 사진 촬영 게임에서 원리만 얻음 — 숲·동물·인물 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 1차시): 카메라 렌즈는 먼 물체의 빛을 모아 센서에 거꾸로 선 작은 실상을 맺는다. 물체가 가까워지면 상이 렌즈에서 멀어진다 → 렌즈를 앞으로(센서에서 멀리) 옮겨 초점을 맞춘다.
+       상의 위치는 렌즈 식(1/a + 1/b = 1/f, f = 50 mm)으로 계산하되 화면에는 식을 쓰지 않고 '흐림 정도'로만 보여 준다(정성적). 흐림 ∝ |렌즈–센서 거리 − 상까지 거리|.
+       현미경: 대물렌즈가 확대된 실상을 만들고 접안렌즈가 한 번 더 확대 → 전체 배율 = 대물렌즈 배율 × 접안렌즈 배율. 예: 40 × 10 = 400배 → 0.02 mm 세포가 8 mm 로.
+     모형 한계: 렌즈를 얇은 렌즈 하나로 보았고 수차는 뺐다. 사슴이 다가오는 속도·흐림 화면 효과는 게임 규칙이다. -->
+<script>
+const F = 50, MS = [25, 15, 8, 4, 2.2];
+const MIC = [{n: '양파 껍질 세포', s: .02, t: 8}, {n: '꽃가루', s: .05, t: 7.5}, {n: '짚신벌레', s: .2, t: 8}, {n: '대장균', s: .002, t: 2}];
+const OBJ = [4, 10, 40, 100], EYE = [5, 10, 15];
+const QE = [
+  {t: '카메라로 가까운 물체를 찍을 때 렌즈는?', o: [['센서에서 멀리(앞으로) 옮겨야 초점이 맞는다', 1], ['센서 쪽으로 가까이 옮겨야 한다', 0], ['움직이지 않아도 된다', 0]]},
+  {t: '망원경과 현미경에서 접안렌즈가 하는 일은?', o: [['대물렌즈가 만든 실상을 돋보기처럼 한 번 더 확대한다', 1], ['빛을 모아 실상을 만든다', 0], ['빛의 색을 바꾼다', 0]]},
+  {t: '렌즈 가장자리를 지난 빛과 가운데 빛이 다른 곳에 모여 상이 흐려지는 현상은?', o: [['수차', 1], ['회절', 0], ['편광', 0]]}];
+const app = AppKit({
+  id: 'docucam', title: '자연 다큐 촬영 감독', unit: '고3 · 전자기와 양자 · 광학 기기와 빛의 활용 · 1차시', back: '../../index.html', sim: 'sim.html#optics', theme: 'botanic', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#6a8a3a', skin: '#c98a5c', hair: '#2a1a12', hairStyle: 'short', hat: 'cap', hatColor: '#3a4a2a', face: 'happy', pose: 'wave', prop: 'camera'}, say: ['쉿! 여기는 국립공원 촬영 현장이야. 나는 다큐 감독 숲결.', '저 사슴이 우리 쪽으로 다가오고 있어. 가까워질수록 렌즈를 앞으로 빼야 초점이 맞지!', '사진을 다 찍으면 현미경으로 작은 생물도 찍어 보자. 배율은 대물렌즈 × 접안렌즈야.'], symbols: ['📷', '🦌', '🔬', '×', '◎', '🌲']},
+  modes: [{key: 'std', icon: '🎬', name: '촬영 현장', desc: '사슴 초점 + 현미경 + 질문'}, {key: 'mic', icon: '🔬', name: '현미경만', desc: '배율 맞추기 4번'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '카메라 렌즈는 물체의 빛을 모아 센서에 <b>거꾸로 선 실상</b>을 맺어요. 물체가 <b>가까워지면 상이 렌즈에서 멀어지니</b> 렌즈를 앞으로 옮겨 초점을 맞춰요. 현미경은 대물렌즈가 확대한 실상을 접안렌즈가 한 번 더 확대 — <b>배율은 곱하기</b>!',
+  howto: ['◀▶로 렌즈를 센서 쪽/앞쪽으로 옮겨 뷰파인더가 또렷할 때 📸(Space).', '장면마다 25·15·8·4·2 m 안으로 다가왔을 때 또렷한 사진 1장씩, 모두 5장!', '현미경: 대물렌즈와 접안렌즈를 골라 목표 크기로 보이게.', '흐림 막대가 초록이면 초점 맞음.'],
+  recap: '<b>광학 기기</b>: 카메라 — 작은 실상을 센서에, 렌즈를 움직여 초점 조절(가까운 물체일수록 렌즈를 멀리), 조리개는 빛의 양·셔터는 시간. 망원경 — 대물렌즈(거울)가 빛을 모아 실상, 접안렌즈로 확대(클수록 어두운 천체·세밀하게). 현미경 — 배율 = 대물 × 접안. 수차: 가장자리 빛·색에 따라 모이는 곳이 달라 흐려짐.',
+  startLabel: '촬영 시작', options: []
+});
+const {sfx} = app;
+const DI = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => DI[f] = Person.img(Person.svg({outfit: 'vest', color: '#6a8a3a', skin: '#c98a5c', hair: '#2a1a12', hairStyle: 'short', hat: 'cap', hatColor: '#3a4a2a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'camera', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', dist = 30, lensD = 50.1, shots = 0, miss = 0, flash = 0, mi = 0, ob = 10, ey = 10, micOK = 0, score = 0, cq = null, qOK = 0, btn = {}, keys = {}, camT = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const imgDist = a => 1 / (1 / F - 1 / (a * 1000)), blur = () => Math.abs(lensD - imgDist(dist)) / imgDist(dist) * 400;
+/* ---------- 단추 ---------- */
+const db = app.el('div', {class: 'db', hidden: ''}); app.stage.appendChild(db); db.addEventListener('pointerdown', e => e.stopPropagation());
+function renderDB(){ if (phase === 'cam') { db.innerHTML = '<button type="button" data-k="l">◀ 센서 쪽</button><button type="button" data-k="r">앞으로 ▶</button><button type="button" class="go" id="snap">📸 찍기</button>'; db.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, set = on => { btn[k] = on; b.classList.toggle('on', !!on); }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); }); db.querySelector('#snap').onclick = snap; }
+  if (phase === 'mic') { db.innerHTML = `<div class="grp"><span>대물</span>${OBJ.map(o => `<button type="button" data-o="${o}" aria-pressed="${ob === o}">${o}×</button>`).join('')}</div><div class="grp"><span>접안</span>${EYE.map(e => `<button type="button" data-e="${e}" aria-pressed="${ey === e}">${e}×</button>`).join('')}</div><button type="button" class="go" id="ok">🔬 촬영</button>`; db.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { ob = +b.dataset.o; sfx.click(); renderDB(); }); db.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { ey = +b.dataset.e; sfx.click(); renderDB(); }); db.querySelector('#ok').onclick = micShot; } }
+addEventListener('keydown', e => { if (phase !== 'cam') return; if (e.key === 'ArrowRight') keys.r = 1; if (e.key === 'ArrowLeft') keys.l = 1; if (e.key === ' ') { e.preventDefault(); if (!e.repeat) snap(); } }); addEventListener('keyup', e => { if (e.key === 'ArrowRight') keys.r = 0; if (e.key === 'ArrowLeft') keys.l = 0; });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; shots = 0; miss = 0; micOK = 0; score = 0; qOK = 0; mi = 0; app.panel('감독 노트', '<p>물체가 멀다 → 상이 렌즈 가까이</p><p>물체가 가깝다 → 상이 렌즈에서 멀리 → <b>렌즈를 앞으로</b></p><p>현미경 배율 = <b>대물 × 접안</b></p><p>보이는 크기 = 실제 크기 × 배율</p>'); if (mode === 'quiz') return ask(QE, finish); if (mode === 'mic') return startMic(); startCam(); };
+function startCam(){ phase = 'cam'; dist = 30; lensD = 50.1; camT = 0; db.hidden = false; renderDB(); app.setLevel(0, 2); talk('🦌 사슴이 30 m 앞에서 다가와요! 뷰파인더가 또렷할 때 📸. 가까워질수록 렌즈를 <b>앞으로</b>!', 'focus', 6); }
+function snap(){ if (phase !== 'cam') return; flash = 1; sfx.click(); const b = blur(); if (dist > MS[shots]) { talk(`사슴이 아직 멀어요 — 다음 장면은 ${MS[shots]} m 안으로 오면!`, 'focus', 2.5); return; } if (b < 2.2) { shots++; score += 40 + Math.round((2.2 - b) * 15); app.addScore(40); sfx.ok(); talk(`📸 또렷! (${shots}/5) 사슴까지 ${dist.toFixed(1)} m, 렌즈–센서 ${lensD.toFixed(2)} mm`, 'happy', 2.5); if (shots >= 5) camDone(); } else { miss++; sfx.bad(); talk(`흐려요! ${lensD < imgDist(dist) ? '사슴이 가까워져 상이 뒤로 갔어요 → 렌즈를 앞으로 ▶' : '렌즈가 너무 앞에 있어요 → ◀'}`, 'worry', 2.5); } }
+function camDone(){ phase = 'camdone'; db.hidden = true; sfx.win(); app.confetti && app.confetti(14); score += 80; app.addScore(80); talk(`🎬 컷! 사슴이 30 m → ${dist.toFixed(0)} m 로 다가오는 동안 렌즈는 50.1 → ${lensD.toFixed(1)} mm 로 앞으로 나갔어요. 가까운 물체의 상은 렌즈에서 더 멀리 맺혀요.`, 'wow', 7); setTimeout(startMic, auto ? 800 : 7000); }
+function startMic(){ phase = 'mic'; ob = 10; ey = 10; db.hidden = false; renderDB(); app.setLevel(mode === 'mic' ? mi : 1, mode === 'mic' ? 4 : 2); const M = MIC[mi]; talk(`🔬 표본 ${mi + 1}: <b>${M.n}</b>(실제 ${M.s} mm)를 화면에서 <b>${M.t} mm</b>로 보이게! 배율 = 대물 × 접안.`, 'focus', 6); }
+function micShot(){ if (phase !== 'mic') return; const M = MIC[mi], seen = M.s * ob * ey; if (Math.abs(seen - M.t) < .01) { micOK++; score += 60; app.addScore(60); sfx.ok(); talk(`✅ ${ob} × ${ey} = ${ob * ey}배 → ${M.s} × ${ob * ey} = ${seen.toFixed(1)} mm!`, 'wow', 4); mi++; if (mi >= MIC.length) { phase = 'micdone'; db.hidden = true; setTimeout(() => mode === 'mic' ? finish() : ask(QE, finish), auto ? 500 : 4200); } else setTimeout(startMic, auto ? 300 : 3800); }
+  else { sfx.bad(); talk(`지금 ${ob} × ${ey} = ${ob * ey}배 → ${seen.toFixed(seen < 1 ? 2 : 1)} mm. 목표 ${M.t} mm 가 되려면 ${(M.t / M.s).toFixed(0)}배!`, 'worry', 4); } }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; db.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; db.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : mode === 'mic' ? (micOK >= 4 ? 3 : 2) : shots >= 5 && micOK >= 4 && qOK >= 2 ? 3 : shots >= 3 ? 2 : 1;
+  app.finish({stars: st, title: '촬영 끝 🎬', summary: `${mode === 'quiz' ? '' : `${mode === 'std' ? `또렷한 사진 ${shots}장(흐린 사진 ${miss}) · ` : ''}현미경 ${micOK}/4 · `}${mode === 'mic' ? '' : `질문 ${qOK}/3 · `}점수 ${score}<br>과학 한 줄: 카메라는 렌즈를 움직여 실상을 센서에 맞추고(가까운 물체일수록 렌즈를 앞으로), 현미경은 대물렌즈 × 접안렌즈 배율로 두 번 확대해요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; flash = Math.max(0, flash - dt * 3); if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (phase === 'cam') { camT += dt; dist = Math.max(1.5, 30 * Math.exp(-camT / 9)); const v = .9; if (btn.r || keys.r) lensD = Math.min(53, lensD + v * dt); if (btn.l || keys.l) lensD = Math.max(50, lensD - v * dt); if (auto) { const t2 = imgDist(dist); lensD += Math.sign(t2 - lensD) * Math.min(Math.abs(t2 - lensD), 2 * dt); if (blur() < 1 && dist <= MS[shots] && tt % .7 < dt) snap(); } if (dist <= 1.6 && shots < 5) { talk('사슴이 너무 가까이 와서 달아났어요! 다시 해 볼까요?', 'worry', 3); camDone(); } }
+  if (auto && phase === 'mic' && tt % .3 < dt) { const M = MIC[mi], need = M.t / M.s; let found = null; OBJ.forEach(o => EYE.forEach(e => { if (!found && Math.abs(o * e - need) < .01) found = [o, e]; })); if (ob !== found[0]) { ob = found[0]; renderDB(); } else if (ey !== found[1]) { ey = found[1]; renderDB(); } else micShot(); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({phase, shots, micOK, qOK, dist: dist.toFixed(1), lens: lensD.toFixed(2)});
+setInterval(() => { if (auto && phase === 'quiz') { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function forest(g, x, y, w, h, sc){ const s = g.createLinearGradient(0, y, 0, y + h); s.addColorStop(0, '#bfe0f0'); s.addColorStop(.6, '#e8f4d8'); s.addColorStop(1, '#6a9a4a'); g.fillStyle = s; g.fillRect(x, y, w, h); for (let i = 0; i < 9; i++) { const tx = x + (i * 137) % w, th = h * (.35 + (i % 3) * .1); g.fillStyle = ['#2a5a2a', '#3a6a32', '#1e4a24'][i % 3]; g.beginPath(); g.moveTo(tx, y + h * .75 - th); g.lineTo(tx - th * .3, y + h * .75); g.lineTo(tx + th * .3, y + h * .75); g.fill(); } g.fillStyle = '#5a8a3a'; g.fillRect(x, y + h * .75, w, h * .25);
+  const ds = Math.min(1.6, 3 / sc), dx = x + w / 2, dy = y + h * .78; g.save(); g.translate(dx, dy); g.scale(ds, ds); g.fillStyle = '#a8703a'; g.beginPath(); g.ellipse(0, -28, 26, 14, 0, 0, 7); g.fill(); g.fillStyle = '#8a5a2a'; [-16, -8, 8, 16].forEach(lx => g.fillRect(lx - 2, -18, 4, 20)); g.fillStyle = '#a8703a'; g.beginPath(); g.ellipse(26, -48, 9, 11, .3, 0, 7); g.fill(); g.fillRect(18, -46, 8, 16); g.fillStyle = '#fff'; [-6, 4, 12].forEach(sx => { g.beginPath(); g.arc(sx, -32, 2, 0, 7); g.fill(); }); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(24, -58); g.lineTo(20, -72); g.lineTo(14, -76); g.moveTo(20, -72); g.lineTo(24, -80); g.moveTo(30, -58); g.lineTo(34, -72); g.lineTo(40, -76); g.stroke(); g.fillStyle = '#000'; g.beginPath(); g.arc(30, -50, 1.6, 0, 7); g.fill(); g.beginPath(); g.arc(34, -44, 2, 0, 7); g.fill(); g.restore(); }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#1e2a1a'; g.fillRect(0, 0, W, H); if (phase === 'idle' || phase === 'quiz') { hud(g, W, H, nar); return; } const top = nar ? 128 : 84;
+  if (phase === 'cam' || phase === 'camdone') { const vw = nar ? W - 30 : Math.min(W * .58, 640), vh = vw * .62, vx = nar ? 15 : 30, vy = top + 10; g.save(); g.beginPath(); Draw.rr(g, vx, vy, vw, vh, 14); g.clip(); g.filter = `blur(${Math.min(14, blur() * 1.6).toFixed(1)}px)`; forest(g, vx, vy, vw, vh, dist / 10); g.filter = 'none'; g.restore(); g.strokeStyle = '#e8f8c8'; g.lineWidth = 2; g.strokeRect(vx + vw / 2 - 30, vy + vh / 2 - 20, 60, 40); g.fillStyle = blur() < 2.2 ? '#3ad87a' : '#ff6a3a'; g.beginPath(); g.arc(vx + vw / 2, vy + vh / 2, 4, 0, 7); g.fill(); if (flash) { g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(vx, vy, vw, vh); }
+    const dx = nar ? 15 : vx + vw + 30, dy = nar ? vy + vh + 14 : vy, dw = nar ? W - 30 : W - dx - 20, dh = nar ? 150 : 220; g.fillStyle = 'rgba(242,250,230,.95)'; Draw.rr(g, dx, dy, dw, dh, 12); g.fill(); const lx = dx + 30, ly = dy + dh * .45, sens = dx + dw - 30, pxmm = (sens - lx - 20) / 4; g.fillStyle = '#1e2a1a'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText('카메라 속 (옆에서 본 그림)', dx + 10, dy + 16); g.fillStyle = '#3a4a5a'; g.fillRect(sens, ly - 40, 8, 80); g.fillStyle = '#1e2a1a'; g.font = '700 10px sans-serif'; g.fillText('센서', sens - 6, ly + 56);
+    const lp = sens - (lensD - 49) * pxmm; g.fillStyle = 'rgba(120,180,255,.6)'; g.beginPath(); g.ellipse(lp, ly, 8, 36, 0, 0, 7); g.fill(); g.strokeStyle = '#2e6fe0'; g.stroke(); const ip = sens - (lensD - imgDist(dist)) * pxmm; g.strokeStyle = 'rgba(255,106,58,.8)'; g.lineWidth = 1.5; [-30, 30].forEach(o => { g.beginPath(); g.moveTo(dx + 10, ly + o * .3); g.lineTo(lp, ly + o); g.lineTo(ip, ly); g.lineTo(ip + (ip - lp) * .3, ly - o * .3); g.stroke(); }); g.fillStyle = '#ff6a3a'; g.beginPath(); g.arc(ip, ly, 4, 0, 7); g.fill(); g.fillStyle = '#1e2a1a'; g.fillText('상이 맺히는 곳', Math.min(ip - 30, dx + dw - 90), ly - 46);
+    g.font = '800 11.5px ui-monospace,monospace'; g.fillText(`사슴까지 ${dist.toFixed(1)} m · 렌즈–센서 ${lensD.toFixed(2)} mm`, dx + 10, dy + dh - 28); const b = Math.min(1, blur() / 8); g.fillStyle = '#d0dcc0'; g.fillRect(dx + 10, dy + dh - 18, dw - 20, 9); g.fillStyle = blur() < 2.2 ? '#3ad87a' : '#ff6a3a'; g.fillRect(dx + 10, dy + dh - 18, (dw - 20) * b, 9); g.font = '700 10px sans-serif'; g.fillText(`흐림 ${blur() < 2.2 ? '(초점 맞음)' : ''} · 사진 ${shots}/5 · 다음: ${MS[Math.min(shots, 4)]} m 안`, dx + 10, dy + dh - 32 - 12); }
+  if (phase === 'mic' || phase === 'micdone') { const M = MIC[Math.min(mi, MIC.length - 1)], r = nar ? 120 : 170, cx = nar ? W / 2 : W * .35, cy = nar ? top + r + 30 : H * .5, mag = ob * ey, seenMm = M.s * mag, pxPerMm = r * 2 / 20; g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, r + 10, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.fillStyle = '#f4f0dc'; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); const sz = seenMm * pxPerMm;
+    g.strokeStyle = '#6a8a3a'; g.lineWidth = Math.max(1, sz * .05); g.fillStyle = 'rgba(160,200,120,.5)'; if (mi === 0) { for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { g.beginPath(); g.rect(cx + i * sz * 1.05 - sz / 2, cy + j * sz * .55 - sz * .25, sz, sz * .5); g.fill(); g.stroke(); } } else if (mi === 1) { g.fillStyle = '#e8c040'; g.beginPath(); g.arc(cx, cy, sz / 2, 0, 7); g.fill(); g.strokeStyle = '#a88010'; for (let k = 0; k < 16; k++) { const a = k / 16 * 7; g.beginPath(); g.moveTo(cx + Math.cos(a) * sz / 2, cy + Math.sin(a) * sz / 2); g.lineTo(cx + Math.cos(a) * sz * .6, cy + Math.sin(a) * sz * .6); g.stroke(); } } else if (mi === 2) { g.fillStyle = 'rgba(120,180,200,.6)'; g.beginPath(); g.ellipse(cx, cy, sz / 2, sz / 5, .3, 0, 7); g.fill(); g.stroke(); } else { g.fillStyle = 'rgba(200,120,160,.7)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(cx + (k - 2.5) * sz * 1.2, cy + (k % 2) * sz, sz / 2, sz / 5, k, 0, 7); g.fill(); } }
+    g.restore(); g.strokeStyle = '#2a2a2a'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); const bx = cx - r, by = cy + r + 22; g.strokeStyle = '#e8f8c8'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + 10 * pxPerMm, by); g.stroke(); g.fillStyle = '#e8f8c8'; g.font = '700 10.5px sans-serif'; g.textAlign = 'left'; g.fillText('10 mm (화면 위 눈금)', bx, by + 14);
+    const px2 = nar ? 15 : W * .62, py2 = nar ? by + 30 : top + 40, pw = nar ? W - 30 : W * .34; g.fillStyle = 'rgba(242,250,230,.95)'; Draw.rr(g, px2, py2, pw, 120, 12); g.fill(); g.fillStyle = '#1e2a1a'; g.font = '800 12.5px ui-monospace,monospace'; g.fillText(`${M.n}: 실제 ${M.s} mm`, px2 + 12, py2 + 24); g.fillText(`배율 ${ob} × ${ey} = ${mag}배`, px2 + 12, py2 + 48); g.fillText(`보이는 크기 ${seenMm.toFixed(seenMm < 1 ? 2 : 1)} mm`, px2 + 12, py2 + 72); g.fillStyle = '#c84a1a'; g.fillText(`목표 ${M.t} mm`, px2 + 12, py2 + 96); }
+  if (!nar) { const im = DI[phase === 'camdone' || phase === 'micdone' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 150, H - 230, 120, 140); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(242,250,230,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#1e2a1a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'cam' || phase === 'camdone' ? `🎬 사슴 촬영 · 사진 ${shots}/5 · 점수 ${score}` : phase === 'mic' || phase === 'micdone' ? `🔬 현미경 ${Math.min(mi + 1, 4)}/4 · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(242,250,230,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1e2a1a'; g.lineWidth = 2; g.stroke(); const fi = DI[face] || DI.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1e2a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; forest(g, 0, 0, W, H, 3 + 2 * Math.sin(tm * .5)); };
+app.demo = [
+  {say: '사슴이 다가와요. 뷰파인더가 흐리면 ▶ 앞으로 — 가까운 물체의 상은 렌즈에서 더 멀리 맺히거든요.', do: () => { auto = true; }, until: () => shots >= 2, wait: 1000},
+  {say: '오른쪽 그림: 빨간 점(상)과 센서가 맞으면 또렷! 📸', wait: 2500},
+  {say: '이제 직접 찍어 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

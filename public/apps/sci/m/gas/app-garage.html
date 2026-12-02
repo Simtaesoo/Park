@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기체 정비소 · 기체 분자 운동과 이상 기체</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.gb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none;touch-action:none}
+.gb[hidden]{display:none!important}
+.gb .pair{display:flex;gap:2px;pointer-events:auto;background:#2b2f36;border-radius:12px;padding:3px;border:2px solid #c9ced6}
+.gb .pair span{align-self:center;color:#e7ebf0;font-weight:900;font-size:11px;padding:0 4px;writing-mode:horizontal-tb}
+.gb button{font:inherit;font-weight:900;font-size:16px;min-height:48px;min-width:46px;border-radius:9px;border:none;background:#e7ebf0;color:#2b2f36;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.gb button.on{background:#ffd23f}
+.gb button:disabled{opacity:.3;cursor:default}
+.gb button.ok{background:#2fd88a;min-width:86px;font-size:14px;pointer-events:auto}
+.gb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f2f4f7;border:3px solid #2b2f36;border-radius:14px;padding:12px;color:#2b2f36;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:10px;border:2px solid #2b2f36;background:#fff;cursor:pointer}
+@media (max-width:520px){.gb button{min-width:38px;font-size:14px}.gb .pair span{font-size:10px;padding:0 2px}.gb button.ok{min-width:64px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학02-02] 이상 기체 법칙(PV = nRT)과 기체 분자 운동 — 열과 에너지 2차시 게임 '기체 정비소'(2026-11-08).
+     착안: 주문을 받아 계기판을 맞추는 정비·공장 운영 게임에서 원리만 얻음 — 인물·실린더·계기판 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 2차시): 실린더 속 분자 50~90개를 2차원으로 실제로 움직여 벽·피스톤과 탄성 충돌시킨다(압력 = 분자가 벽에 주는 충격량).
+       분자의 평균 운동 에너지는 절대 온도에 비례(속력 ∝ √T, 분자마다 속력은 분포를 이룸). 계기판 압력은 PV = nRT 로 계산한다(R = 8.31 J/mol·K).
+       값: 기준 1.0 L·300 K·100 kPa ↔ n ≈ 0.0401 mol(분자 그림 50개). 타이어 270 K → 300 K 이면 P 는 300/270 배(약 111 kPa),
+       온도가 같을 때 부피를 반으로 → 압력 두 배(보일), 산 위 80 kPa 에서 과자 봉지 부피 1.25 배.
+     모형 한계: 분자 그림 하나는 실제 분자 수많은(약 5 × 10²⁰ 개) 분자를 대표한다. 분자 사이의 힘과 분자 크기는 무시한 이상 기체이고, 그림의 분자 속력은 실제(수백 m/s)보다 아주 느리게 보여 준다.
+       열을 넣거나 뺄 때 온도는 바로 바뀌는 것으로 단순화했다. -->
+<script>
+const R = 8.31, N0 = 50, n0 = 100e3 * 1e-3 / (R * 300);
+const MS = [
+  {n: '1번 손님 · 겨울 타이어', V: 1, T: 270, N: 50, lock: {V: 1, N: 1}, ask: {t: '타이어(부피 일정) 속 공기가 −3 ℃(270 K)에서 27 ℃(300 K)가 되면 압력은 처음의 몇 배?', o: [['300/270 ≈ 1.11배', 1], ['27/−3 = −9배', 0], ['변하지 않는다', 0]]}, tip: '부피는 고정! 🔥 가열로 온도를 300 K로 올려 압력이 어떻게 되는지 확인하고 ✔.', chk: s => Math.abs(s.T - 300) < 4},
+  {n: '2번 손님 · 주사기 실험', V: 1.6, T: 300, N: 50, lock: {T: 1, N: 1}, ask: {t: '온도를 그대로 두고 피스톤을 밀어 압력을 두 배로 만들려면 부피는?', o: [['절반으로', 1], ['두 배로', 0], ['네 배로', 0]]}, tip: '온도 고정! 피스톤(◀▶)만 움직여 압력을 처음의 2배로 맞추고 ✔.', chk: (s, m) => Math.abs(P(s) / m.P0 - 2) < .05},
+  {n: '3번 손님 · 풍선 가스 충전', V: 1, T: 300, N: 40, lock: {V: 1, T: 1}, ask: {t: '부피·온도가 같을 때 분자 수를 1.5배로 늘리면 압력은?', o: [['1.5배', 1], ['그대로', 0], ['2.25배', 0]]}, tip: '밸브(⊕⊖)로 기체 분자를 넣어 압력을 처음의 1.5배로 맞추고 ✔.', chk: (s, m) => Math.abs(P(s) / m.P0 - 1.5) < .05},
+  {n: '4번 손님 · 산 위의 과자 봉지', V: 1, T: 300, N: 50, lock: {V: 1, T: 1, N: 1}, free: 80e3, ask: {t: '지상(100 kPa)에서 1.0 L인 봉지를 온도가 같은 산 위(80 kPa)로 가져가면 부피는?', o: [['1.25 L', 1], ['0.8 L', 0], ['1.0 L 그대로', 0]]}, tip: '피스톤을 풀어 둘게요 — 바깥 압력이 80 kPa로 내려가면 안팎 압력이 같아질 때까지 피스톤이 밀려 나가요. 지켜보고 ✔.', chk: s => Math.abs(s.V - 1.25) < .03},
+  {n: '5번 손님 · 압력 유지 시험', V: 1, T: 300, N: 50, lock: {T: 1, N: 1}, live: true, tip: '실온이 오르락내리락! 피스톤(◀▶)으로 압력을 95~105 kPa 사이에 12초 동안 지켜요.', chk: () => false}];
+const QE = [
+  {t: '기체의 압력이 생기는 까닭을 분자 운동으로 설명하면?', o: [['분자들이 벽에 충돌하며 충격량을 주기 때문', 1], ['분자들이 서로 밀어내는 힘 때문', 0], ['분자가 무거워서 바닥을 누르기 때문', 0]]},
+  {t: '부피가 일정할 때 온도를 높이면 압력이 커지는 까닭은?', o: [['분자가 빨라져 벽에 더 자주, 더 세게 충돌하기 때문', 1], ['분자 수가 늘어나기 때문', 0], ['분자의 크기가 커지기 때문', 0]]},
+  {t: '같은 온도에서 기체 분자들의 속력은?', o: [['분자마다 다르며 분포를 이룬다', 1], ['모두 똑같다', 0], ['모두 0이다', 0]]}];
+const app = AppKit({
+  id: 'garage', title: '기체 정비소', unit: '고3 · 역학과 에너지 · 열과 에너지 · 2차시', back: '../../index.html', sim: 'sim.html#kinetic', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#2e6fe0', shirt: '#ffd23f', skin: '#c98a5c', hair: '#1a1210', hairStyle: 'pony', hat: 'cap', hatColor: '#e2543a', face: 'happy', pose: 'wave', prop: 'wrench'}, say: ['어서 와요, 기체 정비소예요! 나는 정비사 솔이.', '실린더 속 작은 공 하나하나가 기체 분자예요. 벽에 부딪히는 충격이 모여 압력이 되죠.', '온도·부피·분자 수를 바꿔 손님 주문을 맞춰 줘요. 먼저 예측하고, 그다음 직접 확인!'], symbols: ['PV', 'nRT', 'kPa', 'K', '⚙', '●']},
+  modes: [{key: 'std', icon: '🔧', name: '정비 주문', desc: '예측 + 직접 맞추기 5건 + 질문'}, {key: 'free', icon: '🧪', name: '예측 없이 바로', desc: '주문만 빠르게'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '분자 운동 3문제'}],
+  lead: '압력은 분자들이 벽에 부딪혀 주는 <b>충격량</b>이에요. 온도가 높으면 분자가 빨라지고, 부피가 작으면 더 자주 부딪혀요: <b>PV = nRT</b>. 손님 주문마다 먼저 예측한 뒤, 피스톤·가열기·밸브로 직접 맞춰 보세요.',
+  howto: ['🔥 가열 ▲▼: 온도 T · ◀▶ 피스톤: 부피 V · ⊕⊖ 밸브: 분자 수 n (주문마다 잠긴 손잡이가 있어요).', '계기판 압력과 피스톤 충돌 횟수를 함께 봐요.', '주문을 맞추면 ✔ 확인!', '마지막 주문은 실시간으로 압력 지키기.'],
+  recap: '<b>기체 분자 운동과 이상 기체</b>: 압력은 분자가 벽에 충돌하며 주는 충격량으로 생긴다. 온도가 높을수록 분자의 평균 운동 에너지가 커서 더 빠르게 움직이고, 같은 온도에서도 속력은 분포를 이룬다. 이상 기체 상태 방정식 PV = nRT — 온도 일정이면 PV 일정(보일), 압력 일정이면 V ∝ T(샤를), 부피 일정이면 P ∝ T.',
+  startLabel: '정비소 열기', options: []
+});
+const {sfx} = app;
+const MC = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => MC[f] = Person.img(Person.svg({outfit: 'overall', color: '#2e6fe0', shirt: '#ffd23f', skin: '#c98a5c', hair: '#1a1210', hairStyle: 'pony', hat: 'cap', hatColor: '#e2543a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', mi = -1, Mi = null, st = {V: 1, T: 300, N: 50}, mols = [], hits = 0, hitRate = 0, hitT = 0, score = 0, cq = null, qOK = 0, done = 0, keys = {}, btn = {}, live = {t: 0, ok: 0}, gaugeP = 100e3, Pext = 100e3;
+const P = s => (s.N / N0 * n0) * R * s.T / (s.V * 1e-3);
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 분자 ---------- */
+const spd = T => 70 * Math.sqrt(T / 300);
+function addMol(){ const a = Math.random() * 7, r = Math.sqrt(-2 * Math.log(Math.random() + 1e-9)) * .72; mols.push({x: Math.random() * .9 + .05, y: Math.random() * .9 + .05, vx: Math.cos(a) * r, vy: Math.sin(a) * r}); }
+function setN(n){ while (mols.length < n) addMol(); while (mols.length > n) mols.pop(); }
+/* ---------- 단추 ---------- */
+const gb = app.el('div', {class: 'gb', hidden: ''}); app.stage.appendChild(gb); gb.addEventListener('pointerdown', e => e.stopPropagation());
+gb.innerHTML = '<div class="pair"><button type="button" data-k="td">▼</button><span>🔥 T</span><button type="button" data-k="tu">▲</button></div><div class="pair"><button type="button" data-k="vd">◀</button><span>⚙ V</span><button type="button" data-k="vu">▶</button></div><div class="pair"><button type="button" data-k="nd">⊖</button><span>🛢 n</span><button type="button" data-k="nu">⊕</button></div><button type="button" class="ok" id="ok">✔ 확인</button>';
+gb.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, set = on => { btn[k] = on; b.classList.toggle('on', !!on); }; b.addEventListener('pointerdown', e => { e.preventDefault(); if (!b.disabled) set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); b.addEventListener('contextmenu', e => e.preventDefault()); });
+gb.querySelector('#ok').onclick = check;
+const KM = {ArrowUp: 'tu', ArrowDown: 'td', ArrowLeft: 'vd', ArrowRight: 'vu', '+': 'nu', '=': 'nu', '-': 'nd'};
+addEventListener('keydown', e => { const k = KM[e.key]; if (k && phase === 'run') { e.preventDefault(); keys[k] = 1; } if (e.key === 'Enter' && phase === 'run') check(); }); addEventListener('keyup', e => { const k = KM[e.key]; if (k) keys[k] = 0; });
+const K = k => keys[k] || btn[k];
+function locks(){ const L = Mi.lock || {}; gb.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k[0]; b.disabled = (k === 't' && L.T) || (k === 'v' && L.V) || (k === 'n' && L.N); }); gb.querySelector('#ok').hidden = !!Mi.live; }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; mi = -1; score = 0; qOK = 0; done = 0; app.panel('정비 수첩', '<p><b>PV = nRT</b> (R = 8.31)</p><p>T 일정 → PV 일정 (보일)</p><p>V 일정 → P ∝ T</p><p>P 일정 → V ∝ T (샤를)</p><p>절대 온도 K = ℃ + 273</p>'); if (mode === 'quiz') { st = {V: 1, T: 300, N: 50}; setN(50); return ask(QE, finish); } next(); };
+function next(){ mi++; if (mi >= MS.length) return ask(QE, finish); Mi = MS[mi]; st = {V: Mi.V, T: Mi.T, N: Mi.N}; setN(st.N); Mi.P0 = P(st); Pext = 100e3; live = {t: 0, ok: 0}; app.setLevel(mi, MS.length + 1); gb.hidden = true;
+  const go = () => { phase = 'run'; gb.hidden = false; locks(); talk(`🔧 ${Mi.n} — ${Mi.tip}`, 'focus', 6); if (Mi.free) setTimeout(() => { Pext = Mi.free; talk('⛰ 산 위에 도착 — 바깥 압력 80 kPa! 피스톤이 밀려 나가요.', 'wow', 4); }, auto ? 300 : 2500); };
+  if (mode === 'std' && Mi.ask) ask([Mi.ask], go, true); else go(); }
+function check(){ if (phase !== 'run' || Mi.live) return; if (Mi.chk(st, Mi)) { done++; score += 100; app.addScore(100); sfx.win(); app.confetti && app.confetti(12); phase = 'done'; gb.hidden = true;
+    talk(`✅ 주문 완료! P = ${(P(st) / 1e3).toFixed(0)} kPa · V = ${st.V.toFixed(2)} L · T = ${st.T.toFixed(0)} K · 분자 ${st.N}개(n ≈ ${(st.N / N0 * n0 * 1000).toFixed(1)} mmol)`, 'wow', 4.5); setTimeout(next, auto ? 700 : 4000); }
+  else { sfx.bad(); score = Math.max(0, score - 10); talk(`아직이에요. 지금 P = ${(P(st) / 1e3).toFixed(0)} kPa (처음 ${(Mi.P0 / 1e3).toFixed(0)} kPa의 ${(P(st) / Mi.P0).toFixed(2)}배).`, 'worry', 3.2); } }
+function ask(QS, doneF, pre){ let qi = 0; phase = 'quiz'; gb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return doneF();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>${pre ? '🤔 먼저 예측!' : '💡'} ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); if (pre) talk('예측 정답! 이제 직접 확인해 봐요.', 'happy', 2.5); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0] + (pre ? ' · 직접 해 보며 확인!' : ''), 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; gb.hidden = true; const tot = mode === 'std' ? 7 : 3, s3 = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : done >= 5 && qOK >= tot - 1 ? 3 : done >= 3 ? 2 : 1;
+  app.finish({stars: s3, title: '오늘 정비 끝 🔧', summary: `${mode === 'quiz' ? '' : `주문 ${done}/5 · `}질문 ${qOK}/${mode === 'std' ? 7 : 3} · 점수 ${score}<br>과학 한 줄: 압력은 분자의 충돌이 만든 충격량이고, 이상 기체는 PV = nRT 를 따라요. 온도가 높을수록 분자가 평균적으로 빨라요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (phase === 'run') { if (auto) autoStep(); const L = Mi.lock || {}; if (!L.T) { if (K('tu')) st.T = Math.min(600, st.T + 40 * dt); if (K('td')) st.T = Math.max(150, st.T - 40 * dt); } if (!L.V) { if (K('vu')) st.V = Math.min(2, st.V + .35 * dt); if (K('vd')) st.V = Math.max(.3, st.V - .35 * dt); }
+    if (!L.N) { Mi.nAcc = (Mi.nAcc || 0) + dt; if (Mi.nAcc > .12) { Mi.nAcc = 0; if (K('nu') && st.N < 90) { st.N++; addMol(); sfx.bubble(); } if (K('nd') && st.N > 10) { st.N--; mols.pop(); } } }
+    if (Mi.free) { const Pin = P(st); st.V = Math.max(.3, Math.min(2, st.V * (1 + (Pin - Pext) / Pext * dt * 1.5))); }
+    if (Mi.live) { live.t += dt; st.T = 300 + 60 * Math.sin(live.t * .5) + 25 * Math.sin(live.t * 1.3); const p = P(st); if (p > 95e3 && p < 105e3) live.ok += dt; if (live.ok >= 12) { done++; score += 100 + Math.round((30 - live.t) * 3); app.addScore(100); sfx.win(); phase = 'done'; gb.hidden = true; talk(`✅ ${live.t.toFixed(0)}초 중 12초 유지! 온도가 오를 때 부피를 늘려 P 를 일정하게 — V ∝ T (샤를 법칙)`, 'wow', 5); setTimeout(next, auto ? 700 : 4500); }
+      else if (live.t > 40) { phase = 'done'; gb.hidden = true; sfx.bad(); talk('시간 초과! 온도가 오르면 피스톤을 빼서(V↑) 압력을 지켜요.', 'worry', 4); setTimeout(next, auto ? 700 : 4000); } } }
+  gaugeP += (P(st) - gaugeP) * Math.min(1, dt * 6); const v = spd(st.T); hitT += dt; mols.forEach(m => { m.x += m.vx * v * dt / (st.V * 260); m.y += m.vy * v * dt / 180; if (m.x < 0) { m.x = -m.x; m.vx = Math.abs(m.vx); } if (m.x > 1) { m.x = 2 - m.x; m.vx = -Math.abs(m.vx); hits++; } if (m.y < 0) { m.y = -m.y; m.vy = Math.abs(m.vy); } if (m.y > 1) { m.y = 2 - m.y; m.vy = -Math.abs(m.vy); } });
+  for (let i = 0; i < mols.length; i++) for (let j = i + 1; j < mols.length; j++) { const a = mols[i], b = mols[j], dx = (a.x - b.x) * st.V * 1.44, dy = a.y - b.y; if (dx * dx + dy * dy < .0009) { const nx = dx, ny = dy, d = Math.hypot(nx, ny) || 1, ux = nx / d, uy = ny / d, rel = (a.vx - b.vx) * ux + (a.vy - b.vy) * uy; if (rel < 0) { a.vx -= rel * ux; a.vy -= rel * uy; b.vx += rel * ux; b.vy += rel * uy; } } }
+  if (hitT >= 1) { hitRate = hits / hitT; hits = 0; hitT = 0; } };
+function autoStep(){ keys = {}; const m = Mi; if (mi === 0) { if (st.T < 299) keys.tu = 1; else check(); } else if (mi === 1) { const want = m.V / 2; if (st.V > want + .01) keys.vd = 1; else if (st.V < want - .01) keys.vu = 1; else check(); } else if (mi === 2) { if (st.N < 60) keys.nu = 1; else check(); } else if (mi === 3) { if (Math.abs(st.V - 1.25) < .02) check(); } else if (mi === 4) { const want = (st.N / N0 * n0) * R * st.T / 100e3 * 1e3; if (st.V < want - .01) keys.vu = 1; else if (st.V > want + .01) keys.vd = 1; } }
+app.onDemo = on => { auto = on; if (!on) keys = {}; };
+window.__auto = q => { auto = q; if (!q) keys = {}; }; window.__st = () => ({mi, phase, done, qOK, V: st.V.toFixed(2), T: st.T.toFixed(0), N: st.N, P: (P(st) / 1e3).toFixed(0)});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function wall(g, W, H){ const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#d9dde3'); bg.addColorStop(1, '#a9b0ba'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(0,0,0,.06)'; for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } g.fillStyle = '#6a5038'; g.fillRect(0, H * .82, W, H * .18); g.fillStyle = '#7a5e44'; g.fillRect(0, H * .82, W, 6);
+  g.fillStyle = '#3a3e46'; for (let i = 0; i < 6; i++) { const x = 30 + i * 70; if (x > W * .3) break; g.fillRect(x, H * .1, 4, 40); g.beginPath(); g.arc(x + 2, H * .1 + 48, 8, 0, 7); g.fill(); } }
+function gauge(g, x, y, r, p){ g.fillStyle = '#2b2f36'; g.beginPath(); g.arc(x, y, r + 6, 0, 7); g.fill(); g.fillStyle = '#f7f4ea'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = v => a0 + (a1 - a0) * Math.min(1, v / 300); g.strokeStyle = '#2fa86a'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r * .8, A(95), A(105)); g.stroke();
+  g.strokeStyle = '#2b2f36'; g.lineWidth = 1.5; for (let v = 0; v <= 300; v += 25) { const a = A(v), L = v % 100 ? .1 : .18; g.beginPath(); g.moveTo(x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92); g.lineTo(x + Math.cos(a) * r * (.92 - L), y + Math.sin(a) * r * (.92 - L)); g.stroke(); if (!(v % 100)) { g.fillStyle = '#2b2f36'; g.font = `700 ${r * .16}px sans-serif`; g.textAlign = 'center'; g.fillText(v, x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62 + 4); } }
+  const a = A(p / 1e3 + Math.sin(tt * 9) * .4); g.strokeStyle = '#e2341a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * .85, y + Math.sin(a) * r * .85); g.stroke(); g.fillStyle = '#2b2f36'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = '#2b2f36'; Draw.rr(g, x - r * .62, y + r + 10, r * 1.24, r * .34, 6); g.fill(); g.fillStyle = '#ffd23f'; g.font = `900 ${r * .24}px ui-monospace,monospace`; g.textAlign = 'center'; g.fillText(`${(p / 1e3).toFixed(0)} kPa`, x, y + r + 10 + r * .25); }
+app.draw = (g, W, H) => { const nar = W < 720; wall(g, W, H); if (phase === 'idle') { hud(g, W, H, nar); return; }
+  const top = nar ? 140 : 90, cw = nar ? W - 36 : Math.min(W * .62, 760), ch = nar ? 190 : Math.min(260, H * .36), cx = nar ? 18 : W * .06, cy = nar ? top + 120 : top + 60, Lfull = cw - 40, Lp = Lfull * st.V / 2;
+  g.fillStyle = 'rgba(40,50,60,.15)'; g.fillRect(cx + 8, cy + ch + 4, cw, 14); const glass = g.createLinearGradient(0, cy, 0, cy + ch); glass.addColorStop(0, 'rgba(230,245,255,.75)'); glass.addColorStop(.5, 'rgba(200,225,245,.45)'); glass.addColorStop(1, 'rgba(170,200,225,.7)'); g.fillStyle = glass; g.fillRect(cx, cy, Lfull, ch); g.strokeStyle = '#59616c'; g.lineWidth = 5; g.strokeRect(cx, cy, Lfull, ch);
+  g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(cx + 6, cy + 8, Lfull - 12, 6); g.strokeStyle = 'rgba(40,50,60,.3)'; g.lineWidth = 1; for (let k = 1; k < 10; k++) { const x = cx + Lfull * k / 10; g.beginPath(); g.moveTo(x, cy + ch - 10); g.lineTo(x, cy + ch); g.stroke(); g.fillStyle = 'rgba(40,50,60,.6)'; g.font = '9px sans-serif'; g.textAlign = 'center'; if (k % 2 === 0) g.fillText((k / 5).toFixed(1) + ' L', x, cy + ch - 13); }
+  const heatK = Math.max(0, Math.min(1, (st.T - 150) / 450)); g.fillStyle = '#3a3e46'; g.fillRect(cx + 20, cy + ch + 6, Lfull - 40, 10); for (let i = 0; i < 14; i++) { const x = cx + 30 + i * (Lfull - 60) / 13; g.fillStyle = `rgb(${120 + heatK * 135},${60 + heatK * 80},${40})`; g.beginPath(); g.arc(x, cy + ch + 11, 4, 0, 7); g.fill(); } if (heatK > .4) Draw.glow(g, cx + Lfull / 2, cy + ch + 10, Lfull * .4, '255,120,40', (heatK - .4) * .5);
+  const v = spd(st.T); mols.forEach(m => { const x = cx + 6 + m.x * (Lp - 12), y = cy + 6 + m.y * (ch - 12), s = Math.hypot(m.vx, m.vy) * v / 70, c = Math.min(1, s / 2); g.fillStyle = `rgb(${60 + c * 195},${110 - c * 60},${235 - c * 200})`; g.beginPath(); g.arc(x, y, nar ? 4 : 5.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x - 1.5, y - 1.5, 1.6, 0, 7); g.fill(); });
+  const px = cx + Lp; const pg = g.createLinearGradient(px, 0, px + 22, 0); pg.addColorStop(0, '#c9ced6'); pg.addColorStop(.5, '#f2f4f7'); pg.addColorStop(1, '#8a929c'); g.fillStyle = pg; g.fillRect(px, cy + 3, 22, ch - 6); g.fillStyle = '#59616c'; g.fillRect(px + 22, cy + ch / 2 - 6, cw - Lp - 30, 12); g.fillStyle = '#e2543a'; Draw.rr(g, cx + cw - 22, cy + ch / 2 - 26, 18, 52, 6); g.fill();
+  if (Mi && Mi.free) { g.fillStyle = '#2b2f36'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`바깥 압력 ${(Pext / 1e3).toFixed(0)} kPa → 피스톤 자유`, nar ? cx : px + 30, cy - 10); }
+  g.fillStyle = '#59616c'; g.fillRect(cx - 30, cy + ch * .35, 30, 14); g.fillStyle = '#2e6fe0'; Draw.rr(g, cx - 64, cy + ch * .1, 36, ch * .8, 12); g.fill(); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText('기체', cx - 46, cy + ch / 2);
+  const gx = nar ? W - 70 : cx + cw + 90, gy = nar ? top + 30 : cy + 70, gr = nar ? 44 : 70; gauge(g, gx, gy, gr, gaugeP); const tx = nar ? 40 : gx, ty = nar ? top + 30 : gy + gr + 80; g.fillStyle = '#2b2f36'; g.font = `800 ${nar ? 12 : 14}px ui-monospace,monospace`; g.textAlign = nar ? 'left' : 'center';
+  g.fillText(`T ${st.T.toFixed(0)} K (${(st.T - 273).toFixed(0)} ℃)`, tx, ty); g.fillText(`V ${st.V.toFixed(2)} L · 분자 ${st.N}개`, tx, ty + 20); g.fillText(`충돌 ${hitRate.toFixed(0)}회/초`, tx, ty + 40); if (Mi && Mi.live && phase === 'run') { g.fillStyle = '#2fa86a'; g.fillText(`유지 ${live.ok.toFixed(1)}/12초`, tx, ty + 60); }
+  if (!nar) { const ph = 160; const im = MC[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 150, H - ph - 40, ph * .88, ph); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(242,244,247,.96)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.strokeStyle = '#2b2f36'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2b2f36'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(Mi && phase !== 'quiz' ? `🔧 ${Mi.n} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(242,244,247,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2b2f36'; g.lineWidth = 2; g.stroke(); const fi = MC[face] || MC.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2b2f36'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; wall(g, W, H); if (!mols.length) setN(40); const cx = W * .2, cy = H * .35, cw = W * .6, ch = H * .3; g.fillStyle = 'rgba(220,240,255,.6)'; g.fillRect(cx, cy, cw, ch); g.strokeStyle = '#59616c'; g.lineWidth = 4; g.strokeRect(cx, cy, cw, ch); mols.forEach((m, i) => { const x = cx + ((m.x + tm * m.vx * .2) % 1 + 1) % 1 * cw, y = cy + ((m.y + tm * m.vy * .2) % 1 + 1) % 1 * ch; g.fillStyle = i % 3 ? '#2e6fe0' : '#e2543a'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }); };
+app.demo = [
+  {say: '작은 공 하나하나가 기체 분자예요. <b>빨강은 빠른</b>, 파랑은 느린 분자 — 같은 온도에서도 속력이 제각각이에요.', do: () => { auto = false; }, wait: 3000},
+  {say: '🔥 가열하면 분자가 빨라져 피스톤에 <b>더 자주, 더 세게</b> 부딪혀요 → 압력계 바늘이 올라가요.', do: () => { auto = true; }, wait: 3500},
+  {say: '주문을 맞추면 ✔ 확인! 이제 직접 해 봐요.', do: () => { auto = false; keys = {}; }, wait: 1500}];
+</script>
+</body>
+</html>

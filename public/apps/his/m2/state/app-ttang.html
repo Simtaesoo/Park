@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 삼국 땅따먹기</title>
+<meta name="description" content="성에서 성으로 군사를 끌어 보내 한강 유역을 차지하는 실시간 영역 전략 게임 — 근초고왕, 광개토 대왕·장수왕, 진흥왕의 세 시대">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.tt-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.tt-ui > *{pointer-events:auto}
+.tt-hud{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none!important;max-width:calc(100% - 16px)}
+.tt-hud > div{background:rgba(35,38,42,.92);color:#ece8df;border:2px solid #111;border-radius:6px;padding:3px 10px;font:700 14px var(--f-body);box-shadow:0 3px 0 #111;white-space:nowrap}
+.tt-hud b{color:#d8b46a}
+.tt-card{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,16,18,.6);padding:14px}
+.tt-card .box{max-width:560px;width:100%;background:#d9d4c8;color:#1d1a12;border:3px solid #111;border-radius:6px;box-shadow:inset 0 0 40px rgba(0,0,0,.25),0 10px 0 #111;padding:16px 18px;max-height:calc(100% - 24px);overflow:auto}
+.tt-card h3{margin:0 0 6px;font:400 24px var(--f-display);letter-spacing:2px}
+.tt-card .tag{display:inline-block;background:#1d1a12;color:#d8b46a;padding:1px 8px;font:700 12.5px var(--f-body);margin-bottom:6px}
+.tt-card p{margin:0 0 8px;line-height:1.6;font-size:15px}
+.tt-card .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tt-card button{border:3px solid #111;background:#ece8df;color:#1d1a12;font:700 15px var(--f-body);padding:8px 10px;border-radius:6px;box-shadow:0 4px 0 #111;min-height:48px;text-align:left}
+.tt-card button small{display:block;font-weight:500;font-size:12.5px;margin-top:2px;color:#4a463c}
+.tt-card button.go{background:#d8b46a;text-align:center;display:block;margin:8px auto 0;padding:8px 26px}
+@media (max-width:600px){.tt-card .row{grid-template-columns:1fr}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 삼국 땅따먹기 (역사② 1단원 3차시 · 9역08-02) — 실시간 영역 전략 =====================
+   착안(원리만): 성 사이로 군사를 끌어 보내는 모바일 영역 게임의 '끌기 한 번 = 명령', '시간이 지나면 불어나는 군사', '여러 맞수가 동시에 움직이는 압박'.
+   역사 지식이 곧 규칙:
+   · 한강 유역: 땅이 기름지고, 서해로 중국과 바로 통한다 → 한강 성을 가진 나라는 모든 성의 군사가 더 빨리 늘어난다.
+   · 4세기 근초고왕: 마한을 아우르고 371년 평양성을 공격(고국원왕 전사).
+   · 5세기 광개토 대왕·장수왕: 요동을 차지하고, 427년 평양 천도, 475년 백제 한성 함락. 신라와 백제는 433년 나제 동맹으로 맞섰다.
+   · 6세기 진흥왕: 551년 백제와 함께 한강 유역을 되찾고, 553년 동맹을 깨고 한강 하류까지 차지, 554년 관산성에서 백제 성왕 전사, 562년 대가야 정복.
+   모형의 한계: 성의 위치·군사 수·걸리는 시간은 게임을 위한 어림이며, 실제 경계는 이보다 훨씬 복잡하게 바뀌었다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+/* ---------- 땅(경도·위도 어림) ---------- */
+const LAND = [[119.5, 40.0], [121.0, 40.8], [122.1, 40.9], [122.3, 40.5], [121.7, 39.7], [121.3, 38.85], [122.1, 39.1], [123.3, 39.6], [124.4, 39.85], [124.9, 39.6], [125.4, 39.45], [125.2, 38.9], [125.0, 38.6], [124.75, 38.1], [125.4, 37.85], [126.1, 37.75], [126.55, 37.7], [126.6, 37.4], [126.8, 37.0], [126.2, 36.85], [126.15, 36.55], [126.55, 36.0], [126.5, 35.5], [126.35, 35.0], [126.4, 34.45], [126.75, 34.35], [127.3, 34.55], [127.7, 34.7], [128.3, 34.85], [128.75, 35.0], [129.05, 35.1], [129.35, 35.45], [129.55, 36.0], [129.45, 36.6], [129.35, 37.1], [129.05, 37.6], [128.6, 38.25], [128.3, 38.65], [127.5, 39.15], [127.6, 39.75], [128.4, 40.1], [129.2, 40.7], [129.75, 41.6], [130.2, 42.0], [130.65, 42.3], [131.2, 42.6], [131.5, 44.6], [119.5, 44.6]];
+const RIVERS = {한강: [[128.4, 37.3], [127.9, 37.5], [127.4, 37.55], [127.0, 37.55], [126.6, 37.65]], 대동강: [[126.6, 39.6], [126.2, 39.2], [125.75, 39.03], [125.3, 38.75]], 압록강: [[128.1, 41.9], [127.2, 41.6], [126.2, 41.0], [125.3, 40.4], [124.4, 39.85]], 금강: [[127.6, 35.9], [127.5, 36.3], [127.12, 36.46], [126.91, 36.28], [126.7, 36.0]], 낙동강: [[128.7, 36.9], [128.5, 36.4], [128.35, 35.8], [128.6, 35.4], [128.95, 35.1]], 요하: [[123.5, 43.4], [123.0, 42.2], [122.6, 41.4], [122.1, 40.9]]};
+const NODES = {
+  liaodong: ['요동성', 122.9, 41.3, 3], gungnae: ['국내성', 126.2, 41.1, 4], buyeo: ['부여성', 126.0, 43.6, 2], pyongyang: ['평양성', 125.75, 39.03, 4], hamhung: ['동옥저', 127.5, 40.0, 2],
+  daebang: ['대방(해주)', 125.7, 38.1, 2], hanseong: ['한성', 127.1, 37.52, 4, 1], dangHang: ['당항성', 126.8, 37.2, 2, 1], gukwon: ['국원성(충주)', 127.93, 36.97, 3, 1], siljik: ['실직(삼척)', 129.17, 37.4, 2],
+  sabi: ['웅진·사비', 127.0, 36.37, 3], gwansan: ['관산성', 127.57, 36.3, 2], mahan: ['마한(영산강)', 126.75, 35.05, 3],
+  geumseong: ['금성(경주)', 129.21, 35.84, 4], daegaya: ['대가야', 128.26, 35.73, 3], geumgwan: ['금관가야', 128.88, 35.23, 3]
+};
+const EDGES = [['liaodong', 'gungnae'], ['liaodong', 'buyeo'], ['buyeo', 'gungnae'], ['gungnae', 'pyongyang'], ['gungnae', 'hamhung'], ['liaodong', 'pyongyang'], ['pyongyang', 'hamhung'], ['pyongyang', 'daebang'], ['daebang', 'hanseong'], ['daebang', 'dangHang'], ['hamhung', 'siljik'], ['hamhung', 'gukwon'],
+  ['hanseong', 'dangHang'], ['hanseong', 'gukwon'], ['dangHang', 'sabi'], ['hanseong', 'sabi'], ['gukwon', 'siljik'], ['gukwon', 'gwansan'], ['gukwon', 'geumseong'], ['sabi', 'mahan'], ['sabi', 'gwansan'], ['gwansan', 'daegaya'], ['mahan', 'daegaya'],
+  ['siljik', 'geumseong'], ['geumseong', 'daegaya'], ['geumseong', 'geumgwan'], ['daegaya', 'geumgwan'], ['gwansan', 'geumseong']];
+const NAT = {gog: ['고구려', '#c0392b'], bae: ['백제', '#2f6fb0'], sil: ['신라', '#d9a21b'], gay: ['가야', '#3f8f5a'], neu: ['작은 나라·부족', '#7a776e']};
+const SCEN = {
+  bae: {me: 'bae', year: '4세기 후반', king: '근초고왕', title: '백제의 전성기', own: {hanseong: 'bae', dangHang: 'bae', sabi: 'bae', gukwon: 'bae', pyongyang: 'gog', daebang: 'gog', gungnae: 'gog', liaodong: 'neu', buyeo: 'neu', hamhung: 'gog', siljik: 'sil', geumseong: 'sil', daegaya: 'gay', geumgwan: 'gay', gwansan: 'bae', mahan: 'neu'},
+    goal: ['mahan', 'pyongyang'], goalText: '남쪽 <b>마한</b>을 아우르고, 북쪽 <b>평양성</b>을 쳐라(371년 고국원왕 전사).', allies: [], text: '백제 근초고왕은 마한을 남김없이 아우르고, 북쪽으로 고구려를 쳐서 평양성까지 올라갔다. 바다 건너 중국·왜와도 활발히 교류했다.'},
+  gog: {me: 'gog', year: '5세기', king: '광개토 대왕·장수왕', title: '고구려의 전성기', own: {liaodong: 'neu', gungnae: 'gog', buyeo: 'neu', pyongyang: 'gog', hamhung: 'gog', daebang: 'gog', hanseong: 'bae', dangHang: 'bae', gukwon: 'bae', sabi: 'bae', gwansan: 'bae', mahan: 'bae', siljik: 'sil', geumseong: 'sil', daegaya: 'gay', geumgwan: 'gay'},
+    goal: ['liaodong', 'hanseong', 'gukwon'], goalText: '<b>요동</b>을 차지하고, 남쪽으로 내려가 <b>한성</b>(475)과 남한강 <b>국원성</b>(충주 고구려비)까지!', allies: [['bae', 'sil']], text: '광개토 대왕은 요동과 만주를 차지했고, 장수왕은 427년 평양으로 도읍을 옮겨 남쪽으로 내려갔다. 위협을 느낀 백제와 신라는 433년 <b>나제 동맹</b>을 맺어 함께 맞섰다.'},
+  sil: {me: 'sil', year: '6세기', king: '진흥왕', title: '신라의 전성기', own: {liaodong: 'gog', gungnae: 'gog', buyeo: 'gog', pyongyang: 'gog', hamhung: 'gog', daebang: 'gog', hanseong: 'gog', dangHang: 'gog', gukwon: 'gog', siljik: 'sil', geumseong: 'sil', sabi: 'bae', gwansan: 'bae', mahan: 'bae', daegaya: 'gay', geumgwan: 'sil'},
+    goal: ['hanseong', 'dangHang', 'gukwon', 'daegaya'], goalText: '백제와 함께 고구려에게서 <b>한강 유역</b>을 되찾고(551), 한강 하류 <b>당항성</b>까지 차지하라. 마지막은 <b>대가야</b>(562).', allies: [['bae', 'sil']], betray: true, text: '진흥왕은 백제 성왕과 함께 551년 고구려가 차지한 한강 유역을 되찾았다. 그 뒤 신라는 동맹을 깨고 한강 하류까지 차지해 서해로 중국과 직접 통하게 되었다.'}
+};
+
+/* ---------- 앱 ---------- */
+const GUIDE = {hat: 'gogu', armor: true, armorColor: '#8a8f86', robe: '#5a4a3a', face: 'happy', beard: 'long', plume: '#d8b46a', prop: 'scroll'};
+const app = AppKit({
+  id: 'm2-ttang', theme: 'stele', immersive: true, dark: true, back: '../index.html#u1',
+  title: '삼국 땅따먹기', unit: '역사② 1단원 3차시 · 고구려·백제·신라의 성장',
+  lead: '삼국은 차례로 전성기를 맞으며 한강 유역을 두고 다투었습니다. 성에서 성으로 군사를 끌어 보내 땅을 넓혀 보세요. 고를 수 있는 시대는 셋!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 큰 비석에 나라의 일을 새기는 석공이야.', '성을 누르고 이웃 성으로 끌면 군사가 출발해. 군사는 시간이 지나면 불어나지.', '한강 유역을 차지한 나라가 강해졌어. 왜 그랬을까?'],
+    symbols: ['高', '句', '麗', '百', '濟', '新', '羅', '漢']},
+  modes: [{key: 'bae', name: '백제 · 근초고왕', desc: '4세기 — 마한을 아우르고 평양성으로', icon: '🔵'},
+          {key: 'gog', name: '고구려 · 광개토·장수왕', desc: '5세기 — 요동과 한강을 모두', icon: '🔴'},
+          {key: 'sil', name: '신라 · 진흥왕', desc: '6세기 — 한강 유역과 대가야', icon: '🟡'}],
+  howto: ['<b>내 성</b>을 누른 채 <b>이웃 성</b>(길로 이어진 성)으로 끌면 군사 절반이 출발해요.', '군사는 성마다 저절로 늘어나요. 큰 성일수록 빨리!', '<b>한강 유역</b>(한성·당항성·국원성) 성을 가지면 모든 성의 군사가 1.5배 빨리 늘어요.', '목표 성을 모두 차지해 <b>10초</b> 지키면 승리. 수도를 잃으면 끝.'],
+  recap: '<b>삼국의 전성기와 한강</b>: 4세기 <b>백제 근초고왕</b>은 마한을 아우르고 평양성을 공격했다. 5세기 <b>고구려 광개토 대왕</b>은 요동과 만주로 땅을 넓혔고, <b>장수왕</b>은 평양으로 도읍을 옮긴 뒤 475년 백제 한성을 차지했다(백제는 웅진으로 옮김). 이에 백제와 신라는 <b>나제 동맹</b>(433)을 맺었다. 6세기 <b>신라 진흥왕</b>은 백제와 함께 한강 유역을 되찾은 뒤 동맹을 깨고 한강 하류까지 차지했고(553), 관산성 전투(554)에서 백제 성왕이 전사했다. 진흥왕은 562년 대가야도 정복했다. 한강 유역은 땅이 기름지고 사람이 많으며, 서해로 중국과 바로 통할 수 있어 삼국이 모두 차지하려 했다.<br><small>모형의 한계: 지도는 남쪽을 늘리고 만주를 줄인 약도이며, 성의 위치와 군사 수, 시간은 게임을 위한 어림입니다. 웅진과 사비는 한 성으로 합쳤습니다. 실제 경계는 해마다 복잡하게 바뀌었습니다.</small>',
+  startLabel: '출정!'
+});
+const S = app.S;
+
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'tt-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'tt-hud'}); ui.appendChild(hud);
+let card = null;
+function newGame(sk){ const sc = SCEN[sk]; G = {sk, sc, me: sc.me, t: 0, nodes: {}, armies: [], fx: [], texts: [], drag: null, allies: sc.allies.map(a => a.slice()), hold: 0, over: false, aiT: {}, betrayAsked: false, kwansan: false, paused: true};
+  for (const k in NODES) { const [n, lon, lat, size, han] = NODES[k], own = sc.own[k]; G.nodes[k] = {k, n, lon, lat, size, han: !!han, own, troops: own === 'neu' ? 10 + size * 3 : own === sc.me ? 12 + size * 3 : 14 + size * 5, cap: own === 'neu' ? 30 : 99, pulse: 0}; }
+  Object.values(NAT).forEach((_, i) => {}); buildSide(); renderHud();
+  showCard(`<span class="tag">${sc.year} · ${sc.king}</span><h3>${sc.title}</h3><p>${sc.text}</p><p><b>목표</b>: ${sc.goalText}</p>`, '출정!', () => { G.paused = false; }); }
+function showCard(html, label, go, extra){ card && card.remove(); card = app.el('div', {class: 'tt-card'}); card.innerHTML = `<div class="box">${html}${extra || `<button class="go" type="button" id="ttGo">${label}</button>`}</div>`; ui.appendChild(card);
+  card.addEventListener('pointerdown', e => e.stopPropagation()); const b = card.querySelector('#ttGo'); if (b) b.onclick = () => { card.remove(); card = null; app.sfx.ok(); go && go(); }; return card; }
+const allied = (a, b) => a === b || G.allies.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const adj = (a, b) => EDGES.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const hanBonus = o => Object.values(G.nodes).some(n => n.han && n.own === o) ? 1.5 : 1;
+
+/* ---------- 좌표 ---------- */
+let V = {s: 1, ox: 0, oy: 0};
+const LON0 = 121.4, LON1 = 131.2, LAT0 = 34.0, LAT1 = 44.2, MID = 38.6, KN = .55, KS = 1.45;   /* 약도: 남쪽(삼국 다툼의 무대)을 늘리고 만주를 줄임 */
+const YU = lat => lat >= MID ? (LAT1 - lat) * KN : (LAT1 - MID) * KN + (MID - lat) * KS;
+function fit(){ const top = 54, bot = 12, w = S.w, h = S.h - top - bot, kx = .95, mw = (LON1 - LON0) * kx, mh = YU(LAT0); V.s = Math.min(w / mw, h / mh); V.kx = kx; V.ox = (w - mw * V.s) / 2; V.oy = top + (h - mh * V.s) / 2; }
+const P = (lon, lat) => [V.ox + (lon - LON0) * V.kx * V.s, V.oy + YU(Math.min(LAT1 + 1, lat)) * V.s];
+const np = n => P(n.lon, n.lat);
+const rOf = n => Math.max(13, Math.min(26, V.s * .16 + n.size * 2.2));
+
+/* ---------- 끌기 ---------- */
+function nodeAt(x, y){ let best = null, bd = 1e9; for (const n of Object.values(G.nodes)) { const [nx, ny] = np(n), d = Math.hypot(nx - x, ny - y); if (d < rOf(n) + 14 && d < bd) { bd = d; best = n; } } return best; }
+app.pointer({down(x, y){ if (!G || G.paused || G.over) return; const n = nodeAt(x, y); if (n && n.own === G.me) G.drag = {from: n, x, y}; },
+  move(x, y, held){ if (G && G.drag && held) { G.drag.x = x; G.drag.y = y; } },
+  up(x, y){ if (!G || !G.drag) return; const to = nodeAt(x, y), from = G.drag.from; G.drag = null; if (!to || to === from) return;
+    if (!adj(from.k, to.k)) { app.toast(`${from.n}에서 ${to.n}(으)로 바로 가는 길이 없어요 — 이웃 성으로`, 'bad'); return; } send(from, to); }});
+function send(from, to){ const n = Math.floor(from.troops / 2); if (n < 1) return; from.troops -= n; const [ax, ay] = [from.lon, from.lat], [bx, by] = [to.lon, to.lat], dist = Math.hypot(bx - ax, by - ay);
+  G.armies.push({own: from.own, n, from: from.k, to: to.k, f: 0, sp: .55 / Math.max(.5, dist)}); if (from.own === G.me) app.sfx.whoosh(); }
+
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over || G.paused || card) return; G.t += dt;
+  for (const n of Object.values(G.nodes)) { const rate = n.own === 'neu' ? .25 : (.35 + n.size * .22) * hanBonus(n.own) * (n.own === G.me ? 1.1 : G.sk === 'sil' && n.own === 'gog' ? .5 : .8),   /* 6세기 중엽 고구려는 안으로 귀족 다툼이 심했다 */ cap = n.own === G.me ? n.cap : Math.min(n.cap, 45); if (n.troops < cap) n.troops = Math.min(cap, n.troops + rate * dt); n.pulse = Math.max(0, n.pulse - dt); }
+  for (const a of G.armies) { a.f += a.sp * dt; if (a.f >= 1) { a.done = true; arrive(a); } } G.armies = G.armies.filter(a => !a.done);
+  /* 맞수 생각 */
+  for (const o of ['gog', 'bae', 'sil', 'gay']) { if (o === G.me) continue; G.aiT[o] = (G.aiT[o] ?? (2 + Math.random() * 2)) - dt; if (G.aiT[o] > 0) continue; G.aiT[o] = (o === 'gay' ? 5 : 3.2) + Math.random() * 1.6; ai(o); }
+  /* 신라: 동맹을 깰까 */
+  if (G.sc.betray && !G.betrayAsked && ['hanseong', 'gukwon'].some(k => G.nodes[k].own === 'sil' || G.nodes[k].own === 'bae') && G.nodes.hanseong.own !== 'gog') askBetray();
+  /* 목표 */
+  const goal = G.sc.goal.every(k => G.nodes[k].own === G.me); G.hold = goal ? G.hold + dt : 0; if (G.hold >= 10) return end(true);
+  const caps = {bae: G.sk === 'sil' ? 'sabi' : 'hanseong', gog: G.sk === 'bae' ? 'gungnae' : 'pyongyang', sil: 'geumseong'}; if (G.nodes[caps[G.me]].own !== G.me) return end(false, '수도를 잃었어요');
+  if (G.t > 240) return end(false, '시간이 다 됐어요');
+  for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); for (const f of G.texts) f.t += dt; G.texts = G.texts.filter(f => f.t < f.life);
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function arrive(a){ const to = G.nodes[a.to];
+  if (allied(to.own, a.own)) { if (to.own === a.own) to.troops = a.own === G.me ? to.troops + a.n : Math.min(60, to.troops + a.n); else { /* 동맹의 성: 통과만 */ G.nodes[a.from].own === a.own ? G.nodes[a.from].troops += a.n * .8 : 0; } return; }
+  const capital = ['pyongyang', 'hanseong', 'geumseong', 'gungnae', 'sabi'].includes(to.k); to.troops -= a.n * (capital ? .75 : 1); to.pulse = .4;   /* 도읍은 성벽이 두꺼워 버티기 쉽다 */
+  if (to.troops < 0) { const prev = to.own; to.own = a.own; to.troops = -to.troops; to.cap = 99; G.fx.push({k: 'flag', x: to.lon, y: to.lat, t: 0, life: 1.2, c: NAT[a.own][1]});
+    G.texts.push({lon: to.lon, lat: to.lat, s: `${NAT[a.own][0]}, ${to.n} 차지`, c: NAT[a.own][1], t: 0, life: 1.8});
+    if (a.own === G.me) { app.sfx.win(); event(to, prev); } else if (prev === G.me) { app.sfx.bad(); app.toast(`${to.n}을(를) ${NAT[a.own][0]}에게 빼앗겼다!`, 'bad'); } } }
+function event(n, prev){ const k = n.k, sk = G.sk;
+  if (n.han && !G['m_han']) { G['m_han'] = 1; app.toast('한강 유역을 차지했다! 기름진 땅과 서해 바닷길 — 모든 성의 군사가 더 빨리 는다', 'good'); }
+  if (sk === 'bae' && k === 'pyongyang') app.toast('371년 근초고왕이 평양성을 공격, 고구려 고국원왕이 전사했다', 'good');
+  if (sk === 'bae' && k === 'mahan') app.toast('마한을 아울렀다 — 백제가 남해안까지 이르렀다', 'good');
+  if (sk === 'gog' && k === 'liaodong') app.toast('광개토 대왕이 요동을 차지했다', 'good');
+  if (sk === 'gog' && k === 'hanseong') app.toast('475년 장수왕이 한성을 함락, 백제 개로왕 전사 — 백제는 웅진으로 도읍을 옮겼다', 'good');
+  if (sk === 'gog' && k === 'gukwon') app.toast('남한강 국원성까지! 충주 고구려비가 이를 보여 준다', 'good');
+  if (sk === 'sil' && k === 'daegaya') app.toast('562년 진흥왕이 대가야를 정복했다', 'good');
+  if (sk === 'sil' && k === 'dangHang') app.toast('당항성 — 이제 신라도 서해로 중국과 직접 통한다!', 'good'); }
+function askBetray(){ G.betrayAsked = true; G.paused = true;
+  const c = showCard(`<span class="tag">553년 · 갈림길</span><h3>한강 하류를 어찌할까</h3><p>백제와 힘을 모아 고구려를 몰아냈다(551). 한강 하류는 백제가, 상류는 신라가 나누기로 했지만… 한강 하류를 차지하면 서해로 중국과 바로 통할 수 있다.</p>`, '', null,
+    `<div class="row"><button type="button" id="bt1">동맹을 깨고 차지한다<small>역사 속 진흥왕의 선택. 백제가 원수가 된다</small></button><button type="button" id="bt2">동맹을 지킨다<small>백제와 사이좋게 — 하지만 목표 성은?</small></button></div>`);
+  c.querySelector('#bt1').onclick = () => { G.allies = []; c.remove(); card = null; G.paused = false; app.toast('나제 동맹이 깨졌다! 백제 성왕이 관산성으로 쳐들어온다(554)', 'bad'); G.nodes.gwansan.troops += 10; G.aiT.bae = 0; app.sfx.bad(); };
+  c.querySelector('#bt2').onclick = () => { c.remove(); card = null; G.paused = false; app.toast('동맹을 지켰다. 하지만 한강 하류 성을 차지하려면 언젠가 결단해야 한다…', 'info'); G.betrayAsked = 'kept'; setTimeout(() => { if (G && !G.over && G.betrayAsked === 'kept') { G.betrayAsked = false; } }, 30000); }; }
+function ai(o){ const mine = Object.values(G.nodes).filter(n => n.own === o); if (!mine.length) return; let best = null;
+  for (const n of mine) for (const [a, b] of EDGES) { const k = a === n.k ? b : b === n.k ? a : null; if (!k) continue; const t = G.nodes[k]; if (allied(t.own, o)) continue;
+    const enemyIn = G.armies.filter(x => x.to === k && x.own !== t.own).reduce((s, x) => s + x.n, 0), need = t.troops + 3 - enemyIn, score = n.troops / 2 - need + (t.han ? 6 : 0) + (t.own === G.me ? 2 : 0) + (t.own === 'neu' ? 2 : 0);
+    if (n.troops / 2 > need && (!best || score > best.score)) best = {from: n, to: t, score}; }
+  if (best) send(best.from, best.to);
+  else { /* 앞쪽 성으로 군사 모으기 */ const back = mine.find(n => EDGES.every(([a, b]) => { const k = a === n.k ? b : b === n.k ? a : null; return !k || allied(G.nodes[k].own, o); }) && n.troops > 20); if (back) { const fr = mine.find(m => m !== back && adj(m.k, back.k)); if (fr) send(back, fr); } } }
+function end(ok, why){ if (G.over) return; G.over = true; const n = Object.values(G.nodes).filter(x => x.own === G.me).length, t = Math.round(G.t);
+  const k = 'm2-ttang:best-' + G.sk, prev = app.store.get(k, 9999); if (ok && t < prev) app.store.set(k, t);
+  setTimeout(() => app.finish({stars: !ok ? (n >= 6 ? 1 : 0) : t <= 120 ? 3 : t <= 180 ? 2 : 1, title: ok ? `${G.sc.king}의 꿈을 이뤘다!` : why, summary: `${t}초 · 내 성 ${n}개.${ok ? '' : ' 한강 유역 성부터 차지하면 군사가 더 빨리 늘어요.'}<br>${{bae: '4세기 백제, 5세기 고구려, 6세기 신라 — 전성기의 나라는 언제나 한강 유역을 차지했다.', gog: '고구려의 남진에 백제와 신라는 나제 동맹으로 맞섰다.', sil: '한강 유역을 차지한 신라는 당항성을 통해 중국과 직접 교류하며 삼국 통일의 발판을 마련했다.'}[G.sk]}`}), 600); }
+
+/* ---------- 머리 줄·서랍 ---------- */
+function renderHud(){ if (!G) return; const cnt = o => Object.values(G.nodes).filter(n => n.own === o).length; const goals = G.sc.goal.map(k => `${G.nodes[k].own === G.me ? '✔' : '○'}${G.nodes[k].n}`).join(' ');
+  hud.innerHTML = `<div style="color:${NAT[G.me][1]}">${NAT[G.me][0]} 성 <b>${cnt(G.me)}</b>${hanBonus(G.me) > 1 ? ' · 한강 ×1.5' : ''}</div><div>목표 ${goals}${G.hold > 0 ? ` · 지키기 <b>${Math.ceil(10 - G.hold)}</b>` : ''}</div><div>⏱ ${Math.floor(G.t)}/240</div>`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>한강 유역</b>(한성·당항성·국원성): 기름진 땅, 많은 사람, 서해로 중국과 통하는 길 → 가지면 군사가 1.5배 빨리 는다.</li><li><b>나제 동맹</b>(433): 고구려에 맞서 백제와 신라가 손잡음 — 동맹끼리는 싸우지 않는다.</li><li><b>553년</b>: 신라가 동맹을 깨고 한강 하류를 차지, 554년 관산성 전투.</li><li>큰 성(도읍)일수록 군사가 빨리 늘어나고, 도읍은 성벽이 두꺼워 공격이 덜 먹힌다.</li><li>6세기 중엽 고구려는 안으로 귀족 다툼이 심해 힘이 약해졌다(신라 시대에서 고구려 군사가 느리게 는다).</li></ul>`); }
+
+/* ---------- 그리기: 비석 위의 지도 ---------- */
+let stone = null;
+function stonePat(g){ if (stone) return stone; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#5e5c56'; x.fillRect(0, 0, 200, 200); const R = D.rng(8);
+  for (let i = 0; i < 1400; i++) { x.fillStyle = R() < .5 ? `rgba(0,0,0,${R() * .18})` : `rgba(255,255,255,${R() * .08})`; x.fillRect(R() * 200, R() * 200, 1 + R() * 3, 1 + R() * 3); }
+  for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(110,140,90,${R() * .18})`; x.beginPath(); x.arc(R() * 200, R() * 200, 4 + R() * 14, 0, TAU); x.fill(); } return stone = x.createPattern(c, 'repeat'); }
+function poly(g, pts){ g.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+function draw(g, w, h, t){ fit();
+  g.fillStyle = '#2a3a44'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < h; y += 14) { g.beginPath(); g.moveTo(0, y + Math.sin(t + y) * 2); g.lineTo(w, y); g.stroke(); }
+  /* 땅: 비석 돌결 + 새긴 테두리 */
+  poly(g, LAND); g.closePath(); g.fillStyle = stonePat(g); g.fill(); g.lineWidth = 4; g.strokeStyle = '#1b1c1e'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.save(); g.translate(1.5, 1.5); poly(g, LAND); g.closePath(); g.stroke(); g.restore();
+  /* 나라 땅 물들이기(성 주위 원) */
+  g.save(); poly(g, LAND); g.closePath(); g.clip(); for (const n of Object.values(G.nodes)) { const [x, y] = np(n), r = V.s * .9 * (.7 + n.size * .12); const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = NAT[n.own][1]; gr.addColorStop(0, c + '66'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.restore();
+  /* 강 */
+  for (const [nm, r] of Object.entries(RIVERS)) { g.strokeStyle = nm === '한강' ? '#8fc4e0' : 'rgba(143,176,200,.7)'; g.lineWidth = nm === '한강' ? 4 : 2.5; poly(g, r); g.stroke(); const [lx, ly] = P(...r[Math.floor(r.length / 2)]); D.text(g, nm, lx, ly - 10, {size: nm === '한강' ? 13 : 11, weight: 700, color: nm === '한강' ? '#bfe4f6' : '#a9c4d6', stroke: '#1b1c1e', strokeW: 3}); }
+  /* 길 */
+  for (const [a, b] of EDGES) { const [x1, y1] = np(G.nodes[a]), [x2, y2] = np(G.nodes[b]); g.strokeStyle = 'rgba(20,20,20,.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = 'rgba(216,180,106,.35)'; g.lineWidth = 2; g.setLineDash([5, 6]); g.stroke(); g.setLineDash([]); }
+  /* 끌기 화살표 */
+  if (G.drag) { const [x, y] = np(G.drag.from), to = nodeAt(G.drag.x, G.drag.y), ok = to && to !== G.drag.from && adj(G.drag.from.k, to.k); D.arrow(g, x, y, G.drag.x, G.drag.y, ok ? '#d8b46a' : 'rgba(236,232,223,.5)', 5);
+    for (const [a, b] of EDGES) { const k = a === G.drag.from.k ? b : b === G.drag.from.k ? a : null; if (!k) continue; const [nx, ny] = np(G.nodes[k]); g.strokeStyle = 'rgba(216,180,106,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(nx, ny, rOf(G.nodes[k]) + 8 + Math.sin(t * 6) * 2, 0, TAU); g.stroke(); } }
+  /* 군사 행렬 */
+  for (const a of G.armies) { const A = G.nodes[a.from], B = G.nodes[a.to], [x1, y1] = np(A), [x2, y2] = np(B), x = D.lerp(x1, x2, a.f), y = D.lerp(y1, y2, a.f), ang = Math.atan2(y2 - y1, x2 - x1), m = Math.min(8, Math.ceil(a.n / 4));
+    for (let i = 0; i < m; i++) { const bx = x - Math.cos(ang) * i * 7 + Math.sin(ang) * ((i % 2) * 6 - 3), by = y - Math.sin(ang) * i * 7 - Math.cos(ang) * ((i % 2) * 6 - 3); soldier(g, bx, by, NAT[a.own][1], t * 8 + i); }
+    D.text(g, String(a.n), x, y - 18, {size: 12, weight: 700, color: '#fff', stroke: '#111', strokeW: 3}); }
+  /* 성 */
+  for (const n of Object.values(G.nodes)) castle(g, n, t);
+  /* 깃발 효과·글자 */
+  G.fx.forEach(f => { if (f.k !== 'flag') return; const [x, y] = P(f.x, f.y), a = 1 - f.t / f.life; g.strokeStyle = f.c; g.globalAlpha = a; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 20 + f.t * 60, 0, TAU); g.stroke(); g.globalAlpha = 1; });
+  G.texts.forEach(f => { const [x, y] = P(f.lon, f.lat); g.globalAlpha = Math.min(1, (1 - f.t / f.life) * 2); D.text(g, f.s, x, y - 44 - f.t * 20, {size: 14, weight: 900, color: '#fff', stroke: f.c, strokeW: 4}); g.globalAlpha = 1; }); }
+function soldier(g, x, y, c, ph){ g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 5, 4, 1.6, 0, 0, TAU); g.fill(); g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3, y + 4); g.lineTo(x, y - 4 + Math.sin(ph) * .8); g.lineTo(x + 3, y + 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(x, y - 6, 2.2, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#111'; g.beginPath(); g.moveTo(x + 3, y - 8); g.lineTo(x + 3, y + 3); g.stroke(); }
+function castle(g, n, t){ const [x, y] = np(n), r = rOf(n), c = NAT[n.own][1], isGoal = G.sc.goal.includes(n.k);
+  if (isGoal) { g.strokeStyle = `rgba(216,180,106,${.6 + .4 * Math.sin(t * 3)})`; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.arc(x, y, r + 9, 0, TAU); g.stroke(); g.setLineDash([]); }
+  if (n.han) { g.strokeStyle = '#8fc4e0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, TAU); g.stroke(); }
+  /* 돌 성벽(톱니) */
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(x + 2, y + 3, r, 0, TAU); g.fill();
+  g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = i % 2 ? r : r * .86; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - r * .25, y - r * .3, r * .45, 0, TAU); g.fill();
+  if (n.pulse > 0) { g.fillStyle = `rgba(255,255,255,${n.pulse})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  D.text(g, String(Math.floor(n.troops)), x, y + 1, {size: Math.max(13, r * .72), weight: 900, color: '#fff', stroke: '#111', strokeW: 4});
+  D.text(g, n.n, x, y + r + 11, {size: 12, weight: 700, color: '#ece8df', stroke: '#111', strokeW: 3.5}); }
+app.draw = (g, w, h) => { if (!G) return; draw(g, w, h, performance.now() / 1000); };
+app.onStart = o => newGame(o.mode || 'gog');
+
+/* ---------- 살아 있는 타이틀 ---------- */
+app.attract = (g, w, h, t) => { const keep = G, sv = S.w, sh = S.h; S.w = w; S.h = h; if (!app._att) { newGame('gog'); app._att = G; card && (card.remove(), card = null); G.paused = false; } G = app._att; G.paused = false;
+  app.step(1 / 60); G.over = false; draw(g, w, h, t); g.fillStyle = 'rgba(20,22,26,.35)'; g.fillRect(0, 0, w, h); S.w = sv; S.h = sh; G = keep; };
+
+/* ---------- 시범 ---------- */
+const scr = k => () => np(G.nodes[k]);
+app.demo = [
+  {say: '고구려 장수왕이 되어 볼까요? 붉은 성이 <b>내 성</b>, 숫자는 군사 수예요.', do: () => { if (card) card.querySelector('#ttGo').click(); }, wait: 2400},
+  {say: '<b>평양성</b>을 누른 채 이웃 <b>대방</b>으로 끌면 군사 절반이 출발!', drag: () => [scr('pyongyang')(), scr('daebang')()], ms: 1200, wait: 1600},
+  {say: '<b>한강 유역</b>(파란 테) 성을 차지하면 모든 성의 군사가 1.5배 빨리 늘어요.', wait: 2600},
+  {say: '금빛 점선 테가 <b>목표 성</b>. 모두 차지하고 10초 지키면 승리!', wait: 2600}
+];
+window.__tt = {get G(){ return G; }, send, newGame, end, NODES, ai, step: dt => app.step(dt)};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

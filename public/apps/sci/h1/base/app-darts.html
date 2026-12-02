@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>다트 측정 바 · 측정과 어림, 정확도와 정밀도</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:16px;min-height:60px;min-width:64px;flex:0 1 180px;padding:4px 8px;border-radius:14px;border:3px solid #200a14;color:#200a14;background:#ffe9b0;box-shadow:0 5px 0 #200a14;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb .go{background:#ff7a5a;color:#fff}.tb .hold{background:#9cd8ff}.tb .ar{flex:0 0 60px;min-width:60px}.tb .done{background:#7be07a}
+.tb button[aria-pressed="true"]{transform:translateY(3px);box-shadow:0 2px 0 #200a14;background:#fff}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.tb[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:84px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #200a14;background:#fff;color:#200a14;box-shadow:0 3px 0 #200a14;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-01-03] 측정과 어림, 정확도와 정밀도, 측정 표준 — 과학의 기초 3차시 게임.
+     다트 측정 바(2026-11-07): 흔들리는 조준점에 맞춰 던지는 다트 게임과 조준기 영점 조절에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 3차시): 정확도 = 참값(과녁 한가운데)에 가까운 정도, 정밀도 = 여러 번 잰 값이 서로 모인 정도.
+     계통 오차(조준기가 한쪽으로 치우침) → 영점 조절(보정)로 고친다. 우연 오차(손 떨림) → 여러 번 재어 평균, 흔들림을 줄인다.
+     눈금 읽기: 최소 눈금의 1/10까지 어림 — 1 mL 눈금 실린더 23.4 mL, 1 mm 눈금 자 4.37 cm(유효 숫자 = 확실한 숫자 + 어림한 숫자 1자리).
+     모형 한계: 다트 한 발을 측정 한 번으로 본 비유다. 실제 측정의 오차는 기기·환경·측정자 등 여러 원인이 섞여 있고, 흔들림 크기·치우침은 게임용 값이다. -->
+<script>
+const RDS = [{k: 'bias', n: '1라운드 · 새 조준기', bias: [.34, -.26], sway: .05, say: '새 조준기로 다섯 발! 조준점이 과녁 한가운데를 지날 때 🎯 던지기.'},
+  {k: 'calib', n: '영점 조절', say: '다트가 한쪽에 모였네요. 조준기를 반대쪽으로 옮겨 영점을 맞춰요(⬅➡⬆⬇). 맞으면 ✅!'},
+  {k: 'fixed', n: '2라운드 · 영점 맞춘 조준기', bias: null, sway: .05, say: '영점을 맞췄으니 다시 다섯 발!'},
+  {k: 'read', n: '눈금 읽기 쉬는 시간', say: ''},
+  {k: 'shake', n: '3라운드 · 떨리는 손', bias: [0, 0], sway: .3, say: '긴장해서 손이 떨려요! 흔들림이 커요. 그래도 다섯 발!'},
+  {k: 'breath', n: '4라운드 · 숨 고르기', bias: [0, 0], sway: .3, breath: true, say: '이번엔 😮‍💨 숨 고르기를 누르고 있으면 흔들림이 줄어요(숨은 한정!).'}];
+const QG = {bias: {q: '🎯 1라운드 다트 무리는 어떤 상태일까?', o: ['정밀하지만 정확하지 않다(한쪽에 모임)', '정확하지만 정밀하지 않다', '정확하고 정밀하다'], a: 0, ex: '서로 가깝게 모였으니 정밀도는 높지만, 한가운데(참값)에서 벗어났으니 정확도는 낮아요 → 계통 오차, 영점 조절로 고쳐요.'},
+  fixed: {q: '🎯 영점을 맞춘 2라운드는?', o: ['정확하고 정밀하다', '정밀하지만 정확하지 않다', '정확하지도 정밀하지도 않다'], a: 0, ex: '계통 오차(치우침)를 보정하니 한가운데에 모여요 — 정확도와 정밀도 모두 높아요.'},
+  shake: {q: '🎯 3라운드(떨리는 손)는? 노란 + 표시는 다섯 발의 평균 위치예요.', o: ['정밀도는 낮지만 평균은 한가운데에 가깝다', '정밀도는 높지만 정확도가 낮다', '조준기 영점이 틀어졌다'], a: 0, ex: '흩어짐(우연 오차)이 커서 정밀도가 낮지만 평균은 참값에 가까워요. 여러 번 재어 평균을 내거나 흔들림을 줄여요.'}};
+const QR = [{img: 'cyl', q: '📏 최소 눈금 1 mL인 눈금 실린더의 물 높이(액면 아래쪽)를 바르게 기록한 것은?', o: ['23.4 mL', '23 mL', '23.45 mL'], a: 0, ex: '최소 눈금(1 mL)의 1/10인 0.1 mL 자리까지 어림해 23.4 mL. 23 mL는 어림을 안 했고, 23.45 mL는 어림을 두 자리나 했어요.'},
+  {img: 'ruler', q: '📏 최소 눈금 1 mm인 자로 잰 지우개 길이를 바르게 기록한 것은?', o: ['4.37 cm', '4.3 cm', '4.4 cm'], a: 0, ex: '1 mm = 0.1 cm의 1/10인 0.01 cm 자리까지 어림해 4.37 cm(유효 숫자 3개).'}];
+const app = AppKit({
+  id: 'darts', title: '다트 측정 바', unit: '고1 · 통합과학1 · 01 과학의 기초 · 3차시', back: '../../index.html#hi1', sim: 'sim.html#measure', theme: 'pit', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#7a2a3a', shirt: '#f4e8d0', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'curly', face: 'happy', pose: 'wave', prop: 'cup'}, say: ['어서 와요, 다트 측정 바예요!', '다트 한 발은 측정 한 번이에요. 과녁 한가운데가 참값!', '가운데 가까우면 정확, 서로 모이면 정밀 — 오늘은 둘 다 잡아 봐요.'], symbols: ['🎯', '±', '평균', '⚖', '0.1', '📏']},
+  modes: [{key: 'std', icon: '🎯', name: '측정 수업 4라운드', desc: '영점 조절 · 눈금 읽기'}, {key: 'free', icon: '🍹', name: '점수 내기 20발', desc: '무작위 치우침·떨림'}],
+  lead: '조준점(분홍 원)이 저절로 흔들려요. 과녁 한가운데를 지날 때 <b>[🎯 던지기]</b>(스페이스바·화면 누르기)! 다섯 발마다 다트 무리를 보고 <b>정확도</b>(가운데에 가까운가)와 <b>정밀도</b>(서로 모였는가)를 판정해요.',
+  howto: ['🎯 던지기: 조준점 위치 + 조준기 치우침(계통 오차) + 손 흔들림(우연 오차)으로 꽂혀요.', '영점 조절: 치우친 쪽의 반대로 조준기를 옮겨요.', '😮‍💨 숨 고르기(4라운드): 누르고 있는 동안 흔들림이 줄어요.', '노란 + 는 다섯 발의 평균 위치예요.'],
+  recap: '<b>정확도</b>는 측정값이 <b>참값</b>에 가까운 정도, <b>정밀도</b>는 여러 번 잰 값이 <b>서로 가깝게 모인</b> 정도예요. 한쪽으로 치우치는 <b>계통 오차</b>는 <b>기기 보정(영점 조절)</b>으로, 들쭉날쭉한 <b>우연 오차</b>는 <b>여러 번 재어 평균</b>으로 줄여요. 측정값은 최소 눈금의 <b>1/10까지 어림</b>해 읽고, 확실한 숫자 + 어림한 숫자 1자리가 <b>유효 숫자</b>예요.',
+  startLabel: '바 입장', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'apron', color: '#7a2a3a', shirt: '#f4e8d0', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'curly'};
+const BAR = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => BAR[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'cup', size: 130}))));
+let phase = 'idle', mode = 'std', ri = -1, R = null, darts = [], bias = [0, 0], corr = [0, 0], sway = .05, thrown = 0, breath = 1, holding = false, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, aim = [0, 0], readI = 0, fly = null, allRounds = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function nextRound(){ ri++; const N = mode === 'std' ? RDS.length : 4; if (ri >= N) return finish(); R = mode === 'std' ? RDS[ri] : {k: 'free', n: `${ri + 1}세트`, bias: [(Math.random() - .5) * .5, (Math.random() - .5) * .5], sway: .04 + Math.random() * .2, breath: true, say: '치우침과 떨림이 무작위예요! 첫 발로 치우침을 알아내 보세요.'};
+  app.setLevel(ri, N); darts = []; thrown = 0; breath = 1; holding = false; fly = null;
+  if (R.k === 'calib') { phase = 'calib'; renderTB(); return talk('🔧 ' + R.say, 'focus', 6); }
+  if (R.k === 'read') { readI = 0; return readNext(); }
+  if (R.bias) { bias = R.bias.slice(); corr = [0, 0]; } sway = R.sway; phase = 'throw'; renderTB(); talk(`🎯 ${R.n}: ${R.say}`, 'focus', 4); }
+function readNext(){ if (readI >= QR.length) return nextRound(); phase = 'read'; tb.hidden = true; choose(QR[readI], () => { readI++; readNext(); }); }
+function pos(){ /* 조준점: 리사주 흔들림 (숨 고르기 중엔 1/4) */ const a = sway * (holding && breath > 0 ? .25 : 1); return [Math.sin(tt * 1.7) * .55 * (.35 + a * 2) + Math.sin(tt * 4.3) * a * .5, Math.sin(tt * 2.3 + 1) * .45 * (.35 + a * 2) + Math.cos(tt * 5.1) * a * .5]; }
+function throwD(){ if (phase !== 'throw' || fly) return; const p = pos(), a = sway * (holding && breath > 0 ? .25 : 1), g = () => (Math.random() + Math.random() + Math.random() - 1.5) * a * .7; const hit = [p[0] + bias[0] - corr[0] + g(), p[1] + bias[1] - corr[1] + g()]; fly = {from: [0, 1.6], to: hit, t: 0}; sfx.click && sfx.click(); }
+function land(hit){ darts.push(hit); thrown++; const r = Math.hypot(hit[0], hit[1]), pts = r < .06 ? 50 : r < .2 ? 25 : r < .45 ? 15 : r < .75 ? 10 : r < 1 ? 5 : 0; score += pts; app.addScore(pts); pts >= 25 ? sfx.ok() : sfx.click && sfx.click();
+  if (thrown >= 5) { phase = 'judge'; tb.hidden = true; allRounds.push(darts.slice()); const q = QG[R.k]; setTimeout(() => q ? choose(q, nextRound) : (talk(`${R.n} 끝! 평균점과 흩어짐을 보세요.`, 'happy', 2.5), setTimeout(nextRound, auto ? 400 : 2600)), auto ? 300 : 1200); } }
+function mean(){ if (!darts.length) return [0, 0]; return [darts.reduce((s, d) => s + d[0], 0) / darts.length, darts.reduce((s, d) => s + d[1], 0) / darts.length]; }
+function spread(){ const m = mean(); return darts.length ? Math.sqrt(darts.reduce((s, d) => s + (d[0] - m[0]) ** 2 + (d[1] - m[1]) ** 2, 0) / darts.length) : 0; }
+function calibDone(){ const e = Math.hypot(bias[0] - corr[0], bias[1] - corr[1]); tot++; if (e < .08) { ok++; score += 100; app.addScore(100); sfx.win(); talk(`✅ 영점 조절 완료! 남은 치우침 ${Math.round(e * 100)} (거의 0) — 계통 오차를 보정했어요.`, 'wow', 3.4); setTimeout(nextRound, auto ? 400 : 2600); } else { sfx.bad(); talk(`아직 ${Math.round(e * 100)}만큼 치우쳐 있어요. 1라운드 다트 무리의 평균(노란 +)이 한가운데로 오도록 반대쪽으로 옮겨요.`, 'worry', 3.6); } }
+function finish(){ phase = 'over'; tb.hidden = true; const st = ok >= tot - 1 ? 3 : ok >= tot * .6 ? 2 : 1;
+  app.finish({stars: st, title: '바 마감 🎯', summary: `판정·읽기 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 한쪽으로 치우치면(계통 오차) <b>영점 조절</b>, 흩어지면(우연 오차) <b>여러 번 재어 평균</b>. 값은 최소 눈금의 <b>1/10까지 어림</b>해 기록해요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; choiceUI.img = q.img;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderTB(){ tb.hidden = false; if (phase === 'calib') { tb.innerHTML = [['L', '⬅'], ['R', '➡'], ['U', '⬆'], ['D', '⬇']].map(([k, ic]) => `<button type="button" class="ar" data-a="${k}">${ic}</button>`).join('') + '<button type="button" class="done" data-a="ok">✅ 영점 완료</button>'; tb.querySelectorAll('button').forEach(b => b.onclick = () => calAct(b.dataset.a)); return; }
+  tb.innerHTML = '<button type="button" class="go" data-a="go">🎯 던지기<small>스페이스바 · 화면 누르기</small></button>' + (R && R.breath ? '<button type="button" class="hold" data-a="hold" aria-pressed="false">😮‍💨 숨 고르기<small>누르고 있기 · Shift</small></button>' : '');
+  tb.querySelector('.go').addEventListener('pointerdown', e => { e.preventDefault(); throwD(); }); const h = tb.querySelector('.hold'); if (h) { h.addEventListener('pointerdown', e => { e.preventDefault(); holding = true; h.setAttribute('aria-pressed', 'true'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => h.addEventListener(ev, () => { holding = false; h.setAttribute('aria-pressed', 'false'); })); } }
+function calAct(a){ if (phase !== 'calib') return; const st = .04; /* 조준기를 옮기면 꽂히는 자리가 반대로 바뀌지 않도록: corr 를 치우침 쪽으로 늘려 상쇄 */ if (a === 'L') corr[0] -= st; if (a === 'R') corr[0] += st; if (a === 'U') corr[1] -= st; if (a === 'D') corr[1] += st; if (a === 'ok') return calibDone(); sfx.click && sfx.click(); }
+app.stage.addEventListener('pointerdown', e => { if (phase === 'throw') throwD(); });
+addEventListener('keydown', e => { if (e.key === ' ' && phase === 'throw') { e.preventDefault(); if (!e.repeat) throwD(); } if (e.key === 'Shift') holding = true; if (phase === 'calib') { const m = {ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', Enter: 'ok'}[e.key]; if (m) { e.preventDefault(); calAct(m); } } });
+addEventListener('keyup', e => { if (e.key === 'Shift') holding = false; });
+app.onStart = o => { mode = o.mode || 'std'; ri = -1; score = 0; ok = 0; tot = 0; allRounds = []; corr = [0, 0]; bias = [0, 0]; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('정확도와 정밀도', '<table style="font-size:12px;width:100%"><tr><th></th><th>치우침 작음</th><th>치우침 큼</th></tr><tr><th>흩어짐 작음</th><td>정확 O 정밀 O</td><td>정확 X 정밀 O</td></tr><tr><th>흩어짐 큼</th><td>정확 O(평균) 정밀 X</td><td>정확 X 정밀 X</td></tr></table><p style="font-size:12px">치우침 = 계통 오차 → 영점 조절 · 흩어짐 = 우연 오차 → 여러 번 재어 평균</p>'); phase = 'wait'; talk('첫 라운드 시작!', 'happy', 2); setTimeout(nextRound, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .15) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; }
+  if (phase === 'calib') { const dx = bias[0] - corr[0], dy = bias[1] - corr[1]; if (Math.abs(dx) > .025) calAct(dx > 0 ? 'R' : 'L'); else if (Math.abs(dy) > .025) calAct(dy > 0 ? 'D' : 'U'); else calAct('ok'); return; }
+  if (phase === 'throw' && !fly) { if (R.breath) holding = true; const p = pos(); if (Math.hypot(p[0] + (mode === 'free' ? 0 : 0), p[1]) < .12) throwD(); } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (holding && phase === 'throw') breath = Math.max(0, breath - dt / 6); else breath = Math.min(1, breath + dt / 10);
+  if (fly) { fly.t += dt * 3.2; if (fly.t >= 1) { const h = fly.to; fly = null; land(h); } } };
+app.onDemo = on => { auto = on; aw = 0; if (!on) holding = false; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function board(g, cx, cy, Rr){ g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(cx + 8, cy + 10, Rr * 1.12, 0, 7); g.fill(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(cx, cy, Rr * 1.12, 0, 7); g.fill(); for (let i = 0; i < 20; i++) { const a0 = i / 20 * Math.PI * 2 - Math.PI / 20, a1 = a0 + Math.PI / 10; [[1, .75], [.75, .45], [.45, .2]].forEach(([r0, r1], k) => { g.fillStyle = (i + k) % 2 ? (k === 1 ? '#c8282a' : '#f0e6cc') : (k === 1 ? '#1e7a3a' : '#1a1a1a'); g.beginPath(); g.arc(cx, cy, Rr * r0, a0, a1); g.arc(cx, cy, Rr * r1, a1, a0, true); g.closePath(); g.fill(); }); }
+  g.fillStyle = '#1e7a3a'; g.beginPath(); g.arc(cx, cy, Rr * .2, 0, 7); g.fill(); g.fillStyle = '#c8282a'; g.beginPath(); g.arc(cx, cy, Rr * .06, 0, 7); g.fill(); g.strokeStyle = '#c8c8c8'; g.lineWidth = 1.2; [1, .75, .45, .2, .06].forEach(r => { g.beginPath(); g.arc(cx, cy, Rr * r, 0, 7); g.stroke(); }); }
+function dart(g, x, y, s){ g.strokeStyle = '#3a3a3a'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14 * s, y + 16 * s); g.stroke(); g.fillStyle = '#2f6fd0'; g.beginPath(); g.moveTo(x + 12 * s, y + 14 * s); g.lineTo(x + 24 * s, y + 14 * s); g.lineTo(x + 16 * s, y + 26 * s); g.closePath(); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 3 * s, 0, 7); g.fill(); }
+function cyl(g, cx, cy, h){ const w = 70, top = cy - h / 2; g.fillStyle = 'rgba(230,245,255,.25)'; rr(g, cx - w / 2, top, w, h, 8); g.fill(); g.strokeStyle = '#e8f4ff'; g.lineWidth = 2; g.stroke(); const mm = h / 12, base = cy + h / 2 - 10; /* 18~30 mL 구간 */ const Y = v => base - (v - 18) * mm; g.fillStyle = 'rgba(80,160,255,.55)'; g.fillRect(cx - w / 2 + 3, Y(23.4), w - 6, base - Y(23.4) + 8); g.strokeStyle = '#2f6fd0'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - w / 2 + 3, Y(23.4) - 5); g.quadraticCurveTo(cx, Y(23.4) + 6, cx + w / 2 - 3, Y(23.4) - 5); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.font = '800 11px sans-serif'; g.textAlign = 'right'; for (let v = 18; v <= 30; v++) { const y = Y(v), big = v % 5 === 0; g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx - w / 2 + (big ? 22 : 12), y); g.stroke(); if (big || v % 1 === 0 && v >= 20 && v <= 26) g.fillText(v, cx - w / 2 - 6, y + 4); } g.textAlign = 'left'; g.fillText('mL', cx + w / 2 + 6, top + 14); }
+function ruler(g, cx, cy, W2){ const x0 = cx - W2 / 2, cm = W2 / 6; g.fillStyle = '#f4e0a0'; rr(g, x0 - 10, cy, W2 + 20, 46, 4); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#ff8ab0'; rr(g, x0, cy - 34, 4.37 * cm, 32, 6); g.fill(); g.strokeStyle = '#a02a5a'; g.stroke(); g.fillStyle = '#2a1a0a'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; for (let i = 0; i <= 60; i++) { const x = x0 + i * cm / 10, L2 = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7; g.beginPath(); g.moveTo(x, cy); g.lineTo(x, cy + L2); g.stroke(); if (i % 10 === 0) g.fillText(i / 10, x, cy + 32); } g.fillText('cm', x0 + W2 + 4, cy + 32); }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a1420'); bg.addColorStop(1, '#140608'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,180,90,.06)'; for (let i = 0; i < 8; i++) g.fillRect(i * W / 8, 0, 2, H); const lamp = g.createRadialGradient(W / 2, 0, 10, W / 2, 0, H * .8); lamp.addColorStop(0, 'rgba(255,200,120,.25)'); lamp.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = lamp; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const nar = W < 720, cx = W / 2, cy = H * (nar ? .43 : .5), Rr = Math.min(nar ? W * .4 : 200, H * .28);
+  if (phase === 'read' && choiceUI) { g.fillStyle = 'rgba(20,6,10,.85)'; rr(g, cx - Math.min(W - 20, 460) / 2, cy - 150, Math.min(W - 20, 460), 290, 16); g.fill(); if (choiceUI.img === 'cyl') cyl(g, cx, cy, 250); else ruler(g, cx, cy, Math.min(W - 80, 400)); }
+  else { board(g, cx, cy, Rr); const px = v => cx + v[0] * Rr, py = v => cy + v[1] * Rr;
+    if (phase === 'calib') { const prev = allRounds[allRounds.length - 1] || []; prev.forEach(d => { g.globalAlpha = .35; dart(g, px(d), py(d), 1); g.globalAlpha = 1; }); const e = [bias[0] - corr[0], bias[1] - corr[1]]; g.strokeStyle = '#7be07a'; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.arc(px(e), py(e), 18, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = '#7be07a'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('지금 영점으로 던지면 여기쯤', px(e), py(e) - 24); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 10, cy); g.lineTo(cx + 10, cy); g.moveTo(cx, cy - 10); g.lineTo(cx, cy + 10); g.stroke(); }
+    darts.forEach(d => dart(g, px(d), py(d), 1)); if (darts.length >= 2) { const m = mean(); g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.moveTo(px(m) - 10, py(m)); g.lineTo(px(m) + 10, py(m)); g.moveTo(px(m), py(m) - 10); g.lineTo(px(m), py(m) + 10); g.stroke(); }
+    if (phase === 'throw') { const p = pos(), rad = 16 + sway * (holding && breath > 0 ? .25 : 1) * 60; g.strokeStyle = '#ff5a9a'; g.lineWidth = 3; g.beginPath(); g.arc(px(p), py(p), rad, 0, 7); g.stroke(); g.beginPath(); g.moveTo(px(p) - rad - 6, py(p)); g.lineTo(px(p) + rad + 6, py(p)); g.moveTo(px(p), py(p) - rad - 6); g.lineTo(px(p), py(p) + rad + 6); g.stroke(); }
+    if (fly) { const t = fly.t, x = px(fly.to) + (1 - t) * Rr * .6, y = py(fly.to) + (1 - t) * Rr * 1.4 - Math.sin(t * Math.PI) * 40; dart(g, x, y, 1 + (1 - t) * 1.5); } }
+  /* 상태판 */ const pw = nar ? W - 16 : 300, pxx = nar ? 8 : W - pw - 10, pyy = nar ? H - 196 : 68; g.fillStyle = 'rgba(20,6,10,.88)'; rr(g, pxx, pyy, pw, 74, 10); g.fill(); g.strokeStyle = '#ffb45a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '900 13px sans-serif'; g.fillText(R ? R.n : '', pxx + 10, pyy + 20); g.font = '800 12px sans-serif'; if (darts.length) { const m = mean(); g.fillText(`치우침(평균↔가운데) ${Math.round(Math.hypot(m[0], m[1]) * 100)} · 흩어짐 ${Math.round(spread() * 100)}`, pxx + 10, pyy + 42); } g.fillText(phase === 'throw' ? `던진 다트 ${thrown}/5` : phase === 'calib' ? '조준기 영점 조절 중' : '', pxx + 10, pyy + 62);
+  if (R && R.breath && phase === 'throw') { g.fillStyle = 'rgba(255,255,255,.2)'; rr(g, pxx + pw - 110, pyy + 52, 100, 10, 5); g.fill(); g.fillStyle = '#9cd8ff'; rr(g, pxx + pw - 110, pyy + 52, 100 * breath, 10, 5); g.fill(); g.textAlign = 'right'; g.fillText('숨', pxx + pw - 116, pyy + 61); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,246,232,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#200a14'; g.lineWidth = 2; g.stroke(); const fi = BAR[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#200a14'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#2a0e16'; g.fillRect(0, 0, W, H); board(g, W * .62, H * .5, Math.min(150, H * .3)); [[.1, -.15], [.18, -.1], [.12, -.22]].forEach(d => dart(g, W * .62 + d[0] * 150, H * .5 + d[1] * 150, 1)); };
+app.demo = [
+  {say: '분홍 조준점이 과녁 한가운데를 지날 때 <b>🎯 던지기</b>! 다섯 발을 던지면 노란 <b>+</b>(평균 위치)가 나타나요.', wait: 6000},
+  {say: '다트가 한쪽에 모이면 <b>정밀</b>하지만 <b>정확</b>하지 않아요 → <b>영점 조절</b>. 흩어지면 정밀도가 낮아요 → 평균·숨 고르기!', wait: 6000}];
+</script>
+</body>
+</html>

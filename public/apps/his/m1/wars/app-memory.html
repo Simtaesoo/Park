@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>체험 · 기억의 박물관</title>
+<meta name="description" content="학예사가 되어 홀로코스트 · 난징 대학살 · 일본군 '위안부' 피해 · 기억과 사과의 전시실을 꾸민다. 유물을 진열장에 놓고 사료에 근거한 해설을 고르며, 사실을 비틀거나 부정하는 말이 왜 틀렸는지 생각하고, 방명록에 한 줄을 남기는 체험.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.mm-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.mm-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.mm-hud span{background:rgba(34,37,42,.9);color:#eeeae2;border:1px solid #8a8274;border-radius:2px;padding:2px 9px;font:600 13px var(--f-body)}
+.mm-hud b{font:700 14px var(--f-display);color:#e8d9a8}
+.mm-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,13,.72);z-index:6;padding:12px;pointer-events:auto}
+.mm-ev[hidden]{display:none}
+.mm-ev .c{position:relative;max-width:660px;width:100%;color:#22252a;background:#f6f3ec;border:1px solid #b8b0a0;padding:18px 20px;max-height:calc(100% - 8px);overflow:auto;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.mm-ev h3{margin:0 0 6px;font:700 20px var(--f-display);color:#22252a}
+.mm-ev .sub{margin:0 0 10px;font-size:13px;color:#6a6458}
+.mm-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.65}
+.mm-ev .opt{display:block;width:100%;text-align:left;margin:6px 0;border:1px solid #8a8274;border-radius:3px;background:#fffdf8;color:#22252a;font:500 14.5px/1.55 var(--f-body);padding:10px 12px;min-height:44px}
+.mm-ev .opt:hover{background:#efe9da}
+.mm-ev .opt[disabled]{opacity:.55;text-decoration:line-through}
+.mm-ev .why{margin:4px 0 8px;padding:8px 12px;border-left:3px solid #a8604a;background:#f2e6de;font-size:13.5px;line-height:1.6}
+.mm-ev .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+.mm-ev .acts button{border:1px solid #22252a;border-radius:3px;background:#22252a;color:#f6f3ec;font:600 14px var(--f-body);padding:9px 16px;min-height:44px}
+.mm-ev .acts button.ghost2{background:#fffdf8;color:#22252a}
+.mm-ev textarea{width:100%;min-height:76px;border:1px solid #8a8274;border-radius:3px;padding:8px;font:500 14.5px/1.6 var(--f-body);background:#fffdf8;color:#22252a;box-sizing:border-box}
+.mm-ev .art{float:right;margin:0 0 6px 12px}.mm-ev .art svg{width:92px;height:auto}
+#stage .toast{top:auto;bottom:30%;font-size:15px;max-width:min(92%,540px);white-space:normal;text-align:center}
+@media (max-width:640px){.mm-hud span{font-size:11.5px;padding:1px 6px}.mm-ev p,.mm-ev .opt{font-size:13.5px}.mm-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 기억의 박물관 (역사① 6단원 3차시 · 9역06-02 전쟁 범죄와 기억) — 체험(점수 · 실패 없음) =====================
+   이 차시는 목표 · 상대 · 점수가 있는 '게임'으로 만들지 않는다(피해자의 고통을 놀이로 만들지 않기 — 2026-11-06 결정, 작업노트). 학예사가 되어 전시실을 꾸미는 체험.
+   착안(원리만): 박물관 · 기념관의 전시 설계 — 유물 하나에 해설 하나, 관람객의 동선, 방명록. 직접 조작(끌어 놓기) + 사료에 근거해 해설 고르기 + 스스로 한 줄 쓰기.
+   역사 내용이 곧 규칙: 해설 보기는 셋 — 사료에 근거한 해설 / 사실을 비틀거나 부정하는 말(왜 틀렸는지 근거를 보여 줌) / 엉뚱한 사실. 피해자를 탓하거나 수를 핑계로 사실을 지우는 말을 가려내는 연습.
+   네 전시실: 홀로코스트 · 난징 대학살 · 일본군 '위안부' 피해 · 기억과 사과(독일 · 일본 견주기). 방명록은 이 기기의 브라우저에만 저장(지시 8).
+   모형의 한계: 유물 그림은 직접 그린 것(실물 사진이 아님). 희생자 수는 연구마다 다르다고 밝힌다. 끔찍한 장면은 그리지 않는다. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  curator: {hat: 'none', hair: '#2a2420', hairStyle: 'bun', coat: 'tunic', robe: '#3a3e46', trim: '#eeeae2', sash: '#6a6458', pants: '#2a2c30', skin: '#f0c8a8', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  student: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'tunic', robe: '#4a5a7a', trim: '#eeeae2', sash: '#2a3a5a', pants: '#2a2c34', skin: '#f0c8a8', boots: '#1a1410', face: 'focus'},
+  student2: {hat: 'none', hair: '#3a2418', hairStyle: 'braid', coat: 'tunic', robe: '#7a5a4a', trim: '#eeeae2', sash: '#4a3a2a', pants: '#3a3030', skin: '#f2d0b0', boots: '#1a1410', face: 'worry'},
+  elder: {hat: 'none', hair: '#d8d4cc', hairStyle: 'bun', coat: 'po', robe: '#eeeae2', trim: '#eeeae2', sash: '#8a6a8a', skin: '#e8c0a0', boots: '#3a3030', face: 'smile'},
+  visitor: {hat: 'none', hair: '#8a6a4a', hairStyle: 'short', beard: 'short', coat: 'tunic', robe: '#5a5048', trim: '#eeeae2', sash: '#3a3430', pants: '#3a3430', skin: '#f2d0b0', boots: '#1a1410', face: 'worry'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'stand'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose) => imgC[k + pose] || (imgC[k + pose] = Figure.img(Figure.person(Object.assign({size: 150}, P[k], {pose}))));
+
+/* 전시실: 유물마다 [바른 해설, 비트는 말 + 왜 틀렸나, 엉뚱한 사실 + 왜] */
+const ROOMS = [
+  {key: 'holo', name: '제1 전시실 · 홀로코스트', wall: '#2a2c32', light: '232,217,168', q: '왜 ‘평범한 이웃’이 차별과 학살에 눈감았을까?',
+    intro: '나치 독일은 유대인을 ‘열등한 민족’이라 몰아 차별하고, 제2차 세계 대전 동안 유럽의 유대인 약 600만 명을 학살했다(홀로코스트). 로마(집시) · 장애인 · 정치범도 희생되었다.',
+    items: [
+      {k: 'star', n: '노란 별 배지', ok: '나치는 유대인에게 ‘JUDE(유대인)’라 쓴 노란 별을 달게 해 한눈에 구별했다(1941~). 구별은 차별로, 격리로, 학살로 이어졌다.', bad: ['유대인들이 스스로 자랑스럽게 단 표시다.', '법령으로 강제한 표시였다. 달지 않으면 처벌받았다 — 피해자가 고른 것처럼 말하면 가해가 지워진다.'], odd: ['제1차 세계 대전 때 독일군 계급장이다.', '노란 별은 1939년 이후 나치 점령지 · 1941년 독일에서 유대인에게 강제한 것이다.']},
+      {k: 'train', n: '화물 열차 칸', ok: '유럽 곳곳의 유대인을 화물 열차에 빽빽이 태워 아우슈비츠 같은 절멸 수용소로 실어 갔다. 열차 시간표 · 명단 같은 기록이 남아 있다.', bad: ['일하러 가는 사람들을 위한 이주 열차였다.', '독일 철도 기록 · 수용소 문서 · 생존자 증언이 학살을 위한 이송이었음을 보여 준다. ‘이주’는 나치가 쓴 감추는 말이었다.'], odd: ['1960년대 서독의 관광 열차다.', '이 열차 칸은 1940년대 강제 이송에 쓰인 것이다.']},
+      {k: 'diary', n: '안네 프랑크의 일기', ok: '암스테르담의 다락방에 숨어 지낸 유대인 소녀 안네 프랑크의 일기. 1944년 붙잡혀 이듬해 수용소에서 숨졌다 — 숫자가 아니라 한 사람의 목소리로 기억한다.', bad: ['누군가 꾸며 낸 소설이라 믿을 수 없다.', '필적 감정 · 종이와 잉크 조사로 진짜임이 확인되었다. 사료를 의심할 때도 근거로 따져야 한다.'], odd: ['전쟁에서 이긴 장군의 회고록이다.', '열다섯 살 소녀의 일기다.']},
+      {k: 'trial', n: '뉘른베르크 재판 기록', ok: '1945~1946 뉘른베르크 재판 — 전쟁을 일으키고 학살을 저지른 책임자를 국제 재판에서 처벌했다. ‘인도에 반한 죄’라는 말이 쓰였다.', bad: ['이긴 나라의 복수였을 뿐, 책임을 물을 일은 아니었다.', '증거와 변호 절차를 거쳤고 무죄를 받은 피고도 있었다. ‘명령을 따랐을 뿐’이라도 개인의 책임을 묻는다는 원칙이 세워졌다.'], odd: ['1919년 베르사유 조약 회의다.', '제2차 세계 대전 뒤의 전범 재판이다.']}]},
+  {key: 'nanjing', name: '제2 전시실 · 난징 대학살', wall: '#2c2a2a', light: '226,204,170', q: '수가 다르다고 사실이 사라질까?',
+    intro: '1937년 중일 전쟁을 일으킨 일본군은 그해 12월 중국의 수도 난징을 점령한 뒤 몇 주 동안 포로와 민간인을 학살하고 약탈 · 성폭력을 저질렀다.',
+    items: [
+      {k: 'map', n: '1937년 12월 난징 지도', ok: '일본군은 성을 점령한 뒤 무기를 내려놓은 포로와 민간인을 대규모로 죽였다. 희생자 수는 연구마다 다르지만 대규모 학살이었다는 사실은 분명하다.', bad: ['전투 중에 어쩔 수 없이 생긴 일이라 학살이라 부를 수 없다.', '희생자 다수는 싸움이 끝난 뒤의 포로와 민간인이었다. 전쟁 중이라도 이들을 죽이는 것은 전쟁 범죄다.'], odd: ['1894년 청일 전쟁 때의 일이다.', '1937년 중일 전쟁 때의 일이다.']},
+      {k: 'rabe', n: '욘 라베의 일기', ok: '난징에 남은 독일인 기업가 욘 라베(나치당원이었다)는 외국인들과 피난처를 만들어 많은 사람을 지키며 본 것을 날마다 적었다.', bad: ['외국인의 기록은 믿을 수 없으니 모두 지어낸 이야기다.', '여러 나라 사람의 일기 · 사진 · 일본군 병사의 진중 일기 · 재판 증언이 서로 맞아떨어진다 — 사료를 견주어 확인한다.'], odd: ['청나라 관리의 일기다.', '1937년 난징에 있던 독일인의 일기다.']},
+      {k: 'zone', n: '난징 안전 구역 깃발', ok: '선교사 · 의사 · 기업인 등 외국인들이 만든 ‘난징 안전 구역’. 미국인 교사 미니 보트린은 대학에 여성과 아이들을 숨겨 보호했다.', bad: ['일본군이 시민을 보호하려고 만든 구역이다.', '외국인 민간인들이 만든 구역이다. 일본군은 이 구역에도 들어와 사람들을 끌고 갔다는 기록이 있다.'], odd: ['올림픽 경기장의 깃발이다.', '1937년 난징의 피난 구역 깃발이다.']},
+      {k: 'tribunal', n: '도쿄 재판 · 난징 재판 기록', ok: '도쿄 재판(1946~1948)과 난징의 전범 재판에서 책임자가 처벌되었다. 1985년 난징에 기념관이 세워졌다.', bad: ['수가 연구마다 다르니 학살은 없었던 것이다.', '수에 대한 논쟁은 ‘얼마나’의 문제이지 ‘있었나’의 문제가 아니다. 수 논쟁을 핑계로 사실을 지우면 안 된다.'], odd: ['1919년 파리 강화 회의 기록이다.', '제2차 세계 대전 뒤의 전범 재판 기록이다.']}]},
+  {key: 'comfort', name: '제3 전시실 · 일본군 ‘위안부’ 피해', wall: '#2a2c2e', light: '230,214,190', q: '피해자의 목소리는 왜 반세기 가까이 들리지 않았을까?',
+    intro: '중일 전쟁 · 태평양 전쟁 동안 일본군은 위안소를 만들고, 한국 · 중국 · 동남아시아 등의 많은 여성을 속이거나 강제로 끌고 가 성노예 생활을 강요했다.',
+    items: [
+      {k: 'doc', n: '위안소 관련 일본군 문서', ok: '일본군이 위안소를 만들고 관리하는 데 관여했음을 보여 주는 문서(1938년 육군성 문서 등). 1992년 일본의 역사학자 요시미 요시아키가 방위청 도서관에서 찾아 공개했다.', bad: ['민간 업자가 한 일일 뿐 군과는 상관없다.', '군이 업자를 고르고 위안소를 감독한 문서가 남아 있다. 1993년 일본 정부도 군의 관여를 인정했다.'], odd: ['조선 왕조의 궁궐 문서다.', '1938년 일본 육군의 문서다.']},
+      {k: 'mic', n: '1991년 8월 14일의 증언', ok: '김학순 할머니가 처음으로 자기 이름을 밝히고 피해를 증언했다. 이 용기로 다른 피해자들이 잇따라 나섰다. 8월 14일은 ‘일본군 위안부 피해자 기림일’이다.', bad: ['돈을 벌려고 스스로 간 사람들이다.', '취업 사기 · 강제 연행 등으로 끌려갔다는 피해자들의 증언과 문서가 있다. 피해자를 탓하는 말은 2차 가해다.'], odd: ['1945년 광복 날의 라디오 방송이다.', '1991년의 첫 공개 증언이다.']},
+      {k: 'picket', n: '수요 시위 피켓', ok: '1992년 1월 8일부터 서울의 일본 대사관 앞에서 매주 수요일 이어지는 집회. 진실 인정 · 공식 사과 · 법적 배상 · 역사 교육을 요구한다.', bad: ['이미 다 끝난 일이니 이야기할 필요가 없다.', '피해자들이 요구한 진실 인정 · 사과 · 기억 교육은 아직 과제로 남아 있다. 기억은 다시 일어나지 않게 하려는 것이다.'], odd: ['1919년 3 · 1 운동의 깃발이다.', '1992년부터 이어진 집회의 피켓이다.']},
+      {k: 'statue', n: '평화의 소녀상', ok: '2011년 수요 시위 1,000회를 맞아 세운 조형물. 피해자의 아픔과 아직 끝나지 않은 문제를 기억하자는 뜻을 담았고, 옆의 빈 의자에 함께 앉아 기억하자고 말한다.', bad: ['기억할 필요가 없는 일을 꾸며 낸 조형물이다.', '조형물은 해석이지만, 그 바탕의 피해는 문서와 증언으로 확인된 사실이다.'], odd: ['고대 그리스의 조각이다.', '2011년 서울에 세운 조형물이다.']}]},
+  {key: 'memory', name: '제4 전시실 · 기억과 사과', wall: '#26292e', light: '220,226,232', q: '사과와 기억은 왜 한 번으로 끝나지 않을까?',
+    intro: '가해의 기억은 어떻게 이어져야 할까? 독일과 일본이 걸어온 길을 견주어 본다.',
+    items: [
+      {k: 'kneel', n: '1970년 바르샤바의 무릎', ok: '서독 총리 빌리 브란트가 바르샤바 게토 봉기 기념비 앞에 무릎을 꿇었다. 가해국 지도자의 사과로 기억되고, 독일은 학교에서 나치의 범죄를 자세히 가르친다.', bad: ['개인적인 기도였을 뿐 사과와는 상관없다.', '총리로서 폴란드와 조약을 맺으러 간 공식 방문이었고, 독일과 폴란드 사람들은 이를 사과로 받아들였다.'], odd: ['1945년 독일 항복 문서 서명이다.', '1970년의 일이다.']},
+      {k: 'stone', n: '걸림돌(슈톨퍼슈타인)', ok: '희생자가 살던 집 앞 길에 이름과 날짜를 새긴 작은 놋쇠판. 일상에서 걸려 넘어지듯 기억하게 한다(1992년 시작, 유럽 곳곳).', bad: ['옛날 일은 잊는 것이 화해다.', '잊으면 같은 일이 되풀이될 수 있다. 화해는 사실을 함께 기억하는 데서 시작한다.'], odd: ['로마 시대의 이정표다.', '1990년대에 시작된 기억 운동이다.']},
+      {k: 'kono', n: '1993 고노 담화', ok: '일본 정부가 위안소 설치 · 관리에 군이 관여했고 강제성이 있었음을 인정하고 사과했다(1995 무라야마 담화는 식민 지배와 침략을 사과). 그러나 이를 부정하거나 흐리려는 움직임도 이어졌다.', bad: ['한 번 사과했으니 이제 기억할 필요는 없다.', '사과는 말로 끝나지 않고 교육 · 기억 · 피해자 존중으로 이어져야 한다. 사과를 뒤집는 말이 나오면 피해는 다시 상처가 된다.'], odd: ['1876년 강화도 조약 문서다.', '1993년 일본 정부의 담화다.']},
+      {k: 'book', n: '교과서와 2015 합의', ok: '기억을 둘러싼 다툼 — 교과서에서 침략 · 가해를 줄여 쓰려는 일, 피해자의 의견을 묻지 않았다는 비판을 받은 2015년 한일 합의. 피해자 중심의 진실 · 사과 · 기억 교육이 과제로 남았다.', bad: ['나라마다 기억이 다르니 무엇이 사실인지 따질 수 없다.', '해석은 달라도 문서 · 증언 · 재판 기록으로 확인되는 사실이 있다. ‘다 다르다’는 말로 사실을 지울 수 없다.'], odd: ['1910년 병합 조약 문서다.', '오늘까지 이어지는 기억의 다툼을 보여 준다.']}]}];
+
+const app = AppKit({
+  id: 'm1-memory', theme: 'museum', immersive: true, dark: true, back: '../index.html#u6', players: false,
+  title: '기억의 박물관', unit: '역사① 6단원 3차시 · 전쟁 범죄와 기억 (체험)',
+  lead: '학예사가 되어 전시실을 꾸며요. 유물을 진열장에 놓고 <b>사료에 근거한 해설</b>을 골라요. 사실을 비틀거나 부정하는 말은 왜 틀렸는지 함께 따져요. 점수도 실패도 없어요 — 방마다 <b>방명록</b>에 한 줄을 남겨요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.curator)),
+    say: ['어서 오세요, 학예사님.\n오늘 네 전시실을 열어요.', '유물 하나에 해설 하나.\n사실을 지키는 해설을 골라 주세요.', '기억은\n다시 일어나지 않게 하려는 것이에요.'],
+    symbols: ['기억', '증언', '사료', '사과', '1945', '1991', '1970', '평화']},
+  howto: ['아래 <b>유물</b>을 끌어(또는 눌러 고른 뒤) 벽의 빈 <b>진열장</b>에 놓아요.', '해설 셋 가운데 <b>사료에 근거한 해설</b>을 골라요. 다른 보기는 왜 틀렸는지 알려 줘요 — 다시 골라요.', '네 유물을 모두 놓으면 관람객이 들어와요. 그다음 <b>방명록</b>에 한 줄을 남겨요(이 기기에만 저장).', '놓은 진열장을 누르면 해설을 다시 읽을 수 있어요.'],
+  recap: '<b>홀로코스트</b>: 나치 독일의 유대인 학살(약 600만 명) — 노란 별 · 강제 이송 · 절멸 수용소(아우슈비츠), 로마 · 장애인도 희생. 1945~1946 <b>뉘른베르크 재판</b>(인도에 반한 죄).<br><b>난징 대학살</b>(1937.12): 일본군이 포로 · 민간인을 학살 · 약탈 · 성폭력. 외국인의 안전 구역 · 일기, <b>도쿄 재판</b>(1946~1948). 희생자 수 논쟁은 사실을 지우는 근거가 아니다.<br><b>일본군 ‘위안부’ 피해</b>: 군이 관여한 위안소, 속임 · 강제 연행. 1991.8.14 김학순 할머니 첫 증언, 1992~ 수요 시위, 1993 고노 담화.<br><b>기억과 사과</b>: 1970 브란트의 무릎 · 걸림돌 · 역사 교육(독일) ↔ 사과와 부정이 엇갈린 일본, 교과서 · 2015 합의 논란. 피해자 중심의 진실 · 사과 · 배상 · 기억 교육.',
+  startLabel: '전시실 열기'
+});
+const S = app.S;
+let G = null;
+const ui = app.el('div', {class: 'mm-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="mm-hud"></div><div class="mm-ev" hidden></div>';
+const hudEl = ui.querySelector('.mm-hud'), evEl = ui.querySelector('.mm-ev');
+const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+
+/* ---------- 상태 ---------- */
+function openRoom(i){ const R = ROOMS[i]; G = {i, R, cases: [null, null, null, null], tray: shuf(R.items.map((_, k) => k)), sel: null, drag: null, rethink: G ? G.rethink : 0, visitors: null, t: 0, pause: false, glow: []};
+  app.setLevel(i, ROOMS.length); renderHud(); modal(`<h3>${R.name}</h3><p>${R.intro}</p><p class="sub">유물 네 점을 진열장에 놓고 해설을 골라요.</p>`, [['전시 준비', () => {}]]); }
+function renderHud(){ if (!G) return; const n = G.cases.filter(c => c != null).length; hudEl.innerHTML = `<span><b>${G.R.name}</b></span><span>진열 <b>${n}</b>/4</span><span>다시 생각한 해설 <b>${G.rethink}</b></span>`; }
+function modal(html, acts, art){ G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c">${art ? `<div class="art">${psvg(art)}</div>` : ''}${html}<div class="acts">${(acts || []).map((a, i) => `<button type="button" class="${a[2] || ''}" data-a="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { app.sfx.click(); const f = acts[+b.dataset.a][1]; if (f() !== false) { evEl.hidden = true; G.pause = false; } }); setTimeout(() => { const b = evEl.querySelector('.opt, [data-a], textarea'); b && b.focus(); }, 50); }
+function place(itemIdx, ci){ const it = G.R.items[itemIdx], opts = shuf([{t: it.ok, ok: 1}, {t: it.bad[0], why: it.bad[1]}, {t: it.odd[0], why: it.odd[1]}]);
+  G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><h3>${it.n}</h3><p class="sub">이 유물 옆 해설판에 무엇을 쓸까요? 사료에 근거한 해설을 골라요.</p>${opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" data-ok="${o.ok || 0}">${o.t}</button><div class="why" hidden></div>`).join('')}</div>`;
+  evEl.querySelectorAll('.opt').forEach(b => b.onclick = () => { const o = opts[+b.dataset.k];
+    if (o.ok) { app.sfx.ok(); G.cases[ci] = itemIdx; G.tray = G.tray.filter(x => x !== itemIdx); G.glow.push({ci, t: 0}); evEl.hidden = true; G.pause = false; renderHud(); if (G.cases.every(c => c != null)) setTimeout(visitors, 700); return; }
+    G.rethink++; app.sfx.click(); b.disabled = true; const w = b.nextElementSibling; w.hidden = false; w.innerHTML = `<b>다시 생각해 봐요.</b> ${o.why}`; renderHud(); });
+  setTimeout(() => { const b = evEl.querySelector('.opt'); b && b.focus(); }, 50); }
+function visitors(){ G.visitors = {t: 0, list: [['student', 0], ['elder', 1.6], ['visitor', 3.2], ['student2', 4.6]]}; app.toast('관람객이 들어와요', 'info'); setTimeout(guestbook, 7200); }
+const BOOK = 'm1-memory:book';
+function guestbook(){ if (!G) return; const R = G.R; G.visitors = null;
+  modal(`<h3>방명록 — ${R.name}</h3><p>${R.q}</p><textarea id="gb" maxlength="200" placeholder="이 전시실에서 기억해야 할 것은…"></textarea><p class="sub">이 글은 이 기기의 브라우저에만 저장돼요. 비워 두어도 괜찮아요.</p>`,
+    [[G.i + 1 < ROOMS.length ? '다음 전시실로' : '전시를 마치며', () => { const v = (evEl.querySelector('#gb').value || '').trim(); const all = app.store.get(BOOK, {}); all[R.key] = v; app.store.set(BOOK, all); setTimeout(() => G.i + 1 < ROOMS.length ? openRoom(G.i + 1) : finishAll(), 60); }]], 'curator');
+  const ta = evEl.querySelector('#gb'); ta.value = (app.store.get(BOOK, {})[R.key]) || ''; }
+function finishAll(){ const all = app.store.get(BOOK, {}), lines = ROOMS.map(R => all[R.key] ? `<b>${R.name.split(' · ')[1]}</b>: ${all[R.key].replace(/[<>&]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;'})[c])}` : '').filter(Boolean);
+  app.finish({stars: 1, title: '전시를 열었습니다', summary: `네 전시실, 유물 16점. 다시 생각한 해설 ${G.rethink}번.${lines.length ? '<br><br><b>나의 방명록</b><br>' + lines.join('<br>') : ''}<br><br>사과와 기억은 한 번으로 끝나지 않아요 — 피해자의 목소리를 중심에 두고, 사료로 사실을 지키는 것.`});
+  setTimeout(() => { const st = document.querySelector('#sEnd .stars'); if (st) st.remove(); }, 0); }
+function readCase(ci){ const it = G.R.items[G.cases[ci]]; modal(`<h3>${it.n}</h3><p>${it.ok}</p>`, [['닫기', () => {}]]); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 체험의 약속', '<ul class="rules" style="padding-left:18px;margin:0"><li>점수 · 실패가 없어요. 피해자의 고통은 놀이가 아니에요.</li><li><b>사료에 근거한 해설</b>: 문서 · 증언 · 재판 기록 · 사진이 서로 맞는지 견줘요.</li><li><b>비트는 말</b>: 피해자를 탓하기, ‘전쟁이라 어쩔 수 없었다’, ‘수가 다르니 없었다’, ‘다 끝난 일’ — 왜 틀렸는지 따져요.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">유물 그림은 직접 그린 것으로 실물 사진이 아니에요. 끔찍한 장면은 그리지 않았어요. 희생자 수는 연구마다 달라요. 실제 기념관(아우슈비츠-비르케나우 · 난징 대학살 기념관 · 전쟁과여성인권박물관 · 베를린 홀로코스트 기념비)의 자료를 함께 찾아보세요.</p>'); }
+
+/* ---------- 배치 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 60 : 46, trayH = por ? 130 : 120, wallH = h - top - trayH - 10;
+  const cw = por ? Math.min((w - 48) / 2, (wallH - 40) / 2 * .78) : Math.min((w - 100) / 4, wallH * .62), ch = cw * 1.28, gap = por ? 16 : 22;
+  const cases = []; for (let i = 0; i < 4; i++) { const col = por ? i % 2 : i, row = por ? Math.floor(i / 2) : 0, cols = por ? 2 : 4, rows = por ? 2 : 1, tw = cols * cw + (cols - 1) * gap, th = rows * ch + (rows - 1) * gap;
+    cases.push({x: (w - tw) / 2 + col * (cw + gap), y: top + (wallH - th) / 2 + row * (ch + gap) + 6, w: cw, h: ch}); }
+  const tw = Math.min(w - 20, 4 * (trayH - 24) * 1.15 + 3 * 12), tile = Math.min(trayH - 30, (tw - 36) / 4); L = {w, h, por, top, wallH, cases, ty: h - trayH, trayH, tile, tx: (w - (tile * 4 + 36)) / 2}; }
+const trayPos = k => [L.tx + k * (L.tile + 12), L.ty + 16];
+
+/* ---------- 입력 ---------- */
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function trayAt(x, y){ return G.tray.findIndex((_, k) => { const [tx, ty] = trayPos(k); return x >= tx && x <= tx + L.tile && y >= ty && y <= ty + L.tile; }); }
+function caseAt(x, y){ return L.cases.findIndex(c => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); }
+function pDown(x, y){ if (!G || G.pause || G.visitors) return; const k = trayAt(x, y); if (k >= 0) { G.drag = {item: G.tray[k], x, y, x0: x, y0: y, moved: false}; return; }
+  const ci = caseAt(x, y); if (ci >= 0) { if (G.cases[ci] != null) return readCase(ci); if (G.sel != null) { const it = G.sel; G.sel = null; place(it, ci); } } }
+function pMove(x, y){ if (!G || !G.drag) return; G.drag.x = x; G.drag.y = y; if (Math.hypot(x - G.drag.x0, y - G.drag.y0) > 10) G.drag.moved = true; }
+function pUp(x, y){ if (!G || !G.drag) return; const d = G.drag; G.drag = null; if (!d.moved) { G.sel = G.sel === d.item ? null : d.item; app.sfx.click(); if (G.sel != null) app.toast('이제 빈 진열장을 눌러요', 'info'); return; }
+  const ci = caseAt(x, y); if (ci >= 0 && G.cases[ci] == null) place(d.item, ci); }
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.mm-ev, .demo-ov button')) return; stageEl.setPointerCapture(e.pointerId); pDown(...rel(e)); });
+stageEl.addEventListener('pointermove', e => pMove(...rel(e))); stageEl.addEventListener('pointerup', e => pUp(...rel(e))); stageEl.addEventListener('pointercancel', () => { if (G) G.drag = null; });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) pDown(x, y); }, move(x, y, dn, e){ if (e && e.pointerId == null) pMove(x, y); }, up(x, y, a){ if (!(a && a.pointerId != null)) pUp(x, y); }});
+
+/* ---------- 유물 그림(직접 그림 — 끔찍한 장면 없이 물건만) ---------- */
+const INK = '#1e2024';
+function icon(g, k, x, y, s){ g.save(); g.translate(x + s / 2, y + s / 2); const u = s / 100; g.scale(u, u); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 3;
+  const rr = (a, b, w, h, r, f) => { D.rr(g, a, b, w, h, r); g.fillStyle = f; g.fill(); g.stroke(); };
+  if (k === 'star') { g.fillStyle = '#e8c230'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * TAU / 3; i ? g.lineTo(Math.cos(a) * 36, Math.sin(a) * 36 + 4) : g.moveTo(Math.cos(a) * 36, Math.sin(a) * 36 + 4); } g.closePath(); g.fill(); g.stroke(); g.beginPath(); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * TAU / 3; i ? g.lineTo(Math.cos(a) * 36, Math.sin(a) * 36 - 4) : g.moveTo(Math.cos(a) * 36, Math.sin(a) * 36 - 4); } g.closePath(); g.fill(); g.stroke(); D.text(g, 'JUDE', 0, 0, {size: 13, weight: 900, color: INK}); }
+  else if (k === 'train') { rr(-42, -26, 84, 44, 3, '#7a5a3a'); g.strokeStyle = 'rgba(30,20,10,.5)'; g.lineWidth = 2; for (let i = -34; i <= 34; i += 9) { g.beginPath(); g.moveTo(i, -24); g.lineTo(i, 16); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 3; rr(-10, -18, 20, 30, 1, '#5a3e24'); g.fillStyle = '#2a2a2a'; [-26, 26].forEach(a => { g.beginPath(); g.arc(a, 24, 8, 0, TAU); g.fill(); g.stroke(); }); rr(-30, -20, 12, 7, 1, '#2a2a2a'); }
+  else if (k === 'diary') { rr(-30, -38, 60, 76, 4, '#b8302a'); g.fillStyle = '#f2ece0'; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) g.fillRect(-28 + i * 14, -36 + j * 15, 14, 15); g.strokeRect(-30, -38, 60, 76); rr(-8, -6, 22, 14, 2, '#d8b04a'); }
+  else if (k === 'trial') { rr(-42, 6, 84, 30, 3, '#5a3e24'); rr(-36, -30, 72, 34, 3, '#7a5a3a'); g.fillStyle = '#eeeae2'; g.fillRect(-28, -24, 56, 22); g.strokeRect(-28, -24, 56, 22); g.fillStyle = 'rgba(30,30,30,.5)'; for (let i = 0; i < 4; i++) g.fillRect(-24, -20 + i * 5, 48 - (i % 2) * 14, 2); g.save(); g.rotate(-.5); rr(14, -44, 10, 30, 2, '#8a6a3a'); rr(4, -50, 30, 12, 3, '#6a4a2a'); g.restore(); }
+  else if (k === 'map') { rr(-40, -34, 80, 68, 2, '#e8dcc0'); g.strokeStyle = '#5a4a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-26, -20); g.lineTo(18, -26); g.lineTo(28, 10); g.lineTo(6, 26); g.lineTo(-24, 18); g.closePath(); g.stroke(); g.strokeStyle = '#4a7aa0'; g.lineWidth = 6; g.beginPath(); g.moveTo(-40, -30); g.quadraticCurveTo(-30, 0, -40, 30); g.stroke(); D.text(g, '南京', 0, 0, {size: 16, weight: 900, color: '#5a1a14'}); D.text(g, '1937.12', 4, 22, {size: 9, weight: 700, color: '#5a4a3a'}); }
+  else if (k === 'rabe') { rr(-34, -36, 68, 72, 3, '#3a3a2a'); rr(-28, -30, 56, 60, 2, '#e8e0c8'); g.fillStyle = 'rgba(40,30,20,.55)'; for (let i = 0; i < 8; i++) g.fillRect(-22, -22 + i * 6.5, 44 - (i % 3) * 8, 2); D.text(g, 'Rabe 1937', 0, 22, {size: 10, weight: 800, color: '#3a2a1a'}); }
+  else if (k === 'zone') { g.lineWidth = 3; g.beginPath(); g.moveTo(-34, 40); g.lineTo(-34, -40); g.stroke(); rr(-34, -38, 70, 46, 1, '#f4f0e6'); g.fillStyle = '#c8302a'; g.beginPath(); g.arc(1, -15, 14, 0, TAU); g.fill(); g.strokeStyle = '#f4f0e6'; g.lineWidth = 5; g.beginPath(); g.moveTo(1, -24); g.lineTo(1, -6); g.moveTo(-8, -15); g.lineTo(10, -15); g.stroke(); }
+  else if (k === 'tribunal') { rr(-34, -40, 68, 80, 2, '#eeeae2'); g.fillStyle = 'rgba(40,40,40,.55)'; for (let i = 0; i < 9; i++) g.fillRect(-26, -28 + i * 7, 52 - (i % 2) * 12, 2); g.fillStyle = '#a8302a'; g.beginPath(); g.arc(18, 28, 9, 0, TAU); g.fill(); D.text(g, 'IMTFE', -6, -34, {size: 8, weight: 800, color: '#3a3a3a'}); }
+  else if (k === 'doc') { rr(-34, -40, 68, 80, 2, '#e4dcc4'); g.fillStyle = 'rgba(40,30,20,.6)'; for (let i = 0; i < 6; i++) g.fillRect(14 - i * 9, -30, 2, 52); g.strokeStyle = '#b8302a'; g.lineWidth = 3; g.strokeRect(-28, 16, 18, 18); D.text(g, '軍', -19, 25, {size: 12, weight: 900, color: '#b8302a'}); D.text(g, '1938', 14, 34, {size: 9, weight: 700, color: '#3a2a1a'}); }
+  else if (k === 'mic') { rr(-12, -40, 24, 40, 12, '#5a5a62'); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; for (let i = -34; i < -4; i += 5) { g.beginPath(); g.moveTo(-10, i); g.lineTo(10, i); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -10); g.quadraticCurveTo(-20, 14, 0, 14); g.quadraticCurveTo(20, 14, 20, -10); g.stroke(); g.beginPath(); g.moveTo(0, 14); g.lineTo(0, 32); g.moveTo(-16, 34); g.lineTo(16, 34); g.stroke(); D.text(g, '1991.8.14', 0, 44, {size: 9, weight: 800, color: '#3a3a3a'}); }
+  else if (k === 'picket') { g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 44); g.stroke(); rr(-38, -40, 76, 46, 3, '#f6f0d8'); D.text(g, '사죄하라', 0, -26, {size: 13, weight: 900, color: '#a8302a'}); D.text(g, '1992.1.8 ~', 0, -8, {size: 10, weight: 800, color: '#3a3a3a'}); g.fillStyle = '#e8c840'; g.beginPath(); g.arc(-28, -32, 5, 0, TAU); g.fill(); }
+  else if (k === 'statue') { /* 의자에 앉은 단발머리 소녀(청동) + 옆의 빈 의자, 어깨의 작은 새 */ const br = '#6a5a4a', brD = '#4a3e34', brL = '#8a7a66';
+    const chair = cx => { g.fillStyle = brD; g.fillRect(cx - 16, 6, 32, 5); g.strokeRect(cx - 16, 6, 32, 5); g.fillRect(cx - 14, 11, 4, 26); g.fillRect(cx + 10, 11, 4, 26); g.fillRect(cx + 12, -20, 4, 26); g.strokeRect(cx + 12, -20, 4, 26); };
+    chair(-18); chair(24); g.fillStyle = '#3a3430'; g.fillRect(-46, 37, 92, 5);
+    g.fillStyle = br; g.beginPath(); g.moveTo(-28, 4); g.lineTo(-8, 4); g.lineTo(-4, 14); g.lineTo(-32, 14); g.closePath(); g.fill(); g.stroke();   /* 무릎 위 치마 */
+    g.beginPath(); g.moveTo(-30, 14); g.lineTo(-28, 30); g.lineTo(-22, 30); g.lineTo(-22, 14); g.moveTo(-14, 14); g.lineTo(-12, 30); g.lineTo(-6, 30); g.lineTo(-8, 14); g.fill(); g.stroke();   /* 정강이 */
+    g.fillStyle = brL; [[-25, 33], [-9, 33]].forEach(([fx, fy]) => { g.beginPath(); g.ellipse(fx, fy, 5, 3, -.3, 0, TAU); g.fill(); g.stroke(); });   /* 뒤꿈치를 든 맨발 */
+    g.fillStyle = br; g.beginPath(); g.moveTo(-28, -16); g.quadraticCurveTo(-18, -20, -8, -16); g.lineTo(-6, 6); g.lineTo(-30, 6); g.closePath(); g.fill(); g.stroke();   /* 저고리 */
+    g.fillStyle = brL; [[-26, 6], [-10, 6]].forEach(([hx, hy]) => { g.beginPath(); g.arc(hx, hy, 4, 0, TAU); g.fill(); g.stroke(); });   /* 무릎 위 주먹 쥔 손 */
+    g.fillStyle = brL; g.beginPath(); g.arc(-18, -26, 10, 0, TAU); g.fill(); g.stroke(); g.fillStyle = brD; g.beginPath(); g.moveTo(-29, -22); g.quadraticCurveTo(-30, -38, -18, -38); g.quadraticCurveTo(-6, -38, -7, -22); g.lineTo(-10, -26); g.quadraticCurveTo(-18, -32, -26, -26); g.closePath(); g.fill(); g.stroke();   /* 단발머리 */
+    g.fillStyle = INK; [-21, -15].forEach(ex => { g.beginPath(); g.arc(ex, -25, 1.3, 0, TAU); g.fill(); });
+    g.fillStyle = brD; g.beginPath(); g.ellipse(-4, -18, 4, 3, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-1, -19); g.lineTo(3, -21); g.lineTo(0, -17); g.fill(); }
+  else if (k === 'kneel') { rr(-40, -42, 40, 76, 2, '#6a6a6a'); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1.5; for (let i = -34; i < 30; i += 10) { g.beginPath(); g.moveTo(-36, i); g.lineTo(-4, i); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 3; g.fillStyle = '#2a2a30'; g.beginPath(); g.arc(18, -12, 7, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(10, -4); g.lineTo(26, -4); g.lineTo(28, 16); g.lineTo(34, 30); g.lineTo(14, 30); g.lineTo(10, 16); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c8302a'; g.beginPath(); g.ellipse(-20, 34, 14, 4, 0, 0, TAU); g.fill(); D.text(g, '1970', 20, 42, {size: 9, weight: 800, color: '#3a3a3a'}); }
+  else if (k === 'stone') { g.fillStyle = '#6a6a6a'; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; g.fillRect(i * 30 - 13, j * 30 - 13, 26, 26); g.strokeRect(i * 30 - 13, j * 30 - 13, 26, 26); } const gr = g.createLinearGradient(-14, -14, 14, 14); gr.addColorStop(0, '#f2d88a'); gr.addColorStop(1, '#a8823a'); g.fillStyle = gr; g.fillRect(-15, -15, 30, 30); g.strokeRect(-15, -15, 30, 30); D.text(g, 'HIER', 0, -7, {size: 7, weight: 900, color: '#3a2a10'}); D.text(g, 'WOHNTE', 0, 1, {size: 6, weight: 900, color: '#3a2a10'}); D.text(g, '1942', 0, 9, {size: 6, weight: 900, color: '#3a2a10'}); }
+  else if (k === 'kono') { rr(-34, -40, 68, 80, 2, '#f4f2ec'); g.fillStyle = 'rgba(40,40,40,.55)'; for (let i = 0; i < 9; i++) g.fillRect(-26, -26 + i * 7, 52 - (i % 3) * 10, 2); g.fillStyle = '#c8302a'; g.beginPath(); g.arc(0, -32, 4, 0, TAU); g.fill(); D.text(g, '1993', 18, 34, {size: 9, weight: 800, color: '#3a3a3a'}); }
+  else if (k === 'book') { rr(-38, -30, 38, 62, 2, '#3a5a8a'); rr(0, -30, 38, 62, 2, '#eeeae2'); g.fillStyle = 'rgba(40,40,40,.5)'; for (let i = 0; i < 6; i++) g.fillRect(6, -22 + i * 8, 26, 2); D.text(g, '?', -19, 2, {size: 30, weight: 900, color: '#eeeae2'}); D.text(g, '2015', 19, 26, {size: 9, weight: 800, color: '#a8302a'}); }
+  g.restore(); }
+
+/* ---------- 그리기 ---------- */
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.cases || L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, R = G.R; G.t += 1 / 60;
+  g.fillStyle = R.wall; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.025)'; for (let x = 0; x < w; x += 48) g.fillRect(x, 0, 1, L.ty);   /* 벽판 이음 */
+  g.fillStyle = '#1a1b1e'; g.fillRect(0, L.ty, w, h - L.ty); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, L.ty, w, 2);
+  D.text(g, R.name, w / 2, L.top + 4, {size: L.por ? 13 : 15, weight: 700, color: 'rgba(238,234,226,.55)'});
+  L.cases.forEach((c, ci) => { const filled = G.cases[ci] != null, hl = (G.sel != null || (G.drag && G.drag.moved)) && !filled;
+    D.glow(g, c.x + c.w / 2, c.y + c.h * .35, c.w * .9, R.light, filled ? .22 : .1);   /* 위에서 내리는 조명 */
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(c.x + 5, c.y + 7, c.w, c.h); g.fillStyle = filled ? '#f0ece4' : '#34373e'; g.fillRect(c.x, c.y, c.w, c.h * .74); g.strokeStyle = hl ? `rgba(232,217,168,${.6 + Math.sin(t * 5) * .3})` : '#8a8274'; g.lineWidth = hl ? 3 : 1.5; g.strokeRect(c.x, c.y, c.w, c.h * .74);
+    if (filled) { const it = R.items[G.cases[ci]], s = Math.min(c.w, c.h * .74) * .78; icon(g, it.k, c.x + (c.w - s) / 2, c.y + (c.h * .74 - s) / 2, s);
+      g.fillStyle = '#f6f3ec'; g.fillRect(c.x + c.w * .08, c.y + c.h * .78, c.w * .84, c.h * .2); g.strokeStyle = '#b8b0a0'; g.lineWidth = 1; g.strokeRect(c.x + c.w * .08, c.y + c.h * .78, c.w * .84, c.h * .2); D.text(g, it.n, c.x + c.w / 2, c.y + c.h * .88, {size: Math.max(10, Math.min(13, c.w / 11)), weight: 700, color: INK}); }
+    else D.text(g, '빈 진열장', c.x + c.w / 2, c.y + c.h * .37, {size: 12, weight: 600, color: 'rgba(238,234,226,.35)'}); });
+  G.glow.forEach(e => { e.t += 1 / 60; const c = L.cases[e.ci]; if (e.t < 1.2) { g.strokeStyle = `rgba(232,217,168,${1 - e.t / 1.2})`; g.lineWidth = 3; g.strokeRect(c.x - e.t * 8, c.y - e.t * 8, c.w + e.t * 16, c.h * .74 + e.t * 16); } });
+  /* 유물 쟁반 */ D.text(g, G.tray.length ? '유물 — 끌어서 진열장에' : '', w / 2, L.ty + 8, {size: 11, weight: 600, color: 'rgba(238,234,226,.45)'});
+  G.tray.forEach((it, k) => { if (G.drag && G.drag.moved && G.drag.item === it) return; const [x, y] = trayPos(k), s = L.tile; g.fillStyle = G.sel === it ? '#4a4e56' : '#2c2f35'; g.fillRect(x, y, s, s); g.strokeStyle = G.sel === it ? '#e8d9a8' : '#5a5650'; g.lineWidth = G.sel === it ? 3 : 1; g.strokeRect(x, y, s, s); icon(g, R.items[it].k, x + s * .1, y + s * .06, s * .8); });
+  if (G.drag && G.drag.moved) { const s = L.tile; g.globalAlpha = .9; icon(g, R.items[G.drag.item].k, G.drag.x - s / 2, G.drag.y - s / 2, s); g.globalAlpha = 1; }
+  /* 관람객 */ if (G.visitors) { const V = G.visitors; V.t += 1 / 60; V.list.forEach(([k, d], i) => { const tt = V.t - d; if (tt < 0) return; const x = -60 + tt * (w + 120) / 9, y = L.ty + L.trayH - 8, hh = L.por ? 90 : 120; const im = pimg(k, 'stand'); if (im.complete && im.naturalWidth) g.drawImage(im, x - hh * .38, y - hh, hh * .76, hh);
+    if (tt > 1.2 && tt < 6.5) { const msg = [R.q, '해설판을 천천히 읽는다…', '“잊지 않을게요.”', '조용히 고개를 숙인다'][i % 4], fs = L.por ? 11 : 13; g.font = `600 ${fs}px 'IBM Plex Sans KR',sans-serif`; const tw = Math.min(g.measureText(msg).width + 16, w * .9), bx = D.clamp(x, tw / 2 + 4, w - tw / 2 - 4); g.fillStyle = 'rgba(246,243,236,.95)'; D.rr(g, bx - tw / 2, y - hh - fs * 2.4, tw, fs * 1.9, 6); g.fill(); D.text(g, msg, bx, y - hh - fs * 1.45, {size: fs, weight: 600, color: INK}); } }); } };
+app.attract = (g, w, h, t) => { g.fillStyle = '#22252a'; g.fillRect(0, 0, w, h); ['star', 'diary', 'mic', 'stone'].forEach((k, i) => { const s = Math.min(w, h) * .16, x = w * .5 + (i - 1.5) * s * 1.3, y = h * .45 + Math.sin(t * .6 + i) * 4; D.glow(g, x + s / 2, y, s, '232,217,168', .12); g.fillStyle = '#34373e'; g.fillRect(x - 4, y - s / 2 - 4, s + 8, s + 8); icon(g, k, x, y - s / 2, s); }); };
+app.onStart = () => { G = null; buildSide(); evEl.hidden = true; G = {rethink: 0}; openRoom(0); layout(); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; G = {rethink: 0}; openRoom(0); evEl.hidden = true; G.pause = false; layout(); } };
+app.demo = [
+  {say: '아래 쟁반의 <b>유물</b>을 끌어 벽의 <b>빈 진열장</b>에 놓아요.', drag: () => { const [x, y] = trayPos(0); const c = L.cases[0]; return [[x + L.tile / 2, y + L.tile / 2], [c.x + c.w / 2, c.y + c.h * .35]]; }, ms: 1200, wait: 900},
+  {say: '해설 셋 가운데 <b>사료에 근거한 해설</b>을 골라요. 비트는 말을 고르면 왜 틀렸는지 알려 줘요.', click: '.mm-ev .opt[data-ok="1"]', wait: 1600},
+  {say: '네 점을 모두 놓으면 관람객이 들어오고, <b>방명록</b>에 한 줄을 남겨요.', wait: 2200}];
+window.__mm = {get G(){ return G; }, get L(){ return L; }, ROOMS, place: (i, c) => place(i, c), evOpen: () => !evEl.hidden, evClickOk: () => { const b = evEl.querySelector('.opt[data-ok="1"]'); b && b.click(); }, evClickBad: () => { const b = evEl.querySelector('.opt[data-ok="0"]:not([disabled])'); b && b.click(); }, evAct: () => { const b = evEl.querySelector('[data-a]'); b && b.click(); }, guestbook: () => guestbook()};
+</script>
+</body>
+</html>

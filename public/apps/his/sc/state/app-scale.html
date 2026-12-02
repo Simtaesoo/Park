@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 헌법의 저울</title>
+<meta name="description" content="사건 접수대의 새총을 당겨 사건 공을 알맞은 바구니에 던져 넣는다. 법원(1심 지방 법원 · 2심 고등 법원 · 3심 대법원)과 헌법 재판소의 다섯 심판(위헌 법률 · 헌법 소원 · 탄핵 · 정당 해산 · 권한 쟁의) 가운데 어디로 가야 할까? 외압의 바람에도 흔들리지 않게.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.hs-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.hs-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.hs-hud span{background:rgba(255,253,248,.96);color:#2a1e1a;border:2px solid #2a1e1a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.hs-hud b{font:400 15px var(--f-display);color:#8a1e2a}
+.hs-case{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:min(560px,calc(100% - 16px));background:#fffdf8;border:2px solid #2a1e1a;border-radius:10px;box-shadow:0 4px 0 #b8902a;padding:6px 12px;color:#2a1e1a;font:700 14px/1.45 var(--f-body);display:flex;gap:8px;align-items:center}
+.hs-case svg{width:38px;height:auto;flex:none}
+.hs-case b{color:#8a1e2a}
+.hs-case small{display:block;color:#6a5a50;font-weight:600}
+.hs-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(30,18,16,.6);z-index:6;padding:12px}
+.hs-ev[hidden]{display:none}
+.hs-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a1e1a;border:3px solid #2a1e1a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffdf8;box-shadow:0 7px 0 #8a1e2a}
+.hs-ev .art svg{width:104px;height:auto}
+.hs-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.hs-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.hs-ev small{color:#6a5a50}
+.hs-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.hs-ev button{border:2px solid #2a1e1a;border-radius:10px;background:#fffdf8;color:#2a1e1a;font:800 14px var(--f-body);padding:8px 16px;min-height:46px;box-shadow:0 3px 0 #2a1e1a}
+.hs-ev button.go2{background:#8a1e2a;color:#fff}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,580px);white-space:normal;text-align:center}
+@media (max-width:640px){.hs-hud span{font-size:11.5px;padding:1px 6px}.hs-case{font-size:12.5px;padding:4px 8px}.hs-case svg{width:28px}.hs-ev .c{grid-template-columns:1fr}.hs-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 헌법의 저울 (사회 일반사회 7단원 3차시 · 9사(일사)07-03 법원과 헌법 재판소) — 새총 던지기 =====================
+   착안(원리만): 던지기 게임의 '당긴 거리 · 각도로 포물선을 그려, 위에서 떨어지듯 바구니에 넣기' + 바람 · 여닫이 뚜껑으로 오는 변화.
+   사회 과목 처음 쓰는 조작: 새총 당겨 놓기(포물선 던지기).
+   교과 개념이 곧 규칙:
+   · 법원: 다툼 해결 · 범죄 여부 판단. 심급 제도(3심제) — 1심 지방 법원 → 항소 → 2심 고등 법원 → 상고 → 3심 대법원(최고 법원). 명령 · 규칙의 위헌 · 위법 최종 심사는 대법원.
+   · 헌법 재판소(헌법 수호 · 기본권 보장 기관, 법원과 따로 있는 기관): 위헌 법률 심판(법원이 제청) · 헌법 소원 심판(공권력에 기본권 침해) · 탄핵 심판(국회가 소추) · 정당 해산 심판(정부가 청구) · 권한 쟁의 심판(국가 기관 · 지방 자치 단체 사이).
+   · 재판관 9명(대통령 · 국회 · 대법원장이 3명씩), 위헌 · 탄핵 · 정당 해산 · 헌법 소원 인용은 6명 이상 찬성 → 넣은 뒤 재판관 표결로 보임.
+   · 사법권의 독립: '외압 · 여론의 바람'(3라운드)에 흔들리지 않고 헌법 · 법률 · 양심에 따라.
+   · 실제 사례: 2005 호주제 헌법 불합치(위헌 법률 심판) → 2008 폐지, 2014 정당 해산 심판, 대통령 탄핵 심판.
+   모형의 한계: 가정 법원 · 행정 법원 · 특허 법원 등 특수 법원, 지방 법원 항소부, 재판관 표결의 실제 결과는 다루지 않는다(표결은 보기용). */
+const D = Draw, TAU = Math.PI * 2;
+const JUDGE = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'bun', coat: 'po', robe: '#1e1a22', trim: '#fff', sash: '#8a1e2a', pants: '#1a1a1a', skin: '#f2d0b0', boots: '#1a1a1a', face: 'focus', glasses: true}, o || {}));
+const PERSON = Figure.person({size: 40, pose: 'stand', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#3a6ac8', trim: '#fff', sash: '#e0a02a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'worry'});
+/* 바구니: g = court(법원) · cc(헌법 재판소), 자리(가로 lx,ly / 세로 px,py) */
+const BINS = {
+  d1: {g: 'court', name: '지방 법원', sub: '1심', lx: .1, ly: .72, px: .2, py: .56, c: '#6a7a8a'},
+  d2: {g: 'court', name: '고등 법원', sub: '2심 · 항소', lx: .2, ly: .52, px: .5, py: .5, c: '#4a5a7a'},
+  d3: {g: 'court', name: '대법원', sub: '3심 · 상고', lx: .1, ly: .3, px: .8, py: .56, c: '#2a3a6a'},
+  wh: {g: 'cc', name: '위헌 법률', sub: '심판', lx: .62, ly: .26, px: .1, py: .2, c: '#8a1e2a'},
+  so: {g: 'cc', name: '헌법 소원', sub: '심판', lx: .78, ly: .2, px: .3, py: .27, c: '#b8502a'},
+  th: {g: 'cc', name: '탄핵', sub: '심판', lx: .92, ly: .3, px: .5, py: .2, c: '#6a2a5a'},
+  jd: {g: 'cc', name: '정당 해산', sub: '심판', lx: .7, ly: .5, px: .7, py: .27, c: '#3a5a3a'},
+  kj: {g: 'cc', name: '권한 쟁의', sub: '심판', lx: .88, ly: .55, px: .9, py: .2, c: '#5a4a2a'}};
+const CASES = [
+  {b: 'd1', r: 0, t: '이웃이 빌려 간 돈을 갚지 않아 처음으로 소송을 냈어요', why: '처음 재판(1심)은 지방 법원에서 해요.'},
+  {b: 'd1', r: 0, t: '편의점 물건을 훔친 사람의 처음 형사 재판', why: '범죄 여부를 가리는 첫 재판도 지방 법원(1심)에서 해요.'},
+  {b: 'd2', r: 0, t: '1심 판결이 억울해요 — 다시 재판해 주세요(항소)', why: '1심에 불복하면 항소 → 2심 고등 법원.'},
+  {b: 'd3', r: 0, t: '2심 판결에도 불복해요(상고)', why: '2심에 불복하면 상고 → 3심 대법원, 최고 법원이에요.'},
+  {b: 'd3', r: 0, t: '재판에 적용할 대통령령(명령)이 법률에 어긋나는 것 같아요', why: '명령 · 규칙이 헌법 · 법률에 어긋나는지 최종 심사는 대법원이 해요.'},
+  {b: 'wh', r: 1, t: '재판 중 — 적용될 법률이 헌법에 어긋나는 것 같다며 법원이 제청했어요', why: '법률이 헌법에 맞는지는 헌법 재판소의 위헌 법률 심판(법원이 제청).', vote: 1},
+  {b: 'wh', r: 1, t: '법원 제청: 호주제(아버지 쪽 남자만 집안의 대표)가 평등에 어긋날까?(2005 실제 사례)', why: '2005 헌법 재판소는 호주제가 개인의 존엄과 양성 평등에 어긋난다고 결정 → 2008 폐지.', vote: 1},
+  {b: 'so', r: 1, t: '경찰의 지나친 몸수색으로 기본권을 침해당했어요', why: '공권력 때문에 기본권을 침해당하면 헌법 소원 심판 — 기본권 보장 기관.', vote: 1},
+  {b: 'th', r: 1, t: '국회가 탄핵 소추를 의결한 고위 공직자', why: '국회가 소추하면 헌법 재판소가 탄핵 심판을 해요.', vote: 1},
+  {b: 'jd', r: 1, t: '정부가 민주적 기본 질서에 어긋나는 정당의 해산을 청구했어요', why: '정부가 청구하면 헌법 재판소가 정당 해산 심판(2014 실제 사례).', vote: 1},
+  {b: 'kj', r: 1, t: '국회와 정부가 서로 “그건 우리 권한”이라며 다퉈요', why: '국가 기관 · 지방 자치 단체 사이 권한 다툼은 권한 쟁의 심판.'},
+  {b: 'kj', r: 1, t: '도와 시가 바다 매립지가 누구 땅인지 다퉈요', why: '지방 자치 단체 사이 권한 다툼도 권한 쟁의 심판.'}];
+const ROUNDS = [
+  {key: 'r1', name: '1라운드 · 법원', bins: ['d1', 'd2', 'd3'], pick: c => c.r === 0, n: 5, dur: 70},
+  {key: 'r2', name: '2라운드 · 헌법 재판소', bins: ['wh', 'so', 'th', 'jd', 'kj'], pick: c => c.r === 1, n: 6, dur: 85},
+  {key: 'r3', name: '3라운드 · 외압의 바람', bins: Object.keys(BINS), pick: () => true, n: 8, dur: 95, wind: 1, lids: 1}];
+const app = AppKit({
+  id: 'sc-scale', theme: 'tribunal', immersive: true, dark: false, back: '../index.html#u7', players: false,
+  title: '헌법의 저울', unit: '사회(일반사회) 7단원 3차시 · 법원과 헌법 재판소',
+  lead: '사건 접수대의 <b>새총</b>을 당겨 사건을 알맞은 곳에 던져 넣어요. <b>법원</b>(1심 · 2심 · 3심)일까, <b>헌법 재판소</b>의 다섯 심판일까? 바구니에는 <b>위에서 떨어지듯</b> 넣어야 해요.',
+  intro: {art: s => JUDGE({size: s, pose: 'wave', face: 'happy'}),
+    say: ['이 사건은\n어디로 갈까?', '1심 · 2심 · 3심', '헌법에 맞나?\n헌법 재판소!'],
+    symbols: ['지방 법원', '고등 법원', '대법원', '위헌 법률', '헌법 소원', '탄핵', '정당 해산', '권한 쟁의']},
+  modes: [{key: 'story', name: '세 라운드', desc: '법원 → 헌법 재판소 → 외압의 바람', icon: '⚖'},
+          {key: 'endless', name: '끝없는 접수', desc: '사건이 계속 — 틀리거나 놓치면 신뢰 −1, 0이면 끝', icon: '🎯'}],
+  howto: ['아래 사건 카드를 읽고, 접수대의 공을 <b>누른 채 뒤로 당겼다 놓으면</b> 날아가요(당길수록 멀리).', '바구니에는 <b>위에서 떨어지며</b> 들어가야 해요. 올라가는 길에 지나치는 건 괜찮아요.', '엉뚱한 바구니에 넣으면 <b>신뢰 −1</b>. 땅에 떨어지면 다시 던져요.', '3라운드: <b>외압의 바람</b>이 공을 밀고(점선 길에 바람이 반영돼요), 바구니 뚜껑이 여닫혀요.'],
+  recap: '<b>법원</b>: 다툼 해결 · 범죄 여부 판단, <b>사법권의 독립</b>(헌법 · 법률 · 양심에 따라). <b>심급 제도</b>: 1심 지방 법원 → 항소 → 2심 고등 법원 → 상고 → 3심 <b>대법원</b>(최고 법원, 명령 · 규칙의 위헌 · 위법 최종 심사).<br><b>헌법 재판소</b>(헌법 수호 · 기본권 보장): <b>위헌 법률 심판</b>(법원 제청) · <b>헌법 소원 심판</b>(공권력의 기본권 침해) · <b>탄핵 심판</b>(국회 소추) · <b>정당 해산 심판</b>(정부 청구) · <b>권한 쟁의 심판</b>(기관 사이 다툼). 재판관 9명(대통령 · 국회 · 대법원장이 3명씩), 위헌 · 탄핵 · 정당 해산 · 헌법 소원 인용은 <b>6명 이상</b> 찬성. 사례: 2005 호주제 → 2008 폐지.',
+  startLabel: '사건 접수 시작'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'hs-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="hs-hud"></div><div class="hs-case"></div>';
+const ev = app.el('div', {class: 'hs-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.hs-hud'), caseEl = ui.querySelector('.hs-case');
+ev.addEventListener('pointerdown', x => x.stopPropagation());
+function card(art, t, html, acts){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2'); b && b.focus(); }, 50); }
+
+/* ---------- 배치 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; L.top = 40; L.bot = por ? 76 : 66; const mh = h - L.top - L.bot;
+  L.bw = D.clamp(Math.min(w, mh) * (por ? .15 : .1), 52, 104); L.bh = L.bw * .5;
+  L.bins = {}; Object.entries(BINS).forEach(([k, b]) => { L.bins[k] = {x: (por ? b.px : b.lx) * w, y: L.top + (por ? b.py : b.ly) * mh}; });
+  L.sx = por ? w * .5 : w * .44; L.sy = L.top + mh * (por ? .86 : .84); L.ground = h - L.bot + 6; L.br = D.clamp(Math.min(w, h) * .02, 9, 14);
+  L.g = mh * 1.5; L.maxPull = Math.min(w, mh) * .28; L.k = 1.35 * Math.sqrt(2 * L.g * (L.sy - L.top)) / L.maxPull; }
+
+/* ---------- 라운드 ---------- */
+function startRound(i){ const A = CAMP.mode === 'endless' ? {key: 'end', name: '끝없는 접수', bins: Object.keys(BINS), pick: () => true, n: 1e9, dur: 1e9, wind: 1, lids: 1} : ROUNDS[i];
+  if (CAMP.mode !== 'endless') app.setLevel(i, ROUNDS.length);
+  const deck = []; const pool = CASES.filter(A.pick); while (deck.length < Math.min(A.n, 60)) deck.push(...pool.slice().sort(() => Math.random() - .5)); deck.length = Math.min(A.n, 60);
+  G = {A, t: 0, deck, done: 0, mist: 0, trust: A.wind && CAMP.mode !== 'endless' ? 4 : 3, ball: null, aim: null, pause: true, over: false, wind: 0, windT: 0, fx: [], lids: {}};
+  next(); renderHud();
+  if (CAMP.mode === 'endless') return card(JUDGE(), '끝없는 접수', '<p>모든 사건이 섞여 끝없이 와요. 외압의 바람 · 뚜껑도 있어요. 틀리거나 시간을 넘기면 신뢰 −1, <b>0이면 끝</b>.</p>', [['시작', () => { G.pause = false; }]]);
+  const pre = ['먼저 <b>법원</b>이에요. 처음 재판은 <b>지방 법원(1심)</b>, 불복하면 <b>항소 → 고등 법원(2심)</b>, 또 불복하면 <b>상고 → 대법원(3심)</b> — 심급 제도(3심제)예요.', '<b>헌법 재판소</b>는 법원과 따로 있는 헌법 수호 기관이에요. 다섯 심판 가운데 사건에 맞는 곳으로! 넣으면 재판관 9명이 표결해요(6명 이상이면 인용).', '모든 바구니가 열렸어요. <b>외압 · 여론의 바람</b>이 공을 밀고, 바구니 <b>뚜껑</b>이 여닫혀요. 판사는 외압에 흔들리지 않고 헌법 · 법률 · 양심에 따라!'][i];
+  card(JUDGE(), `${A.name} — ${A.n}건`, `<p>${pre}</p><p><small>제한 시간 ${A.dur}초 · 신뢰 ${'♥'.repeat(G.trust)}</small></p>`, [['접수 시작', () => { G.pause = false; }]]); }
+function next(){ G.cur = G.deck[G.done]; G.ball = null; G.caseT = 0; if (!G.cur) return; caseEl.innerHTML = `${PERSON}<div><b>사건 ${G.done + 1}</b> ${G.cur.t}<small>어디로 보낼까요? 공을 당겨 던져요.</small></div>`; }
+function renderHud(){ if (!G) return; const A = G.A; hudEl.innerHTML = `<span><b>${A.name}</b></span><span>처리 <b>${G.done}</b>${A.n < 1e8 ? '/' + A.n : ''}</span><span>신뢰 <b>${'♥'.repeat(Math.max(0, G.trust))}</b></span>${A.dur < 1e8 ? `<span>⏳ <b>${Math.max(0, Math.ceil(A.dur - G.t))}초</b></span>` : ''}${A.wind && Math.abs(G.wind) > .05 ? `<span>외압 <b>${G.wind > 0 ? '→' : '←'}${'≋'.repeat(Math.ceil(Math.abs(G.wind) * 3))}</b></span>` : ''}`; }
+function lidOpen(k){ if (!G.A.lids) return true; const ph = (G.t * .45 + (k.charCodeAt(0) * 7 + k.charCodeAt(1) * 3) % 10 / 10) % 1; return ph < .72; }
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; G.caseT += dt; const A = G.A;
+  if (A.wind) { G.windT -= dt; if (G.windT <= 0) { G.windT = 4 + Math.random() * 3; G.windTo = (Math.random() * 2 - 1) * (CAMP.mode === 'endless' ? Math.min(.9, .4 + G.t / 200) : .6); } G.wind += ((G.windTo || 0) - G.wind) * Math.min(1, dt * 1.5); }
+  const b = G.ball; if (b) { const py = b.y, ax = G.wind * L.g * .22; b.x += b.vx * dt + ax * dt * dt / 2; b.y += b.vy * dt + L.g * dt * dt / 2; b.vx += ax * dt; b.vy += L.g * dt; b.trail.push([b.x, b.y]); if (b.trail.length > 24) b.trail.shift(); b.spin += dt * 8;
+    if (b.vy > 0) for (const k of A.bins) { const B = L.bins[k], hw = L.bw / 2; if (b.x > B.x - hw + 4 && b.x < B.x + hw - 4 && py <= B.y - L.bh * .1 && b.y > B.y - L.bh * .1) { if (!lidOpen(k)) { b.vy = -b.vy * .45; b.y = B.y - L.bh * .1 - 1; app.sfx.tick(); G.fx.push({x: b.x, y: B.y - 20, txt: '닫힘', c: '#6a5a50', t: 0}); break; } land(k); break; } }
+    for (const k of A.bins) { const B = L.bins[k], hw = L.bw / 2; [B.x - hw, B.x + hw].forEach(ex => { if (G.ball && G.ball.vy > 0 && Math.abs(G.ball.x - ex) < L.br && G.ball.y > B.y - L.bh * .1 && G.ball.y < B.y + L.bh) { G.ball.vx = -G.ball.vx * .6; G.ball.x = ex + Math.sign(G.ball.x - ex || 1) * L.br; } }); }
+    if (G.ball && (G.ball.y > L.ground || G.ball.x < -60 || G.ball.x > S.w + 60)) { G.ball = null; app.sfx.drip(); app.toast('땅에 떨어졌어요 — 다시 던져요', 'info'); } }
+  G.fx = G.fx.filter(f => (f.t += dt) < 1.6);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) renderHud();
+  if (CAMP.mode === 'endless' && G.caseT > 30 && G.cur) { G.caseT = 0; miss(`⌛ 처리가 너무 늦었어요 — “${G.cur.t}”는 ${BINS[G.cur.b].name}${BINS[G.cur.b].g === 'cc' ? ' 심판' : ''}`); G.done++; next(); }
+  if (!G.over && G.t >= A.dur) endRound(); };
+function miss(msg){ G.mist++; G.trust--; app.sfx.bad(); app.toast(msg, 'bad'); renderHud(); if (G.trust <= 0 && !G.over) { G.over = true; setTimeout(() => endRound(true), 900); } }
+function land(k){ const c = G.cur, B = L.bins[k], ok = k === c.b; G.ball = null;
+  if (!ok) { G.fx.push({x: B.x, y: B.y - L.bh, txt: '✗', c: '#2a1e1a', t: 0}); miss(`✗ ${BINS[k].name}${BINS[k].g === 'cc' ? ' 심판' : ''}이 아니에요 — ${c.why}`); return; }
+  G.done++; app.addScore(10 + Math.max(0, Math.ceil(12 - G.caseT))); app.sfx.ok(); app.confetti(16);
+  let msg = `✔ ${BINS[k].name}${BINS[k].g === 'cc' ? ' 심판' : ''} — ${c.why}`;
+  if (c.vote) { const y = 6 + Math.floor(Math.random() * 3) - (Math.random() < .2 ? 2 : 0); G.fx.push({x: B.x, y: B.y - L.bh, vote: y, t: 0}); msg += ` 재판관 9명 중 ${y}명 찬성 → ${y >= 6 ? '인용(6명 이상)' : '기각(6명이 안 됨)'}.`; }
+  else G.fx.push({x: B.x, y: B.y - L.bh, txt: BINS[k].g === 'court' ? '판결' : '결정', c: '#8a1e2a', t: 0});
+  app.toast(msg, 'good'); renderHud();
+  if (G.done >= G.A.n) { G.over = true; setTimeout(() => endRound(), 1400); return; } next(); }
+/* ---------- 새총 ---------- */
+app.pointer({
+  down(x, y){ if (!G || G.over || G.pause || !ev.hidden || G.ball || !G.cur) return; if (Math.hypot(x - L.sx, y - L.sy) < Math.max(56, L.br * 5)) { G.aim = {x, y}; app.sfx.click(); } },
+  move(x, y){ if (G && G.aim) G.aim = {x, y}; },
+  up(){ fire(); }, long(){}});
+addEventListener('pointerup', () => fire());
+function pullVec(){ let dx = L.sx - G.aim.x, dy = L.sy - G.aim.y; const d = Math.hypot(dx, dy); if (d > L.maxPull) { dx *= L.maxPull / d; dy *= L.maxPull / d; } return [dx, dy]; }
+function fire(){ if (!G || !G.aim) return; const [dx, dy] = pullVec(); G.aim = null; if (Math.hypot(dx, dy) < 14) return; G.ball = {x: L.sx, y: L.sy, vx: dx * L.k, vy: dy * L.k, trail: [], spin: 0}; app.sfx.whoosh(); }
+addEventListener('keydown', e => { if (!G || G.pause || G.over || G.ball || !G.cur) return; /* 키보드: 화살표로 조준, 스페이스로 던지기 */ G.kaim = G.kaim || {a: -1.1, p: .7}; if (e.key === 'ArrowLeft') G.kaim.a -= .05; else if (e.key === 'ArrowRight') G.kaim.a += .05; else if (e.key === 'ArrowUp') G.kaim.p = Math.min(1, G.kaim.p + .03); else if (e.key === 'ArrowDown') G.kaim.p = Math.max(.2, G.kaim.p - .03); else if (e.key === ' ') { const v = L.maxPull * G.kaim.p; G.ball = {x: L.sx, y: L.sy, vx: Math.cos(G.kaim.a) * v * L.k, vy: Math.sin(G.kaim.a) * v * L.k, trail: [], spin: 0}; app.sfx.whoosh(); e.preventDefault(); return; } else return; e.preventDefault(); });
+
+/* ---------- 라운드 끝 ---------- */
+function endRound(failed){ if (!G) return; G.over = true; G.pause = true; G.aim = null; const A = G.A;
+  if (CAMP.mode === 'endless') { RES.push({done: G.done}); return finishAll(); }
+  const ok = !failed && G.done >= A.n;
+  if (ok) { const stars = G.mist === 0 ? 3 : G.mist === 1 ? 2 : 1; RES.push({key: A.key, ok, mist: G.mist, stars}); app.sfx.win(); app.confetti(50);
+    const tip = ['심급 제도는 신중하고 공정한 재판을 위해 여러 번 재판받을 기회를 주는 제도예요.', '헌법 재판소는 법률이 헌법에 맞는지 따지고(헌법 수호), 헌법 소원으로 국민의 기본권을 지켜요(기본권 보장).', '사법권의 독립: 법관은 외압 · 여론에 흔들리지 않고 헌법 · 법률 · 양심에 따라 재판해요.'][CAMP.i];
+    return card(JUDGE({face: 'happy'}), `${A.name} — 통과!`, `<p>${tip}</p><p><small>실수 ${G.mist}</small></p>`, [[CAMP.i < ROUNDS.length - 1 ? '다음 라운드' : '결과 보기', () => { CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ROUNDS.length) return finishAll(); startRound(CAMP.i); }]]); }
+  RES.push({key: A.key, ok: false}); CAMP.fails++; app.sfx.bad(); if (CAMP.fails >= 2) return finishAll();
+  card(JUDGE({face: 'worry'}), failed ? '사법부의 신뢰가 흔들렸어요' : '시간이 다 되었어요', `<p>${G.done}/${A.n}건 처리. 사건마다 <b>누가 · 무엇을</b> 청구했는지 보면 갈 곳이 보여요: 법원 제청 → 위헌 법률, 국민의 기본권 침해 → 헌법 소원, 국회 소추 → 탄핵, 정부 청구 → 정당 해산, 기관끼리 → 권한 쟁의.</p>`, [['다시', () => startRound(CAMP.i)]]); }
+function finishAll(){ const score = app.player.score;
+  if (CAMP.mode === 'endless') { const n = (RES[RES.length - 1] || {done: 0}).done; return app.finish({stars: n >= 25 ? 3 : n >= 12 ? 2 : n ? 1 : 0, title: `사건 ${n}건 접수`, best: `${n}건`, bestValue: n, summary: '법원은 3심, 헌법 재판소는 다섯 심판.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), stars = done.size < ROUNDS.length ? (done.size ? 1 : 0) : Math.min(...ROUNDS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ROUNDS.length ? '헌법의 저울이 바로 섰다' : '저울이 기울었다…', best: score, bestValue: score, summary: ROUNDS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `실수 ${r.mist}` : '실패'}` : `${a.name}: 못 함`; }).join(' / ')}); }
+
+/* ---------- 그리기 ---------- */
+function bg(g, w, h, t){ const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e8eef4'); gr.addColorStop(.7, '#f6f0e4'); gr.addColorStop(1, '#e6dccb'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  if (!L.bins) return;
+  /* 건물 앞면: 법원(회색 석조) · 헌법 재판소(흰 열주) */ const grp = gname => { const ks = Object.keys(BINS).filter(k => BINS[k].g === gname), xs = ks.map(k => L.bins[k].x), ys = ks.map(k => L.bins[k].y); return [Math.min(...xs) - L.bw * .8, Math.min(...ys) - L.bh * 2.2, Math.max(...xs) - Math.min(...xs) + L.bw * 1.6, Math.max(...ys) - Math.min(...ys) + L.bh * 3.4]; };
+  [['court', '법원', '#c8ccd2', '#9aa0aa'], ['cc', '헌법 재판소', '#f4f0e6', '#c8b898']].forEach(([gn, nm, c1, c2]) => { const [x, y, ww, hh] = grp(gn); g.fillStyle = 'rgba(40,30,20,.08)'; D.rr(g, x + 5, y + 6, ww, hh, 12); g.fill(); g.fillStyle = c1; D.rr(g, x, y, ww, hh, 12); g.fill(); g.strokeStyle = c2; g.lineWidth = 2; g.stroke();
+    if (gn === 'cc') { g.strokeStyle = 'rgba(160,140,110,.35)'; g.lineWidth = 6; for (let cx = x + 16; cx < x + ww - 8; cx += 26) { g.beginPath(); g.moveTo(cx, y + 26); g.lineTo(cx, y + hh - 6); g.stroke(); } g.fillStyle = '#c8b898'; g.beginPath(); g.moveTo(x - 6, y + 22); g.lineTo(x + ww / 2, y - 8); g.lineTo(x + ww + 6, y + 22); g.closePath(); g.fill(); }
+    else { g.fillStyle = 'rgba(80,90,110,.15)'; for (let yy = y + 30; yy < y + hh - 8; yy += 18) g.fillRect(x + 8, yy, ww - 16, 3); g.fillStyle = '#5a6478'; g.fillRect(x, y, ww, 22); }
+    D.text(g, nm, x + ww / 2, y + (gn === 'cc' ? 12 : 11), {size: 13, weight: 800, color: gn === 'cc' ? '#5a3a1a' : '#fff'}); });
+  g.fillStyle = '#c8b898'; g.fillRect(0, L.ground, w, h - L.ground); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, L.ground, w, 3); }
+function drawBin(g, k, t, active){ const B = L.bins[k], b = BINS[k], hw = L.bw / 2, x = B.x, y = B.y, open = !G || lidOpen(k);
+  g.globalAlpha = active ? 1 : .32; g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(x + 3, y + L.bh + 3, hw, 6, 0, 0, TAU); g.fill();
+  g.fillStyle = b.c; g.beginPath(); g.moveTo(x - hw, y); g.lineTo(x - hw * .82, y + L.bh); g.lineTo(x + hw * .82, y + L.bh); g.lineTo(x + hw, y); g.closePath(); g.fill(); g.strokeStyle = '#2a1e1a'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.25)'; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x - hw + i * hw / 2, y + 2); g.lineTo(x - hw * .82 + i * hw * .41, y + L.bh - 2); g.stroke(); }
+  g.fillStyle = '#2a1e1a'; g.beginPath(); g.ellipse(x, y, hw, 5, 0, 0, TAU); g.fill();
+  if (!open) { g.fillStyle = '#7a6a5a'; g.save(); g.translate(x - hw, y - 2); g.rotate(-.05); D.rr(g, 0, -6, L.bw, 8, 3); g.fill(); g.restore(); }
+  const fs = L.por ? 10.5 : 12; D.text(g, b.name, x, y + L.bh * .42, {size: fs, weight: 800, color: '#fff'}); D.text(g, b.sub, x, y + L.bh * .42 + fs + 1, {size: fs - 2, weight: 700, color: 'rgba(255,255,255,.85)'}); g.globalAlpha = 1; }
+function drawSling(g, t){ const x = L.sx, y = L.sy; g.fillStyle = '#7a4a2a'; D.rr(g, x - 46, y + 18, 92, 22, 5); g.fill(); g.fillStyle = '#9a6a3a'; g.fillRect(x - 46, y + 18, 92, 5); D.text(g, '사건 접수', x, y + 31, {size: 11, weight: 800, color: '#fff3d8'});
+  g.strokeStyle = '#5a3a1a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x, y + 4); g.moveTo(x, y + 4); g.lineTo(x - 18, y - 18); g.moveTo(x, y + 4); g.lineTo(x + 18, y - 18); g.stroke();
+  const bp = G && G.aim ? (() => { const [dx, dy] = pullVec(); return [x - dx, y - dy]; })() : [x, y - 10];
+  g.strokeStyle = '#3a2a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 18, y - 18); g.lineTo(...bp); g.lineTo(x + 18, y - 18); g.stroke();
+  if (G && !G.ball && G.cur) drawBall(g, bp[0], bp[1], 0);
+  if (G && G.aim) { const [dx, dy] = pullVec(); let px = x, py = y, vx = dx * L.k, vy = dy * L.k; const ax = (G.A.wind ? G.wind : 0) * L.g * .22; g.fillStyle = 'rgba(138,30,42,.55)'; for (let i = 0; i < 16; i++) { const st = .035; px += vx * st + ax * st * st / 2; py += vy * st + L.g * st * st / 2; vx += ax * st; vy += L.g * st; if (i % 2) { g.beginPath(); g.arc(px, py, 3.2 - i * .12, 0, TAU); g.fill(); } } } }
+function drawBall(g, x, y, s){ const r = L.br; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 2, y + r * .9, r * .9, r * .3, 0, 0, TAU); g.fill(); const rg = g.createRadialGradient(x - r * .35, y - r * .35, 1, x, y, r); rg.addColorStop(0, '#fffdf4'); rg.addColorStop(1, '#d8c8a0'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = '#2a1e1a'; g.lineWidth = 2; g.stroke();
+  g.save(); g.translate(x, y); g.rotate(s); g.strokeStyle = '#8a1e2a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-r * .5, -r * .2); g.lineTo(r * .5, -r * .2); g.moveTo(-r * .5, r * .1); g.lineTo(r * .5, r * .1); g.moveTo(-r * .5, r * .4); g.lineTo(r * .2, r * .4); g.stroke(); g.restore(); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; bg(g, w, h, t); if (!G) return; const A = G.A;
+  Object.keys(BINS).forEach(k => drawBin(g, k, t, A.bins.includes(k)));
+  if (A.wind && Math.abs(G.wind) > .05) { g.strokeStyle = `rgba(110,90,140,${Math.min(.5, Math.abs(G.wind) * .6)})`; g.lineWidth = 2; for (let i = 0; i < 9; i++) { const yy = L.top + 30 + i * (L.ground - L.top) / 9, off = ((t * 160 * Math.sign(G.wind) + i * 97) % (w + 200) + w + 200) % (w + 200) - 100; g.beginPath(); g.moveTo(off, yy); g.quadraticCurveTo(off + 20, yy - 6, off + 44, yy); g.stroke(); }
+    D.text(g, G.wind > 0 ? '외압 →' : '← 외압', G.wind > 0 ? w - 60 : 60, L.top + 26, {size: 13, weight: 800, color: 'rgba(90,60,120,.8)'}); }
+  drawSling(g, t);
+  const b = G.ball; if (b) { g.strokeStyle = 'rgba(138,30,42,.25)'; g.lineWidth = 3; g.beginPath(); b.trail.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); drawBall(g, b.x, b.y, b.spin); }
+  G.fx.forEach(f => { const a = Math.min(1, (1.6 - f.t) * 2); g.globalAlpha = a; if (f.vote != null) { for (let i = 0; i < 9; i++) { const on = f.t * 9 > i, yes = i < f.vote; g.fillStyle = !on ? '#ccc' : yes ? '#2a8a5a' : '#c8322a'; g.beginPath(); g.arc(f.x + (i - 4) * 11, f.y - 10, 4.5, 0, TAU); g.fill(); } D.text(g, `${f.vote}/9 ${f.vote >= 6 ? '인용' : '기각'}`, f.x, f.y - 26, {size: 13, weight: 800, color: '#2a1e1a', stroke: '#fff', strokeW: 3}); }
+    else D.text(g, f.txt, f.x, f.y - f.t * 16, {size: 16, weight: 800, color: f.c, stroke: '#fff', strokeW: 3}); g.globalAlpha = 1; }); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); bg(g, w, h, t); Object.keys(BINS).forEach(k => drawBin(g, k, t, true)); const f = (t * .5) % 1, x = L.sx + (L.bins.th.x - L.sx) * f, y = L.sy + (L.bins.th.y - L.sy) * f - Math.sin(f * Math.PI) * 120; drawBall(g, x, y, t * 6); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; layout(); [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('어디로 가나', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>지방 법원</b>: 1심(처음 재판)</li><li><b>고등 법원</b>: 2심(항소)</li><li><b>대법원</b>: 3심(상고) · 명령 · 규칙의 최종 심사</li><li><b>위헌 법률 심판</b>: 법원이 제청</li><li><b>헌법 소원</b>: 공권력이 기본권 침해</li><li><b>탄핵</b>: 국회가 소추</li><li><b>정당 해산</b>: 정부가 청구</li><li><b>권한 쟁의</b>: 기관 · 지방 자치 단체끼리 다툼</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">가정 · 행정 · 특허 법원 같은 특수 법원과 지방 법원 항소부는 뺐어요. 재판관 표결 숫자는 보기용이에요(실제 결과와 다를 수 있어요).</p>');
+  startRound(0); };
+/* ---------- 시범 ---------- */
+/* 시범: 목표 바구니까지 포물선 — 꼭대기가 바구니보다 위에 오도록 당김을 거꾸로 셈 */
+function aimFor(k){ const B = L.bins[k], top = Math.min(...Object.values(L.bins).map(o => o.y)), hw = L.bw / 2; let best = null;
+  for (let ap = B.y - L.bh * 1.6; ap > Math.max(10, top - L.bh * 4); ap -= L.bh * .4) { const vy = -Math.sqrt(2 * L.g * (L.sy - ap)), tUp = -vy / L.g, tDown = Math.sqrt(2 * (B.y - ap) / L.g), vx = (B.x - L.sx) / (tUp + tDown);
+    if (Math.hypot(vx, vy) / L.k > L.maxPull) break; let clean = true;
+    for (let t = tUp; t < tUp + tDown - .02 && clean; t += .01) { const x = L.sx + vx * t, y = L.sy + vy * t + L.g * t * t / 2; Object.entries(L.bins).forEach(([o, Q]) => { if (o !== k && Math.abs(x - Q.x) < hw + L.br + 4 && y > Q.y - L.bh * .4 && y < Q.y + L.bh) clean = false; }); }
+    best = [L.sx - vx / L.k, L.sy - vy / L.k]; if (clean) return best; }
+  return best || [L.sx, L.sy + 40]; }
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; layout(); startRound(0); ev.hidden = true; G.pause = false; G.deck = [CASES[0], CASES[2], CASES[3]]; G.done = 0; next(); } };
+app.demo = [
+  {say: '사건 카드를 읽어요: “처음으로 소송을 냈어요” → 1심, <b>지방 법원</b>.', wait: 2200},
+  {say: '공을 <b>누른 채 뒤로 당기면</b> 점선이 날아갈 길을 보여 줘요. 놓으면 던져요!', drag: () => [[L.sx, L.sy - 10], aimFor('d1')], ms: 1200, wait: 2600},
+  {say: '“1심 판결이 억울해요(항소)” → 2심 <b>고등 법원</b>.', drag: () => [[L.sx, L.sy - 10], aimFor('d2')], ms: 1200, wait: 2600},
+  {say: '“2심에도 불복(상고)” → 3심 <b>대법원</b>. 바구니엔 위에서 떨어지며 들어가요.', drag: () => [[L.sx, L.sy - 10], aimFor('d3')], ms: 1200, wait: 2800}];
+window.__hs = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, get L(){ return L; }, aimFor, BINS, CASES, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

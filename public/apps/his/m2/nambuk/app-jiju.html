@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 왕의 지도</title>
+<meta name="description" content="통일신라의 9주 5소경 · 10정, 발해의 3성 6부 · 5경을 지도 위에 직접 세워 넓어진 나라의 민심을 지키는 실시간 통치 전략 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.jj-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.jj-ui > *{pointer-events:auto}
+.jj-hud{position:absolute;left:10px;top:10px;width:min(300px,calc(100% - 20px));display:flex;flex-direction:column;gap:6px;pointer-events:none!important}
+.jj-card{background:#f8f0d8;border:2px solid #a8741c;outline:1px solid #5e1a12;outline-offset:-5px;border-radius:6px;padding:8px 12px;color:#2b2014;box-shadow:0 3px 0 rgba(94,26,18,.5);font-size:13px;line-height:1.45}
+.jj-card h4{margin:0 0 2px;font:900 15px var(--f-display);color:#5e1a12;letter-spacing:1px}
+.jj-row{display:flex;gap:10px;flex-wrap:wrap;font-weight:700}
+.jj-row span{white-space:nowrap}
+.jj-meter{height:8px;border-radius:4px;background:#e3d3a8;overflow:hidden;margin-top:4px}
+.jj-meter i{display:block;height:100%;background:linear-gradient(90deg,#9c2b23,#a8741c 40%,#4f7a52)}
+.jj-goal{font-size:12px;color:#6b5636;font-weight:500}
+.jj-bar{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
+.jj-bar button{border:2px solid #5e1a12;border-radius:8px;background:#f8f0d8;color:#2b2014;font:700 14px var(--f-body);padding:6px 12px;min-height:48px;box-shadow:0 3px 0 #5e1a12;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.25}
+.jj-bar button small{font-weight:500;font-size:11px;color:#6b5636}
+.jj-bar button[aria-pressed="true"]{background:#9c2b23;color:#fff7e2}.jj-bar button[aria-pressed="true"] small{color:#f5dca0}
+.jj-bar .next{background:#a8741c;color:#fff7e2;border-color:#5e1a12}.jj-bar .next small{color:#fff0c8}
+.jj-bar button:disabled{opacity:.45}
+.jj-edict{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,32,20,.45);z-index:5;padding:14px}
+.jj-edict[hidden]{display:none}
+.jj-scroll{max-width:560px;width:100%;background:#f8f0d8;border:3px solid #a8741c;outline:2px solid #5e1a12;outline-offset:-9px;border-radius:4px;padding:20px 22px;display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;color:#2b2014;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.jj-scroll .pt{width:110px;height:132px;display:grid;place-items:center}
+.jj-scroll .pt svg{width:110px;height:auto}
+.jj-scroll h3{margin:0 0 6px;font:900 20px var(--f-display);color:#5e1a12;letter-spacing:2px}
+.jj-scroll p{margin:0 0 6px;font-size:14px;line-height:1.6}
+.jj-scroll ul{margin:4px 0 8px;padding-left:18px;font-size:13px;line-height:1.55;color:#4a3a22}
+.jj-scroll button{grid-column:1/-1;justify-self:end;border:0;border-radius:8px;background:#9c2b23;color:#fff7e2;font:700 15px var(--f-body);padding:10px 20px;min-height:46px;box-shadow:0 3px 0 #5e1a12}
+.jj-org{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:12px;background:radial-gradient(circle at 50% 40%,#f5ecd2,#e0cf9f)}
+.jj-org[hidden]{display:none}
+.jj-org .box{width:min(760px,100%);display:flex;flex-direction:column;gap:12px;align-items:center}
+.jj-org h3{margin:0;font:900 20px var(--f-display);color:#5e1a12;letter-spacing:2px;text-align:center}
+.jj-org .tip{margin:0;font-size:13px;color:#6b5636;text-align:center}
+.jj-tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.jj-slot{min-height:50px;border:2px dashed #a8741c;border-radius:8px;background:rgba(255,255,255,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 14px var(--f-display);color:#8a7550;padding:4px;text-align:center;cursor:pointer}
+.jj-slot.ok{border-style:solid;background:#fff7e2;color:#2b2014;border-color:#5e1a12}
+.jj-slot.bad{animation:jjShake .35s}
+.jj-slot small{font:500 11px var(--f-body);color:#8a7550}
+.jj-sub{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jj-sub > div{display:flex;flex-direction:column;gap:6px;border-top:2px solid #a8741c;padding-top:6px}
+.jj-sub b{font:700 12px var(--f-body);color:#5e1a12;text-align:center}
+.jj-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.jj-hand button{border:2px solid #5e1a12;border-radius:6px;background:#fbf1d6;color:#2b2014;font:900 15px var(--f-display);padding:8px 12px;min-height:44px;box-shadow:0 3px 0 #5e1a12;letter-spacing:1px}
+.jj-hand button[aria-pressed="true"]{background:#9c2b23;color:#fff7e2;transform:translateY(-2px)}
+.jj-hand button.used{visibility:hidden}
+@keyframes jjShake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (max-width:640px){.jj-hud{width:calc(100% - 20px)}.jj-card{padding:6px 10px;font-size:12px}.jj-card h4{font-size:14px}.jj-goal{display:none}.jj-bar{left:10px;justify-content:center}.jj-bar button{min-height:44px;padding:4px 10px;font-size:13px}
+  .jj-scroll{grid-template-columns:1fr;padding:16px}.jj-scroll .pt{display:none}.jj-tree{gap:6px}.jj-slot{font-size:12px;min-height:44px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 왕의 지도 (역사② 2단원 3차시 · 9역09-02) — 실시간 통치 배치 전략 =====================
+   착안(원리만): 타이쿤·도시 건설 게임의 '수입으로 다음 건물을 산다', 범위 덮기(타워 배치)의 '어디에 놓느냐가 승부'.
+   역사 지식이 곧 규칙:
+   · 신문왕은 넓어진 땅을 9주로 나누었다 — 옛 신라·가야, 옛 백제, 옛 고구려 땅에 3주씩 고르게(1막: 주마다 주치 하나).
+   · 수도 금성이 동남쪽에 치우친 것을 보완하려 지방 요지에 5소경을 두고, 옛 고구려·백제·가야 지배층을 옮겨 살게 했다(2막).
+     실제 5소경 자리에 세우면 옛 나라 백성의 민심이 더 빨리 가라앉는다. 달구벌(대구)은 신문왕이 도읍을 옮기려다 그만둔 곳.
+   · 군사는 중앙의 9서당(금성), 지방의 10정 — 주마다 1정, 넓고 국경에 닿은 한주에는 2정(3막: 말갈 기병이 북쪽에서 내려온다).
+   · 발해: 당의 3성 6부를 받아들였지만 정당성(대내상)이 중심이고 6부 이름을 충·인·의·지·예·신으로 지었다. 지방은 5경 15부 62주.
+   모형의 한계: 주의 경계는 주치 사이 거리로 나눈 어림이고, 마을 · 민심 · 국고 수치는 게임을 위한 것이다. 10정 각각의 자리는 단순화했다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+/* ---------- 지리 (경도, 위도) ---------- */
+const PEN = [[124.4, 39.85], [125.4, 39.45], [125.2, 38.9], [124.75, 38.1], [126.1, 37.75], [126.6, 37.4], [126.8, 37.0], [126.15, 36.55], [126.55, 36.0], [126.35, 35.0], [126.4, 34.45], [127.3, 34.55], [128.3, 34.85], [129.05, 35.1], [129.35, 35.45], [129.55, 36.0], [129.35, 37.1], [128.6, 38.25], [127.5, 39.15], [127.6, 39.75], [128.4, 40.1], [129.2, 40.7], [129.75, 41.6], [130.65, 42.3], [131.3, 42.65], [132.3, 43.2], [133.2, 42.85], [135.2, 43.7], [137.0, 45.2], [140.0, 50.0], [140.0, 62.0], [110.0, 62.0], [110.0, 40.9], [121.5, 40.9], [122.3, 40.5], [121.6, 39.0], [122.7, 39.6], [124.0, 39.9]];
+const SILLA = [[124.75, 38.1], [126.1, 37.75], [126.6, 37.4], [126.8, 37.0], [126.15, 36.55], [126.55, 36.0], [126.35, 35.0], [126.4, 34.45], [127.3, 34.55], [128.3, 34.85], [129.05, 35.1], [129.35, 35.45], [129.55, 36.0], [129.35, 37.1], [128.6, 38.25], [127.5, 39.15], [127.0, 38.75], [126.4, 38.4], [125.6, 38.2]];   /* 북쪽 경계: 685년 무렵(대동강 이남은 735년에 당이 인정) */
+const BALHAE = [[124.2, 39.95], [125.4, 39.5], [126.6, 39.3], [127.5, 39.2], [127.6, 39.75], [128.4, 40.1], [129.2, 40.7], [129.75, 41.6], [130.65, 42.3], [131.3, 42.65], [132.3, 43.2], [133.2, 42.85], [134.6, 43.4], [135.0, 44.8], [134.3, 46.3], [132.2, 47.1], [129.8, 46.6], [127.4, 45.9], [125.4, 45.0], [124.2, 43.7], [123.5, 42.4], [123.6, 41.1]];
+const OLD = {s: ['옛 신라·가야', '#c99a4a'], b: ['옛 백제', '#7f9f6a'], g: ['옛 고구려', '#b0705e']};
+const JU = [   /* 9주: 이름, 주치(오늘날), 경도, 위도, 옛 나라 */
+  ['상주', '상주', 128.16, 36.41, 's'], ['양주', '양산', 129.04, 35.34, 's'], ['강주', '진주', 128.08, 35.18, 's'],
+  ['웅주', '공주', 127.12, 36.46, 'b'], ['전주', '전주', 127.15, 35.82, 'b'], ['무주', '광주', 126.85, 35.16, 'b'],
+  ['한주', '광주(경기)', 127.26, 37.42, 'g'], ['삭주', '춘천', 127.73, 37.88, 'g'], ['명주', '강릉', 128.90, 37.75, 'g']];
+const GEUMSEONG = [129.21, 35.84];
+const SOGYEONG = [   /* 5소경 후보: 이름, 오늘날, 경도, 위도, 진짜?, 설명 */
+  ['금관경', '김해', 128.88, 35.23, 1, '옛 금관가야의 중심. 가야 지배층이 살던 곳'],
+  ['중원경', '충주', 127.93, 36.97, 1, '남한강 물길과 고개가 만나는 교통 요지. 옛 고구려 땅'],
+  ['북원경', '원주', 127.92, 37.34, 1, '한주·삭주·명주로 가는 길목. 옛 고구려 땅'],
+  ['서원경', '청주', 127.49, 36.64, 1, '옛 백제 땅 한가운데. 서원경 촌락 문서가 남은 곳'],
+  ['남원경', '남원', 127.39, 35.41, 1, '소백산맥 서쪽, 옛 백제·가야를 잇는 길목'],
+  ['달구벌', '대구', 128.60, 35.87, 0, '신문왕이 689년 도읍을 옮기려 했지만 진골 귀족의 반대로 그만둔 곳 — 소경이 아니다'],
+  ['울산', '울산', 129.31, 35.54, 0, '금성 바로 곁의 항구. 수도와 가까워 따로 소경을 둘 까닭이 없었다'],
+  ['패강 쪽', '황해도 북쪽', 125.85, 38.55, 0, '아직 국경 밖. 당이 신라의 대동강 이남 땅을 인정한 것은 735년, 뒤에 패강진이라는 군사 지역을 둔다'],
+  ['나주', '나주', 126.71, 35.02, 0, '무주에 속한 고을. 주치(광주)와 너무 가깝다']];
+const GYEONG = [   /* 발해 5경 후보 */
+  ['상경 용천부', '헤이룽장성 닝안', 129.2, 44.0, 1, '발해의 가장 오래된 도읍. 당의 장안성을 본떠 바둑판처럼 지었다'],
+  ['중경 현덕부', '지린성 허룽', 129.0, 42.55, 1, '문왕 때 한동안 도읍. 철과 곡식이 나는 곳'],
+  ['동경 용원부', '지린성 훈춘', 130.37, 42.87, 1, '동해로 나가 일본으로 가는 길(일본도)의 출발점'],
+  ['남경 남해부', '함경도 북청', 128.33, 40.0, 1, '신라로 가는 길(신라도)의 길목'],
+  ['서경 압록부', '지린성 린장', 126.9, 41.8, 1, '압록강 물길로 당에 가는 길(조공도)의 길목'],
+  ['동모산', '지린성 둔화', 128.2, 43.37, 0, '대조영이 처음 나라를 세운 곳(구국). 5경에 들지 않는다'],
+  ['국내성', '지린성 지안', 126.18, 41.13, 0, '옛 고구려의 도읍. 발해 5경은 아니다'],
+  ['부여부', '지린성 눙안', 125.18, 44.43, 0, '15부의 하나. 거란을 막는 군사 거점이지 경이 아니다'],
+  ['솔빈부', '연해주 우수리스크', 131.95, 43.8, 0, '15부의 하나. 좋은 말(솔빈부의 말)이 나던 곳']];
+const SANGGYEONG0 = [128.2, 43.37];   /* 발해 첫 도읍(동모산)에서 시작 */
+const ORG = {   /* 발해 3성 6부 */
+  slots: [{id: 'seonjo', ok: ['선조성'], label: '왕명 심의'}, {id: 'jeongdang', ok: ['정당성'], label: '실제 행정의 중심 · 대내상'}, {id: 'jungdae', ok: ['중대성'], label: '왕명 작성'}],
+  left: ['충부', '인부', '의부'], right: ['지부', '예부', '신부'],
+  decoy: ['상서성', '이부', '호부']};
+
+/* ---------- 도우미 ---------- */
+const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const geo = (a, b, lat) => Math.hypot((a[0] - b[0]) * Math.cos(lat * Math.PI / 180), a[1] - b[1]);
+const KING = {hat: 'samo', coat: 'po', robe: '#9c2b23', trim: '#e8cf8a', sash: '#a8741c', beard: 'short', face: 'focus', prop: 'scroll'};
+const DAE = {hat: 'tang', coat: 'caftan', robe: '#3f6a8a', trim: '#e8cf8a', sash: '#a8741c', beard: 'long', face: 'smile', prop: 'scroll'};
+const PIMG = {}; const pimg = (k, o) => PIMG[k] || (PIMG[k] = Figure.img(Figure.person(o)));
+
+const app = AppKit({
+  id: 'm2-jiju', theme: 'gilt', immersive: true, dark: false, back: '../index.html#u2',
+  title: '왕의 지도', unit: '역사② 2단원 3차시 · 통일신라와 발해의 통치 체제',
+  lead: '삼국을 통일하니 나라가 세 배로 넓어졌습니다. 멀리 떨어진 마을은 왕의 손길이 닿지 않아 민심이 흔들립니다. 지도에 주치 · 소경 · 군영을 세워 넓은 나라를 다스려 보세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'point'}, KING)),
+    say: ['나는 신라의 신문왕이다. 나라가 넓어졌구나!', '옛 신라·백제·고구려 땅에 주를 셋씩 고르게 나누고,', '금성이 동남쪽에 치우쳤으니 요지에 작은 서울, 소경을 세우자.'],
+    symbols: ['九州', '五小京', '十停', '九誓幢', '三省', '六部', '五京']},
+  modes: [{key: 'silla', name: '신문왕의 신라', desc: '9주 → 5소경 → 10정, 세 막', icon: '👑'},
+          {key: 'balhae', name: '문왕의 발해', desc: '3성 6부 → 5경 → 15부, 세 막', icon: '🏯'}],
+  howto: ['지도를 눌러 지금 막의 건물을 세워요. 건물 둘레(금빛 원) 안 마을은 민심이 가라앉고 <b>조세</b>를 내요.', '원 밖의 먼 마을은 민심이 흔들리다 <b>반란</b>(붉은 깃발)을 일으켜요 — 반란 마을을 누르면 국고로 <b>안무사</b>를 보내 달래요.', '조세로 모인 <b>국고</b>로 다음 건물을 세워요. 어디에 세우느냐가 승부!', '역사 속 진짜 자리에 세우면 <b>역사 자리</b> 보너스.'],
+  recap: '<b>통일신라</b>: 신문왕은 넓어진 영토를 <b>9주</b>로 나누었다 — 옛 신라·가야, 옛 백제, 옛 고구려 땅에 3주씩. 수도 금성(경주)이 동남쪽에 치우친 것을 보완하려고 지방의 요지에 <b>5소경</b>(금관경 · 중원경 · 북원경 · 서원경 · 남원경)을 두고 옛 지배층을 옮겨 살게 했다. 군사는 중앙의 <b>9서당</b>(신라인과 고구려 · 백제 · 말갈 사람까지 포함), 지방의 <b>10정</b>(주마다 1정, 한주에 2정). 중앙에서는 왕명을 받드는 <b>집사부</b>의 장관 시중의 힘이 커졌다.<br><b>발해</b>: 당의 <b>3성 6부</b>를 받아들였지만 <b>정당성</b>(장관 대내상)이 중심이고, 6부 이름을 <b>충 · 인 · 의 · 지 · 예 · 신</b>으로 지어 독자적으로 운영했다. 지방은 <b>5경 15부 62주</b>.<br><small>모형의 한계: 주의 경계는 주치 사이 거리로 나눈 어림입니다. 마을 · 민심 · 국고 수치는 게임을 위해 만든 것입니다.</small>',
+  startLabel: '어명을 받들다'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'jj-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'jj-hud'}); ui.appendChild(hud);
+const bar = app.el('div', {class: 'jj-bar'}); ui.appendChild(bar);
+const edict = app.el('div', {class: 'jj-edict', hidden: ''}); ui.appendChild(edict);
+const org = app.el('div', {class: 'jj-org', hidden: ''}); ui.appendChild(org);
+[bar, edict, org].forEach(e => e.addEventListener('pointerdown', ev => ev.stopPropagation()));
+
+/* ---------- 막 ---------- */
+const ACTS = {
+  silla: [
+    {k: 'ju', title: '1막 · 9주를 나누다', year: '685년', tok: '주치', cost: 20, n: 9, dur: 55, R: .72,
+     who: 'king', say: '넓어진 땅을 아홉 주로 나눈다. 주마다 <b>주치</b>(주의 관청)를 하나씩 세워라.', list: ['옛 신라·가야, 옛 백제, 옛 고구려 땅에 <b>3주씩</b>.', '주의 한가운데에 세울수록 많은 마을을 덮는다.', '국고가 모자라면 조세가 모일 때까지 기다려라.']},
+    {k: 'so', title: '2막 · 5소경을 세우다', year: '685년 무렵', tok: '소경', cost: 35, n: 5, dur: 55, R: .55,
+     who: 'king', say: '금성이 동남쪽 끝에 치우쳐 먼 고을까지 손이 닿지 않는다. 지방의 요지에 작은 서울, <b>소경</b>을 다섯 세워라.', list: ['지도의 <b>금빛 점</b> 아홉 곳 가운데 다섯을 골라라.', '진짜 소경에는 옛 고구려·백제·가야 지배층이 옮겨 와 살아, 그 땅 민심이 빨리 가라앉는다.', '수도와 가깝거나 국경 끝은 맞지 않다.']},
+    {k: 'jeong', title: '3막 · 10정을 두다', year: '7세기 말', tok: '정', cost: 18, n: 10, dur: 50, R: .48, raid: true,
+     who: 'king', say: '중앙에는 9서당이 금성을 지킨다. 지방에는 <b>10정</b>을 두어라 — 주마다 1정, 넓고 국경에 닿은 <b>한주에는 2정</b>.', list: ['북쪽 국경 너머에서 <b>말갈 기병</b>이 내려온다.', '정(군영) 둘레의 적은 화살로 막는다.', '9서당에는 신라인뿐 아니라 고구려·백제·말갈 사람도 들어 있었다.']}],
+  balhae: [
+    {k: 'org', title: '1막 · 3성 6부를 세우다', year: '8세기 중엽 (문왕)', dur: 60,
+     who: 'dae', say: '당의 제도를 본뜨되 우리 식으로 세운다. 빈칸에 알맞은 관청을 놓아라.', list: ['3성: 선조성 · <b>정당성</b> · 중대성 — 정당성이 실제 행정의 중심.', '정당성 아래 좌사정은 충 · 인 · 의, 우사정은 지 · 예 · 신 부를 거느린다.', '당의 관청 이름(상서성 · 이부 · 호부)은 발해에 없다.']},
+    {k: 'gyeong', title: '2막 · 5경을 두다', year: '8~9세기', tok: '경', cost: 35, n: 5, dur: 60, R: 1.05, raid: true,
+     who: 'dae', say: '해동성국의 넓은 땅을 다스리려면 서울이 다섯은 있어야 한다. 교통의 길목에 <b>5경</b>을 세워라.', list: ['지도의 금빛 점 아홉 곳 가운데 다섯을 골라라.', '5경 아래 15부 62주가 있었다.', '북쪽에서 흑수말갈이 넘어온다 — 경 둘레의 적은 막아 낸다.']},
+    {k: 'bu', title: '3막 · 15부를 두다', year: '9세기 (선왕)', tok: '부', cost: 12, n: 15, dur: 55, R: .8, raid: true,
+     who: 'dae', say: '5경만으로는 먼 고을까지 닿지 않는다. 땅을 <b>15부</b>로 나누고, 그 아래 62주를 두어라.', list: ['부는 아무 데나 세울 수 있지만, 서로 겹치면 낭비다.', '선왕 때 영토가 가장 넓어 ‘해동성국’이라 불렸다.', '말갈 사람이 많은 마을도 부 아래 고르게 다스렸다.']}]};
+
+/* ---------- 상태 ---------- */
+let G = null, V = {key: ''};
+function makeVillages(mode){
+  const P = mode === 'silla' ? SILLA : BALHAE, r = D.rng(mode === 'silla' ? 7 : 11), out = [], step = mode === 'silla' ? .42 : .82;
+  const b = bounds(P);
+  for (let y = b.y1 - step * .4; y > b.y0; y -= step * .86) for (let x = b.x0 + step * .4; x < b.x1; x += step) {
+    const lon = x + (r() - .5) * step * .8, lat = y + (r() - .5) * step * .7;
+    if (!inPoly(P, lon, lat)) continue;
+    if (geo([lon, lat], mode === 'silla' ? GEUMSEONG : SANGGYEONG0, lat) < .25) continue;
+    out.push({lon, lat, u: 10 + r() * 25, rebel: false, old: mode === 'silla' ? oldOf(lon, lat) : '', ju: mode === 'silla' ? juOf(lon, lat) : -1});
+  }
+  return out;
+}
+function bounds(P){ return {x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), y0: Math.min(...P.map(p => p[1])), y1: Math.max(...P.map(p => p[1]))}; }
+function juOf(lon, lat){ let bi = 0, bd = 1e9; JU.forEach((j, i) => { const d = geo([lon, lat], [j[2], j[3]], lat); if (d < bd) { bd = d; bi = i; } }); return bi; }
+function oldOf(lon, lat){ return JU[juOf(lon, lat)][4]; }
+function newGame(mode){
+  G = {mode, act: 0, t: 0, money: mode === 'silla' ? 100 : 90, cap: mode === 'silla' ? GEUMSEONG : SANGGYEONG0, centers: [], v: makeVillages(mode), raiders: [], arrows: [], fx: [], rebels: 0, quell: 0, hist: 0, miss: 0, pause: true, over: false, acts: [], spawn: 4, tax: 0};
+  V.key = ''; app._prevBest = app.store.get('m2-jiju:best-' + mode, 0); beginAct(0); buildSide();
+}
+const A = () => ACTS[G.mode][G.act];
+function beginAct(i){
+  G.act = i; G.t = 0; G.placed = 0; G.pause = true; const a = A();
+  edict.hidden = false; const who = a.who === 'king' ? KING : DAE;
+  edict.innerHTML = `<div class="jj-scroll"><div class="pt">${Figure.person(Object.assign({size: 110, pose: 'stand'}, who))}</div><div><h3>${a.title} <small style="font-size:13px;color:#6b5636">${a.year}</small></h3><p>${a.say}</p><ul>${a.list.map(x => `<li>${x}</li>`).join('')}</ul></div><button type="button" id="jjGo">받들겠습니다</button></div>`;
+  edict.querySelector('#jjGo').onclick = () => { app.sfx.ok(); edict.hidden = true; if (a.k === 'org') openOrg(); else G.pause = false; renderBar(); };
+  renderBar(); renderHud();
+}
+function endAct(){
+  const a = A(); if (a.n) { const left = a.n - G.placed; if (left > 0) G.miss += left; }
+  G.acts.push({title: a.title, rebels: G.rebels, placed: G.placed});
+  if (G.act + 1 < ACTS[G.mode].length) beginAct(G.act + 1); else end();
+}
+/* ---------- 발해 3성 6부 ---------- */
+let OG = null;
+function openOrg(){
+  org.hidden = false; OG = {sel: null, done: 0, t0: performance.now(), wrong: 0};
+  const cards = [...ORG.slots.map(s => s.ok[0]), ...ORG.left, ...ORG.right, ...ORG.decoy].sort(() => Math.random() - .5);
+  const slot = (id, label, ok) => `<div class="jj-slot" data-id="${id}" data-ok="${ok}" role="button" tabindex="0">?<small>${label}</small></div>`;
+  org.innerHTML = `<div class="box"><h3>발해 3성 6부</h3><p class="tip">관청 이름을 누르고, 들어갈 빈칸을 눌러요. 틀리면 국고가 줄어요.</p>
+    <div class="jj-tree">${ORG.slots.map(s => slot(s.id, s.label, s.ok[0])).join('')}
+    <div class="jj-sub"><div><b>좌사정</b>${ORG.left.map((x, i) => slot('L' + i, '', 'L')).join('')}</div><div><b>우사정</b>${ORG.right.map((x, i) => slot('R' + i, '', 'R')).join('')}</div></div></div>
+    <div class="jj-hand">${cards.map(c => `<button type="button" data-c="${c}" aria-pressed="false">${c}</button>`).join('')}</div></div>`;
+  org.querySelectorAll('.jj-hand button').forEach(b => b.onclick = () => { org.querySelectorAll('.jj-hand button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); OG.sel = b; app.sfx.click(); });
+  org.querySelectorAll('.jj-slot').forEach(s => s.onclick = () => orgPut(s));
+}
+function orgPut(s){
+  if (!OG || !OG.sel || s.classList.contains('ok')) return; const c = OG.sel.dataset.c, ok = s.dataset.ok;
+  const right = ok === 'L' ? ORG.left.includes(c) : ok === 'R' ? ORG.right.includes(c) : ok === c;
+  if (right) { s.classList.add('ok'); s.innerHTML = c + (ok.length > 1 ? `<small>${s.querySelector('small').textContent}</small>` : ''); OG.sel.classList.add('used'); OG.sel = null; OG.done++; app.sfx.ok(); G.money += 6;
+    if (OG.done === 9) { const sec = (performance.now() - OG.t0) / 1000; G.hist += Math.max(0, 6 - OG.wrong); app.toast(`3성 6부 완성! (${Math.round(sec)}초, 틀림 ${OG.wrong}) — 이름은 유교 덕목, 중심은 정당성`, 'good'); setTimeout(() => { org.hidden = true; endAct(); }, 1400); } }
+  else { s.classList.remove('bad'); void s.offsetWidth; s.classList.add('bad'); OG.wrong++; G.money = Math.max(0, G.money - 4); app.sfx.bad();
+    app.toast(ORG.decoy.includes(c) ? `${c}은(는) 당의 관청 이름 — 발해는 이름을 바꿔 썼어요` : ok === 'L' || ok === 'R' ? '좌사정: 충·인·의 / 우사정: 지·예·신' : '선조성 · 정당성 · 중대성 — 정당성이 가운데(중심)', 'info'); }
+}
+/* ---------- 누르기 ---------- */
+function proj(lon, lat){ return [V.ox + (lon - V.b.x0) * V.k * V.s, V.oy + (V.b.y1 - lat) * V.s]; }
+function unproj(x, y){ return [V.b.x0 + (x - V.ox) / (V.k * V.s), V.b.y1 - (y - V.oy) / V.s]; }
+app.pointer({tap(x, y){ if (!G || G.over || G.pause) return; const [lon, lat] = unproj(x, y), a = A();
+  const reb = G.v.filter(v => v.rebel).map(v => ({v, d: Math.hypot(...proj(v.lon, v.lat).map((q, i) => q - [x, y][i]))})).sort((p, q) => p.d - q.d)[0];
+  if (reb && reb.d < 22) return quell(reb.v);
+  if (!a.n || G.placed >= a.n) { app.toast('이번 막의 건물을 다 세웠어요 — ‘다음 막’을 눌러요', 'info'); return; }
+  if (G.money < a.cost) { app.toast(`국고가 모자라요 (${a.tok} ${a.cost}) — 조세가 모일 때까지 기다려요`, 'info'); app.sfx.bad(); return; }
+  if (a.k === 'so' || a.k === 'gyeong') {
+    const C = a.k === 'so' ? SOGYEONG : GYEONG, near = C.map((c, i) => ({c, i, d: Math.hypot(...proj(c[2], c[3]).map((q, j) => q - [x, y][j]))})).sort((p, q) => p.d - q.d)[0];
+    if (!near || near.d > 30) { app.toast(`${a.tok}은(는) 지도의 금빛 점(후보지)에만 세울 수 있어요`, 'info'); return; }
+    if (G.centers.some(c => c.site === near.i)) return;
+    const c = near.c; place({kind: a.k, lon: c[2], lat: c[3], name: c[0], real: !!c[4], site: near.i, R: c[4] ? a.R : a.R * .55});
+    if (c[4]) { G.hist++; app.toast(`${c[0]}(${c[1]}) — ${c[5]}`, 'good'); } else { G.miss++; app.toast(`${c[0]}: ${c[5]}`, 'info'); }
+    return; }
+  const P = G.mode === 'silla' ? SILLA : BALHAE; if (!inPoly(P, lon, lat)) { app.toast('나라 땅 안에 세워요', 'info'); return; }
+  if (a.k === 'ju') { const j = juOf(lon, lat); if (G.centers.some(c => c.kind === 'ju' && c.ju === j)) { app.toast(`${JU[j][0]}에는 이미 주치가 있어요 — 한 주에 주치 하나`, 'info'); app.sfx.bad(); return; }
+    const real = geo([lon, lat], [JU[j][2], JU[j][3]], lat) < .3; place({kind: 'ju', lon, lat, name: JU[j][0], ju: j, R: a.R, real}); if (real) G.hist++;
+    app.toast(`${JU[j][0]} 주치 · ${OLD[JU[j][4]][0]} 땅${real ? ` — 역사 자리! 실제 주치는 ${JU[j][1]}` : ''}`, real ? 'good' : ''); return; }
+  if (a.k === 'bu') { place({kind: 'bu', lon, lat, name: '부', R: a.R}); return; }
+  if (a.k === 'jeong') { const j = juOf(lon, lat), have = G.centers.filter(c => c.kind === 'jeong' && c.ju === j).length, quota = JU[j][0] === '한주' ? 2 : 1;
+    if (have >= quota) { app.toast(`${JU[j][0]}에는 정이 ${quota}개까지 — 주마다 1정, 한주만 2정`, 'info'); app.sfx.bad(); return; }
+    place({kind: 'jeong', lon, lat, name: JU[j][0].slice(0, 1) + '정', ju: j, R: a.R, cd: 0}); G.hist += have === 0 ? 0 : 0; return; }
+}});
+function place(c){ const a = A(); G.money -= a.cost; G.placed++; G.centers.push(c); G.fx.push({k: 'ring', lon: c.lon, lat: c.lat, t: 0, life: .8}); app.sfx.pop(); renderBar(); renderHud(); }
+function quell(v){ if (G.money < 15) { app.toast('안무사를 보낼 국고(15)가 모자라요', 'info'); app.sfx.bad(); return; } G.money -= 15; v.rebel = false; v.u = 35; G.quell++; G.fx.push({k: 'calm', lon: v.lon, lat: v.lat, t: 0, life: 1}); app.sfx.ok(); app.toast('안무사를 보내 백성을 달랬다 (국고 −15)', 'good'); renderHud(); }
+/* ---------- 진행 ---------- */
+const allCenters = () => [{lon: G.cap[0], lat: G.cap[1], R: G.mode === 'silla' ? .7 : 1.1, kind: 'cap'}, ...G.centers];
+app.step = dt => { if (!G || G.over) return; for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); if (G.pause) return;
+  const a = A(); G.t += dt; const C = allCenters(), sc = G.mode === 'silla' ? 1 : .7;
+  for (const v of G.v) {
+    let best = 9, bc = null; for (const c of C) { const d = geo([v.lon, v.lat], [c.lon, c.lat], v.lat) / c.R; if (d < best) { best = d; bc = c; } }
+    if (v.rebel) { for (const w of G.v) if (!w.rebel && w !== v && geo([v.lon, v.lat], [w.lon, w.lat], v.lat) < .5 * (G.mode === 'silla' ? 1 : 2)) w.u += 1.4 * dt; continue; }
+    if (best <= 1) { const bonus = bc.kind === 'so' && bc.real && v.old && v.old !== 's' ? 1.6 : bc.kind === 'gyeong' && bc.real ? 1.3 : 1; v.u -= 7 * bonus * dt; G.tax += (G.mode === 'silla' ? .3 : .45) * dt; }
+    else v.u += (.6 + 1.1 * Math.min(2, best - 1)) * dt * (G.act === 0 ? 1 : .85) * sc;
+    v.u = D.clamp(v.u, 0, 100);
+    if (v.u >= 100) { v.rebel = true; G.rebels++; app.sfx.bad(); G.fx.push({k: 'rebel', lon: v.lon, lat: v.lat, t: 0, life: 1.4}); if (G.rebels === 1) app.toast('반란! 붉은 깃발 마을을 눌러 안무사를 보내요 (국고 15)', 'info'); }
+  }
+  if (G.tax >= 1) { const n = Math.floor(G.tax); G.money += n; G.tax -= n; }
+  if (a.raid) raidStep(dt);
+  if (G.t >= a.dur) endAct();
+  if (Math.floor(G.t * 3) !== G._h) { G._h = Math.floor(G.t * 3); renderHud(); renderBar(); } };
+function raidStep(dt){
+  G.spawn -= dt; if (G.spawn <= 0 && G.t < A().dur - 6) { G.spawn = G.mode === 'silla' ? 2.6 : 3; const s = G.mode === 'silla' ? (q => [125.6 + q * 1.9, 38.45 + q * .75])(Math.random()) : [131 + Math.random() * 3, 46.8];
+    const tg = G.v.filter(v => !v.rebel).sort((p, q) => geo(s, [p.lon, p.lat], p.lat) - geo(s, [q.lon, q.lat], q.lat))[Math.floor(Math.random() * 4)]; if (tg) G.raiders.push({lon: s[0], lat: s[1], tg, hp: 2, ph: Math.random()}); }
+  const def = G.centers.filter(c => c.kind === 'jeong' || c.kind === 'gyeong');
+  if (G.mode === 'silla') def.push({lon: G.cap[0], lat: G.cap[1], R: .55, kind: 'cap'});
+  for (const r of G.raiders) { const sp = (G.mode === 'silla' ? .16 : .3) * dt, dx = r.tg.lon - r.lon, dy = r.tg.lat - r.lat, d = Math.hypot(dx, dy); r.ph += dt * 3;
+    if (d < .06) { r.dead = true; r.tg.u = Math.min(100, r.tg.u + 65); G.fx.push({k: 'burn', lon: r.tg.lon, lat: r.tg.lat, t: 0, life: 1.2}); continue; } r.lon += dx / d * sp; r.lat += dy / d * sp; }
+  for (const c of def) { c.cd = (c.cd || 0) - dt; if (c.cd > 0) continue; const tgt = G.raiders.find(r => !r.dead && geo([r.lon, r.lat], [c.lon, c.lat], r.lat) < c.R * (c.kind === 'gyeong' ? .7 : 1));
+    if (tgt) { c.cd = .75; G.arrows.push({x0: c.lon, y0: c.lat, r: tgt, f: 0}); } }
+  for (const ar of G.arrows) { ar.f += dt * 3; if (ar.f >= 1 && !ar.hit) { ar.hit = true; if (!ar.r.dead && --ar.r.hp <= 0) { ar.r.dead = true; G.kills = (G.kills || 0) + 1; app.sfx.tick(); } } }
+  G.arrows = G.arrows.filter(a => !a.hit); G.raiders = G.raiders.filter(r => !r.dead);
+}
+/* ---------- 화면 글 ---------- */
+function calm(){ return G.v.length ? Math.round(100 - G.v.reduce((s, v) => s + (v.rebel ? 100 : v.u), 0) / G.v.length) : 100; }
+function renderHud(){ if (!G) return; const a = A(), left = Math.max(0, Math.ceil(a.dur - G.t)), cm = calm(), nowReb = G.v.filter(v => v.rebel).length;
+  hud.innerHTML = `<div class="jj-card"><h4>${a.title}</h4><div class="jj-row"><span>💰 국고 ${Math.floor(G.money)}</span><span>⏳ ${G.pause ? '—' : left + '초'}</span><span>🚩 반란 ${nowReb}${G.rebels ? ` (모두 ${G.rebels})` : ''}</span></div>
+    <div class="jj-meter" title="민심"><i style="width:${cm}%"></i></div><div class="jj-row" style="font-size:12px;font-weight:500;margin-top:2px"><span>민심 ${cm}</span>${a.n ? `<span>${a.tok} ${G.placed}/${a.n}</span>` : ''}${a.raid ? `<span>막아 낸 기병 ${G.kills || 0}</span>` : ''}</div>
+    <div class="jj-goal">${goalText(a)}</div></div>`; }
+function goalText(a){
+  if (a.k === 'ju') { const has = new Set(G.centers.filter(c => c.kind === 'ju').map(c => c.ju)); return ['s', 'b', 'g'].map(o => `${OLD[o][0]} ${JU.filter((j, i) => j[4] === o && has.has(i)).length}/3`).join(' · '); }
+  if (a.k === 'jeong') { const cnt = i => G.centers.filter(c => c.kind === 'jeong' && c.ju === i).length; return '정: ' + JU.map((j, i) => `${j[0].slice(0, 1)}${cnt(i)}/${j[0] === '한주' ? 2 : 1}`).join(' '); }
+  if (a.k === 'so') return '진짜 소경 ' + G.centers.filter(c => c.kind === 'so' && c.real).length + '/5 · 반란 마을은 눌러서 달래기';
+  if (a.k === 'gyeong') return '진짜 5경 ' + G.centers.filter(c => c.kind === 'gyeong' && c.real).length + '/5';
+  return '';
+}
+function renderBar(){ if (!G) return; const a = A(); if (!a.n) { bar.innerHTML = ''; return; }
+  const done = G.placed >= a.n;
+  bar.innerHTML = `<button type="button" aria-pressed="${!done}" ${done ? 'disabled' : ''}>${a.tok} 세우기 <small>국고 ${a.cost} · 남은 ${a.n - G.placed}개 · 지도를 눌러요</small></button>` +
+    `<button type="button" class="next" id="jjNext" ${done && !G.pause ? '' : 'hidden'}>${G.act + 1 < ACTS[G.mode].length ? '다음 막 ▶' : '통치 마치기 ▶'}<small>남은 시간 없이 넘어가요</small></button>`;
+  const nb = bar.querySelector('#jjNext'); if (nb) nb.onclick = () => { if (!G.pause) { app.sfx.click(); endAct(); } }; }
+function end(){ if (G.over) return; G.over = true; G.pause = true; bar.innerHTML = '';
+  const real = G.centers.filter(c => (c.kind === 'so' || c.kind === 'gyeong') && c.real).length, cm = calm(), nowReb = G.v.filter(v => v.rebel).length;
+  const score = Math.max(0, Math.round(cm * 3 + G.hist * 20 + (G.kills || 0) * 4 - G.rebels * 5 - G.miss * 10));
+  const prev = app.store.get('m2-jiju:best-' + G.mode, 0); if (score > prev) app.store.set('m2-jiju:best-' + G.mode, score);
+  const stars = G.rebels <= 24 && real >= 4 && G.miss <= 2 && cm >= 70 ? 3 : G.rebels <= 45 && real >= 3 && cm >= 45 ? 2 : 1;
+  const s = G.mode === 'silla'
+    ? `점수 ${score} · 민심 ${cm} · 반란 ${G.rebels}번(안무 ${G.quell}) · 진짜 소경 ${real}/5 · 역사 자리 ${G.hist}.<br>신문왕은 <b>9주 5소경</b>으로 넓어진 땅을 고르게 다스리고, <b>9서당 10정</b>으로 군사를 정비했다. 옛 삼국 땅을 모두 아우르는 지방 제도였다.`
+    : `점수 ${score} · 민심 ${cm} · 반란 ${G.rebels}번 · 진짜 5경 ${real}/5.<br>발해는 당의 제도를 받아들이되 <b>정당성</b> 중심의 <b>3성 6부</b>로 독자적으로 운영했고, <b>5경 15부 62주</b>로 넓은 땅을 다스려 ‘해동성국’이라 불렸다.`;
+  setTimeout(() => app.finish({stars, title: G.mode === 'silla' ? '신라의 지도를 완성했다' : '발해의 지도를 완성했다', summary: s}), 300); }
+/* ---------- 그리기 ---------- */
+function layout(w, h){
+  const por = h > w * 1.05, P = G.mode === 'silla' ? [[124.6, 39.4], [129.8, 34.3]] : [[123.0, 47.4], [135.3, 39.1]];
+  const b = {x0: Math.min(P[0][0], P[1][0]), x1: Math.max(P[0][0], P[1][0]), y0: Math.min(P[0][1], P[1][1]), y1: Math.max(P[0][1], P[1][1])};
+  V.b = b; V.k = Math.cos((b.y0 + b.y1) / 2 * Math.PI / 180);
+  const L = por ? 10 : 320, T = por ? 140 : 14, Rr = 10, B = por ? 74 : 72;
+  V.s = Math.min((h - T - B) / (b.y1 - b.y0), (w - L - Rr) / ((b.x1 - b.x0) * V.k)); V.ox = L + ((w - L - Rr) - (b.x1 - b.x0) * V.k * V.s) / 2; V.oy = T + ((h - T - B) - (b.y1 - b.y0) * V.s) / 2;
+}
+function path(g, P){ g.beginPath(); P.forEach((p, i) => { const [x, y] = proj(...p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }
+function base(w, h){
+  const key = [w, h, G.mode].join(); if (V.key === key) return V.cv; V.key = key;
+  const cv = V.cv || (V.cv = document.createElement('canvas')), d = devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  /* 바다 */ const sea = g.createLinearGradient(0, 0, 0, h); sea.addColorStop(0, '#a9c6c4'); sea.addColorStop(1, '#8fb0ae'); g.fillStyle = sea; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(63,106,138,.18)'; g.lineWidth = 1; for (let y = 8; y < h; y += 14) { g.beginPath(); for (let x = 0; x <= w; x += 12) g.lineTo(x, y + Math.sin(x * .05 + y) * 2); g.stroke(); }
+  /* 땅 */ g.fillStyle = '#e6d8b2'; g.strokeStyle = '#6b5636'; g.lineWidth = 2; path(g, PEN); g.fill(); g.stroke();
+  const P = G.mode === 'silla' ? SILLA : BALHAE; g.save(); path(g, P); g.clip();
+  if (G.mode === 'silla') {   /* 9주 모자이크: 옛 나라 색, 주 경계 */
+    const st = .04, cells = [];
+    for (let lat = V.b.y1; lat > V.b.y0; lat -= st) for (let lon = V.b.x0; lon < V.b.x1; lon += st) if (inPoly(P, lon + st / 2, lat - st / 2)) cells.push([lon, lat, juOf(lon + st / 2, lat - st / 2)]);
+    for (const [lon, lat, j] of cells) { const [x, y] = proj(lon, lat), [x2, y2] = proj(lon + st, lat - st); g.fillStyle = OLD[JU[j][4]][1]; g.globalAlpha = .28 + (j % 3) * .07; g.fillRect(x, y, x2 - x + .6, y2 - y + .6); }
+    g.globalAlpha = 1; g.strokeStyle = 'rgba(94,26,18,.5)'; g.lineWidth = 1.2;
+    const m = new Map(cells.map(c => [c[0].toFixed(3) + ',' + c[1].toFixed(3), c[2]]));
+    for (const [lon, lat, j] of cells) { const r = m.get((lon + st).toFixed(3) + ',' + lat.toFixed(3)), dn = m.get(lon.toFixed(3) + ',' + (lat - st).toFixed(3));
+      if (r != null && r !== j) { const [x, y] = proj(lon + st, lat), [, y2] = proj(lon + st, lat - st); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y2); g.stroke(); }
+      if (dn != null && dn !== j) { const [x, y] = proj(lon, lat - st), [x2] = proj(lon + st, lat - st); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y); g.stroke(); } }
+    g.setLineDash([]);
+  } else { g.fillStyle = 'rgba(176,112,94,.22)'; g.fillRect(0, 0, w, h); }
+  g.restore();
+  g.strokeStyle = '#5e1a12'; g.lineWidth = 2.6; path(g, P); g.stroke();
+  /* 산줄기 */ const ridge = G.mode === 'silla' ? [[128.3, 38.9], [128.65, 37.9], [128.7, 37.2], [128.1, 36.75], [127.7, 35.9], [127.65, 35.3]] : [[128.1, 42.0], [127.6, 40.6], [128.5, 41.4], [129.5, 43.0], [130.5, 44.5], [131.5, 45.6]];
+  for (let i = 0; i < ridge.length - 1; i++) for (let f = 0; f < 1; f += .22) { const lon = D.lerp(ridge[i][0], ridge[i + 1][0], f), lat = D.lerp(ridge[i][1], ridge[i + 1][1], f), [x, y] = proj(lon, lat), s = 7 + (i + f * 3) % 3;
+    g.fillStyle = 'rgba(79,122,82,.55)'; g.strokeStyle = 'rgba(43,32,20,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - s, y + s * .6); g.lineTo(x - s * .2, y - s); g.lineTo(x + s * .3, y - s * .2); g.lineTo(x + s * .7, y - s * .7); g.lineTo(x + s * 1.2, y + s * .6); g.closePath(); g.fill(); g.stroke(); }
+  /* 이름 */ const lab = (t, lon, lat, o) => { const [x, y] = proj(lon, lat); D.text(g, t, x, y, Object.assign({size: 13, weight: 700, color: '#5e1a12', stroke: 'rgba(245,236,210,.85)', strokeW: 3}, o)); };
+  if (G.mode === 'silla') { lab('발 해', 126.9, 39.75, {size: 16, color: '#6b5636'}); lab('대동강', 125.35, 39.05, {size: 11, color: '#3f6a8a'}); lab('동 해', 129.7, 37.2, {size: 15, color: '#3f6a8a'}); lab('황 해', 125.0, 36.4, {size: 15, color: '#3f6a8a'});
+    JU.forEach(j => lab(j[0], j[2] + (j[0] === '명주' ? -.25 : .0), j[3] + .28, {size: 12, color: 'rgba(94,26,18,.65)'}));
+    [['s', 128.6, 35.6], ['b', 126.95, 35.5], ['g', 127.6, 38.4]].forEach(([o, lon, lat]) => lab(OLD[o][0], lon, lat - .5, {size: 11, weight: 500, color: '#6b5636'})); }
+  else { lab('신 라', 127.9, 38.9, {size: 16, color: '#6b5636'}); lab('당', 123.6, 40.3, {size: 16, color: '#6b5636'}); lab('흑수말갈', 132.2, 47.0, {size: 12, color: '#6b5636'}); lab('동 해', 132.2, 41.0, {size: 15, color: '#3f6a8a'}); lab('해동성국 발해', 127.2, 46.2, {size: 15, color: '#5e1a12'}); }
+  return cv;
+}
+function drawHouse(g, x, y, v, t){ const s = 5.5;
+  if (v.rebel) { g.fillStyle = 'rgba(90,70,60,.35)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + Math.sin(t * 2 + k) * 3, y - 10 - k * 6 - (t * 8 % 6), 4 + k, 0, TAU); g.fill(); } }
+  else if (v.u > 60) D.glow(g, x, y, 16, '220,120,40', (v.u - 60) / 90);
+  g.fillStyle = '#f5ecd2'; g.strokeStyle = '#2b2014'; g.lineWidth = 1; g.fillRect(x - s, y - s * .3, s * 2, s * 1.1); g.strokeRect(x - s, y - s * .3, s * 2, s * 1.1);
+  g.fillStyle = v.rebel ? '#5a3a2a' : v.u > 60 ? '#d08a3a' : '#c9a35a'; g.beginPath(); g.moveTo(x - s * 1.3, y - s * .2); g.quadraticCurveTo(x, y - s * 1.9, x + s * 1.3, y - s * .2); g.closePath(); g.fill(); g.stroke();
+  if (v.rebel) { g.strokeStyle = '#2b2014'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s, y - 18); g.stroke(); g.fillStyle = '#c8302a'; g.beginPath(); g.moveTo(x + s, y - 18); g.quadraticCurveTo(x + s + 8, y - 16 + Math.sin(t * 6) * 2, x + s + 13, y - 14); g.lineTo(x + s, y - 10); g.fill(); } }
+function roof(g, x, y, wd, col){ g.fillStyle = col; g.strokeStyle = '#2b2014'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - wd * .62, y - 1); g.quadraticCurveTo(x - wd * .45, y - wd * .18, x - wd * .3, y - wd * .32); g.lineTo(x + wd * .3, y - wd * .32); g.quadraticCurveTo(x + wd * .45, y - wd * .18, x + wd * .62, y - 1); g.quadraticCurveTo(x, y - wd * .1, x - wd * .62, y - 1); g.fill(); g.stroke(); }
+function building(g, c, t){ const [x, y] = proj(c.lon, c.lat);
+  if (c.kind === 'cap') { g.fillStyle = '#cbb68a'; g.fillRect(x - 20, y + 2, 40, 6); g.strokeStyle = '#2b2014'; g.strokeRect(x - 20, y + 2, 40, 6); g.fillStyle = '#9c2b23'; for (let k = 0; k < 5; k++) g.fillRect(x - 15 + k * 7, y - 9, 2.5, 11); roof(g, x, y - 8, 46, '#3a3a40'); roof(g, x, y - 20, 30, '#3a3a40'); D.glow(g, x, y - 18, 22, '232,207,138', .35);
+    D.text(g, G.mode === 'silla' ? '금성(경주)' : '첫 도읍 동모산', x - (G.mode === 'silla' ? 0 : 34), y + 18, {size: 12, weight: 900, color: '#5e1a12', stroke: '#f5ecd2', strokeW: 3}); return; }
+  if (c.kind === 'ju') { const col = OLD[JU[c.ju][4]][1]; g.fillStyle = '#f5ecd2'; g.strokeStyle = '#2b2014'; g.lineWidth = 1.2; g.fillRect(x - 9, y - 4, 18, 9); g.strokeRect(x - 9, y - 4, 18, 9); g.fillStyle = '#9c2b23'; g.fillRect(x - 2, y - 1, 4, 6); roof(g, x, y - 4, 26, col); D.text(g, c.name, x, y + 14, {size: 11, weight: 700, color: '#2b2014', stroke: '#f5ecd2', strokeW: 3}); if (c.real) D.text(g, '★', x + 13, y - 10, {size: 10, color: '#a8741c'}); return; }
+  if (c.kind === 'so' || c.kind === 'gyeong') { const big = c.kind === 'gyeong' ? 1.15 : 1; g.save(); g.translate(x, y); g.scale(big, big); g.fillStyle = c.real ? '#efe2bf' : '#d8ccb0'; g.strokeStyle = '#2b2014'; g.lineWidth = 1.4; g.fillRect(-13, -9, 26, 18); g.strokeRect(-13, -9, 26, 18);
+    g.strokeStyle = '#8f7f60'; g.lineWidth = 1; for (let k = -13; k < 13; k += 4) { g.beginPath(); g.moveTo(k, -9); g.lineTo(k, -11); g.stroke(); } roof(g, 0, -1, 20, c.real ? '#9c2b23' : '#7a6a58'); g.fillStyle = '#5e1a12'; g.fillRect(-2.5, 4, 5, 5); g.restore();
+    D.text(g, c.name, x, y + 20, {size: 12, weight: 900, color: c.real ? '#5e1a12' : '#6b5636', stroke: '#f5ecd2', strokeW: 3}); return; }
+  if (c.kind === 'bu') { g.fillStyle = '#f5ecd2'; g.strokeStyle = '#2b2014'; g.lineWidth = 1.2; g.fillRect(x - 8, y - 3, 16, 8); g.strokeRect(x - 8, y - 3, 16, 8); roof(g, x, y - 3, 22, '#b0705e'); D.text(g, '부', x, y + 13, {size: 10, weight: 700, color: '#2b2014', stroke: '#f5ecd2', strokeW: 3}); return; }
+  if (c.kind === 'jeong') { g.fillStyle = '#e8dcc0'; g.strokeStyle = '#2b2014'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 9, y + 5); g.lineTo(x, y - 8); g.lineTo(x + 9, y + 5); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x, y - 20); g.stroke();
+    g.fillStyle = OLD[JU[c.ju][4]][1]; g.beginPath(); g.moveTo(x, y - 20); g.quadraticCurveTo(x + 7, y - 18 + Math.sin(t * 5 + c.lon) * 1.5, x + 12, y - 17); g.lineTo(x, y - 13); g.fill(); g.stroke(); D.text(g, c.name, x, y + 13, {size: 10, weight: 700, color: '#2b2014', stroke: '#f5ecd2', strokeW: 3}); } }
+function rider(g, x, y, ph, dir){ g.save(); g.translate(x, y); g.scale(dir, 1);
+  g.strokeStyle = '#2b2014'; g.lineWidth = 1.6; for (let k = 0; k < 4; k++) { const a = Math.sin(ph * 4 + k * 1.6) * .5; g.beginPath(); g.moveTo(-5 + k * 3.3, 2); g.lineTo(-5 + k * 3.3 + Math.sin(a) * 4, 8); g.stroke(); }
+  g.fillStyle = '#5a3a22'; g.beginPath(); g.ellipse(0, 0, 8, 4, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(6, -1); g.lineTo(11, -6); g.lineTo(12, -3); g.lineTo(8, 1); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#3f3a30'; g.fillRect(-2, -9, 5, 7); g.fillStyle = '#e2b48a'; g.beginPath(); g.arc(0.5, -11, 2.6, 0, TAU); g.fill(); g.fillStyle = '#6b4a2a'; g.beginPath(); g.arc(0.5, -12.4, 2.8, Math.PI, 0); g.fill();
+  g.strokeStyle = '#6b5636'; g.beginPath(); g.moveTo(-4, -4); g.lineTo(9, -16); g.stroke(); g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000; layout(w, h); g.drawImage(base(w, h), 0, 0, w, h);
+  const a = A();
+  /* 다스림 원 */ allCenters().forEach(c => { const [x, y] = proj(c.lon, c.lat), r = c.R * V.s; g.fillStyle = c.kind === 'jeong' ? 'rgba(156,43,35,.07)' : 'rgba(232,207,138,.2)'; g.strokeStyle = c.kind === 'jeong' ? 'rgba(156,43,35,.5)' : 'rgba(168,116,28,.7)'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]); });
+  /* 마을 */ for (const v of G.v) { const [x, y] = proj(v.lon, v.lat); drawHouse(g, x, y, v, t); }
+  allCenters().forEach(c => building(g, c, t));
+  /* 후보지 */ if (a.k === 'so' || a.k === 'gyeong') (a.k === 'so' ? SOGYEONG : GYEONG).forEach((c, i) => { if (G.centers.some(x => x.site === i)) return; const [x, y] = proj(c[2], c[3]); D.glow(g, x, y, 18, '232,190,90', .55 + .25 * Math.sin(t * 3 + i)); g.fillStyle = '#a8741c'; g.strokeStyle = '#5e1a12'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); D.text(g, c[0], x, y - 14, {size: 12, weight: 900, color: '#5e1a12', stroke: '#fff7e2', strokeW: 4}); });
+  /* 기병 · 화살 */ for (const r of G.raiders) { const [x, y] = proj(r.lon, r.lat), [tx] = proj(r.tg.lon, r.tg.lat); rider(g, x, y, r.ph, tx >= x ? 1 : -1); }
+  for (const ar of G.arrows) { const [x0, y0] = proj(ar.x0, ar.y0), [x1, y1] = proj(ar.r.lon, ar.r.lat), f = ar.f, x = D.lerp(x0, x1, f), y = D.lerp(y0, y1, f) - Math.sin(f * Math.PI) * 18; g.strokeStyle = '#2b2014'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - (x1 - x0) * .06, y - (y1 - y0) * .06); g.stroke(); }
+  for (const f of G.fx) { const [x, y] = proj(f.lon, f.lat), p = f.t / f.life;
+    if (f.k === 'ring') { g.strokeStyle = `rgba(168,116,28,${1 - p})`; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10 + p * 40, 0, TAU); g.stroke(); }
+    if (f.k === 'calm') D.text(g, '안무', x, y - 20 - p * 16, {size: 13, weight: 900, color: '#4f7a52', stroke: '#f5ecd2', strokeW: 3});
+    if (f.k === 'rebel') D.text(g, '반란!', x, y - 24 - p * 14, {size: 14, weight: 900, color: '#c8302a', stroke: '#f5ecd2', strokeW: 4});
+    if (f.k === 'burn') D.glow(g, x, y - 6, 26 * (1 - p) + 6, '230,90,30', .8 * (1 - p)); }
+  /* 9서당 표지 */ if (G.mode === 'silla' && a.k === 'jeong') { const [x, y] = proj(...G.cap); D.text(g, '9서당', x + 32, y - 14, {size: 11, weight: 700, color: '#9c2b23', stroke: '#f5ecd2', strokeW: 3}); }
+};
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', G.mode === 'silla'
+    ? `<ul class="rules" style="padding-left:18px;margin:0"><li><b>9주</b>: 옛 신라·가야, 옛 백제, 옛 고구려 땅에 3주씩. 주마다 주치 하나.</li><li><b>5소경</b>: 금성이 동남쪽에 치우친 것을 보완하는 지방의 작은 서울. 옛 지배층을 옮겨 살게 함.</li><li><b>9서당 10정</b>: 중앙군 9서당(여러 민족 포함), 지방군 10정(주마다 1, 한주 2).</li><li><b>달구벌 천도</b>: 신문왕이 꾀했으나 귀족 반대로 무산.</li></ul>`
+    : `<ul class="rules" style="padding-left:18px;margin:0"><li><b>3성</b>: 정당성(중심, 대내상) · 선조성 · 중대성.</li><li><b>6부</b>: 좌사정 충·인·의, 우사정 지·예·신 — 유교 덕목 이름.</li><li><b>5경 15부 62주</b>: 상경 · 중경 · 동경 · 남경 · 서경.</li><li>5경은 당·신라·일본으로 가는 <b>교통로의 길목</b>.</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'silla');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('silla'); app._ag = G; edict.hidden = true; JU.forEach((j, i) => G.centers.push({kind: 'ju', lon: j[2], lat: j[3], name: j[0], ju: i, R: .72, real: true})); SOGYEONG.slice(0, 5).forEach((c, i) => G.centers.push({kind: 'so', lon: c[2], lat: c[3], name: c[0], real: true, site: i, R: .55})); G.act = 2; } G = app._ag;
+  G.raiders = [0, 1, 2].map(k => ({lon: 125.8 + k * .6, lat: 38.9 - ((t * .15 + k * .3) % 1.1), tg: G.v[k], ph: t * 3, hp: 2})); app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+const at = (lon, lat) => () => proj(lon, lat);
+app.demo = [
+  {say: '어명을 받들면 1막이 시작돼요.', click: '#jjGo', wait: 900},
+  {say: '지도를 눌러 <b>주치</b>를 세워요. 옛 신라 땅 상주에 하나!', tap: at(128.16, 36.41), wait: 1200},
+  {say: '옛 백제 땅 웅주(공주)에도.', tap: at(127.12, 36.46), wait: 1200},
+  {say: '옛 고구려 땅 한주에도 — <b>세 나라 땅에 3주씩</b> 고르게.', tap: at(127.26, 37.42), wait: 1400},
+  {say: '금빛 원 안의 마을은 <b>조세</b>를 내요. 국고가 모이면 다음 주치를 세워요.', wait: 2200},
+  {say: '원 밖 먼 마을은 민심이 흔들리다 <b>반란</b>! 붉은 깃발 마을을 눌러 안무사를 보내요.', wait: 2600}
+];
+window.__jj = {get G(){ return G; }, proj, A, endAct, place, JU, SOGYEONG, GYEONG, orgPut};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

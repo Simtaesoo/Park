@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멘델레예프의 원소 카드 놀이 · 주기율표 만들기</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #1a1408;background:#fffaf0;color:#1a1408;box-shadow:0 3px 0 #1a1408;cursor:pointer;max-width:460px}
+.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험1 [12과탐1-01-01] 과학의 본성과 역사 속 과학 탐구 — 멘델레예프의 주기율표 만들기(3차시) 게임.
+     멘델레예프의 원소 카드 놀이(2026-11-07): 카드를 순서대로 줄에 놓는 카드 맞추기(솔리테어) 놀이에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 3차시): 원자량이 작은 것부터 놓되, 산화물 화학식이 같은 원소(R₂O, RO, R₂O₃, RO₂, R₂O₅, RO₃, R₂O₇)는 같은 세로줄.
+     다음 원소의 성질이 바로 옆 자리와 맞지 않으면 빈칸을 남긴다 — 칼슘(40) 다음 타이타늄(48)은 RO₂라 Ⅲ족 자리를 비움.
+     빈칸 예측(1871): 에카붕소 약 44 → 스칸듐(1879), 에카알루미늄 약 68 → 갈륨(1875), 에카규소 약 72 → 저마늄(1886).
+     원자량(근삿값): Li 7 · Be 9 · B 11 · C 12 · N 14 · O 16 · F 19 · Na 23 · Mg 24 · Al 27 · Si 28 · P 31 · S 32 · Cl 35.5 · K 39 · Ca 40 · Ti 48 · V 51 · Cr 52 · Mn 55 · Cu 63.5 · Zn 65 · As 75 · Se 79 · Br 80.
+     모형 한계: 멘델레예프 표의 Ⅷ족(Fe·Co·Ni)과 수소·비활성 기체는 빼고 짧게 줄였다(비활성 기체는 1869년에 알려지지 않았다). 오늘날 주기율표는 원자 번호 순서로 배열한다. -->
+<script>
+const OX = ['R₂O', 'RO', 'R₂O₃', 'RO₂', 'R₂O₅', 'RO₃', 'R₂O₇'];
+const DECK = [['Li', 7, 0], ['Be', 9, 1], ['B', 11, 2], ['C', 12, 3], ['N', 14, 4], ['O', 16, 5], ['F', 19, 6], ['Na', 23, 0], ['Mg', 24, 1], ['Al', 27, 2], ['Si', 28, 3], ['P', 31, 4], ['S', 32, 5], ['Cl', 35.5, 6], ['K', 39, 0], ['Ca', 40, 1], ['Ti', 48, 3], ['V', 51, 4], ['Cr', 52, 5], ['Mn', 55, 6], ['Cu', 63.5, 0], ['Zn', 65, 1], ['As', 75, 4], ['Se', 79, 5], ['Br', 80, 6]];
+const KO = {Li: '리튬', Be: '베릴륨', B: '붕소', C: '탄소', N: '질소', O: '산소', F: '플루오린', Na: '나트륨', Mg: '마그네슘', Al: '알루미늄', Si: '규소', P: '인', S: '황', Cl: '염소', K: '칼륨', Ca: '칼슘', Ti: '타이타늄', V: '바나듐', Cr: '크로뮴', Mn: '망가니즈', Cu: '구리', Zn: '아연', As: '비소', Se: '셀레늄', Br: '브로민'};
+const GAPS = [{r: 2, c: 2, n: '에카붕소', w: 44, real: '스칸듐 Sc (1879)', q: {q: '🔮 칼슘(40)과 타이타늄(48) 사이 빈칸(Ⅲ족) — 에카붕소의 원자량을 예측하면?', o: ['약 44', '약 20', '약 90'], a: 0, ex: '양옆 원소 사이의 값 → 약 44. 1879년 발견된 스칸듐(약 45)과 잘 맞았어요!'}},
+  {r: 3, c: 2, n: '에카알루미늄', w: 68, real: '갈륨 Ga (1875)', q: {q: '🔮 아연(65) 다음 빈칸(Ⅲ족, 알루미늄 아래) — 에카알루미늄의 원자량은?', o: ['약 68', '약 27', '약 120'], a: 0, ex: '약 68 — 1875년 갈륨(약 70)이 발견되어 예측이 맞았어요.'}},
+  {r: 3, c: 3, n: '에카규소', w: 72, real: '저마늄 Ge (1886)', q: {q: '🔮 규소 아래 빈칸(Ⅳ족, 산화물 RO₂) — 에카규소의 원자량은?', o: ['약 72', '약 28', '약 40'], a: 0, ex: '약 72 — 1886년 저마늄(약 72.6)이 발견되어 원자량·밀도·산화물까지 예측과 비슷했어요.'}}];
+const QS = [{q: '📜 멘델레예프 주기율표가 다른 과학자들보다 널리 인정받은 까닭은?', o: ['빈칸을 남기고 아직 발견되지 않은 원소의 성질을 예측했고, 그 예측이 맞았기 때문', '원소를 알파벳 순서로 놓아서', '혼자서 갑자기 모든 원소를 발견해서'], a: 0, ex: '예측이 나중에 확인되면서 이론이 힘을 얻었어요. 되베라이너·뉴랜즈 등 앞선 과학자들의 꾸준한 노력 위에 세워졌어요.'},
+  {q: '🔢 오늘날 주기율표의 배열 기준은?', o: ['원자 번호(양성자 수)', '원자량', '발견된 연도'], a: 0, ex: '멘델레예프는 원자량으로 배열했지만, 오늘날은 원자 번호 순서로 배열해요.'}];
+const app = AppKit({
+  id: 'solitaire', title: '멘델레예프의 원소 카드 놀이', unit: '고1 · 과학탐구실험1 · 01 과학의 본성과 역사 · 3차시', back: '../../index.html', sim: 'sim.html#table', theme: 'chalk', immersive: true,
+  intro: {person: {outfit: 'trench', color: '#3a2a1a', shirt: '#f4e8d0', skin: '#f0c8a0', hair: '#8a7a6a', hairStyle: 'curly', beard: 'mustache', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['1869년 상트페테르부르크, 내 연구실에 온 걸 환영하네!', '원소마다 카드를 만들었지. 원자량 순서로 놓되, 산화물이 같은 원소는 같은 세로줄에!', '맞는 자리가 없으면… 빈칸을 남기게. 그 빈칸이 미래를 예언할 걸세!'], symbols: ['🃏', 'R₂O', 'RO₂', '?', '🔮', '1869']},
+  modes: [{key: 'std', icon: '🃏', name: '표 만들기 + 예측', desc: '카드 25장 · 빈칸 3개'}, {key: 'speed', icon: '⚡', name: '빠른 놓기', desc: '카드마다 5초'}],
+  lead: '원소 카드가 <b>원자량 순서</b>로 한 장씩 나와요. 카드의 <b>산화물 화학식</b>(R₂O, RO …)과 같은 세로줄을 <b>눌러</b> 놓아요. 지금 줄에서 맞는 자리가 더 오른쪽이면 그 사이는 <b>빈칸</b>으로 남아요. 표가 완성되면 빈칸 원소를 예측해요!',
+  howto: ['세로줄 머리의 산화물 화학식을 보세요(Ⅰ R₂O … Ⅶ R₂O₇).', '한 줄에서는 왼쪽에서 오른쪽으로만 놓을 수 있어요(원자량 순서).', 'Ⅶ족을 넘으면 다음 줄로.', 'Ⅷ족(Fe·Co·Ni)·비활성 기체는 생략했어요(모형 한계).'],
+  recap: '멘델레예프(1869)는 원소를 <b>원자량 순서</b>로 놓되 <b>성질(산화물 화학식)이 비슷한 원소를 같은 세로줄</b>에 두고, 맞지 않으면 <b>빈칸</b>을 남겼어요. 빈칸의 원소(에카붕소·에카알루미늄·에카규소)의 성질을 <b>예측</b>했고, 스칸듐·갈륨·저마늄이 발견되며 예측이 확인됐어요. 오늘날은 <b>원자 번호</b> 순서로 배열해요.',
+  startLabel: '카드 펼치기', options: []
+});
+const {S, sfx, toast} = app;
+const MEN = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => MEN[f] = Person.img(Person.svg({outfit: 'trench', color: '#3a2a1a', shirt: '#f4e8d0', skin: '#f0c8a0', hair: '#8a7a6a', hairStyle: 'curly', beard: 'mustache', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 130})));
+let phase = 'idle', mode = 'std', di = 0, grid = [], row = 0, col = -1, left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, hot = [], fly = null, gi = 0, flash = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const LIM = () => mode === 'speed' ? 5 : 12;
+/* ---------- 흐름 ---------- */
+function start(){ grid = [[], [], [], []]; di = 0; row = 0; col = -1; left = LIM(); phase = 'place'; app.setLevel(0, 2); talk('🃏 첫 카드: 리튬! 산화물 R₂O — Ⅰ족 줄에 놓아 보세.', 'focus', 4); }
+function place(c){ if (phase !== 'place') return; const [sym, w, ox] = DECK[di]; tot++; if (c <= col) { sfx.bad(); return talk('한 줄 안에서는 원자량 순서대로 오른쪽으로만 놓을 수 있다네.', 'worry', 2.4); }
+  if (c !== ox) { score -= 10; app.addScore(-10); sfx.bad(); flash = {c, t: 0}; return talk(`${KO[sym]}(${sym})의 산화물은 ${sym}${OX[ox].slice(1)}꼴 — ${OX[ox]} 줄(${'ⅠⅡⅢⅣⅤⅥⅦ'[ox]}족)이야. ${OX[c]} 줄에 놓으면 성질이 비슷한 원소끼리 모이지 않네.`, 'worry', 3.6); }
+  ok++; for (let k = col + 1; k < c; k++) grid[row][k] = {gap: true}; grid[row][c] = {sym, w}; col = c; score += 20 + Math.round(left * 2); app.addScore(20 + Math.round(left * 2)); sfx.ok(); fly = {sym, r: row, c, t: 0};
+  if (c - (col === c ? 0 : 0) > 0 && grid[row].some(x => x && x.gap)) { const gs = grid[row].filter(x => x && x.gap).length; if (gs && !grid[row].noted) { grid[row].noted = 1; talk(`❓ 빈칸이 생겼어! 지금은 알려지지 않은 원소가 그 자리에 있을 거라 믿고 비워 두세.`, 'wow', 3.6); } }
+  di++; left = LIM(); if (col >= 6) { row++; col = -1; } if (di >= DECK.length) { phase = 'built'; setTimeout(predict, auto ? 400 : 2200); } }
+function predict(){ app.setLevel(1, 2); gi = 0; phase = 'pred'; talk('🔮 표가 완성됐네! 이제 빈칸 원소의 성질을 양옆·위아래 원소로 예측해 보세.', 'wow', 4); setTimeout(askGap, auto ? 300 : 3000); }
+function askGap(){ if (gi >= GAPS.length) return quiz(0); const G = GAPS[gi]; choose(G.q, k => { grid[G.r][G.c] = {gap: true, pred: G.w, real: G.real}; gi++; setTimeout(askGap, auto ? 200 : 600); }); }
+function quiz(i){ if (i >= QS.length) return finish(); choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; const st = ok >= tot - 2 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '1869년 주기율표 완성 🃏', summary: `바른 놓기·예측 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 원자량 순서 + 비슷한 성질은 같은 세로줄, 맞지 않으면 <b>빈칸</b> — 그 빈칸에서 예측한 갈륨·스칸듐·저마늄이 실제로 발견됐어요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ phase = phase === 'pred' ? 'pred' : 'q'; talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '훌륭해!' : '음, 아니야.'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(() => cb(k), auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'place') return; const rc = app.stage.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top; const h = hot.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (h) place(h.c); });
+addEventListener('keydown', e => { if (phase === 'place' && /^[1-7]$/.test(e.key)) place(+e.key - 1); });
+app.onStart = o => { mode = o.mode || 'std'; score = 0; ok = 0; tot = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('산화물 화학식과 세로줄', OX.map((x, i) => `<div>${'ⅠⅡⅢⅣⅤⅥⅦ'[i]}족 · ${x}</div>`).join('') + '<p style="font-size:12px">R = 그 원소. 예: 나트륨 Na₂O → Ⅰ족, 마그네슘 MgO → Ⅱ족. 키보드 1~7로 놓기.</p>'); phase = 'wait'; talk('카드 63장을 다 만들었지만 오늘은 25장만!', 'happy', 2.4); setTimeout(start, auto ? 200 : 1800); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .3) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase === 'place') place(DECK[di][2]); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (fly) { fly.t += dt; if (fly.t > .5) fly = null; } if (flash) { flash.t += dt; if (flash.t > .6) flash = null; }
+  if (phase === 'place') { left -= dt; if (left <= 0) { const [sym, , ox] = DECK[di]; talk(`⏰ ${KO[sym]}은(는) ${OX[ox]} 줄이야. 내가 놓아 두지.`, 'worry', 2.4); tot++; for (let k = col + 1; k < ox; k++) grid[row][k] = {gap: true}; if (ox > col) { grid[row][ox] = {sym, w: DECK[di][1]}; col = ox; } di++; left = LIM(); if (col >= 6) { row++; col = -1; } if (di >= DECK.length) { phase = 'built'; setTimeout(predict, 2200); } } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function cardArt(g, x, y, w, h, sym, wt, state){ g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, x + 3, y + 4, w, h, 6); g.fill(); g.fillStyle = state === 'gap' ? 'rgba(255,248,220,.25)' : '#fff8e8'; rr(g, x, y, w, h, 6); g.fill(); g.strokeStyle = state === 'gap' ? '#ffd23f' : '#5a4020'; g.lineWidth = state === 'gap' ? 2 : 1.5; if (state === 'gap') g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+  if (state === 'gap') { g.fillStyle = '#ffd23f'; g.font = `900 ${h * .4}px serif`; g.textAlign = 'center'; g.fillText('?', x + w / 2, y + h * .58); if (wt) { g.font = `800 ${h * .17}px sans-serif`; g.fillText(`≈${wt}`, x + w / 2, y + h * .86); } return; }
+  g.fillStyle = '#1a1408'; g.font = `900 ${h * .36}px serif`; g.textAlign = 'center'; g.fillText(sym, x + w / 2, y + h * .5); g.font = `700 ${h * .17}px sans-serif`; g.fillText(wt, x + w / 2, y + h * .78); g.fillStyle = '#c0392b'; g.fillRect(x + 4, y + 4, w - 8, 3); }
+app.draw = (g, W, H) => { g.fillStyle = '#2a3a2a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#6a4a2a'; g.lineWidth = 10; g.strokeRect(5, 60, W - 10, H - 65); if (phase === 'idle') return; const nar = W < 720;
+  const tx = nar ? 10 : 40, tw = nar ? W - 20 : W * .7, cw = tw / 7, chh = Math.min(cw * 1.2, nar ? 58 : 74), ty = nar ? 200 : 170; hot = [];
+  for (let c = 0; c < 7; c++) { const x = tx + c * cw; const can = phase === 'place' && c > col; g.fillStyle = flash && flash.c === c ? 'rgba(255,80,80,.35)' : can ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.1)'; rr(g, x + 2, ty - 34, cw - 4, chh * 4 + 44, 8); g.fill(); g.fillStyle = '#f4f0d8'; g.font = `900 ${nar ? 11 : 14}px serif`; g.textAlign = 'center'; g.fillText('ⅠⅡⅢⅣⅤⅥⅦ'[c], x + cw / 2, ty - 18); g.font = `800 ${nar ? 9 : 11}px sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(OX[c], x + cw / 2, ty - 4); hot.push({c, x, y: ty - 34, w: cw, h: chh * 4 + 44});
+    for (let r = 0; r < 4; r++) { const cell = grid[r] && grid[r][c], y = ty + 6 + r * chh; if (!cell) { if (r === row && phase === 'place') { g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 1; rr(g, x + 5, y, cw - 10, chh - 6, 6); g.stroke(); } continue; } if (fly && fly.r === r && fly.c === c) { g.globalAlpha = Math.min(1, fly.t * 4); } cardArt(g, x + 5, y, cw - 10, chh - 6, cell.sym, cell.gap ? cell.pred : cell.w, cell.gap ? 'gap' : ''); g.globalAlpha = 1; if (cell.real && !nar) { g.fillStyle = '#7be07a'; g.font = '800 9px sans-serif'; g.textAlign = 'center'; g.fillText(cell.real, x + cw / 2, y + chh + 2); } } }
+  /* 다음 카드 */ if (phase === 'place') { const [sym, w, ox] = DECK[di], cx = nar ? W / 2 - 40 : tx + tw + 30, cy = nar ? ty + chh * 4 + 30 : ty, cwd = nar ? 80 : 110, chd = cwd * 1.3; g.fillStyle = '#f4f0d8'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText('다음 카드', cx, cy - 8); cardArt(g, cx, cy, cwd, chd, sym, w); g.fillStyle = '#1a1408'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(KO[sym], cx + cwd / 2, cy + chd - 6); g.fillStyle = '#f4f0d8'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`산화물: ${sym}${OX[ox].slice(1).replace('₂', '₂')} 꼴`, nar ? cx + cwd + 10 : cx, nar ? cy + 30 : cy + chd + 22); g.fillText(`⏱ ${Math.ceil(Math.max(0, left))}초 · ${di + 1}/${DECK.length}장`, nar ? cx + cwd + 10 : cx, nar ? cy + 52 : cy + chd + 42); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .6, 640), sx = 12, sy = nar ? 66 : 72; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,236,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a1408'; g.lineWidth = 2; g.stroke(); const fi = MEN[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#1a1408'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#2a3a2a'; g.fillRect(0, 0, W, H); DECK.slice(0, 7).forEach((d, i) => cardArt(g, W * .45 + i * 52, H * .4 + Math.sin(tm * 2 + i) * 10, 46, 60, d[0], d[1])); cardArt(g, W * .45 + 2 * 52, H * .4 + 80, 46, 60, '', '', 'gap'); };
+app.demo = [
+  {say: '오른쪽 <b>다음 카드</b>의 산화물 화학식을 보고, 같은 화학식이 적힌 <b>세로줄</b>을 눌러 놓아요.', wait: 6000},
+  {say: '맞는 줄이 더 오른쪽이면 그 사이는 <b>❓ 빈칸</b>! 표가 완성되면 빈칸 원소의 원자량을 예측해요.', wait: 6000}];
+</script>
+</body>
+</html>

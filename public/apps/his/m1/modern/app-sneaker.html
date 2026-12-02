@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 운동화 한 켤레</title>
+<meta name="description" content="운동화 한 켤레는 몇 나라를 거쳐 올까? 미국 목화 · 말레이시아 고무를 같은 것끼리 합쳐 천과 밑창을 만들고, 1970년대 한국 → 1978년 개방 뒤 중국 → 2000년대 베트남 공장에서 운동화를 만들어 컨테이너로 세계에 보낸다. 1956 컨테이너, 1995 WTO, 1997 · 2008 위기 — 그리고 운동화 값은 누구에게 가나.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sn-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sn-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:72%}
+.sn-hud span{background:#10283a;color:#f2f2ea;border:2px solid #f08a24;border-radius:3px;padding:2px 8px;font:800 13px var(--f-body)}
+.sn-hud b{font:400 15px var(--f-display);color:#ffb04a}
+.sn-orders{position:absolute;display:flex;flex-direction:column;gap:5px}
+.sn-orders div{background:#f2f2ea;color:#10283a;border-left:5px solid #f08a24;padding:4px 8px;font:700 12.5px/1.4 var(--f-body);box-shadow:1px 3px 6px rgba(0,0,0,.35)}
+.sn-orders div i{display:block;height:5px;background:#c8ccd0;margin-top:3px}.sn-orders div i u{display:block;height:100%;background:#2a7ab8}
+.sn-orders div.hurry i u{background:#d8402a}
+.sn-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,16,24,.66);z-index:6;padding:12px;pointer-events:auto}
+.sn-ev[hidden]{display:none}
+.sn-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#10283a;border:3px solid #10283a;border-radius:4px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f2f2ea;box-shadow:7px 7px 0 #f08a24}
+.sn-ev .art svg{width:110px;height:auto}
+.sn-ev .yr{font:400 30px/1 var(--f-display);color:#d86a14}
+.sn-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.sn-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.sn-ev small{color:#4a5660}
+.sn-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sn-ev button{border:2px solid #10283a;border-radius:4px;background:#fff;color:#10283a;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:3px 3px 0 #10283a;text-align:left}
+.sn-ev button small{display:block;font-weight:500;font-size:12px}
+.sn-ev button.go2{background:#f08a24;color:#10283a}
+.sn-ev .bar{display:flex;height:34px;border:2px solid #10283a;margin:6px 0 4px}.sn-ev .bar span{display:grid;place-items:center;font:800 11px var(--f-body);color:#fff;overflow:hidden;white-space:nowrap}
+#stage .toast{top:auto;bottom:12%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.sn-hud span{font-size:11.5px;padding:1px 5px}.sn-orders div{font-size:11px;padding:2px 6px}.sn-ev .c{grid-template-columns:1fr}.sn-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="world-board.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 운동화 한 켤레 (역사① 7단원 5차시 · 9역07-03 세계화의 양상) — 합치기(머지) 공급망 =====================
+   착안(원리만): 합치기 게임의 '같은 것 둘을 겹치면 한 단계 위로' + 공장 · 배달 주문의 시간 관리. 판은 세계 지도 위 칸.
+   역사① 처음 쓰는 조작: 같은 물건끼리 끌어 겹치기(합치기), 생산지 누르기, 공장 · 항구에 넣기.
+   역사 지식이 곧 규칙:
+   · 운동화 한 켤레 = 여러 나라의 일: 목화(미국) → 천 / 천연고무(말레이시아) → 밑창 / 공장에서 천 + 밑창 = 운동화 / 항구에서 컨테이너에 실어 세계로(공급망).
+   · 1막 1956~1977: 컨테이너(1956)로 싣고 내리는 시간이 줄다, 공장은 한국(부산) · 관세 문(GATT 시대). 2막 1978~2000: 1978 중국 개혁 · 개방 → 중국 공장(품삯이 싸다), 1991 웹 → 주문이 여러 도시로, 1995 WTO → 관세 문이 사라짐, 1997 아시아 외환 위기 → 한국 공장이 멈춤. 3막 2001~2008: 2001 중국 WTO, 베트남 공장, 2007 스마트폰 주문, 2008 세계 금융 위기 → 주문이 끊김.
+   · 막이 끝나면 운동화 값이 누구에게 가는지(판매점 · 상표 · 공장 · 운송 · 노동자) — 노동자 몫은 아주 작다.
+   모형의 한계: 나라 · 재료 · 공장 자리는 대표적인 흐름을 간추린 것. 값 나누기는 널리 알려진 어림(약 100에 대한 몫). 실제 운동화는 합성 고무 · 합성 섬유 · 수많은 부품이 쓰인다. */
+const D = Draw, TAU = Math.PI * 2, WB = window.WORLD_BOARD;
+const P = {
+  docker: {hat: 'brim', hatColor: '#f08a24', hair: '#3a2a1a', coat: 'tunic', robe: '#2a5a8a', trim: '#f2f2ea', sash: '#f08a24', pants: '#2a3a5a', skin: '#f0c8a8', boots: '#1a1410', face: 'happy'},
+  busan: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'tunic', robe: '#e8e0d0', trim: '#2a5a8a', sash: '#2a5a8a', pants: '#3a3a40', skin: '#f0c8a0', boots: '#1a1410', face: 'focus'},
+  guang: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'tunic', robe: '#4a6a8a', trim: '#e8e0d0', sash: '#c8282a', pants: '#3a3a40', skin: '#f0c8a0', boots: '#1a1410', face: 'focus'},
+  viet: {hat: 'none', hair: '#1a1210', hairStyle: 'braid', coat: 'tunic', robe: '#3a7a5a', trim: '#f0e8d8', sash: '#f0e8d8', pants: '#2a2a30', skin: '#e8b890', boots: '#1a1410', face: 'happy'},
+  trader: {hat: 'none', hair: '#5a3a22', hairStyle: 'short', glasses: true, coat: 'tunic', robe: '#2a2a34', trim: '#f4f0e8', sash: '#2a7ab8', pants: '#2a2a34', skin: '#f2d0b0', boots: '#1a1410', face: 'worry', prop: 'scroll'},
+  web: {hat: 'none', hair: '#8a6a4a', hairStyle: 'short', coat: 'tunic', robe: '#5a5a62', trim: '#f4f0e8', sash: '#3a3a40', pants: '#3a3a40', skin: '#f2d0b0', boots: '#1a1410', face: 'smile'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 110, pose: 'point'}, P[k], o || {})));
+
+/* ---------- 물건 ---------- */
+const IT = {cot1: {n: '목화', nx: 'cot3'}, cot3: {n: '천(실 · 직물)'}, rub1: {n: '천연고무', nx: 'rub3'}, rub3: {n: '밑창'}, shoe: {n: '운동화'}};
+/* 칸: 판 8×6 */
+const COLS = 8, ROWS = 6;
+const SITES = {
+  cotton: {k: 'gen', c: 0, r: 1, n: '미국 목화밭', make: 'cot1', ll: [-95, 34]},
+  rubber: {k: 'gen', c: 5, r: 5, n: '말레이시아 고무 농장', make: 'rub1', ll: [102, 4]},
+  korea: {k: 'fac', c: 7, r: 1, n: '한국(부산) 공장', wage: 2.5, t: 3.2, ll: [129, 35]},
+  china: {k: 'fac', c: 6, r: 2, n: '중국(광둥) 공장', wage: 1, t: 2.6, ll: [113, 23], from: 1},
+  vietnam: {k: 'fac', c: 6, r: 4, n: '베트남 공장', wage: .7, t: 2.6, ll: [106, 11], from: 2},
+  port: {k: 'port', c: 3, r: 4, n: '항구 · 컨테이너', ll: [80, -10]},
+  tariff: {k: 'gate', c: 2, r: 2, n: '관세 문', ll: [0, 0]}};
+const CITIES = [['뉴욕', 1], ['로스앤젤레스', 1], ['런던', 1], ['도쿄', 1], ['파리', 2], ['서울', 2], ['시드니', 2], ['상파울루', 2], ['나이로비', 3], ['뭄바이', 3], ['베를린', 2], ['토론토', 2]];
+const ACTS = [
+  {key: 'box', name: '1956~1977 쇠 상자 하나', who: 'docker', yr: '1956', need: 5, lim: 3, gap: 22, life: 70, box: 2,
+    pre: ['docker', '컨테이너', '1956년 첫 컨테이너선이 떠났다. 짐을 쇠 상자에 담아 통째로 싣고 내리니 시간과 비용이 크게 줄었다 — 먼 곳에서 만들어도 싸다.<br><b>생산지</b>(미국 목화밭 · 말레이시아 고무 농장)를 누르면 재료가 나와요. <b>같은 것 둘을 끌어 겹치면</b> 한 단계 위로: 목화 + 목화 → 천(실을 자아 짠 천), 천연고무 + 천연고무 → 밑창. <b>천과 밑창</b>을 <b>공장</b>에 넣으면 운동화! 운동화를 <b>항구</b>에 넣으면 컨테이너가 차서 주문한 도시로 떠나요.'],
+    ev: [{at: 2, who: 'busan', yr: '1970년대', t: '신발의 도시 부산', b: '1970~1980년대 한국 부산에는 세계의 운동화를 만드는 공장이 모여 있었다. 일손이 많고 품삯이 쌌다 — 수출로 경제가 빠르게 자랐다.'}],
+    post: ['docker', '세계가 가까워지다', '1947년 관세 협정(GATT)으로 나라들은 관세를 조금씩 낮췄다. 컨테이너 · 큰 배 · 비행기로 물건이 빠르게 오갔다. 그러나 품삯이 오르면 공장은 더 싼 곳을 찾아 떠난다.']},
+  {key: 'market', name: '1978~2000 하나의 세계 시장', who: 'guang', yr: '1978', need: 7, lim: 3, gap: 18, life: 64, box: 2,
+    pre: ['guang', '벽이 무너진 뒤', '1978년 중국이 <b>개혁 · 개방</b>을 시작했다 — 외국 기업이 공장을 세울 수 있게. 1991년 소련이 해체되며 하나의 세계 시장이 되어 갔다.<br><b>중국 공장</b>이 열렸어요(품삯이 싸고 빠름). 관세 문은 아직 있어요 — 배가 오래 걸려요.'],
+    ev: [{at: 25, who: 'web', yr: '1991', t: '월드 와이드 웹', b: '팀 버너스리가 만든 웹으로 정보가 국경을 넘었다. 주문이 더 많은 도시에서 와요.', fx: g => { g.cityLv = 2; g.gap *= .85; }}, {at: 55, who: 'trader', yr: '1995', t: '세계 무역 기구(WTO)', b: '나라 사이의 무역 규칙을 정하고 관세를 낮추는 국제기구가 생겼다 — <b>관세 문이 사라져요</b>(배가 빨라져요). 1993 EU · 1994 북미 자유 무역 협정처럼 지역끼리도 묶였다.', fx: g => { g.wto = true; }}, {at: 85, who: 'trader', yr: '1997', t: '아시아 외환 위기', b: '태국에서 시작된 외환 위기가 한국 · 인도네시아로 번졌다. 기업들이 쓰러지고 일자리를 잃었다 — <b>한국 공장이 25초 멈춰요</b>. 한 나라의 위기가 이웃으로.', fx: g => { g.stop.korea = 25; }}],
+    post: ['guang', '설계는 여기, 생산은 저기', '<b>다국적 기업</b>: 여러 나라에 공장과 지사를 두고, 설계 · 광고는 본사에서, 생산은 품삯이 싼 곳에서. 세계 무역 기구(1995)와 자유 무역 협정(FTA)이 관세를 낮췄다.']},
+  {key: 'shadow', name: '2001~2008 연결의 그늘', who: 'viet', yr: '2001', need: 7, lim: 3, gap: 17, life: 62, box: 3,
+    pre: ['viet', '더 멀리, 더 빨리', '2001년 중국이 WTO에 들어갔다. 중국의 품삯도 오르자 공장은 <b>베트남</b> · 인도네시아로도 갔다. 2007년 스마트폰 — 누구나 손안에서 주문한다.<br><b>베트남 공장</b>이 열렸어요. 주문이 더 빨리 와요. 그리고 2008년…'],
+    ev: [{at: 3, who: 'trader', yr: '2001', t: '중국, WTO 가입', b: '세계의 공장이 된 중국. 그러나 해안 도시의 품삯이 오르며 공장들이 다른 나라로도 옮겨 갔다.', fx: g => { SITES.china.wage = 1.4; }}, {at: 35, who: 'web', yr: '2007', t: '스마트폰과 누리 소통망(SNS)', b: '정보 · 유행이 순식간에 세계로 — 주문이 몰려와요.', fx: g => { g.gap *= .75; g.cityLv = 3; }}, {at: 70, who: 'trader', yr: '2008', t: '세계 금융 위기', b: '미국의 집값 거품이 꺼지며 은행이 쓰러지자 위기가 세계로 번졌다(1929 대공황과 견주어 보기). <b>주문 둘이 취소되고</b>, 한동안 새 주문이 뜸해져요.', fx: g => { g.orders.splice(0, 2); g.slow = 18; }}],
+    post: ['viet', '내 하루는 몇 나라를 거쳐 왔을까?', '물건 · 돈 · 정보 · 사람이 국경을 넘어 하나로 엮였다(세계화). 싸고 빠른 연결은 풍요를 주었지만, 위기도 함께 번졌다(1997 · 2008). 공장이 떠난 곳의 일자리, 먼 곳 노동자의 낮은 품삯, 이주와 다문화 — 연결의 빛과 그늘.']}];
+const SPLIT = [['판매점', 50, '#2a7ab8'], ['상표(본사 · 광고 · 이윤)', 30, '#10283a'], ['재료 · 공장', 12, '#7a8a96'], ['운송 · 관세', 6, '#f08a24'], ['노동자 품삯', 2, '#d8402a']];
+const UPG = [{k: 'gen', n: '빠른 수확', d: '생산지를 다시 누를 수 있기까지의 시간이 짧아져요'}, {k: 'crane', n: '큰 크레인', d: '배가 더 빨리 떠나요'}, {k: 'line', n: '두 번째 작업대', d: '공장이 한 번에 두 켤레를 만들어요'}];
+
+const app = AppKit({
+  id: 'm1-sneaker', theme: 'container', immersive: true, dark: true, back: '../index.html#u7', players: false,
+  title: '운동화 한 켤레', unit: '역사① 7단원 5차시 · 세계화의 양상',
+  lead: '운동화 한 켤레는 몇 나라를 거쳐 올까? 미국 목화 · 말레이시아 고무를 <b>같은 것끼리 합쳐</b> 천과 밑창을 만들고, 한국 → 중국 → 베트남 공장에서 운동화를 만들어 <b>컨테이너</b>로 세계에 보내요. 1956 컨테이너 · 1978 개혁 · 개방 · 1995 WTO · 1997 · 2008 위기 — 그리고 운동화 값은 누구에게 갈까?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.docker)),
+    say: ['1956년, 첫 컨테이너선.\n세계가 가까워져요.', '같은 것끼리 합쳐서\n천과 밑창을 만들어요.', '내 운동화는\n몇 나라를 거쳐 왔을까?'],
+    symbols: ['1956', 'GATT', '1978', '1991', 'WTO', '1997', '2001', '2008']},
+  modes: [{key: 'story', name: '세 시대', desc: '1956~1977 쇠 상자 → 1978~2000 하나의 세계 시장 → 2001~2008 연결의 그늘', icon: '👟'},
+          {key: 'endless', name: '끝없는 주문', desc: '주문이 끝없이, 갈수록 빨리 — 놓침 3번이면 끝', icon: '📦'}],
+  howto: ['<b>생산지</b>(미국 목화밭 · 말레이시아 고무 농장)를 누르면 재료가 나와요(다시 누르려면 잠깐 기다려요).', '<b>같은 물건 둘을 끌어 겹치면</b> 합쳐져요: 목화 + 목화 → 천, 천연고무 + 천연고무 → 밑창.', '<b>천</b>과 <b>밑창</b>을 <b>공장</b>에 끌어 넣으면 운동화가 나와요. 운동화를 <b>항구</b>에 넣어 컨테이너를 채우면 주문한 도시로!', '오른쪽 주문의 시간 띠가 다 줄면 놓침. 공장마다 품삯이 달라요(점수에 영향).'],
+  recap: '<b>세계화</b>: 물건 · 돈 · 정보 · 사람이 나라의 경계를 넘어 하나로 엮이는 일. 교류는 오래되었지만 냉전이 끝난 1990년대에 크게 빨라졌다.<br><b>흐름</b>: 1947 GATT(관세 협정) · 1956 첫 컨테이너선 → 1978 중국 개혁 · 개방 → 1991 소련 해체 · 월드 와이드 웹 → 1993 EU · 1994 북미 자유 무역 협정 · 아세안 · APEC → 1995 <b>세계 무역 기구(WTO)</b> → 2001 중국 WTO 가입 → 2007 스마트폰.<br><b>다국적 기업 · 공급망</b>: 설계는 여기, 원료 · 부품 · 조립은 여러 나라 — 물건 하나는 한 나라에서 다 만들지 않는다. 운동화 값의 대부분은 판매점 · 상표에 가고 노동자 품삯은 아주 적다.<br><b>연결의 그늘</b>: 1997 아시아 외환 위기 · 2008 세계 금융 위기(한 나라의 위기가 세계로), 일자리 이동, 이주와 다문화 · 문화의 섞임(K-팝 등).',
+  startLabel: '부두로 가기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'sn-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="sn-hud"></div><div class="sn-orders"></div><div class="sn-ev" hidden></div>';
+const hudEl = ui.querySelector('.sn-hud'), ordEl = ui.querySelector('.sn-orders'), evEl = ui.querySelector('.sn-ev');
+evEl.addEventListener('pointerdown', e => e.stopPropagation());
+
+/* ---------- 상태 ---------- */
+const siteAt = (c, r) => Object.entries(SITES).find(([k, s]) => s.c === c && s.r === r && siteOn(k));
+function siteOn(k){ const s = SITES[k]; if (k === 'tariff') return !G.wto; if (s.from != null) return G.ai >= s.from; return true; }
+function newAct(A, up, ai){ SITES.china.wage = 1; G = {A, up, ai, t: 0, items: [], orders: [], fac: {}, stop: {}, box: [], ship: null, sent: 0, miss: 0, cash: 0, wageSum: 0, made: 0, gap: A.gap, nextO: 1.5, ev: (A.ev || []).slice(), cityLv: 1, wto: ai >= 2, slow: 0, over: false, pause: false, cool: {}, fx: [], drag: null, endless: !!A.endless, nO: 0};
+  Object.keys(SITES).forEach(k => { if (SITES[k].k === 'fac') G.fac[k] = {cloth: 0, sole: 0, work: 0, out: 0}; }); renderOrders(); }
+const cellFree = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && !siteAt(c, r) && !G.items.some(i => i.c === c && i.r === r);
+function spawnNear(c, r, k){ const cand = []; for (let d = 1; d < 9 && !cand.length; d++) for (let dc = -d; dc <= d; dc++) for (let dr = -d; dr <= d; dr++) if (Math.max(Math.abs(dc), Math.abs(dr)) === d && cellFree(c + dc, r + dr)) cand.push([c + dc, r + dr]); if (!cand.length) { app.toast('판이 가득 찼어요 — 합쳐서 자리를 만들어요', 'bad'); return null; } const [cc, rr] = cand[Math.floor(Math.random() * cand.length)]; const it = {k, c: cc, r: rr, id: Math.random(), pop: 0, fc: c, fr: r}; G.items.push(it); return it; }
+function tapSite(k){ const s = SITES[k]; if (s.k !== 'gen') return; if ((G.cool[k] || 0) > 0) { app.toast(`${s.n} — 아직 기다려요`, 'info'); return; } if (spawnNear(s.c, s.r, s.make)) { G.cool[k] = G.up.gen ? .5 : .9; app.sfx.pop(); } }
+function newOrder(){ const pool = CITIES.filter(c => c[1] <= G.cityLv), c = pool[Math.floor(Math.random() * pool.length)][0], L0 = G.A.life * (G.endless ? Math.max(.5, Math.pow(.97, G.nO)) : 1); G.orders.push({city: c, life: L0, life0: L0, id: Math.random()}); G.nO++; renderOrders(); app.sfx.tick(); }
+
+/* ---------- 끌어 놓기 ---------- */
+function drop(it, c, r){ if (it.oc == null) { it.oc = it.c; it.or = it.r; } const st = siteAt(c, r), other = G.items.find(i => i !== it && i.c === c && i.r === r);
+  if (st) { const [k, s] = st;
+    if (s.k === 'fac') { const F = G.fac[k]; if (G.stop[k] > 0) { app.toast(`${s.n} — 외환 위기로 멈췄다`, 'bad'); return false; } if (it.k === 'cot3' && F.cloth < (G.up.line ? 2 : 1)) { F.cloth++; } else if (it.k === 'rub3' && F.sole < (G.up.line ? 2 : 1)) { F.sole++; } else { app.toast(it.k === 'cot3' || it.k === 'rub3' ? '공장에 이미 들어 있어요' : `공장에는 <천>과 <밑창>만 — ${IT[it.k].n}은(는) 더 합쳐야 해요`.replace(/[<>]/g, ''), 'info'); return false; }
+      G.items = G.items.filter(x => x !== it); app.sfx.click(); if (F.cloth && F.sole && !F.work) F.work = s.t; return true; }
+    if (s.k === 'port') { if (it.k !== 'shoe') { app.toast('항구에는 운동화만 실어요', 'info'); return false; } if (G.ship) { app.toast('배가 떠나는 중 — 잠깐!', 'info'); return false; } G.items = G.items.filter(x => x !== it); G.box.push(1); app.sfx.ok(); const need = G.A.box || 3; if (G.box.length >= need) sail(); return true; }
+    return false; }
+  if (other && other.k === it.k && IT[it.k].nx) { G.items = G.items.filter(x => x !== it); other.k = IT[it.k].nx; other.pop = 0; app.sfx.ok(); G.fx.push({c, r, t: 0}); return true; }
+  if (other) { const oc = it.oc, or = it.or; other.c = oc; other.r = or; it.c = c; it.r = r; return true; }   /* 자리 바꾸기 */
+  it.c = c; it.r = r; return true; }
+function sail(){ const n = G.box.length; G.box = []; const o = G.orders.shift(); const dur = (G.wto ? 3 : 6.5) * (G.up.crane ? .7 : 1); G.ship = {t: 0, dur, n, o}; renderOrders(); app.sfx.whoosh();
+  if (!G.wto) app.toast('관세 문을 지나요 — 세관 검사와 관세로 배가 오래 걸려요', 'info'); }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; Object.keys(G.cool).forEach(k => G.cool[k] = Math.max(0, G.cool[k] - dt)); Object.keys(G.stop).forEach(k => G.stop[k] = Math.max(0, G.stop[k] - dt));
+  if (G.ev.length && G.t >= G.ev[0].at) { const e = G.ev.shift(); if (e.fx) e.fx(G); renderOrders(); return card(e.who, e.t, `<p>${e.b}</p>`, [['계속', () => {}]], e.yr); }
+  G.slow = Math.max(0, G.slow - dt); G.nextO -= dt * (G.slow > 0 ? .25 : 1); if (G.nextO <= 0 && G.orders.length < 4) { newOrder(); G.nextO = G.gap * (.8 + Math.random() * .4); }
+  G.orders.forEach(o => o.life -= dt); const gone = G.orders.filter(o => o.life <= 0); if (gone.length) { G.orders = G.orders.filter(o => o.life > 0); G.miss += gone.length; app.sfx.bad(); app.toast(`놓쳤다 — ${gone.map(o => o.city).join(', ')} 주문이 다른 회사로`, 'bad'); renderOrders(); }
+  Object.entries(G.fac).forEach(([k, F]) => { if (F.work > 0 && !(G.stop[k] > 0)) { F.work -= dt; if (F.work <= 0) { F.work = 0; const s = SITES[k], n = Math.min(F.cloth, F.sole); for (let i = 0; i < n; i++) { if (spawnNear(s.c, s.r, 'shoe')) { G.made++; G.wageSum += s.wage; } } F.cloth -= n; F.sole -= n; app.sfx.pop(); } } });
+  if (G.ship) { G.ship.t += dt; if (G.ship.t >= G.ship.dur) { const sh = G.ship; G.ship = null; if (sh.o) { G.sent++; const pay = sh.n * 10 - (G.wto ? 1 : 3) * sh.n; G.cash += pay; app.addScore(pay); app.sfx.win(); app.toast(`📦 ${sh.o.city}에 운동화 ${sh.n}켤레가 닿았다`, 'good'); } else app.toast('주문 없이 떠난 배 — 창고에 쌓였다', 'info'); } }
+  G.items.forEach(i => i.pop = Math.min(1, i.pop + dt * 4)); G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < .6);
+  const lim = G.endless ? 3 : G.A.lim; if (G.miss >= lim) return actEnd(false); if (!G.endless && G.sent >= G.A.need) return actEnd(true);
+  tickOrders(); renderHud(); };
+let lastO = 0;
+function renderOrders(){ if (!G) return; ordEl.innerHTML = `<div style="border-left-color:#2a7ab8;background:#10283a;color:#f2f2ea">주문(도착할 곳)</div>` + G.orders.map(o => `<div data-id="${o.id}">📦 ${o.city} · 운동화 ${G.A.box || 3}켤레<i><u></u></i></div>`).join('') + (G.ship ? `<div style="border-left-color:#3a9a5a">🚢 ${G.ship.o ? G.ship.o.city : '창고'}(으)로 가는 중</div>` : ''); lastO = 0; placeUI(); tickOrders(); }
+function tickOrders(){ const n = performance.now(); if (n - lastO < 150) return; lastO = n; G.orders.forEach(o => { const el = ordEl.querySelector(`[data-id="${o.id}"]`); if (!el) return; const f = o.life / o.life0; el.querySelector('u').style.width = Math.max(0, f * 100) + '%'; el.classList.toggle('hurry', f < .3); }); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const lim = G.endless ? 3 : G.A.lim;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 주문' : G.A.name}</b></span><span>보냄 <b>${G.sent}</b>${G.endless ? '' : '/' + G.A.need}</span><span>놓침 <b>${G.miss}</b>/${lim}</span><span>컨테이너 <b>${G.box.length}/${G.A.box || 3}</b></span>`; }
+
+/* ---------- 진행 ---------- */
+function splitBar(){ return `<div class="bar">${SPLIT.map(([n, v, c]) => `<span style="flex:${Math.max(v, 4)};background:${c}" title="${n} ${v}">${v >= 6 ? n : ''}</span>`).join('')}</div><p><small>${SPLIT.map(([n, v]) => `${n} 약 ${v}`).join(' · ')} (100에 대한 어림 — 널리 알려진 추정)</small></p>`; }
+function actEnd(ok){ if (G.over) return; G.over = true; const A = G.A;
+  if (G.endless) { RES.push({endless: true, n: G.sent}); return setTimeout(finishAll, 600); }
+  if (ok) { const avgW = G.made ? G.wageSum / G.made : 0, stars = G.miss === 0 ? 3 : G.miss === 1 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, sent: G.sent, miss: G.miss, stars}); app.sfx.win(); app.confetti(80);
+    return setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><b>운동화 한 켤레 값은 누구에게 갈까?</b></p>${splitBar()}<p><small>보낸 주문 ${G.sent} · 놓침 ${G.miss} · 만든 운동화 ${G.made}켤레 · 쓴 공장의 품삯 수준 평균 ${avgW.toFixed(1)}(한국 2.5 · 중국 1 · 베트남 0.7)</small></p>`, [['계속', () => nextAct()]], A.yr), 600); }
+  RES.push({key: A.key, name: A.name, ok: false, why: `놓침 ${G.miss}`}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.who, '주문을 놓쳤다', '<p>생산지를 계속 눌러 재료를 모아 두고, <b>같은 것끼리</b> 미리 합쳐 두면 빨라요. 천과 밑창을 공장에 넣는 동안 다음 재료를!</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>회사에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up, i); app.setLevel(i, ACTS.length); layout(); renderOrders(); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p><p><small>목표: 주문 ${A.need}개 보내기 · 놓침 ${A.lim}번이면 실패</small></p>`, [['일 시작', () => {}]], A.yr); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 15 ? 3 : r.n >= 8 ? 2 : r.n ? 1 : 0, title: `주문 ${r.n}개를 보냈다`, best: `${r.n}개`, bestValue: r.n, summary: '끝없이 이어진 공급망 — 내 운동화 한 켤레에는 여러 나라 사람의 일이 들어 있다.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '운동화 한 켤레가 세계를 돌았다' : '공급망이 끊겼다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `보냄 ${r.sent} · 놓침 ${r.miss}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>컨테이너 · 개혁 개방 · WTO · 웹 — 하나로 엮인 세계, 그리고 위기도 함께 번졌다.`}); }
+function card(who, t, html, acts, yr){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div>${yr ? `<div class="yr">${yr}</div>` : ''}<h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>공급망</b>: 목화(미국) · 고무(말레이시아) → 천 · 밑창 → 공장 → 컨테이너 → 세계의 도시.</li><li><b>공장이 옮겨 간다</b>: 1970년대 한국 → 1978 개혁 · 개방 뒤 중국 → 2000년대 베트남(품삯이 싼 곳으로).</li><li><b>관세 문</b>: WTO(1995) 전에는 배가 오래 걸려요.</li><li><b>위기가 번진다</b>: 1997 한국 공장 멈춤 · 2008 주문 취소.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">나라 · 재료 · 공장 자리는 대표적인 흐름을 간추린 것이에요. 실제 운동화는 합성 고무 · 합성 섬유 · 접착제 · 수많은 부품이 들어가요. 값 나누기는 널리 알려진 어림이에요. 특정 상표는 쓰지 않았어요.</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 64 : 40, ow = por ? 0 : Math.min(230, w * .2); const VC = por ? ROWS : COLS, VR = por ? COLS : ROWS, cs = Math.floor(Math.min((w - ow - 20) / VC, (h - top - (por ? 120 : 20)) / VR)); L = {w, h, por, cs, VC, VR, bx: Math.round((w - ow - cs * VC) / 2), by: top + 6, ow}; placeUI(); }
+const CX = (c, r) => L.bx + (L.por ? r : c) * L.cs, CY = (c, r) => L.by + (L.por ? c : r) * L.cs;
+function placeUI(){ if (!L.cs) return; if (L.por) Object.assign(ordEl.style, {left: '8px', right: '8px', top: (L.by + L.cs * L.VR + 8) + 'px', width: 'auto', flexDirection: 'row', flexWrap: 'wrap'}); else Object.assign(ordEl.style, {left: (L.w - L.ow - 8) + 'px', top: (L.by) + 'px', width: L.ow + 'px', right: 'auto', flexDirection: 'column'}); }
+const cellAt = (x, y) => { const a = Math.floor((x - L.bx) / L.cs), b = Math.floor((y - L.by) / L.cs); return L.por ? [b, a] : [a, b]; };
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function pDown(x, y){ if (!G || G.over || G.pause) return; const [c, r] = cellAt(x, y); const it = G.items.find(i => i.c === c && i.r === r); if (it) { G.drag = {it, x, y, x0: x, y0: y}; it.oc = c; it.or = r; return; } const st = siteAt(c, r); if (st) tapSite(st[0]); }
+function pMove(x, y){ if (G && G.drag) { G.drag.x = x; G.drag.y = y; } }
+function pUp(x, y){ if (!G || !G.drag) return; const d = G.drag; G.drag = null; const [c, r] = cellAt(x, y); if (c === d.it.oc && r === d.it.or) return; if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return; drop(d.it, c, r); }
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.sn-ev, .demo-ov, button')) return; pDown(...rel(e)); });
+stageEl.addEventListener('pointermove', e => pMove(...rel(e))); addEventListener('pointerup', e => { if (G && G.drag) pUp(...rel(e)); });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) pDown(x, y); }, move(x, y, d, e){ if (!(e && e.pointerId != null)) pMove(x, y); }, up(x, y, a){ if (!(a && a.pointerId != null)) pUp(x, y); }});
+
+/* ---------- 그리기 ---------- */
+function icon(g, k, x, y, s){ g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 3; g.strokeStyle = '#10283a'; g.lineJoin = 'round';
+  if (k === 'cot1') { g.fillStyle = '#6a4a2a'; g.fillRect(-2, 4, 4, 18); g.fillStyle = '#fff'; [[-9, -2], [9, -2], [0, -10], [0, 4]].forEach(([a, b]) => { g.beginPath(); g.arc(a, b, 9, 0, TAU); g.fill(); g.stroke(); }); }
+  if (k === 'cot2') { g.fillStyle = '#f2ead8'; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#c8b890'; g.lineWidth = 2; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(0, 0, 18, 5 + Math.abs(i) * 3, i * .6, 0, TAU); g.stroke(); } }
+  if (k === 'cot3') { g.fillStyle = '#2a7ab8'; D.rr(g, -20, -12, 40, 24, 10); g.fill(); g.stroke(); g.fillStyle = '#5aa8d8'; g.beginPath(); g.ellipse(14, 0, 6, 12, 0, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; for (let i = -14; i < 10; i += 6) { g.beginPath(); g.moveTo(i, -10); g.lineTo(i, 10); g.stroke(); } }
+  if (k === 'rub1') { g.fillStyle = '#8a6a3a'; g.beginPath(); g.moveTo(-12, -14); g.lineTo(12, -14); g.lineTo(8, 14); g.lineTo(-8, 14); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f4ecd8'; g.beginPath(); g.ellipse(0, -12, 11, 4, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-4, -20); g.quadraticCurveTo(0, -30, 4, -20); g.fill(); }
+  if (k === 'rub2') { g.fillStyle = '#c8a060'; D.rr(g, -20, -10, 40, 20, 4); g.fill(); g.stroke(); g.fillStyle = 'rgba(120,80,30,.4)'; for (let i = 0; i < 5; i++) g.fillRect(-16 + i * 8, -6, 3, 12); }
+  if (k === 'rub3') { g.fillStyle = '#f4f0e8'; g.beginPath(); g.ellipse(0, 0, 22, 9, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#c8c0b0'; for (let i = -14; i <= 14; i += 7) { g.fillRect(i - 2, -3, 4, 6); } }
+  if (k === 'shoe') { g.fillStyle = '#f4f0e8'; g.beginPath(); g.moveTo(-22, 10); g.lineTo(24, 10); g.quadraticCurveTo(26, 0, 14, -2); g.lineTo(2, -8); g.lineTo(-8, -18); g.lineTo(-20, -14); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#2a7ab8'; g.beginPath(); g.moveTo(-18, -10); g.lineTo(-6, -14); g.lineTo(6, -4); g.lineTo(-12, 2); g.closePath(); g.fill(); g.fillStyle = '#f08a24'; g.fillRect(-22, 8, 46, 4); g.strokeStyle = '#10283a'; g.lineWidth = 2; [-4, 0, 4].forEach(a => { g.beginPath(); g.moveTo(-8 + a, -12 + a); g.lineTo(-2 + a, -10 + a); g.stroke(); }); }
+  g.restore(); }
+function site(g, k, x, y, cs, t){ const s = SITES[k], on = siteOn(k), ctr = [x + cs / 2, y + cs / 2];
+  if (!on) { if (s.from != null) { g.fillStyle = 'rgba(255,255,255,.06)'; D.rr(g, x + 3, y + 3, cs - 6, cs - 6, 8); g.fill(); D.text(g, '🔒', ctr[0], ctr[1] - 4, {size: cs * .26}); D.text(g, s.n.split(' ')[0], ctr[0], y + cs - 10, {size: Math.max(9, cs * .13), weight: 800, color: 'rgba(242,242,234,.5)'}); } return; }
+  const col = s.k === 'gen' ? (k === 'cotton' ? '#3a7a3a' : '#5a6a2a') : s.k === 'fac' ? '#6a4a8a' : s.k === 'port' ? '#2a5a8a' : '#8a2a2a';
+  g.fillStyle = col; D.rr(g, x + 3, y + 3, cs - 6, cs - 6, 8); g.fill(); g.strokeStyle = '#f08a24'; g.lineWidth = 2.5; g.stroke();
+  if (s.k === 'gen') { icon(g, s.make, ctr[0], ctr[1] - cs * .06, cs / 70); const cd = G.cool[k] || 0; if (cd > 0) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.beginPath(); g.arc(ctr[0], ctr[1], cs * .4, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd / (G.up.gen ? .5 : .9))); g.stroke(); } else { D.glow(g, ctr[0], ctr[1], cs * .5, '255,200,100', .25 + Math.sin(t * 4) * .1); } }
+  if (s.k === 'fac') { const F = G.fac[k]; g.fillStyle = '#f2f2ea'; g.beginPath(); g.moveTo(x + cs * .18, y + cs * .7); g.lineTo(x + cs * .18, y + cs * .38); g.lineTo(x + cs * .36, y + cs * .5); g.lineTo(x + cs * .36, y + cs * .38); g.lineTo(x + cs * .54, y + cs * .5); g.lineTo(x + cs * .54, y + cs * .22); g.lineTo(x + cs * .64, y + cs * .22); g.lineTo(x + cs * .64, y + cs * .7); g.closePath(); g.fill();
+    if (F.cloth) icon(g, 'cot3', x + cs * .78, y + cs * .3, cs / 150); if (F.sole) icon(g, 'rub3', x + cs * .78, y + cs * .55, cs / 150);
+    if (F.work > 0) { g.strokeStyle = '#ffb04a'; g.lineWidth = 4; g.beginPath(); g.arc(ctr[0], ctr[1], cs * .42, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - F.work / s.t)); g.stroke(); }
+    if (G.stop[k] > 0) { g.fillStyle = 'rgba(200,40,30,.6)'; D.rr(g, x + 3, y + 3, cs - 6, cs - 6, 8); g.fill(); D.text(g, '멈춤', ctr[0], ctr[1], {size: cs * .2, weight: 900, color: '#fff'}); }
+    D.text(g, `품삯 ${s.wage}`, ctr[0], y + 12, {size: Math.max(9, cs * .12), weight: 800, color: '#ffd8a0'}); }
+  if (s.k === 'port') { const n = G.box.length, need = G.A.box || 3; for (let i = 0; i < need; i++) { g.fillStyle = i < n ? '#f08a24' : 'rgba(255,255,255,.15)'; g.fillRect(x + cs * .14 + i * cs * .25, y + cs * .38, cs * .22, cs * .2); g.strokeStyle = '#10283a'; g.lineWidth = 1.5; g.strokeRect(x + cs * .14 + i * cs * .25, y + cs * .38, cs * .22, cs * .2); }
+    if (G.ship) { const f = G.ship.t / G.ship.dur; g.fillStyle = '#f2f2ea'; g.beginPath(); g.moveTo(x + cs * (.1 + f * .6), y + cs * .72); g.lineTo(x + cs * (.4 + f * .6), y + cs * .72); g.lineTo(x + cs * (.35 + f * .6), y + cs * .82); g.lineTo(x + cs * (.15 + f * .6), y + cs * .82); g.fill(); } }
+  if (s.k === 'gate') { g.strokeStyle = '#f2f2ea'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + cs * .2, y + cs * .7); g.lineTo(x + cs * .2, y + cs * .3); g.lineTo(x + cs * .8, y + cs * .3); g.lineTo(x + cs * .8, y + cs * .7); g.stroke(); D.text(g, '세관', ctr[0], ctr[1] + 2, {size: cs * .18, weight: 900, color: '#fff'}); }
+  D.text(g, s.n, ctr[0], y + cs - 9, {size: Math.max(8.5, Math.min(cs * .13, (cs - 6) / (s.n.length * .9))), weight: 800, color: '#f2f2ea', stroke: 'rgba(16,40,58,.8)', strokeW: 3}); }
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, {cs, bx, by} = L;
+  g.fillStyle = '#0c2232'; g.fillRect(0, 0, w, h);
+  /* 바다 · 세계 지도(흐리게) */ g.fillStyle = '#123a52'; g.fillRect(bx, by, cs * L.VC, cs * L.VR); g.save(); g.beginPath(); g.rect(bx, by, cs * L.VC, cs * L.VR); g.clip(); g.fillStyle = 'rgba(242,242,234,.13)'; if (!L.por) WB.land.forEach(p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) { const x = bx + (p[i] / 10 + 135) / 295 * cs * COLS, y = by + (72 - p[i + 1] / 10) / 117 * cs * ROWS; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); }); g.restore();
+  g.strokeStyle = 'rgba(240,138,36,.18)'; g.lineWidth = 1; for (let c = 0; c <= L.VC; c++) { g.beginPath(); g.moveTo(bx + c * cs, by); g.lineTo(bx + c * cs, by + cs * L.VR); g.stroke(); } for (let r = 0; r <= L.VR; r++) { g.beginPath(); g.moveTo(bx, by + r * cs); g.lineTo(bx + cs * L.VC, by + r * cs); g.stroke(); }
+  Object.keys(SITES).forEach(k => site(g, k, CX(SITES[k].c, SITES[k].r), CY(SITES[k].c, SITES[k].r), cs, t));
+  G.items.forEach(it => { if (G.drag && G.drag.it === it) return; const x = CX(it.c, it.r) + cs / 2, y = CY(it.c, it.r) + cs / 2, sc = D.ease(it.pop); g.fillStyle = 'rgba(242,242,234,.14)'; D.rr(g, x - cs * .42, y - cs * .42, cs * .84, cs * .84, 10); g.fill(); icon(g, it.k, x, y - 4, cs / 62 * sc); D.text(g, IT[it.k].n, x, y + cs * .32, {size: Math.max(9, cs * .14), weight: 800, color: '#f2f2ea'}); });
+  G.fx.forEach(e => { g.strokeStyle = `rgba(255,200,100,${1 - e.t / .6})`; g.lineWidth = 3; g.beginPath(); g.arc(CX(e.c, e.r) + cs / 2, CY(e.c, e.r) + cs / 2, cs * (.3 + e.t), 0, TAU); g.stroke(); });
+  if (G.drag) { const d = G.drag, [c, r] = cellAt(d.x, d.y); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { const same = G.items.find(i => i !== d.it && i.c === c && i.r === r && i.k === d.it.k && IT[d.it.k].nx), st = siteAt(c, r); g.strokeStyle = same || (st && (st[1].k === 'fac' || st[1].k === 'port')) ? '#7fe0a0' : 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.strokeRect(CX(c, r) + 3, CY(c, r) + 3, cs - 6, cs - 6); } icon(g, d.it.k, d.x, d.y - 6, cs / 55); }
+  if (G.slow > 0) D.text(g, '2008 — 주문이 뜸하다', bx + cs * L.VC / 2, by + 16, {size: 13, weight: 900, color: '#ff8a6a'}); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#0c2232'; g.fillRect(0, 0, w, h); const cols = ['#f08a24', '#2a7ab8', '#d8402a', '#3a9a5a', '#f2f2ea']; for (let i = 0; i < 18; i++) { const x = w * .45 + (i % 6) * 54, y = h * .35 + Math.floor(i / 6) * 34 + (i === 17 ? Math.sin(t * 2) * 30 - 30 : 0); g.fillStyle = cols[i % 5]; g.fillRect(x, y, 50, 30); g.strokeStyle = 'rgba(0,0,0,.3)'; for (let k = 6; k < 50; k += 6) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k, y + 30); g.stroke(); } } };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '끝없는 주문', endless: true, gap: 15, life: 60, box: 3, ev: []}, {}, 2); G.cityLv = 3; G.wto = true; layout(); renderOrders(); card('docker', '끝없는 주문', '<p>세 공장이 모두 열려 있어요. 주문이 끝없이, 갈수록 빨리 와요. 놓침 3번이면 끝!</p>', [['일 시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+const cc = (c, r) => [CX(c, r) + L.cs / 2, CY(c, r) + L.cs / 2];
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}, 0); G.ev = []; G.nextO = 0; layout(); G.items = [{k: 'cot1', c: 1, r: 1, pop: 1, id: 1}, {k: 'cot1', c: 1, r: 2, pop: 1, id: 2}]; } };
+app.demo = [
+  {say: '판은 세계 지도. 왼쪽 <b>미국 목화밭</b>, 아래 <b>말레이시아 고무 농장</b>, 오른쪽 <b>한국 공장</b> · 가운데 아래 <b>항구</b>.', wait: 2600},
+  {say: '생산지를 <b>누르면</b> 재료가 나와요.', tap: () => cc(SITES.cotton.c, SITES.cotton.r), wait: 900},
+  {say: '<b>같은 것 둘을 끌어 겹치면</b> 한 단계 위로 — 목화 + 목화 = 천!', drag: () => [cc(1, 2), cc(1, 1)], ms: 800, wait: 1200},
+  {say: '고무 + 고무 = 밑창. <b>천과 밑창</b>을 공장에 넣으면 운동화, 운동화를 <b>항구</b>에 넣어 컨테이너를 채워요.', wait: 3200}];
+window.__sn = {get G(){ return G; }, get L(){ return L; }, cc: (c, r) => cc(c, r), get CAMP(){ return CAMP; }, get RES(){ return RES; }, SITES, IT, drop, tapSite, cellFree, siteOn, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

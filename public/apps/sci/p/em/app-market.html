@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>야시장 전기 반장 · 저항의 연결과 소비 전력</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pl{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;padding:0 4px;pointer-events:none}
+.pl[hidden]{display:none!important}
+.pl button{pointer-events:auto;font:inherit;font-weight:900;font-size:13px;min-height:58px;width:104px;padding:2px 4px;border-radius:12px;border:3px solid #1a0a2a;background:#2a1a3a;color:#f4e8ff;cursor:pointer;line-height:1.15;box-shadow:0 4px 0 #1a0a2a}
+.pl button b{display:block;font-size:16px}
+.pl button small{display:block;font-size:10px;font-weight:700;opacity:.85}
+.pl button[data-c="0"]{background:#ff7a6a;color:#2a0808}
+.pl button[data-c="1"]{background:#5ae0a0;color:#08280a}
+.pl button[data-c="2"]{background:#7ab0ff;color:#08183a}
+.pl button:disabled{opacity:.45}
+.pl button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (max-width:620px){.pl button{width:auto;flex:1 1 0;font-size:10.5px;min-height:54px}.pl button b{font-size:13px}.pl button small{font-size:9px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리02-02] 저항의 연결과 소비 전력 — 전기와 자기 2차시 게임 '야시장 전기 반장'(2026-11-07).
+     착안: 가게 경영·주방 운영 게임(손님 응대 + 한정된 자원 배분)에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 2차시): 가정·멀티탭의 기구는 병렬연결 → 모든 기구에 같은 전압 220 V, 각 기구는 정해진 전력으로 작동.
+       기구 전류 I = P ÷ V(예: 전기 그릴 1760 W ÷ 220 V = 8 A). 병렬이므로 멀티탭 전체 전류 = 각 기구 전류의 합.
+       멀티탭 허용 전류 10 A(= 2200 W). 넘은 채 1.5초가 지나면 차단기가 내려가 그 멀티탭의 기구가 모두 꺼진다(과열·화재 예방).
+       병렬로 기구를 더할수록 합성 저항은 작아지고 전체 전류는 커진다. 기구 저항 R = V² ÷ P(그릴 220² ÷ 1760 ≈ 27.5 Ω).
+       기구 하나를 꺼도 다른 기구는 그대로 작동(병렬의 장점). 꼬마전구 줄 이벤트: 직렬이면 하나가 나가면 모두 꺼짐.
+     값: 전기 그릴 1760 W, 호떡 철판 1320 W, 전기 주전자 1980 W, 커피 머신 1100 W, 솜사탕 기계 880 W, 조명 줄 220 W(전류가 딱 떨어지게 고른 실제 범위의 값).
+     모형 한계: 기구가 켜자마자 정격 전력을 쓴다고 보았다(실제는 켤 때 잠깐 더 큰 전류, 온도 조절기로 껐다 켜짐). 전선 자체의 저항과 발열은 뺐다. -->
+<script>
+const V = 220, LIM = 10;
+const ST = [{n: '떡볶이', ap: '전기 그릴', w: 1760, col: '#e2543a', ic: '🍢'}, {n: '호떡', ap: '호떡 철판', w: 1320, col: '#d8902a', ic: '🥞'}, {n: '어묵탕', ap: '전기 주전자', w: 1980, col: '#c8a050', ic: '🍲'}, {n: '커피', ap: '커피 머신', w: 1100, col: '#7a4a2a', ic: '☕'}, {n: '솜사탕', ap: '솜사탕 기계', w: 880, col: '#ff8ad8', ic: '🍭'}];
+const LIGHT = {n: '조명 줄', w: 220};
+const CC = ['A', 'B', 'C'], CCOL = ['#ff7a6a', '#5ae0a0', '#7ab0ff'];
+const MODES = {std: {circ: 3, time: 120, rate: .85, showA: true}, rush: {circ: 2, time: 120, rate: .8, showA: true}, calc: {circ: 3, time: 120, rate: .85, showA: false}};
+const app = AppKit({
+  id: 'market', title: '야시장 전기 반장', unit: '고2 · 물리학 · 전기와 자기 · 2차시', back: '../../index.html', sim: 'sim.html#multi', theme: 'chalk', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#ffd23f', shirt: '#2a1a3a', skin: '#8a5a3a', hair: '#141010', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffffff', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['안녕! 나는 야시장 상인회 전기 담당 윤슬이야. 오늘 밤 전기 반장을 맡아 줘!', '가게 기구는 멀티탭에 병렬로 꽂혀 — 모두 220 V 를 받고, 전류는 더해져.', '멀티탭 하나는 10 A 까지! 넘으면 차단기가 내려가. 손님이 기다리는 가게를 알맞게 켜 줘.'], symbols: ['P=VI', 'I=P/V', '10 A', '🏮', '⚡', '🔌']},
+  modes: [{key: 'std', icon: '🏮', name: '보통 밤', desc: '멀티탭 3개 (A·B·C)'}, {key: 'rush', icon: '🔥', name: '불꽃놀이 날', desc: '멀티탭 2개뿐 · 손님 많음'}, {key: 'calc', icon: '🧮', name: '계산 반장', desc: '암페어 없이 W 만 보고'}],
+  lead: '가게 기구는 멀티탭에 <b>병렬연결</b> — 모두 <b>220 V</b>를 받고 각 기구의 전류 <b>I = P ÷ V</b> 가 <b>더해져요</b>. 멀티탭 하나는 <b>10 A</b>(2200 W)까지! 손님이 기다리는 가게의 기구를 켜서 음식을 팔고, 한가한 가게는 꺼서 차단기가 내려가지 않게 지켜요.',
+  howto: ['아래 가게 단추를 누를 때마다 꽂는 멀티탭이 바뀌어요: 끔 → A → B → C → 끔 (1~5 키).', '기구가 켜져 있어야 손님에게 음식을 만들어 팔 수 있어요.', '멀티탭 막대가 10 A 를 넘으면 1.5초 뒤 차단기가 내려가 그 멀티탭이 모두 꺼져요(다시 올리는 데 4초).', '조명 줄(220 W = 1 A)은 A 멀티탭에 늘 꽂혀 있어요.'],
+  recap: '<b>병렬연결</b>: 모든 기구에 같은 전압이 걸리고, 전체 전류는 각 전류의 <b>합</b>. 기구를 더할수록 합성 저항은 작아지고 전체 전류는 커져요. <b>P = VI</b> → <b>I = P/V</b>. 멀티탭·전선에는 <b>허용 전류</b>가 있어 넘으면 과열·화재 위험 — 고전력 기구는 나눠 꽂아요. 병렬이라 기구 하나를 꺼도 나머지는 그대로예요.',
+  startLabel: '야시장 열기', options: []
+});
+const {S, sfx} = app;
+const YS = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => YS[f] = Person.img(Person.svg({outfit: 'vest', color: '#ffd23f', shirt: '#2a1a3a', skin: '#8a5a3a', hair: '#141010', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffffff', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 120})));
+const SELL = [{skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'short', hat: 'chef', outfit: 'apron', color: '#e2543a'}, {skin: '#c98a5c', hair: '#141010', hairStyle: 'bun', hat: 'band', hatColor: '#d8902a', outfit: 'apron', color: '#d8902a'}, {skin: '#e8b48a', hair: '#8a8a8a', hairStyle: 'short', hat: 'cap', hatColor: '#2a6a3a', outfit: 'apron', color: '#c8a050', beard: 'mustache'}, {skin: '#f4d8b8', hair: '#5a3a1a', hairStyle: 'pony', outfit: 'apron', color: '#7a4a2a'}, {skin: '#8a5a3a', hair: '#141010', hairStyle: 'curly', hat: 'beanie', hatColor: '#ff8ad8', outfit: 'apron', color: '#ff8ad8'}].map(o => ['happy', 'worry'].map(f => Person.img(Person.svg(Object.assign({face: f, pose: f === 'happy' ? 'hold' : 'stand', size: 100}, o)))));
+const GUEST = [{skin: '#f0c8a0', hair: '#141010', hairStyle: 'spiky', outfit: 'uniform', color: '#2a3a5a'}, {skin: '#c98a5c', hair: '#3a2010', hairStyle: 'long', outfit: 'tee', color: '#5ae0a0'}, {skin: '#8a5a3a', hair: '#141010', hairStyle: 'short', outfit: 'tee', color: '#ffd23f', hat: 'cap', hatColor: '#e2543a'}, {skin: '#f4d8b8', hair: '#d8b070', hairStyle: 'bob', outfit: 'trench', color: '#b8946a'}, {skin: '#e8b48a', hair: '#5a3a1a', hairStyle: 'pony', outfit: 'tee', color: '#7ab0ff'}, {skin: '#c98a5c', hair: '#8a8a8a', hairStyle: 'bun', outfit: 'apron', color: '#9a6aff'}].map(o => ['happy', 'worry'].map(f => Person.img(Person.svg(Object.assign({face: f, pose: 'stand', size: 80}, o)))));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', left = 0, plug = [], q = [], prog = [], over = [], trip = [], served = 0, lost = 0, trips = 0, score = 0, spawnT = 0, aw = 0, evDone = false, msgCool = 0, chain = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+const amp = w => w / V, cur = c => (c === 0 ? amp(LIGHT.w) : 0) + ST.reduce((a, s, i) => a + (plug[i] === c && trip[c] <= 0 ? amp(s.w) : 0), 0);
+/* ---------- 단추 ---------- */
+const pl = app.el('div', {class: 'pl', hidden: ''}); app.stage.appendChild(pl); pl.addEventListener('pointerdown', e => e.stopPropagation());
+function renderPL(){ pl.innerHTML = ST.map((s, i) => `<button type="button" data-i="${i}" ${plug[i] >= 0 ? `data-c="${plug[i]}"` : ''}><b>${s.ic} ${plug[i] >= 0 ? CC[plug[i]] : '끔'}</b>${s.ap}<small>${s.w} W${P.showA ? ` · ${amp(s.w).toFixed(1)} A` : ''}</small></button>`).join(''); pl.querySelectorAll('button').forEach(b => b.onclick = () => cyc(+b.dataset.i)); }
+function cyc(i){ if (phase !== 'play') return; let c = plug[i] + 1; if (c >= P.circ) c = -1; plug[i] = c; sfx.click(); renderPL(); }
+addEventListener('keydown', e => { const i = '12345'.indexOf(e.key); if (i >= 0) cyc(i); });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; left = P.time; plug = ST.map(() => -1); q = ST.map(() => []); prog = ST.map(() => 0); over = [0, 0, 0]; trip = [0, 0, 0]; served = lost = trips = score = 0; spawnT = 1; evDone = false; chain = 0; phase = 'play'; pl.hidden = false; renderPL(); app.setLevel(0, 1);
+  app.panel('전기 장부 (병렬, 220 V)', `<p>기구 전류 <b>I = P ÷ V</b></p>${ST.map(s => `<p>${s.ic} ${s.ap} ${s.w} W → ${P.showA ? amp(s.w).toFixed(1) + ' A' : '? A'}</p>`).join('')}<p>🏮 조명 줄 220 W → 1 A (A 멀티탭)</p><p>멀티탭 하나 <b>10 A</b> = 2200 W</p>`); talk(P.circ === 2 ? '오늘은 멀티탭이 둘뿐이야! 정말 손님이 기다리는 가게만 켜야 해.' : '손님이 줄 선 가게의 단추를 눌러 멀티탭에 꽂아 줘. 막대가 10 A 를 넘지 않게!', 'focus', 5); };
+function finish(){ if (phase === 'over') return; phase = 'over'; pl.hidden = true; const st = served >= 75 && trips === 0 ? 3 : served >= 50 ? 2 : 1;
+  app.finish({stars: st, title: trips === 0 ? '무사고 야시장 🏮' : '야시장 마감', summary: `손님 ${served}명 · 떠난 손님 ${lost}명 · 차단기 ${trips}번 · 점수 ${score}<br>과학 한 줄: 멀티탭의 기구는 <b>병렬</b> — 전압은 같고 전류 <b>I = P/V</b> 가 더해져요. 허용 전류(10 A)를 넘지 않게 고전력 기구를 나눠 꽂았어요.`, best: score + '점', bestValue: score}); }
+function event(){ evDone = true; phase = 'ev'; const d = app.el('div', {class: 'dl'}); d.style.cssText = 'position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:6;width:min(540px,92%);background:#fff8e8;border:3px solid #1a0a2a;border-radius:18px;padding:14px;color:#1a0a2a;font-weight:700'; d.innerHTML = '<p style="margin:0 0 8px">💡 장식용 꼬마전구 20개를 새로 걸려고 해요. 하나가 나가도 나머지가 켜져 있으려면 어떻게 이어야 할까?</p>' + [['직렬로 한 줄로 잇는다', 0], ['병렬로 잇는다', 1], ['상관없다', 0]].map(([t, k]) => `<button type="button" data-k="${k}" style="display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;padding:10px;border-radius:12px;border:2px solid #1a0a2a;background:#fff;text-align:left;cursor:pointer">${t}</button>`).join('');
+  app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); const ok = +b.dataset.k; if (ok) { score += 80; app.addScore(80); sfx.ok(); talk('👍 병렬! 전구마다 따로 전류가 흐르는 길이 있어서 하나가 끊어져도 나머지는 켜져 있어요. 직렬이면 길이 하나라 하나만 나가도 모두 꺼져요.', 'wow', 6); } else { sfx.bad(); talk('🙅 직렬이면 전류가 지나는 길이 하나뿐이라 전구 하나만 끊어져도 모두 꺼져요. 병렬로 이어야 해요!', 'worry', 6); } phase = 'play'; }); if (auto) setTimeout(() => d.querySelector('[data-k="1"]').click(), 900); }
+/* ---------- 진행 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } msgCool -= dt; if (phase !== 'play') return; if (auto) autoStep(dt);
+  left -= dt; if (left <= 0) return finish(); if (!evDone && left < P.time * .5) return event();
+  spawnT -= dt; if (spawnT <= 0) { spawnT = (1 / P.rate) * (.6 + Math.random() * .8) * (mode === 'rush' ? .8 : 1); const i = Math.floor(Math.random() * ST.length); if (q[i].length < 4) q[i].push({pat: 14 + Math.random() * 6, g: Math.floor(Math.random() * GUEST.length)}); }
+  for (let c = 0; c < P.circ; c++) { if (trip[c] > 0) { trip[c] -= dt; if (trip[c] <= 0) talk(`🔌 ${CC[c]} 차단기를 다시 올렸어요.`, 'smile', 2); continue; } const I = cur(c); if (I > LIM + 1e-6) { over[c] += dt; if (msgCool <= 0) { sfx.zap(); msgCool = 1; } if (over[c] > 1.5) { trip[c] = 4; over[c] = 0; trips++; sfx.bad(); ST.forEach((s, i) => { if (plug[i] === c) plug[i] = -1; }); renderPL(); talk(`⚡ 탁! ${CC[c]} 멀티탭 ${I.toFixed(1)} A — 10 A 를 넘어 차단기가 내려갔어요. 병렬 기구의 전류는 더해져요!`, 'worry', 5); } } else over[c] = 0; }
+  ST.forEach((s, i) => { const on = plug[i] >= 0 && trip[plug[i]] <= 0; if (on && q[i].length) { prog[i] += dt / 4; if (prog[i] >= 1) { prog[i] = 0; q[i].shift(); served++; chain++; const pts = 20 + Math.min(20, chain * 2); score += pts; app.addScore(pts); sfx.pop(); } } else if (!q[i].length) prog[i] = 0;
+    q[i].forEach(g => g.pat -= dt); const before = q[i].length; q[i] = q[i].filter(g => g.pat > 0); if (q[i].length < before) { lost += before - q[i].length; chain = 0; if (msgCool <= 0) { msgCool = 2; talk(`😞 ${s.n} 가게 손님이 기다리다 떠났어요.`, 'worry', 2.5); } } }); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .3) return; aw = 0; const want = ST.map((s, i) => i).filter(i => q[i].length).sort((a, b) => q[b].length - q[a].length || q[a][0].pat - q[b][0].pat); const load = [amp(LIGHT.w), 0, 0].slice(0, P.circ), np = ST.map(() => -1);
+  want.forEach(i => { for (let c = 0; c < P.circ; c++) if (trip[c] <= 0 && load[c] + amp(ST[i].w) <= LIM) { load[c] += amp(ST[i].w); np[i] = c; break; } }); let ch = false; np.forEach((c, i) => { if (plug[i] !== c) { plug[i] = c; ch = true; } }); if (ch) renderPL(); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({left: Math.round(left), served, lost, trips, phase, I: [0, 1, 2].map(c => +cur(c).toFixed(1))});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#120a2a'); sky.addColorStop(1, '#2a1640'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { g.globalAlpha = .2 + .3 * Math.abs(Math.sin(tt + i)); g.fillRect((i * 97) % W, (i * 41) % (H * .3), 1.5, 1.5); } g.globalAlpha = 1;
+  const top = nar ? 150 : 130, gy = H - (nar ? 74 : 82), sw = W / ST.length, lightOn = trip[0] <= 0, chH = nar ? 40 : 66, cy = gy - chH - 8, shH = nar ? 50 : 84, awn = Math.max(top + 60, cy - shH - 70);
+  /* 조명 줄 */ g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, top + 18 + Math.sin(x / W * Math.PI * 5) * 10); g.stroke(); for (let k = 0; k < 20; k++) { const x = (k + .5) * W / 20, y = top + 26 + Math.sin(x / W * Math.PI * 5) * 10; g.fillStyle = lightOn ? ['#ffd23f', '#ff7a6a', '#5ae0a0', '#ff8ad8'][k % 4] : '#3a3a40'; if (lightOn) { g.globalAlpha = .3; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.globalAlpha = 1; } g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); }
+  g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(W * .82, top + 10, 26, 0, 7); g.fill(); g.fillStyle = '#120a2a'; g.beginPath(); g.arc(W * .82 + 10, top + 4, 24, 0, 7); g.fill();
+  if (awn - top > 120) { const bw = Math.min(420, W * .7), bx = (W - bw) / 2, byy = (top + 40 + awn) / 2 - 30; g.fillStyle = '#8a1a2a'; rr(g, bx, byy, bw, 56, 12); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffd23f'; g.font = `900 ${nar ? 20 : 28}px sans-serif`; g.textAlign = 'center'; g.fillText('🏮 별빛 야시장 🏮', W / 2, byy + 38); [bx + 20, bx + bw - 20].forEach(lx => { g.fillStyle = '#e2343a'; g.beginPath(); g.ellipse(lx, byy + 80 + Math.sin(tt * 2 + lx) * 3, 14, 18, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,210,63,.5)'; g.fillRect(lx - 9, byy + 76, 18, 3); }); }
+  g.fillStyle = '#3a2a2a'; g.fillRect(0, gy, W, H - gy);
+  /* 가게 */ ST.forEach((s, i) => { const x0 = i * sw + 4, w = sw - 8, on = plug[i] >= 0 && trip[plug[i]] <= 0, ty = awn; g.fillStyle = on ? '#3a2a1a' : '#241a14'; g.fillRect(x0 + 6, ty + 28, w - 12, gy - ty - 28); for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#fff4e8' : s.col; g.beginPath(); g.moveTo(x0 + w * k / 6, ty); g.lineTo(x0 + w * (k + 1) / 6, ty); g.lineTo(x0 + w * (k + 1) / 6, ty + 22); g.quadraticCurveTo(x0 + w * (k + .5) / 6, ty + 34, x0 + w * k / 6, ty + 22); g.closePath(); g.fill(); }
+    g.fillStyle = '#fff'; g.font = `900 ${nar ? 11 : 14}px sans-serif`; g.textAlign = 'center'; g.fillText(`${s.ic} ${s.n}`, x0 + w / 2, ty - 6);
+    const im = SELL[i][on ? 0 : 1]; if (im.complete) g.drawImage(im, x0 + w / 2 - shH * .4, cy - shH, shH * .8, shH);
+    g.fillStyle = '#8a5a3a'; g.fillRect(x0 + 2, cy, w - 4, nar ? 12 : 18); g.fillStyle = '#5a3a20'; g.fillRect(x0 + 2, cy + (nar ? 12 : 18), w - 4, 4);
+    /* 기구 */ g.fillStyle = on ? '#e8e8f0' : '#6a6a74'; rr(g, x0 + w / 2 - 16, cy - 10, 32, 12, 3); g.fill(); if (on) { g.fillStyle = `rgba(255,${150 + 60 * Math.sin(tt * 8 + i)},60,.9)`; g.fillRect(x0 + w / 2 - 12, cy - 7, 24, 3); for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); const sx = x0 + w / 2 - 8 + k * 8; g.moveTo(sx, cy - 14); g.quadraticCurveTo(sx + 5 * Math.sin(tt * 3 + k), cy - 24, sx, cy - 34 - ((tt * 20 + k * 7) % 10)); g.stroke(); } }
+    if (prog[i] > 0) { g.fillStyle = '#2a2a2a'; g.fillRect(x0 + 10, cy + (nar ? 16 : 24), w - 20, 6); g.fillStyle = '#5ae0a0'; g.fillRect(x0 + 10, cy + (nar ? 16 : 24), (w - 20) * prog[i], 6); }
+    q[i].forEach((gq, k) => { const gi = GUEST[gq.g][gq.pat < 6 ? 1 : 0]; const cw2 = chH * .8, gx = x0 + w / 2 - cw2 / 2 + (k - (q[i].length - 1) / 2) * Math.min(cw2 * .7, (w - cw2) / 3), gyy = gy - chH; if (gi.complete) g.drawImage(gi, gx, gyy, cw2, chH); if (k === 0 && gq.pat < 6) { g.fillStyle = '#ff7a6a'; g.font = '900 13px sans-serif'; g.fillText('💢', gx + cw2 * .8, gyy + 8); } }); if (q[i].length) { g.fillStyle = q[i][0].pat < 6 ? '#ff7a6a' : '#fff'; g.font = '800 10px sans-serif'; g.textAlign = 'right'; g.fillText(`줄 ${q[i].length}`, x0 + w - 4, cy - 4); g.textAlign = 'center'; }
+    g.fillStyle = plug[i] >= 0 ? CCOL[plug[i]] : '#6a6a74'; g.font = `900 ${nar ? 10 : 12}px sans-serif`; g.fillText(plug[i] >= 0 ? `🔌 ${CC[plug[i]]}${trip[plug[i]] > 0 ? ' (차단)' : ''}` : '🔌 끔', x0 + w / 2, ty + 44); });
+  hud(g, W, H, nar, top); };
+function hud(g, W, H, nar, top){ const bx = 8, by = 8, bw = nar ? W - 16 : Math.min(560, W * .5), bh = 22 + P.circ * (nar ? 22 : 26); g.fillStyle = 'rgba(255,248,236,.95)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#1a0a2a'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#1a0a2a'; g.font = `800 ${nar ? 11 : 12.5}px sans-serif`; g.textAlign = 'left'; g.fillText(`⏱ ${Math.ceil(left)}초 · 손님 ${served} · 떠남 ${lost} · 차단 ${trips}`, bx + 10, by + 16);
+  for (let c = 0; c < P.circ; c++) { const y = by + 24 + c * (nar ? 22 : 26), I = cur(c), lx = bx + (nar ? 46 : 60), lw = bw - (nar ? 110 : 140); g.fillStyle = CCOL[c]; g.font = `900 ${nar ? 11 : 13}px sans-serif`; g.fillText(`${CC[c]}`, bx + 10, y + 13); g.fillStyle = '#ddd'; g.fillRect(lx, y + 2, lw, nar ? 14 : 16);
+    let x = lx; const seg = (a, col) => { const ww = lw * a / 14; g.fillStyle = col; g.fillRect(x, y + 2, ww, nar ? 14 : 16); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x, y + 2, ww, nar ? 14 : 16); x += ww; };
+    if (trip[c] > 0) { g.fillStyle = '#5a5a64'; g.fillRect(lx, y + 2, lw, nar ? 14 : 16); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.fillText(`차단기 내려감 — ${trip[c].toFixed(1)}초 뒤 다시`, lx + 6, y + 13); } else { if (c === 0) seg(amp(LIGHT.w), '#ffd23f'); ST.forEach((s, i) => { if (plug[i] === c) seg(amp(s.w), s.col); }); }
+    g.fillStyle = '#c0302a'; g.fillRect(lx + lw * 10 / 14 - 1, y - 1, 3, (nar ? 14 : 16) + 6); g.fillStyle = I > LIM ? '#c0302a' : '#1a0a2a'; g.font = `800 ${nar ? 10.5 : 12}px sans-serif`; g.textAlign = 'right'; g.fillText(P.showA || I > LIM ? `${I.toFixed(1)} A` : `${Math.round(I * V)} W`, bx + bw - 10, y + 14); g.textAlign = 'left';
+    if (over[c] > 0) { g.fillStyle = `rgba(255,60,60,${.4 + .3 * Math.sin(tt * 20)})`; g.fillRect(lx, y + 2, lw, nar ? 14 : 16); } }
+  if (!nar) { g.fillStyle = '#c0302a'; g.font = '700 10px sans-serif'; g.fillText('│ 10 A 허용 전류', bx + 60 + (bw - 140) * 10 / 14 - 2, by + bh - 2); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - bw - 30, 560), sx = nar ? 8 : bw + 18, sy = nar ? by + bh + 6 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,236,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a0a2a'; g.lineWidth = 2; g.stroke(); const fi = YS[face] || YS.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a0a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#120a2a'; g.fillRect(0, 0, W, H); for (let k = 0; k < 24; k++) { const x = (k + .5) * W / 24, y = H * .3 + Math.sin(k * .8 + tm) * 10; g.fillStyle = ['#ffd23f', '#ff7a6a', '#5ae0a0', '#ff8ad8'][k % 4]; g.globalAlpha = .4 + .6 * Math.abs(Math.sin(tm * 2 + k)); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } g.globalAlpha = 1; };
+app.demo = [
+  {say: '손님이 줄 선 가게의 단추를 눌러 <b>멀티탭(A·B·C)</b>에 꽂아요. 위 막대는 멀티탭마다 흐르는 전류 — 기구 전류가 <b>더해져요</b>(병렬).', wait: 5000},
+  {say: '그릴 8 A + 호떡 6 A = 14 A 는 한 멀티탭(10 A)에 무리! 나눠 꽂아요. 한가한 가게는 꺼요.', wait: 5000},
+  {say: '이제 직접! 빨간 선(10 A)을 넘으면 1.5초 뒤 차단기가 내려가요.', wait: 2000}];
+</script>
+</body>
+</html>

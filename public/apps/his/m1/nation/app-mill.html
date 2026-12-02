@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 증기 공장</title>
+<meta name="description" content="1790~1833년 맨체스터 면직물 공장의 기관사가 되어 보일러에 석탄을 넣어 증기 압력을 맞추고, 소면기 · 방적기 · 역직기를 들이며 끊어진 실을 잇는 공장 경영 게임. 인도 손물레보다 싸게 — 그러나 러다이트 · 아동 노동 · 공장법 · 콜레라.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ml-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ml-ui > *{pointer-events:auto}
+.ml-hud{position:absolute;left:8px;top:8px;right:8px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.ml-hud span{background:#2a1c14;color:#f4e4c4;border:2px solid #c89a4a;border-radius:4px;padding:2px 8px;font:700 13px var(--f-body)}
+.ml-hud b{font:900 15px var(--f-display);color:#ffd36a}
+.ml-hud .bad{border-color:#e0503a}.ml-hud .bad b{color:#ff8a6a}
+.ml-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,4,.66);z-index:6;padding:14px}
+.ml-ev[hidden]{display:none}
+.ml-ev .c{position:relative;max-width:600px;width:100%;display:grid;grid-template-columns:118px 1fr;gap:12px;color:#2a1c14;border:3px solid #2a1c14;border-radius:6px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;
+  background:repeating-linear-gradient(0deg,rgba(90,60,30,.05) 0 1px,transparent 1px 4px),linear-gradient(#f4e8cc,#e4d2a8);box-shadow:0 0 0 4px #8a5a2a,0 14px 30px rgba(0,0,0,.6)}
+.ml-ev .art svg{width:118px;height:auto}
+.ml-ev h3{margin:0 0 4px;font:900 21px var(--f-display);color:#7a2a14}
+.ml-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.ml-ev small{color:#5a3a1a}
+.ml-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ml-ev button{border:2px solid #2a1c14;border-radius:6px;background:linear-gradient(#fff4dc,#e8d2a0);color:#2a1c14;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #2a1c14;text-align:left}
+.ml-ev button small{display:block;font-weight:500;font-size:12px}
+.ml-ev button.go2{background:linear-gradient(#8a3a1a,#5a2410);color:#f4e4c4}
+#stage .toast{top:auto;bottom:18px;font-size:17px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.ml-hud span{font-size:11.5px;padding:2px 6px}.ml-hud b{font-size:13px}.ml-ev .c{grid-template-columns:1fr}.ml-ev .art{display:none}.ml-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 증기 공장 (역사① 5단원 3차시 · 9역05-02 산업 혁명과 사회 변화) — 면직물 공장의 기관사 =====================
+   착안(원리만): 타이쿤 게임의 '번 돈으로 기계를 하나씩 들이면 공장이 눈에 보이게 커진다', 접시 돌리기형 관리 게임의 '여러 곳이 동시에 멈추려 할 때 손을 나눈다',
+   압력 게이지 게임의 '누르고 있으면 오르고 떼면 내려가는 눈금을 초록 칸에 붙잡아 둔다'.
+   조작: 지금까지의 역사① 게임과 다르게 — 보일러를 누르고 있어 석탄을 넣는(아날로그 압력 조절) 일을 계속하면서, 빈 자리를 눌러 기계를 들이고,
+     기계를 눌러 벨트를 걸고 빼며(빠른 바퀴 · 헐거운 바퀴), 끊어진 실(불꽃)을 눌러 잇는다. 옆에서 자른 4층 공장 단면(1835 베인스 판화 구도).
+   역사 지식이 곧 규칙:
+   · 와트가 고친 증기 기관(1780년대 면직물 공장에 들어감): 보일러 압력 → 힘 → 축 하나가 여러 기계를 돌림(라인 샤프트 · 벨트). 기계가 많으면 힘이 모자라 축이 느려지고 실이 더 끊긴다.
+   · 소면기(솜을 빗어 풀기) → 방적기(뮬 · 수력 방적기, 실 잣기) → 역직기(기계 베틀, 천 짜기). 1막은 실을 잣아 손베틀 직조공에게 팔고, 2막부터 역직기로 공장 안에서 천을 짬.
+   · 상대 = 값: 인도 손물레 · 손베틀 면직물의 한 단위 값과 내 공장의 원가(임금 + 석탄 ÷ 만든 양)를 견줌. 목화는 미국 남부에서 노예가 재배한 것이 많았다(1793 조면기).
+   · 끊어진 실을 잇는 일 = 피서(piecer) — 실제로 어린아이가 많이 했다. 3막 1833 공장법: 9세 미만 금지 · 9~13세 하루 9시간 · 감독관 넷.
+     지키면 아이 일꾼 하나, 어기면 둘이지만 감독관이 오면 벌금(감독관이 넷뿐이라 어기는 공장이 많았다).
+   · 2막 1811~1816 러다이트: 역직기가 늘면 일감을 잃은 손베틀 직조공이 기계를 부숨(역직기 하나가 부서짐), 1812 기계 파괴는 사형죄 · 군대.
+   · 3막 1830 리버풀–맨체스터 철도: 석탄이 싸지고(석탄값 ½) 경쟁 공장이 늘어 천값이 내려감. 1832 콜레라 — 깨끗한 물 · 하수도(그때는 나쁜 공기 탓으로 알았다).
+   모형의 한계: 기계 수 · 값 · 시간은 크게 줄였다. 실제 공장에는 기계가 수백 대, 일꾼이 수백 명이었다. 압력 · 힘의 식은 게임 규칙이다.
+     기관사 한 사람이 공장의 모든 일을 정하지는 않았다(정한 것은 공장주). */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  me: {hat: 'flatcap', hatColor: '#4a4038', hair: '#3a2a1a', coat: 'tunic', robe: '#5a4a3a', trim: '#c8b898', sash: '#2a2420', pants: '#3a3430', skin: '#efc8a6', boots: '#1a1410', face: 'focus'},
+  owner: {hat: 'tophat', coat: 'caftan', robe: '#2a2a30', trim: '#e8e0d0', sash: '#6a1e1a', skin: '#f2d0b0', hair: '#6a4a2a', beard: 'short', boots: '#1a1410', face: 'smile'},
+  worker: {hat: 'flatcap', hatColor: '#5a5048', hair: '#2a1a12', coat: 'tunic', robe: '#6a5a48', trim: '#b8a888', sash: '#3a3028', pants: '#4a4038', skin: '#e8b890', boots: '#2a1a10', face: 'focus'},
+  woman: {hat: 'mobcap', band: '#6a5a48', hair: '#5a3a20', hairStyle: 'bun', coat: 'caftan', robe: '#7a6a5a', trim: '#e8e0d0', sash: '#e8e0d0', skin: '#f0c8a0', boots: '#2a1a10', face: 'focus'},
+  child: {hat: 'none', hair: '#6a4a2a', coat: 'tunic', robe: '#7a6a58', trim: '#a89878', sash: '#4a3a2a', pants: '#5a4a3a', skin: '#f0c8a0', boots: '#3a2a1a', face: 'worry'},
+  child2: {hat: 'none', hair: '#2a1a10', hairStyle: 'braid', coat: 'caftan', robe: '#8a7a68', trim: '#c8b898', sash: '#5a4a3a', skin: '#e8b890', boots: '#3a2a1a', face: 'worry'},
+  weaver: {hat: 'flatcap', hatColor: '#3a3028', hair: '#4a3a2a', coat: 'tunic', robe: '#4a3a30', trim: '#8a7a68', sash: '#2a2420', pants: '#3a3028', skin: '#e8b890', beard: 'short', boots: '#2a1a10', face: 'worry'},
+  inspector: {hat: 'tophat', hatColor: '#2a2a2a', coat: 'caftan', robe: '#3a4a5a', trim: '#e8e0d0', sash: '#2a2a2a', skin: '#f2d0b0', hair: '#9a9a9a', beard: 'long', boots: '#1a1410', prop: 'scroll', face: 'focus'},
+  indian: {hat: 'turban', hatColor: '#f2ead8', coat: 'caftan', robe: '#f2ead8', trim: '#c8902a', sash: '#c8902a', skin: '#a8724a', hair: '#1a1210', beard: 'short', boots: '#6a4a2a', face: 'worry'},
+  chartist: {hat: 'flatcap', hatColor: '#2a2420', hair: '#3a2a1a', coat: 'tunic', robe: '#3a2a2a', trim: '#c8b898', sash: '#8a1e1a', pants: '#3a3430', skin: '#efc8a6', boots: '#1a1410', prop: 'scroll', pose: 'cheer', face: 'happy'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 118, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose) => imgC[k + pose] || (imgC[k + pose] = Figure.img(Figure.person(Object.assign({size: 160}, P[k], {pose}))));
+
+const MK = {card: {n: '소면기', d: '솜을 빗어 풀어요', cost: 30, draw: 1, rate: .5}, spin: {n: '뮬 방적기', d: '실을 잣아요', cost: 40, draw: 1.5, rate: .42}, loom: {n: '역직기', d: '천을 짜요', cost: 55, draw: 1.4, rate: .4}};
+const ACTS = [
+  {key: 'yarn', name: '1790 맨체스터', title: '실을 잣는 공장', time: 100, target: 250, money: 70, hp: 6, floors: ['card', 'spin'], start: {card: 1, spin: 1}, yarn: 4.5, cloth: 0, coal: .55, piecers: 2, india: 1, indiaW: '인도 손물레 실',
+    pre: ['owner', '면직물을 싸게', '18세기 영국 사람들은 인도에서 들여온 가볍고 고운 면직물(캘리코)을 즐겨 입었다. 영국은 이것을 더 싸게 만들 방법을 찾았다 — 제니 방적기 · 수력 방적기 · 뮬 방적기, 그리고 <b>와트가 고친 증기 기관</b>.<br>너는 맨체스터 방적 공장의 <b>기관사</b>. <b>보일러를 누르고 있으면</b> 석탄이 들어가 압력이 올라요. 압력이 힘이 되어 축 하나가 모든 기계를 돌린다. 번 돈으로 <b>빈 자리를 눌러</b> 기계를 들이자.'],
+    mid: [35, 'indian', '목화는 어디서 왔을까?', '공장에 들어오는 솜 꾸러미에는 ‘조지아’ · ‘캐롤라이나’ 같은 이름이 찍혀 있다. 1793년 조면기가 나온 뒤 <b>미국 남부</b>에서는 노예들이 목화를 더 많이 재배했다. 영국 공장의 값싼 실은 대서양 건너 노예 노동과 이어져 있었다.<br>그리고 영국 실 · 천이 쏟아지자 인도의 손물레 · 손베틀 장인들은 일감을 크게 잃었다.'],
+    post: ['owner', '실은 싸지고, 직조공은 바빠졌다', '공장에서 쏟아진 실 덕분에 처음에는 손베틀 직조공들이 바빴다. 그러나 곧 천도 기계로 짜는 <b>역직기</b>가 공장에 들어온다…<br><small>사료: 베인스의 『면직물 공업의 역사』(1835)는 크고 깔끔한 공장과 굴뚝 연기를 ‘번영’으로 그렸다 — 공장 안에서 일하는 아이가 그렸다면?</small>']},
+  {key: 'loom', name: '1812 역직기', title: '천을 짜는 기계와 러다이트', time: 110, target: 300, money: 60, hp: 9, floors: ['card', 'spin', 'loom'], start: {card: 2, spin: 2}, yarn: 3, cloth: 7.5, coal: .55, piecers: 2, india: 1.25, indiaW: '인도 손베틀 천',
+    pre: ['owner', '역직기를 들이자', '이제 공장 맨 위층에 <b>역직기</b>(기계 베틀)를 들여 천까지 짜자. 실만 팔 때보다 천이 훨씬 비싸다.<br>그런데 기계가 늘수록 보일러가 버거워진다 — 힘이 모자라면 축이 느려지고 실이 자꾸 끊긴다. 쓰지 않는 기계는 <b>눌러서 벨트를 빼면</b>(헐거운 바퀴) 힘을 아낄 수 있어요.'],
+    post: ['weaver', '러다이트 — 어리석었을까, 절박했을까?', '1811~1816년 일감과 임금을 잃은 손베틀 직조공 · 양말 짜는 사람들이 밤에 공장의 기계를 부쉈다(‘네드 러드 장군’의 이름으로 편지를 보냈다). 정부는 1812년 기계 파괴를 사형죄로 정하고 군대를 보냈다.<br>노동자들은 차츰 <b>노동조합</b>을 만들어 임금과 노동 시간을 함께 협상했다(1824년까지는 결사 금지법으로 불법이었다).']},
+  {key: 'act', name: '1833 공장법', title: '철도 · 공장법 · 콜레라', time: 120, target: 400, money: 60, hp: 11, floors: ['card', 'spin', 'loom'], start: {card: 2, spin: 2, loom: 1}, yarn: 2.4, cloth: 6.2, coal: .28, piecers: 1, india: 1.1, indiaW: '인도 손베틀 천', rail: true,
+    pre: ['inspector', '공장법(1833)과 철도(1830)', '1830년 <b>리버풀–맨체스터 철도</b>가 열렸다 — 석탄과 목화가 빠르게 들어와 석탄값이 반으로, 경쟁 공장도 늘어 천값은 내려갔다.<br>1833년 <b>공장법</b>: 9세 미만 아이는 공장에서 일할 수 없고, 9~13세는 하루 9시간까지. 감독관이 공장을 돌아본다(그러나 영국 전체에 감독관은 넷뿐이었다).'],
+    choice: {t: '공장법을 지킬까?', q: '끊어진 실을 잇던 아이 일꾼(피서)은 둘이다. 한 아이는 아직 여덟 살이다.', ch: [['지킨다 — 아이 일꾼 하나만', 'law'], ['어긴다 — 둘 다 그대로 (감독관이 오면 벌금)', 'break']]},
+    cholera: [55, '콜레라가 돈다 (1832)', '맨체스터 노동자 동네에 콜레라가 퍼졌다. 좁고 어두운 집, 같은 우물과 도랑을 함께 썼다. <small>(그때는 나쁜 공기 탓으로 여겼고, 더러운 물로 옮는다는 것은 1854년 존 스노가 밝혔다.)</small>', [['깨끗한 물 · 하수도에 돈을 낸다 <small>−£40</small>', 'pay'], ['그냥 둔다 <small>일꾼이 앓아 기계가 멈출 수 있어요</small>', 'no']]],
+    post: ['chartist', '누가 더 잘살게 되었을까?', '노동자들은 <b>차티스트 운동</b>(1838~)으로 노동자 남성의 선거권을 요구했고, 1847년 <b>10시간 법</b>이 여성 · 아이의 노동 시간을 줄였다. 엥겔스는 『영국 노동 계급의 상태』(1845)에서 맨체스터를 고발했고, 사회주의 사상도 나왔다. 뒤에 상하수도와 공중 보건 법이 만들어졌다.<br><small>여러 관점: 값싼 물건 · 길게 보면 생활 수준이 올랐다는 설명과, 처음 수십 년은 노동자의 삶이 나빠졌다는 설명이 있다 — 누구의, 언제를 보느냐에 따라 답이 다르다.</small>']}];
+const UPG = [{k: 'gov', n: '와트의 조속기', d: '압력이 천천히 떨어져요(빙글빙글 도는 추 — 1788)'}, {k: 'boiler', n: '큰 보일러', d: '힘 +2'}, {k: 'belt', n: '가죽 벨트', d: '실이 덜 끊겨요(×0.7)'}, {k: 'canal', n: '운하 석탄', d: '석탄값 ×0.7 (브리지워터 운하)'}];
+const NIGHT = {key: 'night', name: '쉬지 않는 공장', title: '끝없이', time: 0, target: 0, money: 90, hp: 9, floors: ['card', 'spin', 'loom'], start: {card: 2, spin: 2, loom: 1}, yarn: 3, cloth: 7.5, coal: .5, piecers: 2, india: 1.2, indiaW: '인도 손베틀 천'};
+
+const app = AppKit({
+  id: 'm1-mill', theme: 'gaslight', immersive: true, dark: true, back: '../index.html#u5',
+  title: '증기 공장', unit: '역사① 5단원 3차시 · 산업 혁명: 공장과 도시',
+  lead: '맨체스터 면직물 공장의 <b>기관사</b>. 보일러를 <b>누르고 있어</b> 증기 압력을 초록 칸에 맞추고, 번 돈으로 소면기 · 방적기 · 역직기를 들이고, 끊어진 실을 이어요. 인도 손물레보다 싸게 — 그런데 그 값은 누가 치렀을까?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.me, {face: 'happy'})),
+    say: ['나는 맨체스터 방적 공장의 기관사.', '보일러에 석탄을 넣으면 증기가,\n증기가 축을, 축이 기계 수십 대를 돌리지.', '사람 손 대신 기계로 —\n그런데 공장 안의 아이들은?'],
+    symbols: ['증기 기관', '와트', '방적기', '역직기', '맨체스터', '러다이트', '공장법', '1830 철도']},
+  modes: [{key: 'story', name: '공장의 세 시대', desc: '1790 방적 → 1812 역직기 · 러다이트 → 1833 공장법 · 철도', icon: '🏭'},
+          {key: 'night', name: '쉬지 않는 공장', desc: '끝없이 — 30초마다 더 큰 주문, 천값은 내려가요', icon: '🌙'}],
+  howto: ['왼쪽 <b>보일러를 누르고 있으면</b>(또는 스페이스) 석탄이 들어가 <b>압력</b>이 올라요. 떼면 내려가요. 바늘을 <b>초록 칸</b>에 — 너무 높으면 안전판이 울리고, 붉은 칸에 오래 두면 보일러가 터져요.', '압력이 힘이 되어 축이 기계를 돌려요. 기계가 많아 힘이 모자라면 축이 느려지고 <b>실이 더 끊겨요</b>.', '<b>빈 자리(+)</b>를 누르면 그 층의 기계를 사요. 기계를 누르면 <b>벨트를 걸거나 빼요</b>(뺀 기계는 힘을 쓰지 않아요).', '<b>불꽃(끊어진 실)</b>을 눌러 바로 이어요. 아이 일꾼(피서)도 천천히 이어 줘요. 시간 안에 목표 돈을 모으면 성공!'],
+  recap: '<b>왜 영국이 먼저였을까?</b> 석탄 · 철(땅속 자원), 인클로저로 농촌을 떠난 노동력, 무역 · 노예 무역으로 모은 자본, 식민지와 바다의 시장 — 무엇이 가장 중요했는지는 학자마다 다르다.<br><b>면직물 공업</b>: 인도 캘리코를 따라잡으려 실 잣기(제니 · 수력 · 뮬 방적기)와 천 짜기(역직기)를 기계로, <b>와트의 증기 기관</b>이 공장을 움직였다. 목화는 미국 남부의 노예 노동, 영국 면직물이 쏟아져 인도의 수공업은 큰 타격. <b>교통 혁명</b>: 1830 리버풀–맨체스터 철도 · 증기선, 표준시.<br><b>노동 문제</b>: 긴 노동 시간 · <b>아동 노동</b>(1833 공장법 9세 미만 금지), 빽빽한 도시 · 더러운 물 · 콜레라(엥겔스 1845). <b>대응</b>: 러다이트(1811~1816 기계 파괴) · 노동조합 · 차티스트(선거권) · 10시간 법(1847) · 사회주의.<br><b>산업 혁명으로 가장 크게 바뀐 사람은 누구였을까?</b> 공장주 · 노동자 · 아이 · 인도의 수공업자 · 목화밭의 노예 가운데 한 사람의 눈으로.',
+  startLabel: '증기를 올려라'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'ml-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="ml-hud"></div><div class="ml-ev" hidden></div>';
+const hudEl = ui.querySelector('.ml-hud'), evEl = ui.querySelector('.ml-ev');
+
+function newAct(A, up){ up = up || {}; const floors = A.floors.map(k => ({k, slots: Array.from({length: 4}, () => null)}));
+  Object.entries(A.start).forEach(([k, n]) => { const f = floors.find(f => f.k === k); for (let i = 0; i < n; i++) f.slots[i] = mach(k); });
+  G = {A, up, floors, money: A.money, time: A.time || 0, t: 0, P: 40, hold: false, burstT: 0, lives: 3, down: 0, s: 1, power: 0, load: 0, over: false, pause: false, fx: [], smoke: [],
+    piecers: Array.from({length: A.piecers}, (_, i) => ({i, fl: 1, x: .2 + i * .3, tgt: null, t: 0})), law: null, inspT: 18, insp: null, fines: 0, sick: 0, cost: 0, out: 0, costA: 0, outA: 0, yarnN: 0, clothN: 0, built: 0, bursts: 0, fixed: 0, ang: 0, crank: 0, lud: false, midDone: false, cholDone: false, earned: 0};
+  layout(); }
+const mach = k => ({k, on: true, broken: false, bt: 0, ph: Math.random() * 6, sick: 0});
+const all = () => G.floors.flatMap((f, fi) => f.slots.map((m, si) => ({m, fi, si})).filter(o => o.m));
+
+/* ---------- 배치 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 64 : 50; const nf = G ? G.floors.length : 3;
+  if (por) { const eh = Math.min(h * .3, 230); L = {por, top, ex: 6, ey: h - eh - 6, ew: w - 12, eh, mx: 6, my: top + 6, mw: w - 12, mh: h - eh - top - 18}; }
+  else { const ew = Math.min(w * .27, 330); L = {por, top, ex: 8, ey: top + 4, ew, eh: h - top - 12, mx: ew + 14, my: top + 4, mw: w - ew - 22 - Math.min(110, w * .09), mh: h - top - 12}; L.yx = L.mx + L.mw + 4; }
+  L.roof = Math.min(46, L.mh * .1); L.fh = (L.mh - L.roof) / 3; L.nf = nf; }
+const floorY = fi => L.my + L.mh - (fi + 1) * L.fh;   /* 0층 = 아래 */
+const slotRect = (fi, si) => { const sw = L.mw / 4, x = L.mx + si * sw + sw * .1, y = floorY(fi) + L.fh * .36, ww = sw * .8, hh = L.fh * .56; return [x, y, ww, hh]; };
+const boilerRect = () => L.por ? [L.ex + 8, L.ey + L.eh * .48, L.ew * .5, L.eh * .46] : [L.ex + 8, L.ey + L.eh * .66, L.ew - 16, L.eh * .3];
+app.onResize = () => { if (G) layout(); };
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; const A = G.A, up = G.up; G.t += dt; if (A.time) { G.time -= dt; if (G.time <= 0) return actEnd(); }
+  if (G.down > 0) G.down -= dt;
+  /* 압력 */ const ms = all(), on = ms.filter(o => o.m.on && G.down <= 0 && o.m.sick <= 0), hp = A.hp + (up.boiler ? 2 : 0);
+  G.load = on.reduce((a, o) => a + MK[o.m.k].draw, 0); const use = Math.min(1, G.load / hp);
+  const coalRate = A.coal * (up.canal ? .7 : 1);
+  if (G.hold && G.down <= 0) { G.P += 30 * dt; G.cost += coalRate * dt; G.money -= coalRate * dt; if (Math.random() < dt * 9) G.smoke.push({x: 0, y: 0, t: 0, r: 6 + Math.random() * 6}); }
+  G.P -= (2.6 + 6 * use) * (up.gov ? .72 : 1) * dt; if (G.P > 90) { G.P -= 10 * dt; if (!G.ventT || G.t - G.ventT > .5) { G.ventT = G.t; app.sfx.whoosh(); } }
+  G.P = D.clamp(G.P, 0, 100); if (G.P >= 98.5) { G.burstT += dt; if (G.burstT > 1.6) burst(); } else G.burstT = Math.max(0, G.burstT - dt * 2);
+  G.power = hp * Math.min(1, G.P / 65); G.s = G.load ? Math.min(1, G.power / G.load) : 1; if (G.down > 0) G.s = 0;
+  G.ang += dt * G.s * 6 * (G.load ? 1 : .4); G.crank += dt * G.s * 3.2;
+  /* 실 끊김 */ on.forEach(o => { if (o.m.k === 'card' || o.m.broken) return; const r = .045 * (G.s < .75 ? 2.6 : 1) * (up.belt ? .7 : 1) * (1 + G.t * .004); if (Math.random() < r * dt) { o.m.broken = true; o.m.bt = 0; app.sfx.zap(); } });
+  ms.forEach(o => { if (o.m.broken) o.m.bt += dt; if (o.m.sick > 0) o.m.sick -= dt; });
+  /* 아이 일꾼 */ G.piecers.forEach(p => { if (!p.tgt) { const b = ms.filter(o => o.m.broken && !G.piecers.some(q => q.tgt === o.m)).sort((a, b) => b.m.bt - a.m.bt)[0]; if (b) { p.tgt = b.m; p.t = 0; p.fl = b.fi; p.tx = (b.si + .5) / 4; } }
+    else { p.t += dt; p.x = D.lerp(p.x, p.tx, Math.min(1, dt * 2.2)); if (!p.tgt.broken) p.tgt = null; else if (p.t > 2.4) { p.tgt.broken = false; p.tgt = null; G.fixed++; } } });
+  /* 생산 */ const cap = k => on.filter(o => o.m.k === k && !o.m.broken).length * MK[k].rate * G.s;
+  const yarnR = Math.min(cap('card'), cap('spin')), clothR = A.cloth ? Math.min(cap('loom'), yarnR) : 0, spare = yarnR - clothR;
+  const inc = (clothR * A.cloth + spare * A.yarn) * dt; G.money += inc; G.earned += inc; G.yarnN += yarnR * dt; G.clothN += clothR * dt;
+  const wage = (ms.length * .12 + G.piecers.length * .04) * dt; G.money -= wage; G.cost += wage;
+  /* 원가(최근 평균) */ const outU = (clothR + spare * (A.cloth ? A.yarn / A.cloth : 1)) * dt; G.costA = G.costA * (1 - dt / 8) + ((G.hold ? coalRate : 0) * dt + wage); G.outA = G.outA * (1 - dt / 8) + outU;
+  /* 사건 */ if (A.mid && !G.midDone && G.t > A.mid[0]) { G.midDone = true; card(A.mid[1], A.mid[2], `<p>${A.mid[3]}</p>`, [['계속', () => {}]]); }
+  if (A.key === 'loom' && !G.lud && ms.filter(o => o.m.k === 'loom').length >= 2 && G.t > 20) luddite();
+  if (A.cholera && !G.cholDone && G.t > A.cholera[0]) { G.cholDone = true; const C = A.cholera; card('worker', C[1], `<p>${C[2]}</p>`, C[3].map(([l, v]) => [l, () => { if (v === 'pay') { G.money -= 40; app.toast('깨끗한 물 — 일꾼들이 덜 앓았다', 'good'); } else { G.sick = 1; app.toast('일꾼들이 앓기 시작했다', 'bad'); } }])); }
+  if (G.sick && Math.random() < dt * .09) { const c = all().filter(o => o.m.sick <= 0); if (c.length) { const o = c[Math.floor(Math.random() * c.length)]; o.m.sick = 9; app.toast(`${MK[o.m.k].n} 일꾼이 콜레라로 앓아누웠다`, 'bad'); } }
+  if (G.law === 'break') { G.inspT -= dt; if (G.inspT <= 0 && !G.insp) { G.insp = {t: 0}; app.toast('공장 감독관이 왔다!', 'info'); } if (G.insp) { G.insp.t += dt; if (G.insp.t > 3 && !G.insp.done) { G.insp.done = true; if (Math.random() < .6) { G.money -= 45; G.fines++; app.sfx.bad(); app.toast('여덟 살 아이를 들켰다 — 벌금 £45', 'bad'); } else app.toast('감독관이 그냥 지나갔다(감독관은 넷뿐이었다)', 'info'); } if (G.insp.t > 6) { G.insp = null; G.inspT = 20 + Math.random() * 10; } } }
+  if (A.key === 'night') { A.cloth = Math.max(3.6, 7.5 - G.t * .008); A.yarn = Math.max(1.6, 3 - G.t * .003); if (G.money < -40) return actEnd();
+    const units = G.clothN + G.yarnN * .3; if (!G.q) G.q = {k: 0, left: 30, base: units}; const Q = G.q, need = 10 + 5 * Q.k; Q.made = units - Q.base; Q.need = need; Q.left -= dt;
+    if (Q.made >= need) { Q.k++; Q.left = 30; Q.base = units; G.money += 20; app.sfx.ok(); app.toast(`주문 ${Q.k}번째를 맞췄다! (+£20) 다음 주문은 더 크다`, 'good'); }
+    else if (Q.left <= 0) { G.lives--; app.sfx.bad(); app.toast('주문을 맞추지 못했다 — 상인이 다른 공장으로 갔다', 'bad'); Q.left = 30; Q.base = units; if (G.lives <= 0) return actEnd(); } }
+  G.smoke.forEach(s => s.t += dt); G.smoke = G.smoke.filter(s => s.t < 3.5); G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1.4);
+  renderHud(); };
+function burst(){ G.burstT = 0; G.bursts++; G.lives--; G.P = 0; G.down = 3.5; G.money -= 25; app.sfx.bad(); app.toast('보일러가 터졌다! 수리 중… (−£25)', 'bad'); G.fx.push({x: .5, y: .5, txt: '쾅!', col: '#ff6a3a', t: 0, boiler: true}); if (G.lives <= 0) { if (G.A.key === 'night') return actEnd(); G.over = true; setTimeout(() => actLose('보일러가 세 번 터졌다'), 900); } }
+function luddite(){ G.lud = true; const ls = all().filter(o => o.m.k === 'loom'); const o = ls[ls.length - 1]; card('weaver', '밤에 온 사람들 (1812)', '<p>얼굴에 검댕을 칠한 사람들이 밤에 공장에 들어와 <b>역직기</b>를 망치로 부쉈다. “우리는 손베틀로 먹고살았다. 기계가 우리 일감과 임금을 빼앗았다!”</p><p><small>역직기 하나가 부서졌어요. 다시 사려면 빈 자리를 누르세요.</small></p>', [['계속', () => { G.floors[o.fi].slots[o.si] = null; G.fx.push({x: o.si, fi: o.fi, txt: '부서짐', col: '#e0503a', t: 0}); }]]); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 150) return; lastHud = n; const A = G.A, uc = G.outA > .05 ? G.costA / G.outA : null;
+  hudEl.innerHTML = `<span><b>${A.name}</b></span>${A.time ? `<span>⏱ <b>${Math.ceil(G.time)}</b></span>` : `<span>⏱ <b>${Math.floor(G.t)}</b></span>`}<span class="${G.money < 0 ? 'bad' : ''}">£ <b>${Math.floor(G.money)}</b>${A.target ? ` / ${A.target}` : ''}</span><span>보일러 <b>${'♥'.repeat(Math.max(0, G.lives))}</b></span><span class="${uc != null && uc > A.india ? 'bad' : ''}">원가 <b>${uc == null ? '–' : uc.toFixed(1)}</b> · ${A.indiaW} ${A.india}</span>${A.cloth ? `<span>천값 <b>${A.cloth.toFixed(1)}</b></span>` : ''}${G.q ? `<span class="${G.q.left < 8 ? 'bad' : ''}">주문 <b>${Math.floor(G.q.made || 0)}/${G.q.need || 10}</b> · ${Math.ceil(G.q.left)}초</span>` : ''}`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(){ if (G.over) return; const A = G.A; if (A.key === 'night') { G.over = true; RES.push({name: A.name, ok: true, t: Math.floor(G.t), money: Math.floor(G.money)}); return setTimeout(finishAll, 1000); }
+  if (G.money >= A.target) actWin(); else actLose(`목표 £${A.target}에 못 미쳤다 (£${Math.floor(G.money)})`); }
+function actWin(){ G.over = true; const A = G.A, uc = G.outA > .05 ? G.costA / G.outA : 99; app.addScore(Math.round(G.money)); app.sfx.win(); app.confetti(110);
+  const stars = (G.bursts === 0 ? 1 : 0) + (uc < A.india ? 1 : 0) + (G.money >= A.target * 1.2 ? 1 : 0); RES.push({name: A.name, ok: true, stars: Math.max(1, stars), money: Math.floor(G.money), uc: uc.toFixed(1), bursts: G.bursts, fines: G.fines, law: G.law});
+  setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p>`, [['계속', () => nextAct()]]), 700); }
+function actLose(why){ G.over = true; app.sfx.bad(); app.toast(why, 'bad'); RES.push({name: G.A.name, ok: false, stars: 0, why, money: Math.floor(G.money), bursts: G.bursts});
+  if (CAMP.mode === 'night') return setTimeout(finishAll, 1000);
+  CAMP.fails++; setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('owner', '공장이 멈췄다', `<p>${why}.</p><p>압력을 초록 칸에 두고, 힘이 모자라면 쓰지 않는 기계의 벨트를 빼 보자. 실이 끊긴 기계는 돈을 벌지 못해요 — 한 번 더!</p>`, [['다시', () => startAct(CAMP.i)]]); }, 1100); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); const picks = UPG.filter(u => !CAMP.up[u.k]).sort(() => Math.random() - .5).slice(0, 3);
+  card('me', '공장을 고치자', '<p>다음 시대를 위해 하나를 고르세요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = 1; CAMP.fails = 0; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p><p><small>${A.title} · ⏱ ${A.time}초 · 목표 £${A.target} · 힘 ${A.hp + (CAMP.up.boiler ? 2 : 0)}</small></p>`, [['출발', () => { if (A.choice) { const C = A.choice; card('child', C.t, `<p>${C.q}</p>`, C.ch.map(([l, v]) => [l, () => { G.law = v; if (v === 'break') { G.piecers.push({i: 1, fl: 1, x: .5, tgt: null, t: 0}); } }])); } }]]); }
+function finishAll(){ const ok = RES.filter(r => r.ok).length, score = app.player.score;
+  if (CAMP.mode === 'night') { const r = RES[RES.length - 1], t = r ? r.t : 0; return app.finish({stars: t >= 240 ? 3 : t >= 120 ? 2 : t >= 50 ? 1 : 0, title: `${t}초 동안 공장을 돌렸다`, best: t + '초', bestValue: t, summary: `버틴 시간 ${t}초 · 만든 실 ${Math.round(G.yarnN)} · 천 ${Math.round(G.clothN)}<br>천값이 내려갈수록 기계를 더 많이, 더 빨리 — 그 속도는 누가 감당했을까?`}); }
+  const stars = ok < ACTS.length ? (ok ? 1 : 0) : Math.min(...RES.filter(r => r.ok).map(r => r.stars));
+  app.finish({stars, title: ok >= ACTS.length ? '공장의 시대' : '증기가 식었다…', best: score, bestValue: score,
+    summary: RES.map(r => `${r.name}: ${r.ok ? `성공 · £${r.money} · 원가 ${r.uc} · 보일러 사고 ${r.bursts}${r.law ? ` · 공장법 ${r.law === 'law' ? '지킴' : `어김(벌금 ${r.fines}번)`}` : ''}` : '실패 (' + r.why + ')'}`).join('<br>') + `<br>점수 ${score}<br>값싼 실과 천 뒤에는 긴 노동 시간, 아이 일꾼, 목화밭의 노예, 일감을 잃은 인도와 영국의 직조공이 있었다.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; G && (G.hold = false); evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who, {pose: P[who].pose || 'point'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>증기 기관</b>(와트): 보일러 압력 → 힘 → 축 하나가 벨트로 여러 기계를 돌림.</li><li><b>소면기 → 방적기 → 역직기</b>: 1막은 실을 잣아 손베틀 직조공에게, 2막부터 공장 안에서 천까지.</li><li><b>상대 = 값</b>: 내 원가(임금 + 석탄 ÷ 만든 양)를 인도 손물레 · 손베틀 값과 견줘요.</li><li><b>피서</b>: 끊어진 실을 잇던 아이 일꾼. <b>1833 공장법</b> 9세 미만 금지 · 감독관 넷.</li><li><b>러다이트</b>(1811~1816) · <b>철도</b>(1830, 석탄값 ½ · 천값 ↓) · <b>콜레라</b>(1832).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">기계 수 · 값 · 시간은 크게 줄였어요(실제 공장은 기계 수백 대, 일꾼 수백 명). 압력 · 힘 · 실 끊김의 식은 게임 규칙이에요. 기관사 한 사람이 공장의 일을 정하지는 않았어요 — 기계를 들이고 아이를 쓴 것은 공장주의 결정이었어요. 돈을 많이 벌면 별이 오르지만, 그 값을 치른 사람들은 끝 카드에서 함께 보세요.</p>'); }
+
+/* ---------- 입력 ---------- */
+const inR = (x, y, r) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+function tapAt(x, y){ if (!G || G.over || G.pause) return false;
+  for (let fi = 0; fi < G.floors.length; fi++) for (let si = 0; si < 4; si++) { const r = slotRect(fi, si); if (!inR(x, y, [r[0] - 4, r[1] - 18, r[2] + 8, r[3] + 22])) continue; const f = G.floors[fi], m = f.slots[si];
+    if (!m) { const c = MK[f.k].cost; if (G.money >= c) { f.slots[si] = mach(f.k); G.money -= c; G.built++; app.sfx.ok(); G.fx.push({x: si, fi, txt: `−£${c}`, col: '#ffd36a', t: 0}); } else { app.sfx.bad(); app.toast(`${MK[f.k].n}: £${c} 필요해요`, 'info'); } return true; }
+    if (m.broken) { m.broken = false; G.fixed++; app.sfx.pop(); G.fx.push({x: si, fi, txt: '이었다!', col: '#9be3b5', t: 0}); return true; }
+    m.on = !m.on; app.sfx.click(); app.toast(m.on ? `${MK[m.k].n} 벨트를 걸었다` : `${MK[m.k].n} 벨트를 헐거운 바퀴로 — 멈춤`, 'info'); return true; }
+  return false; }
+app.pointer({down(x, y){ if (!G || G.over || G.pause) return; const er = [L.ex, L.ey, L.ew, L.eh]; if (inR(x, y, er)) { G.hold = true; return; } tapAt(x, y); }, up(){ if (G) G.hold = false; } });
+addEventListener('keydown', e => { if (e.code === 'Space' && G && !document.getElementById('sPlay').hidden) { e.preventDefault(); if (!G.pause) G.hold = true; } });
+addEventListener('keyup', e => { if (e.code === 'Space' && G) G.hold = false; });
+
+/* ---------- 그리기 ---------- */
+const INK = '#1a120c';
+function brick(g, x, y, w, h, base){ g.fillStyle = base || '#6a3424'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(20,10,6,.35)'; g.lineWidth = 1; g.beginPath(); for (let yy = y + 7, r = 0; yy < y + h; yy += 7, r++) { g.moveTo(x, yy); g.lineTo(x + w, yy); for (let xx = x + (r % 2) * 9; xx < x + w; xx += 18) { g.moveTo(xx, yy - 7); g.lineTo(xx, yy); } } g.stroke(); }
+function pulley(g, x, y, r, a, col){ g.fillStyle = col || '#8a7a60'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke(); g.beginPath(); for (let k = 0; k < 4; k++) { const b = a + k * Math.PI / 2; g.moveTo(x, y); g.lineTo(x + Math.cos(b) * r * .85, y + Math.sin(b) * r * .85); } g.stroke(); }
+function drawMachine(g, m, X, Y, W, H, t, s){ const run = m.on && !m.broken && G.down <= 0 && m.sick <= 0, ph = m.ph + (run ? t * 6 * s : 0);
+  g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X + W / 2, Y + H, W * .52, 5, 0, 0, TAU); g.fill();
+  if (m.k === 'card') { g.fillStyle = '#4a4440'; D.rr(g, X + W * .08, Y + H * .3, W * .84, H * .62, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a7068'; g.beginPath(); g.arc(X + W * .5, Y + H * .55, H * .3, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#c8bca8'; for (let k = 0; k < 10; k++) { const a = ph + k * TAU / 10; g.beginPath(); g.moveTo(X + W * .5 + Math.cos(a) * H * .12, Y + H * .55 + Math.sin(a) * H * .12); g.lineTo(X + W * .5 + Math.cos(a) * H * .28, Y + H * .55 + Math.sin(a) * H * .28); g.stroke(); }
+    g.fillStyle = '#f4f0e8'; g.beginPath(); g.ellipse(X + W * .14, Y + H * .62, W * .08, H * .14, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(244,240,232,.85)'; g.fillRect(X + W * .82, Y + H * .5 + Math.sin(ph) * 1, W * .12, H * .08); }
+  else if (m.k === 'spin') { g.fillStyle = '#6a4a2a'; g.fillRect(X, Y + H * .62, W, H * .1); g.fillRect(X + W * .02, Y + H * .3, W * .06, H * .62); g.fillRect(X + W * .92, Y + H * .3, W * .06, H * .62); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(X, Y + H * .62, W, H * .1);
+    const car = (Math.sin(ph * .5) * .5 + .5) * W * .3; g.fillStyle = '#3a3430'; g.fillRect(X + W * .1 + car, Y + H * .34, W * .5, H * .16); g.strokeRect(X + W * .1 + car, Y + H * .34, W * .5, H * .16);
+    g.strokeStyle = m.broken ? 'rgba(255,240,220,.35)' : 'rgba(255,248,232,.9)'; g.lineWidth = 1; for (let k = 0; k < 7; k++) { const sx = X + W * .14 + car + k * W * .066; g.beginPath(); g.moveTo(sx, Y + H * .36); g.lineTo(X + W * .86, Y + H * .3 + k * 1.5); g.stroke(); g.fillStyle = '#e8dcc8'; g.fillRect(sx - 1.5, Y + H * .42, 3, H * .1); } }
+  else { g.fillStyle = '#5a3a20'; g.fillRect(X + W * .06, Y + H * .22, W * .08, H * .7); g.fillRect(X + W * .86, Y + H * .22, W * .08, H * .7); g.fillRect(X + W * .06, Y + H * .22, W * .88, H * .08); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(X + W * .06, Y + H * .22, W * .88, H * .08);
+    g.fillStyle = '#f2ead8'; g.fillRect(X + W * .16, Y + H * .42, W * .68, H * .26); g.strokeStyle = 'rgba(120,90,50,.4)'; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(X + W * .16 + k * W * .085, Y + H * .42); g.lineTo(X + W * .16 + k * W * .085, Y + H * .68); g.stroke(); }
+    const sh = (Math.sin(ph * 1.4) * .5 + .5) * W * .6; g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(X + W * .2 + sh, Y + H * .55, W * .06, H * .05, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.stroke(); g.fillStyle = '#c8b898'; g.fillRect(X + W * .2, Y + H * .72, W * .6, H * .12); }
+  /* 벨트 바퀴 */ pulley(g, X + W * .5, Y + 6, 7, ph, m.on ? '#a89060' : '#5a5048');
+  if (m.sick > 0) { g.fillStyle = 'rgba(40,60,40,.55)'; g.fillRect(X, Y, W, H); D.text(g, '앓아누움', X + W / 2, Y + H / 2, {size: 12, weight: 700, color: '#d8f0c8', stroke: '#1a120c', strokeW: 3}); }
+  if (!m.on) { g.fillStyle = 'rgba(10,6,4,.45)'; g.fillRect(X, Y, W, H); D.text(g, '벨트 뺌', X + W / 2, Y + H * .5, {size: 12, weight: 700, color: '#f4e4c4', stroke: '#1a120c', strokeW: 3}); }
+  if (m.broken) { const sx = X + W * .78, sy = Y + H * .3, r = 13 + Math.sin(t * 12) * 2; D.glow(g, sx, sy, r * 2.2, '255,200,80', .6); g.fillStyle = '#ffd36a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, rr = k % 2 ? r * .45 : r; g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke(); D.text(g, '끊김', sx, sy + r + 9, {size: 11, weight: 700, color: '#ffe8a0', stroke: '#1a120c', strokeW: 3}); }
+  g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; if (!L.mw) layout(); const t = performance.now() / 1000, A = G.A, s = G.s;
+  /* 밤하늘 · 굴뚝 도시 */ const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1a1420'); sky.addColorStop(1, '#3a2418'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#140e10'; for (let i = 0; i < 14; i++) { const x = i * w / 13 - 20, hh = 40 + (i * 37 % 60); g.fillRect(x, h * .5 - hh, w / 15, hh + h); if (i % 3 === 0) { g.fillRect(x + 10, h * .5 - hh - 60, 10, 60); } }
+  /* 공장 건물 */ brick(g, L.mx - 6, L.my - 4, L.mw + 12, L.mh + 8, '#5a2c1e');
+  for (let fi = 0; fi < 3; fi++) { const y = floorY(fi), has = fi < G.floors.length; const ig = g.createLinearGradient(0, y, 0, y + L.fh); ig.addColorStop(0, has ? '#3a2a1c' : '#1e1612'); ig.addColorStop(1, has ? '#2a1e14' : '#16100c'); g.fillStyle = ig; g.fillRect(L.mx + 4, y + 4, L.mw - 8, L.fh - 8);
+    /* 창 · 가스등 */ for (let k = 0; k < 4; k++) { const wx = L.mx + (k + .5) * L.mw / 4; if (has) D.glow(g, wx, y + L.fh * .22, L.fh * .5, '255,190,90', .18); g.fillStyle = has ? 'rgba(255,210,120,.22)' : 'rgba(60,70,90,.3)'; g.fillRect(wx - L.mw * .04, y + 10, L.mw * .08, L.fh * .22); }
+    g.fillStyle = '#4a3020'; g.fillRect(L.mx, y + L.fh - 6, L.mw, 6); if (!has) { D.text(g, '(다음 시대에 쓸 층)', L.mx + L.mw / 2, y + L.fh / 2, {size: 13, weight: 700, color: 'rgba(244,228,196,.35)'}); continue; }
+    /* 라인 샤프트 */ const sy = y + L.fh * .2; g.strokeStyle = '#8a8478'; g.lineWidth = 4; g.beginPath(); g.moveTo(L.mx + 4, sy); g.lineTo(L.mx + L.mw - 4, sy); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.setLineDash([6, 8]); g.lineDashOffset = -G.ang * 20; g.beginPath(); g.moveTo(L.mx + 4, sy - 1); g.lineTo(L.mx + L.mw - 4, sy - 1); g.stroke(); g.setLineDash([]);
+    const f = G.floors[fi]; D.text(g, `${fi + 1}층 · ${MK[f.k].n}`, L.mx + 10, y + 14, {size: 11.5, weight: 700, color: 'rgba(244,228,196,.7)', align: 'left'});
+    f.slots.forEach((m, si) => { const [X, Y, W, H] = slotRect(fi, si), px = X + W * .5; pulley(g, px, sy, 9, G.ang, '#9a8a6a');
+      if (m) { /* 벨트 */ g.strokeStyle = m.on ? '#2a1a10' : 'rgba(60,40,20,.5)'; g.lineWidth = 3; g.setLineDash(m.on ? [5, 4] : []); g.lineDashOffset = -G.ang * 14; g.beginPath(); g.moveTo(px - 8, sy); g.lineTo(px - 6, Y + 6); g.moveTo(px + 8, sy); g.lineTo(px + 6, Y + 6); g.stroke(); g.setLineDash([]);
+        drawMachine(g, m, X, Y, W, H, t, s); const wk = pimg(m.k === 'loom' ? 'woman' : m.k === 'spin' ? 'worker' : (si % 2 ? 'woman' : 'worker'), 'stand'); if (wk.complete) { const hh = Math.min(H * (L.por ? .85 : 1.05), 70); g.drawImage(wk, X - hh * (L.por ? .42 : .25), Y + H - hh, hh * .76, hh); } }
+      else { g.strokeStyle = 'rgba(255,211,106,.5)'; g.lineWidth = 2; g.setLineDash([5, 5]); D.rr(g, X, Y, W, H, 6); g.stroke(); g.setLineDash([]); const c = MK[f.k].cost, can = G.money >= c; D.text(g, '+', X + W / 2, Y + H * .38, {size: Math.min(30, H * .4), weight: 900, color: can ? '#ffd36a' : 'rgba(255,211,106,.35)'}); D.text(g, `${MK[f.k].n} £${c}`, X + W / 2, Y + H * .75, {size: 11.5, weight: 700, color: can ? '#f4e4c4' : 'rgba(244,228,196,.4)'}); } }); }
+  /* 지붕 */ g.fillStyle = '#3a3a44'; g.beginPath(); g.moveTo(L.mx - 10, L.my + L.roof); g.lineTo(L.mx + 20, L.my); g.lineTo(L.mx + L.mw - 20, L.my); g.lineTo(L.mx + L.mw + 10, L.my + L.roof); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+  D.text(g, A.key === 'night' ? '쉬지 않는 공장' : '코튼 밀 · 맨체스터', L.mx + L.mw / 2, L.my + L.roof * .55, {size: Math.min(16, L.roof * .45), weight: 900, color: '#e8c070', stroke: '#1a120c', strokeW: 3});
+  /* 아이 일꾼 */ G.piecers.forEach((p, i) => { const fl = Math.min(p.fl, G.floors.length - 1), y = floorY(fl) + L.fh - 6, x = L.mx + p.x * L.mw, im = pimg(i % 2 ? 'child2' : 'child', p.tgt ? 'point' : 'stand'), hh = Math.min(L.fh * .5, 46); if (im.complete) g.drawImage(im, x - hh * .38, y - hh, hh * .76, hh); if (p.tgt && p.t > .8) { const f = (p.t - .8) / 1.6; g.strokeStyle = '#9be3b5'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - hh - 8, 7, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, f)); g.stroke(); } });
+  if (G.insp) { const fl = G.floors.length - 1 - Math.min(G.floors.length - 1, Math.floor(G.insp.t / 2)), x = L.mx + L.mw * (.1 + (G.insp.t % 2) * .4), y = floorY(fl) + L.fh - 6, im = pimg('inspector', 'point'), hh = Math.min(L.fh * .8, 74); if (im.complete) g.drawImage(im, x - hh * .38, y - hh, hh * .76, hh); D.text(g, '감독관', x, y - hh - 8, {size: 12, weight: 700, color: '#ffe8a0', stroke: '#1a120c', strokeW: 3}); }
+  /* 바깥 마당: 운하 · 철도 */ if (!L.por) { const yx = L.yx, yw = w - yx - 6, by = L.my + L.mh; g.fillStyle = '#2a2420'; g.fillRect(yx, by - 30, yw, 30); if (A.rail) { g.strokeStyle = '#8a8478'; g.lineWidth = 2; g.beginPath(); g.moveTo(yx, by - 8); g.lineTo(yx + yw, by - 8); g.stroke(); const tx = yx + ((t * 30) % (yw + 120)) - 60; g.fillStyle = '#3a3a3a'; g.fillRect(tx, by - 30, 40, 18); g.fillStyle = '#c0392b'; g.fillRect(tx + 30, by - 40, 8, 12); g.fillStyle = '#2a2a2a'; [8, 30].forEach(dx => { g.beginPath(); g.arc(tx + dx, by - 10, 5, 0, TAU); g.fill(); }); D.text(g, '철도', yx + yw / 2, by - 46, {size: 11, weight: 700, color: '#e8c070'}); }
+    else { g.fillStyle = '#2a3a48'; g.fillRect(yx, by - 22, yw, 16); const bx = yx + ((t * 12) % (yw + 80)) - 40; g.fillStyle = '#6a4a2a'; g.fillRect(bx, by - 26, 46, 10); g.fillStyle = '#f2ead8'; g.fillRect(bx + 6, by - 34, 12, 8); g.fillRect(bx + 22, by - 34, 12, 8); D.text(g, '운하 · 목화', yx + yw / 2, by - 46, {size: 11, weight: 700, color: '#e8c070'}); }
+    const pile = Math.min(12, Math.floor((G.yarnN + G.clothN) / 4)); for (let k = 0; k < pile; k++) { g.fillStyle = A.cloth ? '#e8dcc0' : '#f4f0e8'; g.fillRect(yx + 8 + (k % 4) * 22, L.my + L.mh * .5 - Math.floor(k / 4) * 14, 20, 12); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(yx + 8 + (k % 4) * 22, L.my + L.mh * .5 - Math.floor(k / 4) * 14, 20, 12); } D.text(g, A.cloth ? '천 · 실' : '실 꾸리', yx + 50, L.my + L.mh * .5 + 26, {size: 11, weight: 700, color: '#e8c070'}); }
+  drawEngine(g, t);
+  G.fx.forEach(f => { let X, Y; if (f.boiler) { const r = boilerRect(); X = r[0] + r[2] / 2; Y = r[1]; } else { const r = slotRect(f.fi, f.x); X = r[0] + r[2] / 2; Y = r[1]; } g.globalAlpha = 1 - f.t / 1.4; D.text(g, f.txt, X, Y - f.t * 30, {size: 16, weight: 900, color: f.col, stroke: '#1a120c', strokeW: 4}); g.globalAlpha = 1; }); };
+function drawEngine(g, t){ const {ex, ey, ew, eh} = L, A = G.A; brick(g, ex, ey, ew, eh, '#6a3424'); g.fillStyle = 'rgba(20,12,8,.72)'; g.fillRect(ex + 6, ey + 6, ew - 12, eh - 12);
+  /* 굴뚝 · 연기 */ const cx = ex + ew * (L.por ? .9 : .82), ctop = L.por ? ey - 30 : ey - 4; brick(g, cx - 12, ctop, 24, L.por ? 40 : eh * .4, '#5a2c1e');
+  G.smoke.forEach(s => { const a = 1 - s.t / 3.5; g.fillStyle = `rgba(60,56,60,${a * .7})`; g.beginPath(); g.arc(cx + s.t * 18 + Math.sin(s.t * 2) * 6, ctop - s.t * 34, s.r + s.t * 10, 0, TAU); g.fill(); });
+  /* 보일러 */ const [bx, by, bw, bh] = boilerRect(), heat = D.clamp(G.P / 100, 0, 1); g.fillStyle = '#4a4a50'; D.rr(g, bx, by, bw, bh * .8, bh * .3); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.2)'; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(bx + bw * k / 5, by + 2); g.lineTo(bx + bw * k / 5, by + bh * .8 - 2); g.stroke(); }
+  const fdx = bx + bw * .08, fdy = by + bh * .3, fdw = bw * .26, fdh = bh * .42; g.fillStyle = G.hold ? `rgb(255,${140 + Math.sin(t * 30) * 30},40)` : `rgb(${120 + heat * 100},${50 + heat * 40},20)`; D.rr(g, fdx, fdy, fdw, fdh, 4); g.fill(); g.strokeStyle = INK; g.stroke(); if (G.hold) D.glow(g, fdx + fdw / 2, fdy + fdh / 2, bw * .4, '255,150,40', .5);
+  /* 기관사 */ const me = pimg('me', G.hold ? 'point' : 'stand'), mh = Math.min(bh * 1.3, 90); if (me.complete) g.drawImage(me, fdx + fdw + 4, by + bh * .8 - mh + (G.hold ? Math.abs(Math.sin(t * 10)) * 3 : 0), mh * .76, mh);
+  D.text(g, G.hold ? '석탄을 넣는 중!' : '여기를 누르고 있기 = 석탄', bx + bw * .6, by + bh * .94, {size: 12, weight: 700, color: G.hold ? '#ffd36a' : '#f4e4c4', stroke: '#1a120c', strokeW: 3});
+  /* 압력계 */ const gx = L.por ? bx + bw + (ew - bw) * .3 : bx + bw * .5, gy = L.por ? by + bh * .3 : by - 48, gr = L.por ? Math.min(40, eh * .2) : Math.min(44, ew * .15);
+  g.fillStyle = '#f4ead2'; g.beginPath(); g.arc(gx, gy, gr, 0, TAU); g.fill(); g.strokeStyle = '#c89a4a'; g.lineWidth = 5; g.stroke(); const a0 = Math.PI * .75, span = Math.PI * 1.5, arc = (f0, f1, c) => { g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.arc(gx, gy, gr * .72, a0 + span * f0, a0 + span * f1); g.stroke(); };
+  arc(0, .5, '#8a8478'); arc(.5, .88, '#3a9a5a'); arc(.88, .96, '#e0a030'); arc(.96, 1, '#d0402a'); const na = a0 + span * G.P / 100; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + Math.cos(na) * gr * .8, gy + Math.sin(na) * gr * .8); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(gx, gy, 4, 0, TAU); g.fill();
+  D.text(g, `압력 ${Math.round(G.P)}`, gx, gy + gr * .45, {size: 11, weight: 700, color: INK}); if (G.burstT > .2) D.text(g, '위험!', gx, gy - gr - 10, {size: 15, weight: 900, color: '#ff6a3a', stroke: '#1a120c', strokeW: 3});
+  /* 빔 엔진 · 플라이휠 */ const top = ey + 14, eng = L.por ? [ex + ew * .55, ey + 10, ew * .4, eh * .44] : [ex + 10, top + 6, ew - 20, eh * .5]; const pvx = eng[0] + eng[2] * .45, pvy = eng[1] + eng[3] * .18, bl = eng[2] * .42, rock = Math.sin(G.crank) * .22;
+  g.fillStyle = '#5a4a3a'; g.fillRect(pvx - 5, pvy, 10, eng[3] * .78); const lx = pvx - Math.cos(rock) * bl, ly = pvy - Math.sin(rock) * bl, rx = pvx + Math.cos(rock) * bl, ry = pvy + Math.sin(rock) * bl;
+  g.strokeStyle = '#3a3a3a'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(rx, ry); g.stroke(); g.strokeStyle = '#8a8478'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#4a4a50'; g.fillRect(lx - 12, ly + 6, 24, eng[3] * .5); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(lx - 12, ly + 6, 24, eng[3] * .5); g.strokeStyle = '#8a8478'; g.lineWidth = 3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx, ly + 10); g.stroke();
+  const fwx = rx + (L.por ? -4 : 6), fwy = pvy + eng[3] * .62, fr = Math.min(eng[3] * .34, eng[2] * .22); g.strokeStyle = '#2a2a2a'; g.lineWidth = 6; g.beginPath(); g.arc(fwx, fwy, fr, 0, TAU); g.stroke(); g.strokeStyle = '#6a6a6a'; g.lineWidth = 2; g.stroke(); g.beginPath(); for (let k = 0; k < 6; k++) { const b = G.crank + k * TAU / 6; g.moveTo(fwx, fwy); g.lineTo(fwx + Math.cos(b) * fr, fwy + Math.sin(b) * fr); } g.stroke();
+  const crx = fwx + Math.cos(G.crank) * fr * .4, cry = fwy + Math.sin(G.crank) * fr * .4; g.strokeStyle = '#8a8478'; g.lineWidth = 4; g.beginPath(); g.moveTo(rx, ry); g.lineTo(crx, cry); g.stroke();
+  /* 조속기 */ if (G.up.gov) { const gvx = pvx, gvy = pvy - 18, sp = .5 + G.s * .5; g.strokeStyle = '#c89a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(gvx, gvy + 14); g.lineTo(gvx, gvy - 10); g.stroke(); [-1, 1].forEach(d => { const bx2 = gvx + d * 10 * sp * (1 + .3 * Math.sin(G.crank * 2)); g.beginPath(); g.moveTo(gvx, gvy - 10); g.lineTo(bx2, gvy + 2); g.stroke(); g.fillStyle = '#e0b04a'; g.beginPath(); g.arc(bx2, gvy + 2, 4, 0, TAU); g.fill(); }); }
+  /* 힘 막대 */ const pbx = ex + 10, pby = ey + 10; D.text(g, `힘 ${G.power.toFixed(1)} / 쓰는 힘 ${G.load.toFixed(1)}`, pbx, pby + 6, {size: 11.5, weight: 700, color: G.load > G.power + .05 ? '#ff8a6a' : '#9be3b5', align: 'left', stroke: '#1a120c', strokeW: 3});
+  D.text(g, `축 빠르기 ${Math.round(G.s * 100)}%`, pbx, pby + 22, {size: 11.5, weight: 700, color: G.s < .75 ? '#ff8a6a' : '#f4e4c4', align: 'left', stroke: '#1a120c', strokeW: 3});
+  if (G.down > 0) { g.fillStyle = 'rgba(255,80,30,.25)'; g.fillRect(ex, ey, ew, eh); D.text(g, `수리 중 ${Math.ceil(G.down)}`, ex + ew / 2, ey + eh * .4, {size: 18, weight: 900, color: '#ffd36a', stroke: '#1a120c', strokeW: 4}); }
+  /* 축 → 공장 */ if (!L.por) { g.strokeStyle = '#2a1a10'; g.lineWidth = 3; g.setLineDash([5, 4]); g.lineDashOffset = -G.ang * 14; g.beginPath(); g.moveTo(fwx, fwy - fr); g.lineTo(L.mx + 4, floorY(0) + L.fh * .2); g.stroke(); g.setLineDash([]); g.strokeStyle = '#8a8478'; g.lineWidth = 5; g.beginPath(); g.moveTo(L.mx + 8, floorY(G.floors.length - 1) + L.fh * .2); g.lineTo(L.mx + 8, floorY(0) + L.fh * .2); g.stroke(); } }
+app.attract = (g, w, h, t) => { const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1a1420'); sky.addColorStop(1, '#3a2418'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9; i++) { const x = w * .45 + i * w * .07, hh = h * .35 + (i % 3) * 30; brick(g, x, h - hh, w * .065, hh, '#5a2c1e'); for (let r = 0; r < 5; r++) { g.fillStyle = (i + r + Math.floor(t)) % 4 ? 'rgba(255,200,110,.55)' : 'rgba(255,200,110,.15)'; g.fillRect(x + w * .015, h - hh + 16 + r * hh / 5.5, w * .035, hh / 10); } if (i % 2 === 0) { brick(g, x + w * .02, h - hh - 90, 14, 90, '#4a2418'); for (let k = 0; k < 5; k++) { const s = (t * .4 + k / 5 + i * .13) % 1; g.fillStyle = `rgba(70,64,70,${(1 - s) * .6})`; g.beginPath(); g.arc(x + w * .02 + 7 + s * 60, h - hh - 90 - s * 120, 10 + s * 30, 0, TAU); g.fill(); } } } };
+
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'night') { newAct(Object.assign({}, NIGHT), {}); card('owner', '쉬지 않는 공장', '<p>상인의 주문이 30초마다 와요(천 1 = 1, 실 1 = 0.3). 주문은 갈수록 커지고 경쟁 공장이 늘어 천값은 내려가요. 주문을 못 맞추거나 보일러가 터지면 ♥ 하나 — 셋을 잃거나 빚이 £40을 넘으면 끝.</p>', [['출발', () => {}]]); } else startAct(0); };
+
+/* ---------- 시범 ---------- */
+const bc = () => { const r = boilerRect(); return [r[0] + r[2] * .5, r[1] + r[3] * .4]; };
+const sc = (fi, si) => { const r = slotRect(fi, si); return [r[0] + r[2] / 2, r[1] + r[3] / 2]; };
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}); G.money = 140; G.P = 30; G.demo = true; } else if (G) G.demo = false; };
+app.demo = [
+  {say: '1790년 맨체스터 방적 공장. 왼쪽은 <b>증기 기관</b>, 오른쪽은 층마다 기계가 늘어선 공장이에요.', wait: 2200},
+  {say: '<b>보일러를 누르고 있으면</b> 석탄이 들어가 압력이 올라요. 바늘을 <b>초록 칸</b>에!', drag: () => [bc(), [bc()[0] + 2, bc()[1]]], ms: 200, hold: () => G.P > 70, wait: 900},
+  {say: '압력이 힘이 되어 축이 돌고, 벨트가 기계를 돌려요. 떼면 압력이 천천히 내려가요.', wait: 1600},
+  {say: '<b>빈 자리(+)</b>를 누르면 그 층의 기계를 사요 — 방적기를 하나 더!', tap: () => sc(1, 1), wait: 1400},
+  {say: '<b>불꽃</b>은 끊어진 실이에요. 눌러서 바로 이어요(아이 일꾼도 천천히 이어 줘요).', do: () => { const m = G.floors[1].slots[0]; if (m) m.broken = true; G.piecers.forEach(p => p.t = -99); }, tap: () => { const r = slotRect(1, 0); return [r[0] + r[2] * .78, r[1] + r[3] * .3]; }, wait: 1400},
+  {say: '힘이 모자라면 쓰지 않는 기계를 눌러 <b>벨트를 빼요</b>. 시간 안에 목표 돈을 모으면 성공!', wait: 2400}];
+window.__ml = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, MK, tapAt, slotRect, all,
+  step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

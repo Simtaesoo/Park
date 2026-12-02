@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 은의 흐름</title>
+<meta name="description" content="명 · 청 · 에도 시대 동아시아 바다에서 배마다 손가락으로 뱃길을 그려 은을 나르는 바닷길 관제 게임. 명의 해금과 월항 · 마카오 · 마닐라, 청의 광저우 한 곳 무역(공행), 에도 막부의 네 개의 창구(데지마 · 쓰시마 · 사쓰마 · 마쓰마에)가 그대로 규칙이 된다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sv-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sv-ui > *{pointer-events:auto}
+.sv-hud{position:absolute;left:10px;top:10px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.sv-hud span{background:rgba(246,236,210,.95);color:#10303a;border:2px solid #10303a;border-radius:4px;padding:3px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #9a3a1a}
+.sv-hud b{font:700 16px var(--f-display)}
+.sv-hud .meter{background:linear-gradient(#fbf6e8,#e0e4e8)}
+.sv-say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(620px,calc(100% - 20px));pointer-events:none!important;background:#f6ecd2;color:#10303a;border:2px solid #10303a;border-radius:4px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.sv-say.on{opacity:1}.sv-say.bad{background:#fbd8c8}.sv-say.good{background:#e2f0d8}
+.sv-tag{position:absolute;pointer-events:none!important;transform:translate(-50%,-100%);background:rgba(16,48,58,.92);color:#f6ecd2;border:1.5px solid #e8c060;border-radius:3px;padding:3px 8px;font:700 12.5px var(--f-body);white-space:nowrap;display:none}
+.sv-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,18,24,.62);z-index:6;padding:14px}
+.sv-ev[hidden]{display:none}
+.sv-ev .c{max-width:600px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#1a2a2a;border:3px solid #10303a;border-radius:4px;padding:16px 18px;background:radial-gradient(140px 60px at 90% 8%,rgba(232,192,96,.55),transparent 70%),linear-gradient(#f8f0d8,#ead8a8);box-shadow:0 0 0 4px #e8c060,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.sv-ev .art svg{width:110px;height:auto}
+.sv-ev h3{margin:0 0 6px;font:700 22px var(--f-display);color:#9a3a1a;letter-spacing:1px}
+.sv-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.sv-ev .rule{margin:4px 0 8px;padding:0;list-style:none;font-size:13.5px;line-height:1.55}
+.sv-ev .rule li{padding:3px 0 3px 18px;position:relative}
+.sv-ev .rule li::before{content:'';position:absolute;left:3px;top:10px;width:8px;height:8px;background:#9a3a1a;transform:rotate(45deg)}
+.sv-ev .ups{display:grid;gap:6px;margin:6px 0}
+.sv-ev .ups button{text-align:left;border:2px solid #10303a;border-radius:4px;background:#fffaf0;padding:8px 10px;font:700 14px var(--f-body);color:#10303a;box-shadow:0 3px 0 #9a3a1a;min-height:44px}
+.sv-ev .ups button small{display:block;font-weight:400;font-size:12.5px;color:#4a4a5a}
+.sv-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:4px;background:#9a3a1a;color:#f6ecd2;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #3a0a06}
+@media (max-width:640px){.sv-hud span{font-size:11.5px;padding:2px 6px}.sv-hud b{font-size:14px}.sv-ev .c{grid-template-columns:1fr}.sv-ev .art{display:none}.sv-say{font-size:12.5px;bottom:8px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="silver-map.js"></script>
+<script>
+/* ===================== 은의 흐름 (역사① 4단원 3차시 · 명·청과 에도 막부, 9역04-02) — 뱃길 그리기 관제 =====================
+   착안(원리만): 비행기 관제 게임의 '손가락으로 길을 그리면 그대로 간다 · 여럿을 동시에 · 부딪히면 끝' + 흐름 게임의 '이어지면 물건이 흘러 쌓인다'.
+   계획표의 '관 잇기(타일 돌리기)'는 2-4 로마 길 닦기와 조작이 겹쳐 '뱃길 그리기'로 바꿨다(지시 12 · 13).
+   역사 지식이 곧 규칙(지시 14) — 누가 어느 항구에 들어갈 수 있나가 곧 그 나라의 다스림:
+   · 명(1막, 1570~1600년대): 해금 — 민간 바다 무역 금지, 1567년 월항(장저우)만 열어 중국 상인이 동남아 · 마닐라로 나가게 했지만 일본행은 여전히 금지(왜구).
+     포르투갈은 마카오(1557)에 머물며 나가사키(1571~)와 중국 사이를 이었다(중국 생사 → 일본 은). 에스파냐 갈레온은 아카풀코 → 마닐라(1571~)로 아메리카 은을 날랐다.
+     들어온 은은 세금으로 베이징까지 → 일조편법(여러 세금 · 부역을 은으로 한데 묶어 냄, 16세기 후반).
+   · 청(2막, 1757년 뒤): 서양 배는 광저우 한 곳, 허가받은 공행 상인과만(광저우 체제) — 차 · 비단 · 도자기를 팔고 은을 받았다. 정크는 샤먼 등에서 마닐라 · 바타비아로.
+     지정은제: 사람 머릿수 세(정세)를 땅 세(지세)에 합쳐 은으로 냈다(18세기 전반).
+   · 에도(3막, 1641년 뒤): 크리스트교 금지, 일본인 해외 왕래 금지, 포르투갈 배 금지(1639). 네덜란드 · 중국은 나가사키(데지마 · 당인 거리),
+     조선은 쓰시마 번(부산 왜관 · 통신사), 류큐는 사쓰마 번, 아이누는 마쓰마에 번 — '네 개의 창구'. 일본 은이 이 창구로 나갔다.
+   모형의 한계: 몇 달 걸린 계절풍 항해를 몇 초로, 뱃길을 손으로 그린 선으로 줄였다. 은 상자 수 · 배 빠르기 · 해적 · 태풍은 게임용이다(16세기 후반에도 해적 선단이 있었다 — 1574 임봉의 마닐라 습격).
+   해안선은 Natural Earth 10m(퍼블릭 도메인, tools/game/silver_map.py), 은이 베이징으로 가는 선은 대운하 · 강길을 대강 그린 것이다. */
+const D = Draw;
+const LL = (lon, lat) => [(lon - 99) * 101, (45 - lat) * 111], MW = 48 * 101, MH = 42 * 111;
+/* ---------- 곳 ---------- */
+const PL = {   /* 항구(port) · 바다 끝(exit) — ll 은 바다 쪽 정박 자리 */
+  wol: {n: '월항', sub: '장저우', ll: [118.35, 24.15], ic: 'gate'}, xm: {n: '샤먼', ll: [118.35, 24.15], ic: 'gate'}, mac: {n: '마카오', sub: '포르투갈 거류지', ll: [113.75, 21.95], ic: 'fort'},
+  gz: {n: '광저우', sub: '공행 · 13행', ll: [113.85, 22.45], ic: 'hong'}, nb: {n: '닝보', ll: [122.25, 29.85], ic: 'gate'}, mnl: {n: '마닐라', sub: '에스파냐', ll: [120.35, 14.45], ic: 'fort'},
+  ngs: {n: '나가사키', sub: '데지마 · 당인 거리', ll: [129.6, 32.65], ic: 'dejima', lab: 'l'}, tsu: {n: '쓰시마', sub: '쓰시마 번', ll: [129.52, 34.12], ic: 'torii', lab: 'l'}, sat: {n: '사쓰마', sub: '가고시마', ll: [130.3, 31.2], ic: 'torii'}, mtm: {n: '마쓰마에', sub: '마쓰마에 번', ll: [140.0, 41.3], ic: 'torii'},
+  aca: {n: '태평양 → 아카풀코', ll: [132.2, 15.4], exit: 1}, aca2: {n: '태평양 → 아카풀코', ll: [125.6, 14.4], exit: 1}, ind: {n: '인도 · 영국 쪽', ll: [108.2, 10.1], exit: 1}, bat: {n: '바타비아 쪽', ll: [113.6, 10.3], exit: 1},
+  nan: {n: '남쪽 바다', sub: '바타비아 · 마카오', ll: [132.6, 29.1], exit: 1}, ning: {n: '닝보 쪽', ll: [126.7, 31.1], exit: 1}, pus: {n: '부산 왜관', ll: [129.0, 35.03], exit: 1, lab: 't'}, naha: {n: '류큐(나하) 쪽', ll: [128.3, 28.9], exit: 1}, ezo: {n: '에조', sub: '아이누', ll: [139.75, 43.2], exit: 1}};
+Object.values(PL).forEach(p => p.m = LL(...p.ll));
+const PLACES = [['명', 110.5, 31, 22], ['베이징 ↑', 116.6, 35.4, 13], ['항저우', 120.2, 30.5, 11], ['광둥', 112.4, 23.6, 11], ['타이완', 120.9, 23.6, 12], ['루손', 121.4, 16.6, 12], ['조선', 127.6, 37.2, 15], ['일본', 136.5, 36.2, 16], ['이와미 은광', 132.4, 35.0, 11], ['에도', 139.75, 35.9, 12], ['청', 109.5, 27, 22], ['남중국해', 114.5, 15, 14, 1], ['동중국해', 125.5, 29, 14, 1], ['태평양', 140, 30, 15, 1], ['동해', 134.5, 40.5, 13, 1], ['오키나와', 127.9, 27.0, 10]];
+const FLOWS = {   /* 은이 베이징으로 가는 길(대강) */
+  wol: [[118.2, 24.4], [118.6, 25.6], [119.3, 26.2], [120.1, 30.2], [119.4, 32.4], [118.4, 34.6], [117.2, 37.5], [116.4, 39.9]],
+  mac: [[113.6, 22.2], [113.3, 23.1], [114.3, 25.3], [115.9, 28.7], [116.9, 30.4], [118.8, 32.1], [119.4, 32.4], [118.4, 34.6], [117.2, 37.5], [116.4, 39.9]],
+  nb: [[121.6, 29.9], [120.1, 30.2], [119.4, 32.4], [118.4, 34.6], [117.2, 37.5], [116.4, 39.9]],
+  iwami: [[132.4, 35.1], [131.2, 34.1], [130.4, 33.5]]};
+FLOWS.xm = FLOWS.wol; FLOWS.gz = FLOWS.mac.slice(1);
+/* ---------- 배 ---------- */
+const SHIP = {
+  junk: {n: '중국 정크', type: 'junk', hull: '#5a3a22', sail: '#a8502a'}, galleon: {n: '에스파냐 갈레온', type: 'west', hull: '#4a2e1a', sail: '#f2ead6', mark: 'saltire'},
+  nau: {n: '포르투갈 나우선', type: 'west', hull: '#3a2a1e', sail: '#f2ead6', mark: 'cross'}, eic: {n: '영국 동인도 회사 배', type: 'west', hull: '#2a2a2a', sail: '#efe8d8', flag: 'red'},
+  voc: {n: '네덜란드 배', type: 'west', hull: '#4a3020', sail: '#efe8d8', flag: 'dutch'}, tojin: {n: '중국 당선', type: 'junk', hull: '#4a3a2a', sail: '#8a4a2a'},
+  tsus: {n: '쓰시마 번의 배', type: 'wa', hull: '#5a4030', sail: '#e8dcc0'}, tong: {n: '조선 통신사선', type: 'kor', hull: '#6a4a2a', sail: '#d8c8a0'},
+  ryu: {n: '류큐 배', type: 'junk', hull: '#8a2a1a', sail: '#d8b070'}, ainu: {n: '아이누 배', type: 'canoe', hull: '#6a5038', sail: '#c8b890'}, pt: {n: '포르투갈 배', type: 'west', hull: '#3a2a1e', sail: '#f2ead6', mark: 'cross'}};
+/* 막마다: 항구 · 바다 끝 · 생기는 배(from, legs: [{to, c(실은 것), do}]) · 잘못 간 까닭 */
+const ACTS = [
+  {n: '1막 · 명의 바다', y: '1570~1600년대', T: 120, goal: 16, box: [109, 12, 134, 36.5], ports: ['wol', 'mac', 'mnl', 'ngs'], exits: ['aca'], gap: 5, max: 6, pirate: 1, meter: '베이징에 닿은 은',
+    spawn: [{k: 'galleon', w: 3, from: 'aca', legs: [{to: ['mnl'], c: '아메리카 은', do: 'stock'}, {to: ['aca'], c: '중국 비단'}]}, {k: 'junk', w: 4, from: 'wol', legs: [{to: ['mnl'], c: '비단 · 도자기', do: 'take'}, {to: ['wol'], c: '은', do: 'silver'}]},
+      {k: 'nau', w: 3, from: 'mac', legs: [{to: ['ngs'], c: '중국 생사(비단실)', do: 'jp'}, {to: ['mac'], c: '일본 은', do: 'silver'}]}],
+    why: {'junk:ngs': '<b>해금</b>: 1567년 월항을 열었지만 중국 상인이 <b>일본</b>에 가는 것은 여전히 금지(왜구 때문). 일본 은은 포르투갈 배가 날랐어요.', 'junk:mac': '마카오는 <b>포르투갈 상인</b>이 머문 곳 — 정크는 마닐라로!', 'galleon:wol': '명은 에스파냐 배를 받지 않았어요 — <b>중국 상인이 마닐라로</b> 은을 받으러 갔어요.', 'galleon:mac': '명은 에스파냐 배를 받지 않았어요 — <b>중국 상인이 마닐라로</b> 은을 받으러 갔어요.', 'nau:wol': '<b>월항</b>은 중국 상인이 나가는 항구 — 외국 배는 들어오지 못했어요.', 'nau:mnl': '포르투갈 배의 일은 <b>마카오 ↔ 나가사키</b>를 잇는 것!', 'galleon:ngs': '에스파냐 갈레온은 <b>아카풀코 ↔ 마닐라</b>를 오갔어요.'},
+    card: ['명의 바다 — 해금 속의 은', '<p>명은 왜구를 막으려 백성이 바다로 나가 무역하는 것을 막았다(<b>해금</b>). 1567년 <b>월항</b>(장저우)만 열어 중국 상인이 남쪽 바다로 나가게 했다 — 그래도 일본행은 금지.</p><ul class="rule"><li><b>에스파냐 갈레온</b>: 아카풀코(태평양) → 마닐라에 <b>아메리카 은</b>을 내림</li><li><b>중국 정크</b>: 월항 → 마닐라(비단을 주고 은을 받음) → 월항</li><li><b>포르투갈 나우선</b>: 마카오 → 나가사키(생사를 주고 <b>일본 은</b>) → 마카오</li></ul><p>은이 월항 · 마카오에 닿으면 베이징까지 흘러가 세금이 된다 — <b>일조편법</b>. 배를 눌러 항구까지 <b>뱃길을 그려요</b>. 해적을 만나면 잃고, 부딪히면 멈춰 서요!</p>'],
+    who: {n: '월항의 관리', look: {hat: 'samo', coat: 'yuanling', robe: '#a83a2a', trim: '#e8c070', sash: '#2a2420', beard: 'long'}}},
+  {n: '2막 · 청의 바다', y: '1757년 뒤', T: 120, goal: 30, box: [104, 9, 127, 31.5], ports: ['gz', 'xm', 'nb', 'mnl'], exits: ['ind', 'bat', 'aca2'], gap: 4.6, max: 6, typhoon: 1, meter: '베이징에 닿은 은',
+    spawn: [{k: 'eic', w: 4, from: 'ind', legs: [{to: ['gz'], c: '은', do: 'silver3'}, {to: ['ind'], c: '차 · 비단 · 도자기'}]}, {k: 'junk', w: 4, from: 'xm', legs: [{to: ['mnl', 'bat'], c: '차 · 비단', do: 'take'}, {to: ['xm'], c: '은', do: 'silver'}]},
+      {k: 'galleon', w: 2, from: 'aca2', legs: [{to: ['mnl'], c: '아메리카 은', do: 'stock'}, {to: ['aca2'], c: '중국 비단'}]}],
+    why: {'eic:nb': '<b>1757년</b>부터 서양 배는 <b>광저우 한 곳</b>에서만, 허가받은 <b>공행</b> 상인과 거래했어요.', 'eic:xm': '<b>1757년</b>부터 서양 배는 <b>광저우 한 곳</b>에서만, 허가받은 <b>공행</b> 상인과 거래했어요.', 'eic:mnl': '영국 배는 은을 싣고 <b>광저우</b>로 — 차를 사러 왔어요.', 'junk:gz': '이 정크는 <b>샤먼</b>에서 남쪽 바다(마닐라 · 바타비아)로 오가요.', 'junk:nb': '이 정크는 <b>샤먼</b>에서 남쪽 바다(마닐라 · 바타비아)로 오가요.', 'galleon:gz': '갈레온은 <b>아카풀코 ↔ 마닐라</b> — 청과는 중국 상인이 마닐라에서 거래했어요.', 'galleon:xm': '갈레온은 <b>아카풀코 ↔ 마닐라</b> — 청과는 중국 상인이 마닐라에서 거래했어요.', 'galleon:nb': '갈레온은 <b>아카풀코 ↔ 마닐라</b>를 오갔어요.'},
+    card: ['청의 바다 — 광저우 한 곳', '<p>만주족의 청은 바다를 다시 열었다가, <b>1757년</b> 서양 배의 무역을 <b>광저우 한 곳</b>으로 묶고 허가받은 <b>공행</b> 상인만 거래하게 했다. 차 · 비단 · 도자기를 팔고 은을 받았다.</p><ul class="rule"><li><b>영국 동인도 회사 배</b>: 인도 · 영국 쪽 → <b>광저우</b>(은을 내고 차를 삼) → 인도 · 영국 쪽</li><li><b>중국 정크</b>: 샤먼 → 마닐라 또는 바타비아 쪽 → 샤먼(은)</li><li><b>갈레온</b>은 여전히 아카풀코 → 마닐라</li></ul><p>세금도 은으로 — 사람 머릿수 세를 땅 세에 합친 <b>지정은제</b>. 남동쪽에서 <b>태풍</b>이 올라와요!</p>'],
+    who: {n: '광저우 해관의 관리', look: {hat: 'qing', coat: 'caftan', robe: '#2a3a6a', trim: '#e8c070', sash: '#c0392b', beard: 'short'}}},
+  {n: '3막 · 에도의 네 창구', y: '1641년 뒤', T: 120, goal: 22, box: [124.8, 28.4, 143.6, 43.9], ports: ['ngs', 'tsu', 'sat', 'mtm'], exits: ['nan', 'ning', 'pus', 'naha', 'ezo'], gap: 4.2, max: 7, meter: '막부가 허락한 무역',
+    spawn: [{k: 'voc', w: 3, from: 'nan', legs: [{to: ['ngs'], c: '후추 · 설탕 · 책', do: 'jp'}, {to: ['nan'], c: '일본 은 · 구리'}]}, {k: 'tojin', w: 3, from: 'ning', legs: [{to: ['ngs'], c: '비단실 · 약재', do: 'jp'}, {to: ['ning'], c: '일본 은'}]},
+      {k: 'tsus', w: 2, from: 'tsu', legs: [{to: ['pus'], c: '일본 은 · 구리', do: 'trade'}, {to: ['tsu'], c: '인삼 · 무명'}]}, {k: 'tong', w: 1, from: 'pus', legs: [{to: ['tsu'], c: '국서 · 통신사', do: 'envoy'}]},
+      {k: 'ryu', w: 2, from: 'naha', legs: [{to: ['sat'], c: '흑설탕 · 중국 물건', do: 'trade'}, {to: ['naha'], c: '일본 물건'}]}, {k: 'ainu', w: 2, from: 'ezo', legs: [{to: ['mtm'], c: '연어 · 다시마 · 모피', do: 'trade'}, {to: ['ezo'], c: '쌀 · 철 · 칠기'}]},
+      {k: 'pt', w: 2, from: 'nan', legs: [{to: ['nan', 'ning'], c: '선교사 · 비단', do: 'turn'}]}],
+    why: {voc: '네덜란드 사람은 <b>나가사키 데지마</b>에서만 무역했어요.', tojin: '중국 상인은 <b>나가사키</b>(당인 거리)에서만 무역했어요.', tsus: '일본 사람은 바다 밖으로 나갈 수 없었어요(1635) — <b>쓰시마 번</b>만 부산 왜관과 무역!', tong: '조선과의 외교 · 무역은 <b>쓰시마 번</b>이 맡았어요 — 통신사는 쓰시마를 거쳐 에도로.', ryu: '류큐는 <b>사쓰마 번</b>을 통해 일본과 이어졌어요(1609년 사쓰마의 침공 뒤).', ainu: '아이누와의 교역은 <b>마쓰마에 번</b>이 맡았어요.', pt: '<b>1639년</b>부터 포르투갈 배는 금지 — 크리스트교가 퍼질까 봐. <b>바다 끝으로 돌려보내요!</b>'},
+    card: ['에도의 바다 — 네 개의 창구', '<p>에도 막부는 크리스트교를 금하고 일본 사람이 바다 밖으로 나가는 것을 막았다. 포르투갈 배는 1639년부터 못 들어온다. 그래도 바다가 닫힌 것은 아니다 — 막부가 정한 <b>네 개의 창구</b>로만!</p><ul class="rule"><li><b>나가사키</b>: 네덜란드 배(데지마) · 중국 당선</li><li><b>쓰시마</b>: 조선(부산 왜관 · 통신사)</li><li><b>사쓰마</b>: 류큐 · <b>마쓰마에</b>: 아이누</li><li><b>포르투갈 배</b>는 남쪽 바다 끝이나 닝보 쪽으로 돌려보내기</li></ul><p>이번엔 일본 은이 이 창구로 <b>나가요</b>. 허락한 무역을 쌓아요.</p>'],
+    who: {n: '나가사키 부교소 관리', look: {hat: 'chonmage', coat: 'po', robe: '#3a3a4a', trim: '#e8dcc0', sash: '#6a2a2a', face: 'focus'}}}];
+const UPS = [{k: 'pilot', n: '물길 안내인', d: '배가 20% 빨라짐'}, {k: 'cargo', n: '큰 은궤', d: '한 번에 싣는 은(무역) +1'}, {k: 'watch', n: '봉화 망루', d: '해적 · 태풍이 느려지고, 배가 오래 기다림'}];
+const MERCH = {hat: 'fangjin', coat: 'caftan', robe: '#4a6a5a', trim: '#e8dcc0', sash: '#9a3a1a', beard: 'long', prop: 'scale', face: 'happy'};
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-silver', theme: 'nanban', immersive: true, dark: true, back: '../index.html#u4',
+  title: '은의 흐름', unit: '역사① 4단원 3차시 · 명·청과 에도 막부',
+  lead: '16~18세기 동아시아 바다, 배마다 손가락으로 뱃길을 그려 은을 날라요. 명의 해금 · 청의 광저우 · 에도의 네 창구 — 누가 어느 항구에 들어갈 수 있는지가 곧 그 나라의 다스림이에요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, MERCH)),
+    say: ['은은 무게로 센다네 — 한 냥, 두 냥!', '명은 바다를 막았는데, 은은 어째서 자꾸 들어올까?', '배를 눌러 뱃길을 그려 보게. 항구마다 들어올 수 있는 배가 다르다네!'],
+    symbols: ['銀', '一條鞭', '地丁銀', '海禁', '廣州', '出島', '對馬', '兩']},
+  modes: [{key: 'story', name: '세 시대의 바다', desc: '명의 해금 → 청의 광저우 → 에도의 네 창구', icon: '⛵'}, {key: 'rush', name: '은이 밀려온다', desc: '명 말의 바다 · 끝없이 · 배 셋을 잃으면 끝', icon: '🪙'}],
+  howto: ['<b>배를 누르고 끌어</b> 항구까지 뱃길을 그려요. 배는 그 선을 따라가요(땅에 닿으면 선이 끊겨요).', '배마다 들어갈 수 있는 항구가 정해져 있어요 — 그 시대의 법이에요. 잘못 가면 돌려보내져요.', '해적 · 태풍을 만나면 배를 잃고, 두 배가 <b>부딪히면</b> 멈춰 서요(다시 그려 주기). 오래 기다린 배는 돌아가요.', '은이 중국 항구에 닿으면 베이징까지 흘러가 세금이 돼요(일조편법 · 지정은제). 막마다 목표를 채워요.'],
+  recap: '<b>명</b>(1368~1644): 홍무제가 재상을 없애고 황제가 6부를 직접 거느렸다. 영락제는 정화의 함대를 인도양까지 보냈지만, 민간의 바다 무역은 막았다(<b>해금</b>, 조공 무역만). 1567년 월항을 열었고, 일본 · 아메리카의 <b>은</b>이 포르투갈 · 에스파냐 · 중국 상인을 타고 흘러들어 세금을 은으로 내는 <b>일조편법</b>이 시행되었다.<br><b>청</b>(1636~1912): 만주족이 한족을 다스리며 변발 · 문자의 옥(채찍)과 만한 병용 · 과거 · 『사고전서』(당근)를 함께 썼다. 세금은 <b>지정은제</b>(정세를 지세에 합쳐 은으로). 1757년부터 서양 배는 <b>광저우</b> 한 곳, <b>공행</b> 상인과만 거래 — 차 · 비단 · 도자기를 팔고 은을 받았다(→ 5단원 아편 전쟁).<br><b>에도 막부</b>(1603~1867): 쇼군이 다이묘를 거느리고(막번 체제) 산킨코타이로 묶었다. 크리스트교 · 해외 왕래를 금했지만 <b>나가사키</b>(네덜란드 · 중국) · <b>쓰시마</b>(조선) · <b>사쓰마</b>(류큐) · <b>마쓰마에</b>(아이누)의 네 창구로 바깥과 이어졌다 — 그래서 ‘쇄국’ 대신 ‘네 개의 창구’라고 설명하기도 한다. 도시의 조닌 문화(가부키 · 우키요에)가 꽃피었다.',
+  startLabel: '닻 올리기'
+});
+/* ---------- 땅 판정(지도 8단위 = 1칸) ---------- */
+const RW = Math.ceil(MW / 8), RH = Math.ceil(MH / 8), LAND = new Uint8Array(RW * RH);
+(() => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'); g.scale(1 / 8, 1 / 8); g.fillStyle = '#000';
+  SILVER_LAND.forEach(r => { g.beginPath(); for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i], r[i + 1]) : g.moveTo(r[i], r[i + 1]); g.closePath(); g.fill(); });
+  const d = g.getImageData(0, 0, RW, RH).data; for (let i = 0; i < RW * RH; i++) LAND[i] = d[i * 4 + 3] > 120 ? 1 : 0; })();
+const raw = (x, y) => { const i = Math.floor(x / 8), j = Math.floor(y / 8); return i >= 0 && j >= 0 && i < RW && j < RH && LAND[j * RW + i] === 1; };
+const isLand = (x, y) => raw(x, y) && raw(x - 14, y) && raw(x + 14, y) && raw(x, y - 14) && raw(x, y + 14);   /* 좁은 물목 · 바닷가는 지나가게(약 14km 깎음) */
+function segLand(a, b){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 9); for (let k = 1; k <= n; k++) { const f = k / n; if (isLand(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)) return true; } return false; }
+Object.values(PL).forEach(p => { if (!raw(...p.m)) return; for (let r = 8; r < 200; r += 8) for (let a = 0; a < 6.28; a += .4) { const q = [p.m[0] + Math.cos(a) * r, p.m[1] + Math.sin(a) * r]; if (!raw(...q)) { p.m = q; return; } } });   /* 정박 자리가 땅 위면 가까운 바다로 */
+function segNear(a, b, avoid){ const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 30); for (let k = 1; k < n; k++) { const f = k / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; if (avoid.some(([m, r]) => Math.hypot(x - m[0], y - m[1]) < r)) return true; } return false; }
+/* 길 찾기(봇 · 타이틀 화면 · 점검용): 30단위 칸 BFS → 보이는 곳끼리 줄이기 */
+function route(from, to, avoid){ const C = 30, gw = Math.ceil(MW / C), gh = Math.ceil(MH / C), id = (i, j) => j * gw + i, prev = new Int32Array(gw * gh).fill(-1);
+  const s = [Math.floor(from[0] / C), Math.floor(from[1] / C)], e = [Math.floor(to[0] / C), Math.floor(to[1] / C)], q = [id(...s)]; prev[q[0]] = q[0]; let found = -1;
+  for (let h = 0; h < q.length; h++) { const c = q[h], i = c % gw, j = (c - i) / gw; if (Math.abs(i - e[0]) <= 1 && Math.abs(j - e[1]) <= 1) { found = c; break; }
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= gw || b >= gh) continue; const n = id(a, b); if (prev[n] !== -1) continue; if (raw((a + .5) * C, (b + .5) * C)) continue; if (avoid && Math.abs(a - s[0]) + Math.abs(b - s[1]) > 2 && avoid.some(([m, r]) => Math.hypot((a + .5) * C - m[0], (b + .5) * C - m[1]) < r)) continue; prev[n] = c; q.push(n); } }
+  if (found < 0) return [from, to]; const cells = []; for (let c = found; ; c = prev[c]) { cells.push([(c % gw + .5) * C, (Math.floor(c / gw) + .5) * C]); if (prev[c] === c) break; } cells.reverse(); cells[0] = from; cells.push(to);
+  const out = [cells[0]]; let k = 0; while (k < cells.length - 1) { let j = cells.length - 1; while (j > k + 1 && (segLand(cells[k], cells[j]) || (avoid && segNear(cells[k], cells[j], avoid)))) j--; out.push(cells[j]); k = j; } return out; }
+/* ---------- 상태 ---------- */
+let G = null, sid = 0;
+const ui = app.el('div', {class: 'sv-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'sv-hud'}); ui.appendChild(hud);
+const say = app.el('div', {class: 'sv-say'}); ui.appendChild(say);
+const tag = app.el('div', {class: 'sv-tag'}); ui.appendChild(tag);
+const ev = app.el('div', {class: 'sv-ev', hidden: ''}); ui.appendChild(ev);
+ev.addEventListener('pointerdown', x => x.stopPropagation());
+let sayT = 0; function tell(m, k, s){ say.innerHTML = m; say.className = 'sv-say on ' + (k || ''); sayT = s || 3.6; }
+function newGame(mode){ G = {mode, n: 0, up: {pilot: 0, cargo: 0, watch: 0}, total: 0, log: [], over: false, pause: true, lostAll: 0, retry: 0}; startAct(0); }
+function startAct(i){ const A = G.mode === 'rush' ? Object.assign({}, ACTS[0], {n: '은이 밀려온다', y: '명 말 · 1580~1620년대', T: 1e9, goal: 0, gap: 4.6}) : ACTS[i]; G.n = i; G.A = A;
+  Object.assign(G, {deck: null, t: 0, tax: 0, stock: 2, ships: [], pir: [], ty: [], flows: [], fx: [], next: 1.2, lost: 0, wrong: 0, draw: null, away: [], tyNext: 14, cam: null, layer: null});
+  if (A.pirate) G.pir.push({m: LL(124.6, 27.4).slice(), h: LL(124.4, 27.3), wp: null});
+  buildSide(); renderHud();
+  if (G.mode === 'rush') card('은이 밀려온다', '<p>명 말, 일본 · 아메리카의 은이 끝없이 밀려온다. 갈레온 · 정크 · 나우선의 뱃길을 그려 은을 베이징까지 — <b>배를 셋 잃으면</b> 끝. 갈수록 배가 자주 와요.</p>', ACTS[0].who.look);
+  else card(`${A.n.split(" · ")[0]} · ${A.card[0]}`, A.card[1], A.who.look); }
+function card(t, html, look, next, ups){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${ups ? `<div class="ups">${ups.map((u, k) => `<button type="button" class="sv-up" data-k="${k}"><b>${u.n}</b><small>${u.d}</small></button>`).join('')}</div>` : ''}</div>${ups ? '' : '<button type="button" class="ok" id="svOk">출항</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (ups) ev.querySelectorAll('.sv-up').forEach(b => b.onclick = () => { G.up[ups[+b.dataset.k].k]++; go(); }); else { const ok = ev.querySelector('#svOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* ---------- 화면 좌표 ---------- */
+let W = 0, H = 0;
+function camFor(w, h){ const [l0, b0, l1, b1] = G.A.box, a = LL(l0, b1), b = LL(l1, b0), bw = b[0] - a[0], bh = b[1] - a[1], por = h > w * 1.05;
+  const s = por ? Math.min((w - 8) / bw, (h - 96) / bh) : Math.min((w - 20) / bw, (h - 70) / bh); const S = Math.max(s, w / MW, h / MH), ox = D.clamp(w / 2 - (a[0] + bw / 2) * S, w - MW * S, 0), oy = D.clamp(h / 2 + (por ? 14 : 12) - (a[1] + bh / 2) * S, h - MH * S, 0), sm = G.n === 2 && G.mode !== 'rush' ? .82 : 1;   /* 지도 끝이 화면 안으로 들어오지 않게 */
+  return {s: S, ox, oy, por, shipR: (por ? 9 : 11) * (sm < 1 ? .9 : 1), catchR: (por ? 22 : 26) * sm}; }
+const toS = m => [m[0] * G.cam.s + G.cam.ox, m[1] * G.cam.s + G.cam.oy], toM = (x, y) => [(x - G.cam.ox) / G.cam.s, (y - G.cam.oy) / G.cam.s];
+const pxd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * G.cam.s;
+const actKeys = () => G.A.ports.concat(G.A.exits);
+const PIR_R = 64;   /* 해적이 배를 알아채는 거리(화면 px) */
+const speed = () => 44 * (1 + .2 * G.up.pilot) / G.cam.s;   /* 화면에서 1초에 44px */
+/* ---------- 배 ---------- */
+function spawn(){ const A = G.A; if (!G.deck || !G.deck.length) { G.deck = A.spawn.flatMap(s => Array(s.w).fill(s)).sort(() => Math.random() - .5); }   /* 섞은 카드 더미에서 한 장씩(배 종류가 너무 치우치지 않게) */
+  const sp = G.deck[G.deck.length - 1], P = PL[sp.from], busy = G.ships.some(s => s.st !== 'away' && pxd(s.m, P.m) < 40); if (busy) return; G.deck.pop();
+  const sh = {id: ++sid, k: sp.k, legs: sp.legs, li: 0, m: P.m.slice(), path: null, pi: 0, target: null, pat: 1, st: P.exit ? 'enter' : 'wait', et: 2.2, at: sp.from, amt: 0};
+  if (P.exit) { const c = LL((A.box[0] + A.box[2]) / 2, (A.box[1] + A.box[3]) / 2), d = Math.hypot(c[0] - P.m[0], c[1] - P.m[1]); sh.dir = [(c[0] - P.m[0]) / d, (c[1] - P.m[1]) / d]; }
+  G.ships.push(sh); }
+const leg = s => s.legs[s.li];
+function setPath(s, pts, target){ s.path = pts; s.pi = 1; s.target = target; s.st = 'sail'; }
+function arrive(s, key){ const L = leg(s), A = G.A, P = PL[key];
+  if (!L.to.includes(key)) { G.wrong++; s.pat = Math.max(.05, s.pat - .3); const msg = A.why[s.k + ':' + key] || A.why[s.k] || `${SHIP[s.k].n}의 볼일은 ${P.n}이(가) 아니에요.`; tell(msg, 'bad', 5); app.sfx.bad();
+    if (s.k === 'pt') { G.tax = Math.max(0, G.tax - 2); G.fx.push({m: P.m.slice(), txt: '선교사가 숨어들었다 −2', t: 0, life: 1.8, col: '#ffb0a0'}); }
+    const back = s.path && s.path.length > 1 ? s.path[Math.max(0, s.pi - 2)] : s.m; const d = Math.hypot(back[0] - P.m[0], back[1] - P.m[1]) || 1, k = Math.min(1, 46 / G.cam.s / d); s.m = [P.m[0] + (back[0] - P.m[0]) * k, P.m[1] + (back[1] - P.m[1]) * k]; s.path = null; s.target = null; s.st = 'wait'; return; }
+  const cg = G.up.cargo; let gain = 0;
+  if (L.do === 'stock') { G.stock += 3 + cg; G.fx.push({m: P.m.slice(), txt: `아메리카 은 +${3 + cg}`, t: 0, life: 1.6}); }
+  if (L.do === 'take') { if (key === 'bat') s.amt = 2 + cg; else { s.li++; s.pat = 1; s.st = 'trade'; s.tt = 1.2; s.wantStock = true; s.at = key; s.m = slotAt(key, s); s.path = null; s.target = null; app.sfx.pop(); return; } }
+  if (L.do === 'jp') { s.amt = (s.k === 'nau' ? 3 : 1) + cg; if (G.A.ports.includes('ngs')) G.flows.push(flow(FLOWS.iwami.concat([PL.ngs.ll]), 0, 'out')); if (s.k !== 'nau') gain = 1 + cg; }
+  if (L.do === 'silver') { const a = s.amt || 1; G.flows.push(flow(FLOWS[key], a)); G.fx.push({m: P.m.slice(), txt: `은 ${a}상자 → 베이징`, t: 0, life: 1.6}); }
+  if (L.do === 'silver3') { const a = 3 + cg; G.flows.push(flow(FLOWS[key], a)); G.fx.push({m: P.m.slice(), txt: `공행이 은 ${a}상자를 받음`, t: 0, life: 1.6}); }
+  if (L.do === 'trade') { gain = 1 + cg; if (key === 'pus') G.flows.push(flow([PL.tsu.ll, [129.1, 34.9]], 0, 'out')); }
+  if (L.do === 'envoy') { gain = 2; tell('조선 통신사가 쓰시마에 닿았다 — 쓰시마 번의 안내로 에도까지(쇼군이 바뀔 때마다).', 'good'); }
+  if (L.do === 'turn') { gain = 1; tell('포르투갈 배를 돌려보냈다 — 막부는 크리스트교가 퍼지는 것을 막았다(1639).', 'good'); }
+  if (gain) { G.tax += gain; G.fx.push({m: P.m.slice(), txt: `무역 +${gain}`, t: 0, life: 1.5}); }
+  app.sfx.ok(); G.done = (G.done || 0) + 1;
+  if (s.li + 1 >= s.legs.length) { s.st = 'gone'; return; }
+  s.li++; s.path = null; s.target = null; s.pat = 1;
+  if (P.exit) { s.st = 'away'; s.tt = 4 + Math.random() * 3; s.at = key; } else { s.st = 'trade'; s.tt = 1.4; s.at = key; s.m = slotAt(key, s); } }
+function slotAt(key, s){ const P = PL[key], n = G.ships.filter(o => o !== s && o.at === key && (o.st === 'trade' || o.st === 'wait') && pxd(o.m, P.m) < 34).length, a = n * 2.1 + .6, r = n ? 20 / G.cam.s : 0; return [P.m[0] + Math.cos(a) * r, P.m[1] + Math.sin(a) * r]; }
+function flow(lls, amt, kind){ const pts = lls.map(p => LL(...p)); let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return {pts, L, d: 0, amt, kind}; }
+function bump(s, o){ const d = Math.hypot(s.m[0] - o.m[0], s.m[1] - o.m[1]) || 1, k = 14 / G.cam.s; s.m = [s.m[0] + (s.m[0] - o.m[0]) / d * k, s.m[1] + (s.m[1] - o.m[1]) / d * k]; if (isLand(...s.m)) s.m = [s.m[0] - (s.m[0] - o.m[0]) / d * k, s.m[1] - (s.m[1] - o.m[1]) / d * k]; s.path = null; s.target = null; s.st = 'wait'; s.pat = Math.max(.1, s.pat - .2); G.bumps = (G.bumps || 0) + 1; }
+function lose(s, why, fx){ (G.ll = G.ll || []).push(fx + ':' + s.k); s.st = 'gone'; G.lost++; G.lostAll++; G.fx.push({m: s.m.slice(), txt: fx || '배를 잃었다', t: 0, life: 1.6, col: '#ffb0a0', wreck: 1}); tell(why, 'bad', 4); app.sfx.bad(); }
+/* ---------- 흐름 ---------- */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'sv-say'; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); if (G.pause || !G.cam) return;
+  G.t += dt; const A = G.A, sp = speed(), R = G.cam.shipR, w = G.up.watch;
+  const gap = (G.mode === 'rush' ? Math.max(2.2, A.gap - G.t / 40) : A.gap); if ((G.next -= dt) <= 0 && G.t < A.T - 8) { G.next = gap * (.75 + Math.random() * .5); if (G.ships.filter(s => s.st !== 'away' && s.st !== 'gone').length < A.max) spawn(); }
+  for (const s of G.ships) {
+    if (s.st === 'enter') { s.m[0] += s.dir[0] * sp * .55 * dt; s.m[1] += s.dir[1] * sp * .55 * dt; if ((s.et -= dt) <= 0 || isLand(...s.m)) s.st = 'wait'; }
+    else if (s.st === 'wait') { s.pat -= dt / (26 * (1 + .3 * w)); if (s.pat <= 0) lose(s, `${SHIP[s.k].n}이(가) 뱃길을 기다리다 돌아갔다.`, '돌아감'); }
+    else if (s.st === 'sail') { let move = sp * dt; while (move > 0 && s.path && s.pi < s.path.length) { const p = s.path[s.pi], d = Math.hypot(p[0] - s.m[0], p[1] - s.m[1]); if (d <= move) { s.m = p.slice(); s.pi++; move -= d; } else { s.m[0] += (p[0] - s.m[0]) / d * move; s.m[1] += (p[1] - s.m[1]) / d * move; s.dx = p[0] - s.m[0]; move = 0; } }
+      if (!s.path || s.pi >= s.path.length) { if (s.target) arrive(s, s.target); else { s.st = 'wait'; s.path = null; } } }
+    else if (s.st === 'trade') { if (s.wantStock) { if (G.stock > 0) { s.tt -= dt; if (s.tt <= 0) { s.amt = Math.min(G.stock, 2 + G.up.cargo); G.stock -= s.amt; s.wantStock = false; s.st = 'wait'; G.fx.push({m: s.m.slice(), txt: `비단 ↔ 은 ${s.amt}상자`, t: 0, life: 1.4}); app.sfx.pop(); } } else { s.pat -= dt / 40; if (s.pat <= 0) lose(s, '마닐라에 은이 없어 정크가 빈손으로 돌아갔다 — 갈레온이 은을 내려야 해요.', '빈손'); } }
+      else if ((s.tt -= dt) <= 0) s.st = 'wait'; }
+    else if (s.st === 'away') { if ((s.tt -= dt) <= 0) { const P = PL[s.at]; if (!G.ships.some(o => o !== s && o.st !== 'away' && o.st !== 'gone' && pxd(o.m, P.m) < 40)) { s.m = P.m.slice(); s.st = 'enter'; s.et = 1.6; const c = LL((A.box[0] + A.box[2]) / 2, (A.box[1] + A.box[3]) / 2), d = Math.hypot(c[0] - s.m[0], c[1] - s.m[1]); s.dir = [(c[0] - s.m[0]) / d, (c[1] - s.m[1]) / d]; } else s.tt = .5; } } }
+  /* 부딪힘(항구 · 바다 끝 가까이는 빼고) */
+  const live = G.ships.filter(s => s.st === 'sail' || s.st === 'wait' || s.st === 'enter'), nearDock = s => actKeys().some(k => pxd(s.m, PL[k].m) < 46);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j]; if (a.st === 'gone' || b.st === 'gone') continue; if (a.st !== 'sail' || b.st !== 'sail') continue; const dd = pxd(a.m, b.m); if (dd < R * 4.5 && !nearDock(a) && !nearDock(b)) { a.warn = b.warn = .3; } if (dd < R * 1.3 && !nearDock(a) && !nearDock(b)) { bump(a, b); bump(b, a); G.fx.push({m: a.m.slice(), txt: '쿵! 뱃길이 엉켰다', t: 0, life: 1.4, col: '#ffb0a0', wreck: 1}); tell(`${SHIP[a.k].n}와(과) ${SHIP[b.k].n}이(가) 부딪혀 멈췄다 — 뱃길이 엇갈리지 않게 다시 그려요.`, 'bad'); app.sfx.bad(); } }
+  /* 해적 */
+  for (const p of G.pir) { const ps = 19 / G.cam.s * (1 - .3 * w) * (G.mode === 'rush' ? 1 + Math.min(.4, G.t / 300) : 1); let tg = null, best = PIR_R / G.cam.s; p.cool = Math.max(0, (p.cool || 0) - dt);
+    if (!p.cool) for (const s of live) if (s.st !== 'gone' && s.st !== 'enter' && !actKeys().some(k => pxd(s.m, PL[k].m) < 60)) { const d = Math.hypot(s.m[0] - p.m[0], s.m[1] - p.m[1]); if (d < best) { best = d; tg = s; } }
+    if (tg) { p.chase = (p.chase || 0) + dt; if (p.chase > 4) { p.chase = 0; p.cool = 4; tg = null; } } else p.chase = 0;   /* 4초 쫓다 놓치면 4초 쉼 */
+    if (!tg && (!p.wp || Math.hypot(p.wp[0] - p.m[0], p.wp[1] - p.m[1]) < 20)) { for (let k = 0; k < 20; k++) { const q = [p.h[0] + (Math.random() - .5) * 600, p.h[1] + (Math.random() - .5) * 500]; if (!raw(...q)) { p.wp = q; break; } } }
+    const goal = tg ? tg.m : p.wp || p.h, d = Math.hypot(goal[0] - p.m[0], goal[1] - p.m[1]) || 1, nx = p.m[0] + (goal[0] - p.m[0]) / d * ps * dt, ny = p.m[1] + (goal[1] - p.m[1]) / d * ps * dt;
+    if (!raw(nx, ny)) { p.dx = nx - p.m[0]; p.m = [nx, ny]; } else p.wp = null; p.hunt = !!tg;
+    if (tg && pxd(tg.m, p.m) < R * 1.8) { lose(tg, `해적이 ${SHIP[tg.k].n}을(를) 털었다! 해적 배에서 멀리 돌아가요.`, '해적'); } }
+  if (A.pirate && G.pir.length < 2 && G.t > 60) G.pir.push({m: LL(116.8, 19.6).slice(), h: LL(116.6, 19.8), wp: null});
+  /* 태풍 */
+  if (A.typhoon) { if ((G.tyNext -= dt) <= 0) { G.tyNext = 34; const a = LL(126 + Math.random() * 1.5, 9 + Math.random() * 4), b = LL(111 + Math.random() * 5, 25 + Math.random() * 3), d = Math.hypot(b[0] - a[0], b[1] - a[1]); G.ty.push({m: a, v: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], life: 46, rot: 0}); tell('남동쪽에서 <b>태풍</b>이 올라온다 — 피해서 뱃길을 그려요!', 'bad'); }
+    for (const T of G.ty) { const ts = 15 / G.cam.s * (1 - .3 * w); T.m[0] += T.v[0] * ts * dt; T.m[1] += T.v[1] * ts * dt; T.life -= dt; T.rot += dt * 2.4; for (const s of live) if (s.st !== 'gone' && !nearDock(s) && pxd(s.m, T.m) < 46) lose(s, `${SHIP[s.k].n}이(가) 태풍에 휩쓸렸다!`, '태풍'); }
+    G.ty = G.ty.filter(T => T.life > 0); }
+  /* 은의 흐름 */
+  for (const f of G.flows) { f.d += 520 * dt; if (f.d >= f.L && !f.done) { f.done = 1; if (f.amt) { G.tax += f.amt; app.sfx.drip(); } } }
+  G.flows = G.flows.filter(f => !f.done || f.d < f.L + 200);
+  G.ships = G.ships.filter(s => s.st !== 'gone'); if (G.draw && G.draw.s.st === 'gone') G.draw = null;
+  if (G.mode === 'rush') { if (G.lost >= 3) return endAct(); } else if (G.t >= A.T) endAct();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function endAct(){ G.pause = true; G.draw = null; tag.style.display = 'none'; const A = G.A, inflight = G.flows.filter(f => !f.done).reduce((a, f) => a + (f.amt || 0), 0); G.tax += inflight; G.flows = [];
+  if (G.mode === 'rush') { G.over = true; const n = G.tax, stars = n >= 36 ? 3 : n >= 20 ? 2 : n >= 8 ? 1 : 0, prev = app.store.get('m1-silver:best-rush', 0); if (n > prev) app.store.set('m1-silver:best-rush', n);
+    return app.finish({stars, best: `은 ${n}상자`, bestValue: n, title: stars >= 3 ? '은의 바다를 다스렸다' : stars >= 2 ? '은이 베이징으로' : '뱃길이 엉켰다', summary: `${Math.round(G.t)}초 동안 은 ${n}상자를 베이징까지(최고 ${Math.max(prev, n)}) · 잘못 간 배 ${G.wrong}<br>해금 속에서도 은은 마카오 · 월항 · 마닐라를 거쳐 들어왔고, 명은 세금을 은으로 거두었어요(일조편법).`}); }
+  const win = G.tax >= A.goal; G.total += G.tax; G.log.push({n: A.n, tax: G.tax, win, lost: G.lost, wrong: G.wrong});
+  if (win) { app.sfx.win(); app.confetti(40); if (G.n < 2) return card(`${A.n} — ${A.meter} ${G.tax}`, `<p>목표 ${A.goal} · 잃은 배 ${G.lost} · 잘못 간 배 ${G.wrong}</p><p>다음 시대로 가기 전에 하나를 고르세요.</p>`, A.who.look, () => startAct(G.n + 1), UPS); }
+  else if (!G.retry) { G.retry = 1; G.total -= G.tax; G.log.pop(); return card(`${A.n} — 목표를 채우지 못했다`, `<p>${A.meter} ${G.tax} / 목표 ${A.goal} · 잃은 배 ${G.lost} · 잘못 간 배 ${G.wrong}.</p><p>${G.n === 0 ? '갈레온이 마닐라에 은을 내려야 정크가 은을 받아 와요. 포르투갈 배는 마카오 ↔ 나가사키.' : G.n === 1 ? '영국 배는 광저우로만! 태풍이 지나는 길을 피해요.' : '배마다 창구가 하나 — 포르투갈 배는 바다 끝으로 돌려보내요.'}</p><p>한 번 더 해 볼 수 있어요.</p>`, A.who.look, () => startAct(G.n)); }
+  finish(); }
+function finish(){ G.over = true; const won = G.log.filter(l => l.win).length, stars = won >= 3 && !G.retry ? 3 : won >= 3 ? 2 : won ? 1 : 0, prev = app.store.get('m1-silver:best-story', 0); if (G.total > prev) app.store.set('m1-silver:best-story', G.total);
+  setTimeout(() => app.finish({stars, best: `세 시대 ${G.total}`, bestValue: G.total, title: won >= 3 ? '명 · 청 · 에도의 바다를 건넜다' : won ? '은을 실어 날랐다' : '뱃길이 끊겼다', summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.win ? '✔' : '✘'} ${l.tax}`).join(' · ')} · 잃은 배 ${G.lostAll}<br>명은 바다를 막았지만 은은 마카오 · 월항 · 마닐라로 흘러들었고, 청은 광저우 한 곳, 에도는 네 창구로 바깥을 ‘골라서’ 만났어요.`}), 500); }
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G) return; const A = G.A;
+  hud.innerHTML = `<span><b>${A.n}</b> ${A.y}</span><span class="meter">${A.meter} <b>${G.tax}</b>${A.goal ? ` / ${A.goal}` : ''}</span>${G.mode === 'rush' ? `<span>잃은 배 ${G.lost}/3</span>` : `<span>남은 때 <b>${Math.max(0, Math.ceil(A.T - G.t))}</b>초</span><span>잃은 배 ${G.lost}</span>`}${A.ports.includes('mnl') ? `<span>마닐라의 은 <b>${G.stock}</b></span>` : ''}`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); const A = G.A;
+  app.panel('이 바다의 법', `<ul class="rules" style="padding-left:18px;margin:0">${G.n === 0 || G.mode === 'rush' ? '<li><b>해금</b>: 민간 바다 무역 금지 — 1567년 월항만 열고 일본행은 금지.</li><li><b>마카오</b>(1557~): 포르투갈이 중국 생사 ↔ 일본 은.</li><li><b>마닐라</b>(1571~): 에스파냐 갈레온이 아메리카 은을 내림 → 중국 정크가 비단과 바꿈.</li><li><b>일조편법</b>: 세금 · 부역을 은으로 한데 묶어 냄.</li>' : G.n === 1 ? '<li><b>광저우 체제</b>(1757~): 서양 배는 광저우 한 곳, 공행 상인과만.</li><li>차 · 비단 · 도자기를 팔고 <b>은</b>을 받음.</li><li>정크는 샤먼 등에서 마닐라 · 바타비아로.</li><li><b>지정은제</b>: 정세를 지세에 합쳐 은으로.</li>' : '<li>크리스트교 · 일본인 해외 왕래 금지, <b>포르투갈 배 금지</b>(1639).</li><li><b>나가사키</b>: 네덜란드(데지마) · 중국.</li><li><b>쓰시마</b>: 조선(부산 왜관 · 통신사).</li><li><b>사쓰마</b>: 류큐 · <b>마쓰마에</b>: 아이누.</li><li>그래서 ‘쇄국’ 대신 ‘네 개의 창구’라고도 해요.</li>'}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">몇 달 걸린 계절풍 항해를 몇 초로, 뱃길을 손으로 그린 선으로 줄였어요. 은 상자 수 · 배 빠르기 · 해적 · 태풍은 게임용이에요. 해안선은 실제 지도(Natural Earth)지만, 은이 베이징으로 가는 선은 대운하 · 강길을 대강 그린 것이에요. 갈레온 무역은 1565~1815년, 포르투갈의 나가사키 무역은 1571~1639년의 일이에요.</p>'); }
+/* ---------- 그리기 ---------- */
+function mapLayer(w, h){ const d = devicePixelRatio || 1, c = document.createElement('canvas'); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const sea = g.createLinearGradient(0, 0, 0, h); sea.addColorStop(0, '#1a4a56'); sea.addColorStop(1, '#0e2c36'); g.fillStyle = sea; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(160,214,224,.09)'; g.lineWidth = 1.2; const cs = 26; for (let y = 0, r = 0; y < h + cs; y += cs / 2, r++) for (let x = (r % 2) * cs / 2; x < w + cs; x += cs) for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(x, y, k * cs / 6.5, Math.PI, 0); g.stroke(); }   /* 청해파 물결 */
+  const s = G.cam.s, tr = (r) => { g.beginPath(); for (let i = 0; i < r.length; i += 2) { const x = r[i] * s + G.cam.ox, y = r[i + 1] * s + G.cam.oy; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = '#c9ab68'; SILVER_LAND.forEach(r => { tr(r); g.fill(); }); g.restore();
+  g.save(); g.beginPath(); SILVER_LAND.forEach(r => { for (let i = 0; i < r.length; i += 2) { const x = r[i] * s + G.cam.ox, y = r[i + 1] * s + G.cam.oy; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }); g.clip();
+  const lg = g.createLinearGradient(0, 0, w, h); lg.addColorStop(0, 'rgba(255,240,190,.25)'); lg.addColorStop(1, 'rgba(120,90,40,.2)'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  const rnd = D.rng(7); for (let k = 0; k < 140; k++) { const m = [rnd() * MW, rnd() * MH]; if (!isLand(...m)) continue; const [x, y] = toS(m), sz = 7 + rnd() * 9; g.fillStyle = rnd() < .5 ? '#6a8a5a' : '#58785a'; g.beginPath(); g.moveTo(x - sz, y + sz * .4); g.quadraticCurveTo(x - sz * .3, y - sz, x, y - sz * .9); g.quadraticCurveTo(x + sz * .4, y - sz, x + sz, y + sz * .4); g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,50,30,.5)'; g.lineWidth = 1; g.stroke(); g.fillStyle = 'rgba(240,240,220,.5)'; g.beginPath(); g.arc(x - sz * .1, y - sz * .7, sz * .18, 0, 7); g.fill(); }   /* 병풍 그림의 푸른 산 */
+  g.restore();
+  g.strokeStyle = '#3a2a18'; g.lineWidth = 1.5; SILVER_LAND.forEach(r => { tr(r); g.stroke(); }); g.strokeStyle = 'rgba(255,246,214,.35)'; g.lineWidth = 3.5; g.globalCompositeOperation = 'destination-over'; SILVER_LAND.forEach(r => { tr(r); g.stroke(); }); g.globalCompositeOperation = 'source-over';
+  /* 은 길(대운하 · 강길) */ g.setLineDash([4, 5]); g.strokeStyle = 'rgba(230,236,240,.55)'; g.lineWidth = 2; const fk = G.A.ports.filter(k => FLOWS[k]); fk.forEach(k => { g.beginPath(); FLOWS[k].forEach((p, i) => { const [x, y] = toS(LL(...p)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }); if (G.n === 2 && G.mode !== 'rush') { g.beginPath(); FLOWS.iwami.forEach((p, i) => { const [x, y] = toS(LL(...p)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } g.setLineDash([]);
+  PLACES.forEach(([n, lo, la, sz, sea]) => { if ((n === '명' && G.n !== 0 && G.mode !== 'rush') || (n === '청' && (G.n !== 1 || G.mode === 'rush'))) return; const [x, y] = toS(LL(lo, la)); if (x < -40 || y < -20 || x > w + 40 || y > h + 20) return; D.text(g, n, x, y, {size: sz * (G.cam.por ? .85 : 1), weight: 700, color: sea ? 'rgba(200,230,236,.5)' : 'rgba(60,36,18,.75)', stroke: sea ? null : 'rgba(255,240,200,.5)', strokeW: 3}); });
+  /* 금박 구름(金雲) — 위 · 아래 가장자리 */ const cloud = (x, y, r) => { const gg = g.createLinearGradient(x, y - r, x, y + r); gg.addColorStop(0, '#f6dc8a'); gg.addColorStop(.6, '#e0b450'); gg.addColorStop(1, '#b8882a'); g.fillStyle = gg; g.strokeStyle = 'rgba(120,80,20,.55)'; g.lineWidth = 1.2; g.beginPath(); for (let k = -3; k <= 3; k++) g.arc(x + k * r * .6, y + Math.abs(k) * r * .12, r * (.62 - Math.abs(k) * .06), Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,250,220,.55)'; for (let k = 0; k < 6; k++) { g.fillRect(x - r * 1.6 + k * r * .55, y - r * .25 + (k % 2) * 4, 2, 2); } };
+  for (let x = 40, k = 0; x < w + 80; x += 170, k++) { cloud(x, -4 + (k % 2) * 10, 34); cloud(x + 85, h + 14 - (k % 2) * 8, 30); }
+  g.strokeStyle = '#e8c060'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); g.strokeStyle = '#9a3a1a'; g.lineWidth = 1; g.strokeRect(6, 6, w - 12, h - 12);
+  return c; }
+function sycee(g, x, y, r){ const gr = g.createLinearGradient(x, y - r, x, y + r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.5, '#c8d0d8'); gr.addColorStop(1, '#7a8692'); g.fillStyle = gr; g.strokeStyle = '#2a3038'; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(x - r * 1.3, y - r * .5); g.quadraticCurveTo(x - r * 1.1, y + r * .8, x, y + r * .8); g.quadraticCurveTo(x + r * 1.1, y + r * .8, x + r * 1.3, y - r * .5); g.quadraticCurveTo(x + r * .6, y - r * .1, x, y - r * .1); g.quadraticCurveTo(x - r * .6, y - r * .1, x - r * 1.3, y - r * .5); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(x, y - r * .15, r * .45, r * .35, 0, 0, 7); g.fill(); g.stroke(); }   /* 말굽 모양 은덩이(원보) */
+function bale(g, x, y, r, col){ g.fillStyle = col || '#d8c090'; g.strokeStyle = '#2a1a10'; g.lineWidth = 1.2; D.rr(g, x - r, y - r * .7, r * 2, r * 1.4, 3); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r * .7); g.lineTo(x, y + r * .7); g.stroke(); }
+function shipDraw(g, k, x, y, R, flip, t){ const S = SHIP[k], f = flip ? -1 : 1, bob = Math.sin(t * 2.2 + x * .05) * 1.2; g.save(); g.translate(x, y + bob); g.scale(f * R / 11, R / 11);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 7, 16, 3.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(220,240,244,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-18, 6); g.quadraticCurveTo(-24, 7, -28, 5); g.stroke();
+  g.strokeStyle = '#1a1008'; g.lineWidth = 1.3;
+  if (S.type === 'west') { g.fillStyle = S.hull; g.beginPath(); g.moveTo(-15, -3); g.lineTo(-13, -8); g.lineTo(-8, -8); g.lineTo(-8, -3); g.lineTo(9, -3); g.lineTo(11, -6); g.lineTo(16, -6); g.lineTo(13, 4); g.quadraticCurveTo(0, 8, -12, 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c9a14a'; g.fillRect(-12, -1, 24, 1.5);
+    g.strokeStyle = '#2a1a10'; g.lineWidth = 1.5; [-6, 2, 9].forEach((mx, i) => { g.beginPath(); g.moveTo(mx, -3); g.lineTo(mx, i === 1 ? -24 : -19); g.stroke(); });
+    [[-6, -17, 5], [2, -21, 6], [2, -12, 6.5], [9, -15, 4.5]].forEach(([mx, sy, sw]) => { g.fillStyle = S.sail; g.beginPath(); g.moveTo(mx - sw, sy); g.lineTo(mx + sw, sy); g.quadraticCurveTo(mx + sw + 1.5, sy + 4, mx + sw, sy + 7); g.lineTo(mx - sw, sy + 7); g.quadraticCurveTo(mx - sw + 1.5, sy + 4, mx - sw, sy); g.fill(); g.strokeStyle = '#3a2a1a'; g.lineWidth = .8; g.stroke(); });
+    if (S.mark === 'cross') { g.fillStyle = '#c0281a'; g.fillRect(1.2, -11, 1.6, 5.5); g.fillRect(-.8, -9.2, 5.6, 1.6); }
+    if (S.mark === 'saltire') { g.strokeStyle = '#b02020'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-1.5, -11.5); g.lineTo(5.5, -5.5); g.moveTo(5.5, -11.5); g.lineTo(-1.5, -5.5); g.stroke(); }
+    const fl = S.flag; if (fl) { g.save(); g.translate(-13, -12); if (fl === 'dutch') { ['#c8301e', '#f4f0e8', '#1e3a8a'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 1.6, -7, 1.6); }); } else { g.fillStyle = '#b81e1e'; g.fillRect(0, 0, -7, 4.8); g.fillStyle = '#f4f0e8'; g.fillRect(-3.5, 0, -3.5, 2.4); g.fillStyle = '#b81e1e'; g.fillRect(-4.8, .9, -1.1, .6); } g.restore(); g.strokeStyle = '#2a1a10'; g.lineWidth = 1; g.beginPath(); g.moveTo(-13, -5); g.lineTo(-13, -13); g.stroke(); } }
+  else if (S.type === 'junk') { g.fillStyle = S.hull; g.beginPath(); g.moveTo(-16, -7); g.lineTo(-11, -5); g.lineTo(10, -4); g.lineTo(15, -7); g.lineTo(12, 3); g.quadraticCurveTo(0, 7, -12, 3); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(11, -1.5, 1.4, 0, 7); g.fill();   /* 뱃머리 눈 */
+    [[-6, -22, 7], [4, -18, 6]].forEach(([mx, top, sw]) => { g.strokeStyle = '#2a1a10'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(mx, -4); g.lineTo(mx, top - 1); g.stroke(); g.fillStyle = S.sail; g.beginPath(); g.moveTo(mx - sw * .5, top); g.lineTo(mx + sw * .7, top + 1); g.lineTo(mx + sw, -6); g.lineTo(mx - sw, -6); g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,20,10,.75)'; g.lineWidth = .8; g.stroke(); for (let b = 1; b < 5; b++) { const yy = top + (-6 - top) * b / 5; g.beginPath(); g.moveTo(mx - sw * (.5 + .5 * b / 5), yy); g.lineTo(mx + sw * (.7 + .3 * b / 5), yy); g.stroke(); } }); }
+  else if (S.type === 'canoe') { g.fillStyle = S.hull; g.beginPath(); g.moveTo(-14, -4); g.quadraticCurveTo(0, -1, 14, -4); g.lineTo(11, 3); g.quadraticCurveTo(0, 6, -11, 3); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#2a1a10'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -15); g.stroke(); g.fillStyle = S.sail; g.fillRect(-5, -14, 10, 9); g.strokeRect(-5, -14, 10, 9); g.beginPath(); g.moveTo(-8, 0); g.lineTo(-13, 7); g.moveTo(7, 0); g.lineTo(12, 7); g.stroke(); }
+  else { g.fillStyle = S.hull; g.beginPath(); g.moveTo(-15, -5); g.lineTo(13, -5); g.lineTo(16, -8); g.lineTo(12, 3); g.quadraticCurveTo(0, 6, -12, 3); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#2a1a10'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -5); g.lineTo(0, -21); g.stroke();
+    g.fillStyle = S.sail; g.beginPath(); g.moveTo(-7, -20); g.lineTo(7, -20); g.lineTo(8, -7); g.lineTo(-8, -7); g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,20,10,.7)'; g.lineWidth = .8; g.stroke(); for (let b = -5; b <= 5; b += 3.3) { g.beginPath(); g.moveTo(b, -20); g.lineTo(b * 1.1, -7); g.stroke(); }
+    if (S.type === 'kor') { g.fillStyle = '#2a5a9a'; g.fillRect(0, -26, 5, 3.5); g.fillStyle = '#c0281a'; g.fillRect(0, -22.5, 5, 1.2); } else { g.fillStyle = '#f4f0e8'; g.fillRect(0, -26, 5, 4); g.fillStyle = '#c0281a'; g.beginPath(); g.arc(2.5, -24, 1.2, 0, 7); g.fill(); } }
+  g.restore(); }
+function portDraw(g, key, x, y, R, hi, t){ const P = PL[key];
+  if (P.exit) { g.save(); g.globalAlpha = .9; g.strokeStyle = hi ? '#ffe08a' : 'rgba(246,236,210,.65)'; g.setLineDash([3, 4]); g.lineWidth = 2; g.beginPath(); g.arc(x, y, R * (1 + (hi ? .08 * Math.sin(t * 6) : 0)), 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(246,236,210,.12)'; g.fill(); g.restore(); }
+  else { g.fillStyle = hi ? 'rgba(255,224,138,.25)' : 'rgba(246,236,210,.1)'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.strokeStyle = hi ? '#ffe08a' : 'rgba(246,236,210,.5)'; g.lineWidth = 1.5; g.stroke();
+    g.save(); g.translate(x, y - 2); g.strokeStyle = '#1a1008'; g.lineWidth = 1.2;
+    if (P.ic === 'dejima') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.moveTo(-9, 2); g.quadraticCurveTo(0, -7, 9, 2); g.lineTo(5, 6); g.quadraticCurveTo(0, 1, -5, 6); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#9a3a1a'; g.fillRect(-1.5, -4, 3, 3); }   /* 부채꼴 섬 데지마 */
+    else if (P.ic === 'fort') { g.fillStyle = '#d8cfc0'; g.fillRect(-8, -5, 16, 9); g.strokeRect(-8, -5, 16, 9); for (let k = -8; k < 8; k += 4) g.fillRect(k, -8, 2.5, 3); g.fillStyle = '#c0281a'; g.fillRect(-1, -14, 6, 4); g.beginPath(); g.moveTo(-1, -6); g.lineTo(-1, -14); g.stroke(); }
+    else if (P.ic === 'torii') { g.strokeStyle = '#c0281a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-5, 6); g.lineTo(-5, -6); g.moveTo(5, 6); g.lineTo(5, -6); g.moveTo(-9, -7); g.quadraticCurveTo(0, -9, 9, -7); g.moveTo(-7, -3); g.lineTo(7, -3); g.stroke(); }
+    else { g.fillStyle = P.ic === 'hong' ? '#e8dcc0' : '#9a3a1a'; g.fillRect(-7, -3, 14, 8); g.strokeRect(-7, -3, 14, 8); g.fillStyle = '#2a3a3a'; g.beginPath(); g.moveTo(-10, -3); g.quadraticCurveTo(0, -11, 10, -3); g.closePath(); g.fill(); g.stroke(); if (P.ic === 'hong') { ['#1e3a8a', '#b81e1e', '#c8a030'].forEach((c, i) => { g.fillStyle = c; g.fillRect(-9 + i * 7, -15, 4, 3); }); } }
+    g.restore(); }
+  const txt = P.n, fs = G.cam.por ? 11 : 12.5; g.font = `700 ${fs}px 'Gowun Batang','IBM Plex Sans KR',serif`; const tw = g.measureText(txt).width + 10, side = G.n === 2 && G.mode !== 'rush' ? P.lab : null, lx = D.clamp(side === 'l' ? x - R - tw / 2 - 3 : x, tw / 2 + 4, W - tw / 2 - 4), ly = side === 'l' ? y : side === 't' ? y - R - 9 : y + R + 9;
+  g.fillStyle = P.exit ? 'rgba(16,48,58,.85)' : '#9a3a1a'; D.rr(g, lx - tw / 2, ly - 8, tw, 16, 2); g.fill(); g.strokeStyle = '#e8c060'; g.lineWidth = 1; g.stroke(); D.text(g, txt, lx, ly + .5, {size: fs, weight: 700, color: '#f6ecd2'}); }
+app.onResize = () => { if (G) G.layer = null; };
+app.draw = (g, w, h) => { if (!G) return; if (!G.cam || W !== w || H !== h || !G.layer || G.layer.a !== G.n) { W = w; H = h; G.cam = camFor(w, h); G.layer = mapLayer(w, h); G.layer.a = G.n; } const t = performance.now() / 1000, R = G.cam.shipR, CR = G.cam.catchR;
+  g.drawImage(G.layer, 0, 0, w, h);
+  /* 은의 흐름 */ for (const f of G.flows) { let d = f.d, i = 1; while (i < f.pts.length) { const a = f.pts[i - 1], b = f.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= L) { const p = toS([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L]); D.glow(g, p[0], p[1], 16, '240,248,255', .55); sycee(g, p[0], p[1], 5); if (f.amt > 1) D.text(g, '×' + f.amt, p[0] + 11, p[1] - 6, {size: 11, weight: 900, color: '#fff', stroke: '#10303a', strokeW: 3}); break; } d -= L; i++; } }
+  const hiAll = !!G.draw; actKeys().forEach(k => { const [x, y] = toS(PL[k].m); portDraw(g, k, x, y, CR, hiAll && G.draw.snap === k, t); });
+  /* 태풍 */ for (const T of G.ty) { const [x, y] = toS(T.m); g.save(); g.translate(x, y); g.rotate(-T.rot); for (let a = 0; a < 3; a++) { g.rotate(Math.PI * 2 / 3); g.strokeStyle = 'rgba(236,240,244,.75)'; g.lineWidth = 5; g.beginPath(); for (let k = 0; k < 30; k++) { const r = 6 + k * 1.6, an = k * .16; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.stroke(); } g.fillStyle = 'rgba(40,50,60,.6)'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.restore();
+    g.setLineDash([5, 6]); g.strokeStyle = 'rgba(255,140,120,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 46, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + T.v[0] * 220, y + T.v[1] * 220); g.stroke(); g.setLineDash([]); }
+  /* 뱃길 */ for (const s of G.ships) if (s.path && s.st === 'sail') { g.strokeStyle = 'rgba(16,24,28,.55)'; g.lineWidth = 4; g.beginPath(); const p0 = toS(s.m); g.moveTo(...p0); for (let i = s.pi; i < s.path.length; i++) g.lineTo(...toS(s.path[i])); g.stroke(); g.strokeStyle = '#f6ecd2'; g.lineWidth = 2; g.setLineDash([6, 5]); g.lineDashOffset = -t * 20; g.stroke(); g.setLineDash([]); }
+  if (G.draw) { const d = G.draw; g.strokeStyle = d.blocked ? '#ff8a70' : '#ffe08a'; g.lineWidth = 3; g.beginPath(); d.pts.forEach((p, i) => i ? g.lineTo(...toS(p)) : g.moveTo(...toS(p))); g.stroke(); const e = toS(d.pts[d.pts.length - 1]); if (d.blocked) D.text(g, '✕ 땅', e[0] + 14, e[1] - 10, {size: 12, weight: 900, color: '#ff8a70', stroke: '#10303a', strokeW: 3}); }
+  /* 해적 */ for (const p of G.pir) { const [x, y] = toS(p.m); g.fillStyle = p.hunt ? 'rgba(255,90,70,.14)' : 'rgba(255,90,70,.06)'; g.strokeStyle = p.hunt ? 'rgba(255,110,90,.8)' : 'rgba(255,110,90,.4)'; g.setLineDash([3, 4]); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, PIR_R, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); g.save(); g.translate(x, y + Math.sin(t * 3) * 1.2); const f = (p.dx || 1) < 0 ? -1 : 1; g.scale(f * R / 11, R / 11); g.fillStyle = '#1a1414'; g.strokeStyle = '#000'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-15, -6); g.lineTo(10, -4); g.lineTo(15, -7); g.lineTo(12, 3); g.quadraticCurveTo(0, 7, -12, 3); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#3a2420'; g.beginPath(); g.moveTo(-6, -22); g.lineTo(3, -21); g.lineTo(5, -5); g.lineTo(-8, -5); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c0281a'; g.fillRect(-6, -28, 7, 4); g.restore();
+    D.text(g, '해적', x, y + R + 8, {size: 11, weight: 900, color: '#ffb0a0', stroke: '#10303a', strokeW: 3}); }
+  /* 배 */ for (const s of G.ships) { if (s.st === 'away') continue; const [x, y] = toS(s.m), L = leg(s); const flip = s.dx != null ? s.dx < 0 : x > w / 2;
+    if (G.draw && G.draw.s === s) D.glow(g, x, y - 4, 30, '255,224,138', .55);
+    if (s.warn > 0) { s.warn -= 1 / 60; g.strokeStyle = 'rgba(255,90,70,' + (.5 + .5 * Math.sin(t * 20)) + ')'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y - 6, R * 2.1, 0, 7); g.stroke(); }
+    shipDraw(g, s.k, x, y, R, flip, t);
+    if (s.st === 'wait' || s.st === 'enter') { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; g.beginPath(); g.arc(x, y - 6, R * 1.75, 0, 7); g.stroke(); g.strokeStyle = s.pat > .5 ? '#9be3b5' : s.pat > .25 ? '#f6d365' : '#ff7a5a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 6, R * 1.75, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, s.pat)); g.stroke(); }
+    if (s.st === 'trade') { g.strokeStyle = '#e8c060'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 6, R * 1.6, t * 4, t * 4 + 4); g.stroke(); }
+    const silver = /은/.test(L.c) && !/주고/.test(L.c), cy = y - R * 2.6; if (silver) sycee(g, x, cy, R * .45); else if (s.k === 'pt') { g.fillStyle = '#f4f0e8'; g.fillRect(x - 1.2, cy - 6, 2.4, 10); g.fillRect(x - 4, cy - 3, 8, 2.4); g.strokeStyle = '#2a1a10'; g.lineWidth = .8; g.strokeRect(x - 1.2, cy - 6, 2.4, 10); } else bale(g, x, cy, R * .42, s.k === 'tong' ? '#f2ead8' : '#d8b880'); }
+  /* 글자 효과 */ for (const f of G.fx) { const [x, y] = toS(f.m), a = 1 - f.t / f.life; g.globalAlpha = a; if (f.wreck) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8 + f.t * 26, 0, 7); g.stroke(); } D.text(g, f.txt, x, y - 26 - f.t * 26, {size: 14, weight: 900, color: f.col || '#ffffff', stroke: '#10303a', strokeW: 4}); g.globalAlpha = 1; }
+  if (G.draw) { const s = G.draw.s, [x, y] = toS(s.m); tag.style.display = 'block'; tag.style.left = x + 'px'; tag.style.top = (y - R * 3.4) + 'px'; tag.innerHTML = `${SHIP[s.k].n} · ${leg(s).c}`; } else tag.style.display = 'none'; };
+/* ---------- 그리기(손가락) ---------- */
+function shipAt(x, y){ let best = null, bd = G.cam.shipR * 2.6; for (const s of G.ships) { if (!['wait', 'enter', 'sail'].includes(s.st)) continue; const p = toS(s.m), d = Math.hypot(p[0] - x, p[1] - y + 6); if (d < bd) { bd = d; best = s; } } return best; }
+function snapAt(m){ let best = null, bd = G.cam.catchR; for (const k of actKeys()) { const d = pxd(m, PL[k].m); if (d < bd) { bd = d; best = k; } } return best; }
+app.pointer({
+  down(x, y){ if (!G || G.pause || !G.cam) return; const s = shipAt(x, y); if (!s) return; G.draw = {s, pts: [s.m.slice()], blocked: false, snap: null, home: snapAt(s.m), left: false}; app.sfx.click(); },
+  move(x, y, dn){ if (!G || !G.draw || !dn) return; const d = G.draw; if (d.blocked || d.snap) return; const m = toM(x, y), last = d.pts[d.pts.length - 1]; if (pxd(m, last) < 7) return;
+    if (d.home && pxd(m, PL[d.home].m) > G.cam.catchR) d.left = true;   /* 떠나는 항구 동그라미 안에서는 붙지 않게 */
+    const k = snapAt(m); if (k && (k !== d.home || d.left)) { d.pts.push(PL[k].m.slice()); d.snap = k; app.sfx.tick(); return; }
+    if (segLand(last, m)) { d.blocked = true; app.sfx.bad(); return; } d.pts.push(m); },
+  up(x, y){ if (!G || !G.draw) return; const d = G.draw; G.draw = null; if (app.demoOn && !d.snap) { const k = snapAt(toM(x, y)) || snapAt(d.pts[d.pts.length - 1]); if (k) { setPath(d.s, route(d.s.m, PL[k].m), k); return; } }   /* 시범: 손이 땅을 스쳐도 끝 항구까지 */
+    if (d.pts.length < 2) return; setPath(d.s, d.pts, d.snap); if (!d.snap) tell('항구 동그라미까지 이어야 들어가요 — 배는 선 끝에서 멈춰 기다려요.'); }});
+app.onStart = o => newGame(o.mode || 'story');
+/* 자동 조타(타이틀 화면) */
+function autopilot(dt){ G._ap = (G._ap || 0) - dt; if (G._ap > 0) return; G._ap = .8; for (const s of G.ships) if ((s.st === 'wait') && !s.path) { const to = leg(s).to[0]; setPath(s, route(s.m, PL[to].m), to); break; } }
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('story'); ev.hidden = true; G.pause = false; app._ag = 1; G.stock = 6; } app.step(1 / 60); if (G.cam) autopilot(1 / 60); if (G.ships.length > 4 || G.lost > 2) { G.ships = G.ships.slice(-3); G.lost = 0; } app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+let DM = null;
+app.onDemo = on => { if (on) { app._ag = 0; newGame('story'); ev.hidden = true; G.pause = false; G.next = 999; G.pir = []; G.ships = []; DM = {id: ++sid, k: 'junk', legs: ACTS[0].spawn[1].legs, li: 0, m: LL(118.9, 21.6), path: null, pi: 0, target: null, pat: 1, st: 'wait', at: null, amt: 0}; G.ships.push(DM); G.stock = 4; } else if (G && !G.over) { G.next = 1; } };
+const dXY = () => toS(DM.m), pXY = k => () => toS(PL[k].m);
+app.demo = [
+  {say: '월항을 떠난 <b>중국 정크</b> — 비단 · 도자기를 실었어요. 고리는 참을성이에요.', do: () => { DM.pat = 1; }, wait: 2400},
+  {say: '<b>배를 누른 채</b> 마닐라까지 끌어 뱃길을 그려요(에스파냐 사람이 아메리카 은을 가져온 곳).', drag: () => [dXY(), pXY('mnl')()], ms: 1500, wait: 600},
+  {say: '배가 선을 따라가요… 마닐라에서 비단을 주고 <b>은</b>을 받아요.', do: () => { DM.pat = 1; }, until: () => DM.li === 1 && DM.st === 'wait', wait: 600},
+  {say: '이제 은을 싣고 <b>월항</b>으로 돌아가요.', drag: () => [dXY(), pXY('wol')()], ms: 1500, wait: 600},
+  {say: '월항에 닿은 은은 대운하를 따라 <b>베이징</b>까지 — 세금을 은으로 내는 <b>일조편법</b>!', until: () => G.flows.length > 0 || DM.st === 'gone', wait: 2600},
+  {say: '배마다 갈 수 있는 항구가 달라요 — 명의 해금, 청의 광저우, 에도의 네 창구. 부딪히지 않게!', wait: 3000}];
+window.__sv = {get G(){ return G; }, PL, SHIP, route, setPath, leg, toS, isLand, raw, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#svOk') || document.querySelector('.sv-up'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

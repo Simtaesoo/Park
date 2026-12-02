@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>홈쇼핑 생방송 심의실 · 과학과 유사과학</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bz{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none}
+.bz[hidden]{display:none!important}
+.bz button{pointer-events:auto;font:inherit;font-weight:900;font-size:13px;min-height:58px;min-width:104px;flex:0 1 150px;padding:2px 6px;border-radius:14px;border:3px solid #1a0a0a;cursor:pointer;line-height:1.15;box-shadow:0 4px 0 #1a0a0a;color:#1a0a0a}
+.bz button small{display:block;font-size:10px;font-weight:700}
+.bz button:active{transform:translateY(3px);box-shadow:0 1px 0 #1a0a0a}
+.bz button:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+@media (max-width:620px){.bz button{min-width:0;flex:1 1 30%;font-size:11.5px}}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험2 [12과탐2-01-01] 과학과 유사과학 구별, 주장 검증 — 1차시 게임 '홈쇼핑 생방송 심의실'(2026-11-07).
+     착안: 실시간 버저 반응 게임(흘러가는 문장에서 문제를 제때 눌러 잡기)에서 원리만 얻음 — 인물·상품·대사는 모두 가상으로 새로 만듦.
+     과학 규칙(슬라이드 1차시) — 주장을 비평하는 질문: ① 누가 주장하나(파는 사람의 실험인지, 독립된 연구인지) ② 비교했나(대조군·가짜 처치·눈가림)
+       ③ 몇 명이었나(참가자 수가 적으면 우연한 차이가 큼 — 4명 ±8.5점, 100명 ±1.7점) ④ 다시 해도 같나(다른 연구자의 반복) ⑤ 원리는 맞나(이미 확인된 과학 원리).
+       영화 속 장면: 진공인 우주에서는 소리가 전달되지 않는다(매질 필요), 높은 곳에서 떨어져 짧은 시간에 멈추면 큰 힘을 받는다.
+       혈액 속 철(헤모글로빈)은 냉장고 자석에 끌릴 만큼 자성이 크지 않다. 마신 물속 산소는 폐로 들이마시는 산소에 비해 아주 적어 혈액 산소를 눈에 띄게 늘리지 못한다.
+     모형 한계: 대사 하나에 문제를 하나씩만 붙였다(실제 광고는 여러 문제가 겹친다). 등장 상품·회사·인물은 모두 가상이다. -->
+<script>
+const FL = {who: {n: '누가 주장?', s: '판매자·광고 모델', c: '#ffd23f'}, ctl: {n: '대조군 없음', s: '비교·가짜 처치·눈가림', c: '#ff9a6a'}, few: {n: '참가자 적음', s: '몇 명? 체험담', c: '#9ad8ff'}, rep: {n: '반복 안 됨', s: '다른 연구자 확인', c: '#b89aff'}, prin: {n: '원리 어긋남', s: '확인된 과학과 다름', c: '#7ae0a0'}};
+const SHOWS = [
+  {n: '건강 팔찌 「에너지밴드」', lines: [['안녕하세요, 고객님! 오늘의 상품은 에너지밴드입니다.', null], ['저희 회사 연구소에서 직접 실험해 효과를 확인했어요!', 'who'], ['팔찌를 차기 전과 찬 뒤 시험 점수를 비교했더니 7점이나 올랐답니다!', 'ctl'], ['써 보신 고객님 세 분이 모두 집중력이 좋아졌대요!', 'few'], ['팔찌 속 자석이 혈액 속 철을 끌어당겨 피가 맑아져요!', 'prin'], ['색상은 검정과 하양 두 가지예요.', null]]},
+  {n: '「산소 10배 생수」', lines: [['시원한 생수 한 병, 500 mL 로 나왔습니다.', null], ['물에 산소를 10배 넣어, 마시면 혈액 속 산소가 확 늘어나요!', 'prin'], ['국가대표 선수 ○○○ 님도 매일 마십니다!', 'who'], ['딱 한 번 실험했는데 효과가 아주 좋았어요.', 'rep'], ['다른 연구팀이 같은 결과를 못 얻었다는 말은 신경 쓰지 마세요!', 'rep'], ['직원 다섯 명이 마셔 보고 다 피곤이 풀렸대요!', 'few']]},
+  {n: '영화 리뷰 코너 「스페이스 히어로」', lines: [['오늘은 우주 액션 영화를 소개합니다. 상영 시간은 2시간!', null], ['우주선이 폭발하자 "콰앙!" 하는 소리가 우주에 울려 퍼집니다.', 'prin'], ['20층 높이에서 뛰어내린 주인공이 멀쩡히 착지해 달려가요!', 'prin'], ['주인공은 실험 결과를 다른 팀과 함께 다시 확인한 뒤 발표합니다.', null], ['악당은 "내 발명품은 내가 실험했으니 확실하다!"고 외쳐요.', 'who'], ['악당의 실험에는 비교할 대조군이 하나도 없었죠.', 'ctl']]}];
+const MODES = {std: {spd: 4.6}, fast: {spd: 3.2}, explain: {spd: 6}};
+const app = AppKit({
+  id: 'homeshop', title: '홈쇼핑 생방송 심의실', unit: '고1 · 과학탐구실험2 · 01 생활 속 과학 탐구 · 1차시', back: '../../index.html', sim: 'sim.html#pseudo', theme: 'chalk', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#2a2a3a', shirt: '#fff', skin: '#e8b48a', hair: '#141010', hairStyle: 'short', eyes: 'glasses', face: 'focus', pose: 'wave', prop: 'clipboard'}, say: ['방송 심의실에 온 걸 환영해요. 나는 심의 위원장 한결.', '지금 생방송 중인 홈쇼핑에서 과학처럼 들리지만 검증되지 않은 말이 나오면, 바로 버저를 눌러 주세요!', '누가 주장? 대조군은? 몇 명? 반복했나? 원리는 맞나? — 다섯 질문으로 잡아내요.'], symbols: ['🚨', '📺', '⚖', '👥', '🔁', '🧪']},
+  modes: [{key: 'std', icon: '📺', name: '생방송 심의', desc: '방송 3편'}, {key: 'fast', icon: '⚡', name: '빠른 진행자', desc: '말이 빨리 지나가요'}, {key: 'explain', icon: '📝', name: '천천히 해설', desc: '여유 있게 연습'}],
+  lead: '과학은 <b>증거로 검증</b>할 수 있는 주장이고, 유사과학은 과학처럼 보이지만 <b>검증을 피하거나 실패한</b> 주장이에요. 진행자의 말이 지나가는 동안 다섯 질문 — <b>누가 주장? 대조군? 참가자 수? 반복? 원리?</b> — 에 걸리는 말이면 알맞은 버저를 눌러요. 문제없는 말에 누르면 감점!',
+  howto: ['자막이 흘러가는 동안 알맞은 버저(1~5 키)를 눌러요.', '문제없는 말(색상·가격·상영 시간 등)에는 누르지 않아요.', '맞히면 위원장이 왜 문제인지 설명해 줘요.', '빠를수록 점수가 커요.'],
+  recap: '주장을 비평하는 다섯 질문: <b>누가</b>(판매자 실험인지 독립 연구인지), <b>비교</b>(대조군·가짜 처치·눈가림), <b>몇 명</b>(적으면 우연한 차이가 큼), <b>반복</b>(다른 연구자도 같은 결과?), <b>원리</b>(확인된 과학과 맞나?). 반대 증거가 나와도 주장을 바꾸지 않으면 과학이 아니에요.',
+  startLabel: '심의실 입장', options: []
+});
+const {S, sfx} = app;
+const HG = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => HG[f] = Person.img(Person.svg({outfit: 'vest', color: '#2a2a3a', shirt: '#fff', skin: '#e8b48a', hair: '#141010', hairStyle: 'short', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 120})));
+const HOST = [{outfit: 'trench', color: '#ff5ab4', shirt: '#fff', skin: '#f4d8b8', hair: '#d8b070', hairStyle: 'long', face: 'happy', pose: 'wave'}, {outfit: 'uniform', color: '#2a6aff', shirt: '#fff', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', face: 'wink', pose: 'point', tie: '#ffd23f'}, {outfit: 'trench', color: '#2a1a3a', shirt: '#ffe8c8', skin: '#8a5a3a', hair: '#141010', hairStyle: 'curly', face: 'happy', pose: 'point', hat: 'fedora', hatColor: '#1a0a1a'}].map(o => Person.img(Person.svg(Object.assign({size: 140}, o))));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'focus', si = -1, li = -1, lt = 0, hit = null, score = 0, right = 0, wrong = 0, missed = 0, aw = 0, flash = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 버저 ---------- */
+const bz = app.el('div', {class: 'bz', hidden: ''}); bz.innerHTML = Object.keys(FL).map((k, i) => `<button type="button" data-k="${k}" style="background:${FL[k].c}">🚨 ${FL[k].n}<small>${i + 1} · ${FL[k].s}</small></button>`).join(''); app.stage.appendChild(bz); bz.addEventListener('pointerdown', e => e.stopPropagation()); bz.querySelectorAll('[data-k]').forEach(b => b.onclick = () => buzz(b.dataset.k));
+addEventListener('keydown', e => { const i = '12345'.indexOf(e.key); if (i >= 0) buzz(Object.keys(FL)[i]); });
+const WHY = {who: '파는 사람이나 광고 모델의 말은 독립된 연구가 아니에요. 이해관계가 없는 연구자가 확인했는지 물어야 해요.', ctl: '전후 비교나 비교 없는 실험은 연습·기대 효과가 섞여요. 가짜 처치와 눈가림을 한 대조군이 있어야 해요.', few: '몇 명뿐인 체험담은 우연한 차이와 구별이 안 돼요. 참가자가 많아야 우연 범위가 좁아져요.', rep: '한 번의 결과나 반대 증거를 무시하는 것은 과학이 아니에요. 다른 연구자가 반복해 같은 결과를 얻어야 해요.', prin: '이미 확인된 과학 원리와 맞지 않아요.'};
+const PRIN = {'팔찌 속 자석이 혈액 속 철을 끌어당겨 피가 맑아져요!': '혈액 속 철(헤모글로빈)은 자석에 끌릴 만큼 자성이 크지 않아요.', '물에 산소를 10배 넣어, 마시면 혈액 속 산소가 확 늘어나요!': '혈액 산소는 폐로 들이마시는 공기에서 와요. 물로 마신 산소는 아주 적어요.', '우주선이 폭발하자 "콰앙!" 하는 소리가 우주에 울려 퍼집니다.': '소리는 매질이 있어야 전달돼요 — 진공인 우주에서는 들리지 않아요.', '20층 높이에서 뛰어내린 주인공이 멀쩡히 착지해 달려가요!': '빠른 속력에서 짧은 시간에 멈추면 아주 큰 힘을 받아 크게 다쳐요.'};
+function buzz(k){ if (phase !== 'live' || hit || li < 0) return; const L = SHOWS[si].lines[li]; flash = .4; if (L[1] === k) { hit = 'ok'; right++; const pts = Math.round(40 + 60 * Math.max(0, 1 - lt / P.spd)); score += pts; app.addScore(pts); sfx.win(); talk(`🚨 잡았다! ${FL[k].n} — ${k === 'prin' ? PRIN[L[0]] || WHY.prin : WHY[k]}`, 'wow', 5.5); }
+  else if (L[1]) { hit = 'part'; wrong++; score = Math.max(0, score - 10); sfx.bad(); talk(`🤔 문제는 맞지만 종류가 달라요 — 이 말은 「${FL[L[1]].n}」 문제예요. ${L[1] === 'prin' ? PRIN[L[0]] || '' : WHY[L[1]]}`, 'worry', 5.5); }
+  else { hit = 'false'; wrong++; score = Math.max(0, score - 20); sfx.bad(); talk('🙅 이 말은 문제가 없어요(색상·용량·시간 같은 사실 안내). 잘못 누르면 방송 사고!', 'worry', 4); } }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; si = -1; score = right = wrong = missed = 0; bz.hidden = false; app.panel('심의 체크리스트', Object.values(FL).map(f => `<p><b>${f.n}</b> — ${f.s}</p>`).join('') + '<p>4명이면 우연 범위 ±8.5점, 100명이면 ±1.7점</p>'); nextShow(); };
+function nextShow(){ si++; if (si >= SHOWS.length) return finish(); li = -1; lt = 0; hit = null; phase = 'live'; app.setLevel(si, SHOWS.length); talk(`📺 생방송 ${si + 1}: ${SHOWS[si].n} — 곧 시작!`, 'focus', 3); setTimeout(nextLine, auto ? 300 : 2400); }
+function nextLine(){ if (phase !== 'live') return; if (li >= 0) { const L = SHOWS[si].lines[li]; if (L[1] && !hit) { missed++; talk(`⏱ 놓쳤어요: "${L[0].slice(0, 22)}…" — 「${FL[L[1]].n}」 문제였어요.`, 'worry', 4); } } li++; lt = 0; hit = null; if (li >= SHOWS[si].lines.length) { phase = 'break'; setTimeout(nextShow, auto ? 600 : 3000); } }
+function finish(){ if (phase === 'over') return; phase = 'over'; bz.hidden = true; const tot = SHOWS.reduce((a, s) => a + s.lines.filter(l => l[1]).length, 0), st = right >= tot - 1 && wrong <= 1 ? 3 : right >= tot * .6 ? 2 : 1;
+  app.finish({stars: st, title: st === 3 ? '명예 심의 위원 🚨' : '오늘 심의 끝', summary: `잡은 말 ${right}/${tot} · 잘못 누름 ${wrong} · 놓침 ${missed} · 점수 ${score}<br>과학 한 줄: 누가 주장했나, 대조군이 있었나, 몇 명이었나, 다른 연구자가 반복했나, 확인된 원리와 맞나 — 이 다섯 질문으로 과학과 유사과학을 가려요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; flash = Math.max(0, flash - dt); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'live' || li < 0) return; lt += dt; if (auto) autoStep(dt); if (lt >= P.spd + (hit === 'ok' ? 1.2 : 0)) nextLine(); };
+function autoStep(dt){ const L = SHOWS[si].lines[li]; if (L && L[1] && !hit && lt > .8) buzz(L[1]); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({si, li, right, wrong, phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#100a14'; g.fillRect(0, 0, W, H); if (si < 0) return; const top = nar ? 150 : 96;
+  /* 심의실 모니터 */ const mw = Math.min(W - 24, nar ? W - 16 : 820), mh = Math.min(H - top - (nar ? 170 : 130), mw * (nar ? .95 : .56)), mx = (W - mw) / 2, my = top + 6; g.fillStyle = '#2a2a34'; rr(g, mx - 10, my - 10, mw + 20, mh + 20, 14); g.fill();
+  g.save(); rr(g, mx, my, mw, mh, 8); g.clip(); const bgc = [['#ff9ad8', '#ffe8f4'], ['#7ab8ff', '#e8f4ff'], ['#2a1a3a', '#5a3a6a']][si]; const bgg = g.createLinearGradient(0, my, 0, my + mh); bgg.addColorStop(0, bgc[0]); bgg.addColorStop(1, bgc[1]); g.fillStyle = bgg; g.fillRect(mx, my, mw, mh);
+  for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(mx + mw * (k + .5) / 6, my + 20 + (k % 2) * 10, 18 + Math.sin(tt * 2 + k) * 3, 0, 7); g.fill(); }
+  const im = HOST[si]; if (im.complete) g.drawImage(im, mx + mw * .08, my + mh - mh * .9, mh * .75, mh * .88);
+  /* 상품 */ const px = mx + mw * .62, py = my + mh * .45; g.fillStyle = '#fff'; rr(g, px - mw * .14, py - mh * .2, mw * .28, mh * .42, 14); g.fill(); g.font = `${Math.round(mh * .2)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['📿', '💧', '🎬'][si], px, py); g.textBaseline = 'alphabetic'; g.fillStyle = '#c0302a'; g.font = `900 ${nar ? 12 : 15}px sans-serif`; g.fillText(SHOWS[si].n, px, py + mh * .28);
+  g.fillStyle = '#e2343a'; rr(g, mx + 10, my + 10, 70, 24, 6); g.fill(); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.fillText(Math.sin(tt * 6) > 0 ? '● LIVE' : '  LIVE', mx + 45, my + 27);
+  /* 자막 */ if (li >= 0 && li < SHOWS[si].lines.length) { const L = SHOWS[si].lines[li], sh = nar ? 64 : 58; g.fillStyle = 'rgba(10,10,20,.85)'; g.fillRect(mx, my + mh - sh, mw, sh); g.fillStyle = hit === 'ok' ? '#7aff9a' : '#fff'; g.font = `800 ${nar ? 13 : 17}px sans-serif`; g.textAlign = 'center'; wrapT(g, `🎤 ${L[0]}`, mw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, mx + mw / 2, my + mh - sh + (nar ? 24 : 24) + i * (nar ? 19 : 22))); g.fillStyle = '#ffd23f'; g.fillRect(mx, my + mh - 4, mw * Math.max(0, 1 - lt / P.spd), 4); }
+  if (flash > 0) { g.fillStyle = `rgba(255,40,40,${flash})`; g.fillRect(mx, my, mw, mh); } g.restore();
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#1a0a0a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`🚨 잡음 ${right} · 잘못 ${wrong} · 놓침 ${missed} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a0a0a'; g.lineWidth = 2; g.stroke(); const fi = HG[face] || HG.focus; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a0a0a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#100a14'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a2a34'; g.fillRect(W * .15, H * .2, W * .7, H * .5); g.fillStyle = Math.sin(tm * 4) > 0 ? '#e2343a' : '#5a1a1a'; g.beginPath(); g.arc(W / 2, H * .8, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText('🚨', W / 2, H * .81); };
+app.demo = [
+  {say: '진행자의 말이 자막으로 지나가요. 다섯 질문에 걸리면 알맞은 <b>버저</b>를!', wait: 4000},
+  {say: '"저희 회사 연구소에서 직접 실험" → <b>누가 주장?</b> 버저. 색상·가격 안내에는 누르지 않아요.', until: () => right >= 2, wait: 1000},
+  {say: '이제 직접! 빨리 누를수록 점수가 커요.', wait: 2000}];
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P–V 서퍼 · 열역학 과정과 순환</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none;touch-action:none}
+.pb[hidden]{display:none!important}
+.pb button{pointer-events:auto;font:inherit;font-weight:900;font-size:13px;min-height:52px;min-width:88px;padding:2px 8px;border-radius:14px;border:2px solid #ff4fd8;background:#1a0b2e;color:#ffd9f6;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 0 12px rgba(255,79,216,.35)}
+.pb button.c{border-color:#4fd8ff;color:#d9f6ff;box-shadow:0 0 12px rgba(79,216,255,.35)}
+.pb button.t{border-color:#ffe14f;color:#fff6c8}
+.pb button.on{background:#ff4fd8;color:#1a0b2e}.pb button.c.on{background:#4fd8ff}.pb button.t.on{background:#ffe14f;color:#1a0b2e}
+.pb button[hidden]{display:none}
+.pb button small{display:block;font-size:10px;font-weight:700;opacity:.85}
+.pb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f6eefe;border:3px solid #1a0b2e;border-radius:16px;padding:12px;color:#1a0b2e;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1a0b2e;background:#fff;cursor:pointer}
+@media (max-width:520px){.pb button{min-width:0;flex:1 1 30%;font-size:12px;padding:2px 4px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학02-03] 열역학 법칙과 열기관(P–V 그래프·순환·열효율) — 열과 에너지 3차시 게임 'P–V 서퍼'(2026-11-08).
+     착안: 정해진 길의 관문을 지나며 점수를 얻는 서핑·스노보드 게임에서 원리만 얻음 — 그래프 위 상태 점이 서퍼가 된다. 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 3차시): 단원자 이상 기체 n = 0.04 mol, P(kPa) × V(L) = J. 내부 에너지 U = (3/2)nRT = (3/2)PV.
+       등적: W = 0, Q = ΔU = (3/2)VΔP. 등압: W = PΔV, Q = (5/2)PΔV. 등온: ΔU = 0, Q = W = PV ln(V₂/V₁). 열역학 제1법칙 Q = ΔU + W 를 과정마다 장부에 적는다.
+       순환 한 바퀴: ΔU = 0, 알짜 일 = 닫힌 도형의 넓이. 시계 방향 = 열기관(일을 함), 반시계 방향 = 냉장고·열펌프(일을 받아 열을 옮김). 열효율 e = W ÷ Q흡수.
+       확인: 사각형 1 L·100 kPa ↔ 3 L·300 kPa → W = 400 J, Q흡수 = 300 + 1500 = 1800 J, e ≈ 22 %. 등온 순환(1 L·300 kPa → 3 L·100 kPa) W = 300 ln 3 − 200 ≈ 130 J.
+     모형 한계: 과정을 아주 천천히(준정적으로) 진행한다고 보았고, 마찰·열 손실은 없다. 단원자 기체로 계산했다(공기는 비열 값이 조금 다르다). -->
+<script>
+const STG = [
+  {n: '1코스 · 사각형 열기관', s: [1, 100], gates: [[1, 300], [3, 300], [3, 100], [1, 100]], acts: ['vu', 'vd', 'pu', 'pd'], tip: '🔥 가열(부피 고정)로 압력을 올리고, ➡ 가열하며 팽창(압력 고정)… 관문을 <b>시계 방향</b>으로 돌아 출발점으로!'},
+  {n: '2코스 · 거꾸로 냉장고', s: [1, 100], gates: [[3, 100], [3, 300], [1, 300], [1, 100]], acts: ['vu', 'vd', 'pu', 'pd'], tip: '이번엔 <b>반시계 방향</b>! 한 바퀴 돌면 알짜 일이 어떻게 될까요?'},
+  {n: '3코스 · 등온 커브', s: [1, 300], gates: [[3, 100], [1, 100], [1, 300]], acts: ['iso+', 'iso-', 'vd', 'pu', 'vu', 'pd'], tip: '🌡 등온 팽창은 온도를 그대로 두고 PV = 일정한 곡선을 따라 내려가요(ΔU = 0, 받은 열 = 한 일).'}];
+const QE = [
+  {t: '순환 과정을 한 바퀴 돌면 기체의 내부 에너지 변화 ΔU 는?', o: [['0 (처음 상태로 돌아오므로)', 1], ['흡수한 열과 같다', 0], ['한 일과 같다', 0]]},
+  {t: 'P–V 그래프에서 시계 방향으로 도는 순환의 알짜 일은?', o: [['닫힌 도형의 넓이 — 기체가 외부에 일을 한다(열기관)', 1], ['0', 0], ['외부가 기체에 일을 해 준다', 0]]},
+  {t: '부피가 일정한 채로 기체를 가열할 때 기체가 한 일은?', o: [['0 — 받은 열이 모두 내부 에너지 증가에 쓰인다', 1], ['받은 열과 같다', 0], ['압력 × 부피', 0]]}];
+const ACT = {vu: ['🔥 가열', '부피 고정 · P↑', ''], vd: ['❄ 냉각', '부피 고정 · P↓', 'c'], pu: ['➡ 팽창', '압력 고정 · 가열', ''], pd: ['⬅ 압축', '압력 고정 · 냉각', 'c'], 'iso+': ['🌡 등온 팽창', 'T 그대로', 't'], 'iso-': ['🌡 등온 압축', 'T 그대로', 't']};
+const app = AppKit({
+  id: 'pvsurf', title: 'P–V 서퍼', unit: '고3 · 역학과 에너지 · 열과 에너지 · 3차시', back: '../../index.html', sim: 'sim.html#cycle', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'tee', color: '#ff4fd8', skin: '#e9c09a', hair: '#5a2a8a', hairStyle: 'spiky', hat: 'band', hatColor: '#4fd8ff', face: 'happy', pose: 'wave'}, say: ['P–V 비치에 온 걸 환영해! 나는 서퍼 파도야.', '기체의 상태(부피·압력)를 점 하나로 나타내면, 그래프 위를 서핑할 수 있어. 가열·냉각·팽창·압축이 내 보드야.', '관문을 돌아 출발점으로 돌아오면 순환 완성! 닫힌 도형의 넓이가 엔진이 한 일이야.'], symbols: ['Q', 'ΔU', 'W', 'P', 'V', '∮']},
+  modes: [{key: 'std', icon: '🏄', name: '서핑 대회', desc: '3코스 + 확인 질문'}, {key: 'free', icon: '⏱', name: '타임 어택', desc: '코스만 빠르게'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '열역학 3문제'}],
+  lead: '기체의 상태를 <b>P–V 그래프 위의 점</b>으로 몰아요. 등적(가열·냉각), 등압(팽창·압축), 등온 과정으로 관문을 차례로 지나 출발점에 돌아오면 순환 완성! 과정마다 <b>Q = ΔU + W</b> 장부가 쌓이고, 한 바퀴의 알짜 일은 <b>닫힌 도형의 넓이</b>예요.',
+  howto: ['아래 과정 단추를 누르고 있으면 점이 그 방향으로 움직여요(키보드 ↑↓ 등적, ←→ 등압, Q·E 등온).', '다음 관문(반짝이는 고리)에 점을 세우면 통과.', '오른쪽 장부: 과정마다 Q·ΔU·W.', '출발점으로 돌아오면 알짜 일·열효율 발표!'],
+  recap: '<b>열역학 제1법칙</b> Q = ΔU + W. 등적 W = 0, 등압 W = PΔV, 등온 ΔU = 0(Q = W), 단열 Q = 0. 기체가 한 일 = P–V 그래프 아래 넓이. <b>순환</b>: ΔU = 0, 알짜 일 = 닫힌 곡선의 넓이 — 시계 방향은 열기관, 반시계 방향은 냉장고(외부에서 일을 받아 열을 옮김). 열효율 e = W/Q흡수 = 1 − Q방출/Q흡수.',
+  startLabel: '패들 아웃', options: []
+});
+const {sfx} = app;
+const SF = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => SF[f] = Person.img(Person.svg({outfit: 'tee', color: '#ff4fd8', skin: '#e9c09a', hair: '#5a2a8a', hairStyle: 'spiky', hat: 'band', hatColor: '#4fd8ff', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', si = -1, S = null, V = 1, Pk = 100, gi = 0, led = [], cur = null, trail = [], keys = {}, btn = {}, score = 0, cq = null, qOK = 0, laps = 0, res = [], sT = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const nR = .04 * 8.31, Tof = () => Pk * V / nR;
+/* ---------- 단추 ---------- */
+const pb = app.el('div', {class: 'pb', hidden: ''}); app.stage.appendChild(pb); pb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderPB(){ pb.innerHTML = S.acts.map(k => `<button type="button" data-k="${k}" class="${ACT[k][2]}">${ACT[k][0]}<small>${ACT[k][1]}</small></button>`).join(''); pb.querySelectorAll('button').forEach(b => { const k = b.dataset.k, set = on => { btn = {}; if (on) btn[k] = 1; pb.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b && !!on)); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); b.addEventListener('contextmenu', e => e.preventDefault()); }); }
+const KM = {ArrowUp: 'vu', ArrowDown: 'vd', ArrowRight: 'pu', ArrowLeft: 'pd', e: 'iso+', E: 'iso+', q: 'iso-', Q: 'iso-'};
+addEventListener('keydown', e => { const k = KM[e.key]; if (k && phase === 'run' && S.acts.includes(k)) { e.preventDefault(); keys = {}; keys[k] = 1; } }); addEventListener('keyup', e => { const k = KM[e.key]; if (k) delete keys[k]; });
+const act = () => Object.keys(keys).find(k => keys[k]) || Object.keys(btn).find(k => btn[k]);
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; si = -1; score = 0; qOK = 0; laps = 0; res = []; app.panel('서핑 수첩', '<p><b>Q = ΔU + W</b></p><p>U = (3/2)PV (단원자 기체)</p><p>등적: W = 0 · Q = (3/2)VΔP</p><p>등압: W = PΔV · Q = (5/2)PΔV</p><p>등온: ΔU = 0 · Q = W</p><p>순환: W = 닫힌 넓이 · e = W ÷ Q흡수</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ si++; if (si >= STG.length) return mode === 'free' ? finish() : ask(QE, finish); S = STG[si]; [V, Pk] = S.s; gi = 0; led = []; cur = null; trail = [[V, Pk]]; sT = 0; renderPB(); pb.hidden = false; phase = 'run'; app.setLevel(si, STG.length + 1); talk(`🏄 ${S.n} — ${S.tip}`, 'focus', 6); sfx.whoosh(); }
+function seg(k, dQ, dU, dW){ const nm = {vu: '등적 가열', vd: '등적 냉각', pu: '등압 팽창', pd: '등압 압축', 'iso+': '등온 팽창', 'iso-': '등온 압축'}[k]; if (!cur || cur.k !== k) { cur = {k, nm, Q: 0, U: 0, W: 0}; led.push(cur); } cur.Q += dQ; cur.U += dU; cur.W += dW; }
+function lapDone(){ phase = 'done'; pb.hidden = true; btn = {}; keys = {}; const Qin = led.reduce((a, l) => a + Math.max(0, l.Q), 0), Qout = led.reduce((a, l) => a + Math.max(0, -l.Q), 0), W = led.reduce((a, l) => a + l.W, 0), dU = led.reduce((a, l) => a + l.U, 0), e = W > 0 ? W / Qin : 0;
+  laps++; res.push({W, Qin, e}); const pts = 150 + Math.max(0, Math.round(60 - sT * 2)); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(16);
+  talk(W > 0 ? `🏁 순환 완성! ΔU = ${dU.toFixed(0)} J · 알짜 일 W = ${W.toFixed(0)} J(닫힌 넓이) · 흡수 ${Qin.toFixed(0)} J · 방출 ${Qout.toFixed(0)} J → 열효율 ${(e * 100).toFixed(0)}%` : `🏁 반시계 순환! 알짜 일 W = ${W.toFixed(0)} J — 외부가 기체에 일을 해 주었어요. 차가운 쪽에서 열을 받아 더 많은 열을 내보내는 냉장고·열펌프!`, 'wow', 8); setTimeout(next, auto ? 900 : 8000); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; pb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; pb.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : laps >= 3 && (mode === 'free' || qOK >= 3) ? 3 : laps >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '서핑 대회 끝 🏄', summary: `${mode === 'quiz' ? '' : `완주 ${laps}/3 · ${res.map(r => `W ${r.W.toFixed(0)} J`).join(' · ')} · `}${mode === 'free' ? '' : `질문 ${qOK}/3 · `}점수 ${score}<br>과학 한 줄: 과정마다 Q = ΔU + W. 순환 한 바퀴에서 ΔU = 0이고 알짜 일은 닫힌 넓이 — 시계 방향은 열기관, 반시계 방향은 냉장고예요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'run') return; sT += dt; if (auto) autoStep(); const k = act(); if (!k) { cur = null; return; }
+  const V0 = V, P0 = Pk; if (k === 'vu') Pk = Math.min(420, Pk + 110 * dt); if (k === 'vd') Pk = Math.max(50, Pk - 110 * dt); if (k === 'pu') V = Math.min(4.2, V + .9 * dt); if (k === 'pd') V = Math.max(.5, V - .9 * dt);
+  if (k === 'iso+' || k === 'iso-') { const C = Pk * V; V = Math.max(.5, Math.min(4.2, V + (k === 'iso+' ? .9 : -.9) * dt)); Pk = C / V; seg(k, C * Math.log(V / V0), 0, C * Math.log(V / V0)); }
+  else { const dU = 1.5 * (Pk * V - P0 * V0), dW = P0 * (V - V0); seg(k, dU + dW, dU, dW); }
+  if (Math.hypot((V - trail[trail.length - 1][0]) * 60, Pk - trail[trail.length - 1][1]) > 3) trail.push([V, Pk]);
+  const g = S.gates[gi]; if (g && Math.abs(V - g[0]) < .06 && Math.abs(Pk - g[1]) < 7) { const sU = 1.5 * (g[0] * g[1] - V * Pk), sW = (Pk + g[1]) / 2 * (g[0] - V); seg(k, sU + sW, sU, sW); V = g[0]; Pk = g[1]; gi++; sfx.ok(); score += 30; app.addScore(30); keys = {}; btn = {}; pb.querySelectorAll('button').forEach(x => x.classList.remove('on')); cur = null; if (gi >= S.gates.length) lapDone(); else talk(`✨ 관문 ${gi}/${S.gates.length} 통과! 다음 반짝이는 고리로.`, 'happy', 2.2); } };
+function autoStep(){ const g = S.gates[gi]; if (!g) return; keys = {}; const dv = g[0] - V, dp = g[1] - Pk; if (S.acts.includes('iso+') && Math.abs(Pk * V - g[0] * g[1]) < 8 && Math.abs(dv) > .05) { keys[dv > 0 ? 'iso+' : 'iso-'] = 1; return; } if (Math.abs(dp) > 5) keys[dp > 0 ? 'vu' : 'vd'] = 1; else if (Math.abs(dv) > .04) keys[dv > 0 ? 'pu' : 'pd'] = 1; }
+app.onDemo = on => { auto = on; if (!on) keys = {}; };
+window.__auto = q => { auto = q; if (!q) keys = {}; }; window.__st = () => ({si, phase, gi, laps, V: V.toFixed(2), P: Pk.toFixed(0), qOK, res: res.map(r => Math.round(r.W))});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function bgW(g, W, H){ const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#12062a'); s.addColorStop(.55, '#3a0f4f'); s.addColorStop(1, '#ff6a8a'); g.fillStyle = s; g.fillRect(0, 0, W, H); const sy = H * .62; g.fillStyle = '#ffcf5a'; g.beginPath(); g.arc(W * .9, sy, 54, Math.PI, 0); g.fill(); g.fillStyle = '#3a0f4f'; for (let i = 0; i < 5; i++) g.fillRect(W * .9 - 56, sy - 8 - i * 10, 112, 3 + i * .5);
+  g.fillStyle = '#12062a'; g.fillRect(0, sy, W, H - sy); g.strokeStyle = 'rgba(255,79,216,.45)'; g.lineWidth = 1; for (let i = 0; i < 12; i++) { const y = sy + Math.pow(i / 12, 2) * (H - sy); g.beginPath(); g.moveTo(0, y + ((tt * 30) % 12) * i / 12); g.lineTo(W, y + ((tt * 30) % 12) * i / 12); g.stroke(); } for (let i = -10; i <= 10; i++) { g.beginPath(); g.moveTo(W / 2 + i * 30, sy); g.lineTo(W / 2 + i * 160, H); g.stroke(); } }
+app.draw = (g, W, H) => { const nar = W < 720; bgW(g, W, H); if (!S || phase === 'quiz') { hud(g, W, H, nar); return; }
+  const top = nar ? 128 : 84, bot = nar ? 128 : 74, gw = nar ? W - 52 : Math.min(W * .56, 680), gh = nar ? Math.min(300, H - top - bot - 170) : H - top - bot - 20, gx = nar ? 40 : 60, gy = top + 10, X = v => gx + v / 4.4 * gw, Y = p => gy + gh - p / 440 * gh;
+  g.fillStyle = 'rgba(18,6,42,.86)'; Draw.rr(g, gx - 40, gy - 10, gw + 56, gh + 40, 14); g.fill(); g.strokeStyle = 'rgba(79,216,255,.18)'; g.lineWidth = 1; for (let v = 0; v <= 4; v++) { g.beginPath(); g.moveTo(X(v), gy); g.lineTo(X(v), gy + gh); g.stroke(); } for (let p = 0; p <= 400; p += 100) { g.beginPath(); g.moveTo(gx, Y(p)); g.lineTo(gx + gw, Y(p)); g.stroke(); }
+  g.fillStyle = '#9fe9ff'; g.font = '700 10.5px ui-monospace,monospace'; g.textAlign = 'center'; for (let v = 0; v <= 4; v++) g.fillText(v + ' L', X(v), gy + gh + 14); g.textAlign = 'right'; for (let p = 100; p <= 400; p += 100) g.fillText(p, gx - 4, Y(p) + 4); g.save(); g.translate(gx - 30, gy + gh / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('P (kPa)', 0, 0); g.restore(); g.textAlign = 'right'; g.fillText('V (L) →', gx + gw, gy + gh + 28);
+  [300, 600, 900].forEach(c => { g.strokeStyle = 'rgba(255,225,79,.18)'; g.setLineDash([3, 4]); g.beginPath(); for (let v = .6; v <= 4.3; v += .05) { const p = c / v; if (p > 440) continue; g.lineTo(X(v), Y(p)); } g.stroke(); g.setLineDash([]); }); g.fillStyle = 'rgba(255,225,79,.5)'; g.font = '9.5px sans-serif'; g.textAlign = 'left'; g.fillText('노란 점선: 등온선 (PV 일정)', gx + 6, gy + 12);
+  if (trail.length > 2 && phase === 'done') { g.fillStyle = 'rgba(255,79,216,.14)'; g.beginPath(); trail.forEach(([v, p], i) => i ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p))); g.closePath(); g.fill(); }
+  g.strokeStyle = '#ff4fd8'; g.lineWidth = 3; g.shadowColor = '#ff4fd8'; g.shadowBlur = 10; g.beginPath(); trail.forEach(([v, p], i) => i ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p))); g.lineTo(X(V), Y(Pk)); g.stroke(); g.shadowBlur = 0;
+  S.gates.forEach((gt, i) => { if (i < gi) return; const on = i === gi, r = on ? 14 + Math.sin(tt * 6) * 3 : 9; g.strokeStyle = on ? '#ffe14f' : 'rgba(255,225,79,.4)'; g.lineWidth = on ? 3 : 2; g.beginPath(); g.arc(X(gt[0]), Y(gt[1]), r, 0, 7); g.stroke(); g.fillStyle = on ? '#ffe14f' : 'rgba(255,225,79,.5)'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText(i + 1, X(gt[0]), Y(gt[1]) - r - 4); });
+  const sx = X(V), sy = Y(Pk); Draw.glow(g, sx, sy, 26, '255,79,216', .6); g.save(); g.translate(sx, sy); g.rotate(-.3); g.fillStyle = '#4fd8ff'; g.beginPath(); g.ellipse(0, 6, 16, 4, 0, 0, 7); g.fill(); g.restore(); const im = SF[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, sx - 15, sy - 34, 30, 34);
+  const lx = nar ? 10 : gx + gw + 40, ly = nar ? gy + gh + 44 : gy, lw = nar ? W - 20 : W - lx - 16, T = Tof(); if (lw > 150) { g.fillStyle = 'rgba(246,238,254,.95)'; Draw.rr(g, lx, ly, lw, nar ? 120 : 250, 12); g.fill(); g.fillStyle = '#1a0b2e'; g.font = `900 ${nar ? 11 : 12.5}px sans-serif`; g.textAlign = 'left'; g.fillText(`📒 장부 Q = ΔU + W (J) · T ${T.toFixed(0)} K · U ${(1.5 * Pk * V).toFixed(0)} J`, lx + 10, ly + 18);
+    g.font = `700 ${nar ? 10.5 : 12}px ui-monospace,monospace`; led.slice(nar ? -5 : -10).forEach((l, i) => { g.fillStyle = l.Q >= 0 ? '#b0206a' : '#1a6aa0'; g.fillText(`${l.nm.padEnd(5, ' ')} Q ${l.Q >= 0 ? '+' : ''}${l.Q.toFixed(0)} = ΔU ${l.U >= 0 ? '+' : ''}${l.U.toFixed(0)} + W ${l.W >= 0 ? '+' : ''}${l.W.toFixed(0)}`, lx + 10, ly + 38 + i * (nar ? 16 : 20)); }); }
+  if (!nar) { const cx = lx + 20, cy = ly + 280, cw2 = Math.min(lw - 40, 300), Lp = cw2 * V / 4.4, warm = Math.max(0, Math.min(1, (T - 100) / 1000)); g.fillStyle = `rgba(${150 + warm * 105},${120 - warm * 60},${220 - warm * 180},.7)`; g.fillRect(cx, cy, Lp, 60); g.strokeStyle = '#f6eefe'; g.lineWidth = 3; g.strokeRect(cx, cy, cw2, 60); g.fillStyle = '#d0d4dc'; g.fillRect(cx + Lp, cy + 2, 12, 56); g.fillRect(cx + Lp + 12, cy + 26, cw2 - Lp - 8, 8);
+    const k = act(); if (k) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText(/vu|pu/.test(k) ? '🔥' : /vd|pd/.test(k) ? '❄' : '🌡', cx + Lp / 2, cy + 92); } g.fillStyle = '#f6eefe'; g.font = '700 11px sans-serif'; g.textAlign = 'left'; g.fillText('실린더: 부피와 온도(색)', cx, cy - 6); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(246,238,254,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#1a0b2e'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(S && phase !== 'quiz' ? `🏄 ${S.n} · 관문 ${gi}/${S.gates.length} · ${V.toFixed(2)} L · ${Pk.toFixed(0)} kPa` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(246,238,254,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a0b2e'; g.lineWidth = 2; g.stroke(); const fi = SF[face] || SF.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a0b2e'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; bgW(g, W, H); const cx = W * .35, cy = H * .4, w = W * .25, h = H * .22, u = (tm * .25) % 1, pts = [[0, 1], [0, 0], [1, 0], [1, 1]], k = Math.floor(u * 4), f = u * 4 - k, a = pts[k], b = pts[(k + 1) % 4]; g.strokeStyle = '#ff4fd8'; g.lineWidth = 3; g.strokeRect(cx, cy, w, h); Draw.glow(g, cx + (a[0] + (b[0] - a[0]) * f) * w, cy + (a[1] + (b[1] - a[1]) * f) * h, 24, '255,79,216', .9); };
+app.demo = [
+  {say: '🔥 가열(부피 고정) — 점이 <b>위로</b>. 부피가 그대로라 일 W = 0, 받은 열은 모두 내부 에너지로!', do: () => { auto = false; keys = {vu: 1}; }, until: () => gi >= 1, wait: 1200},
+  {say: '➡ 팽창(압력 고정) — 점이 <b>오른쪽으로</b>. 기체가 일 W = PΔV 를 해요(그래프 아래 넓이).', do: () => { keys = {pu: 1}; }, until: () => gi >= 2, wait: 1200},
+  {say: '❄ 냉각, ⬅ 압축으로 출발점에 돌아오면 순환 완성 — 분홍 넓이가 알짜 일!', do: () => { auto = true; }, until: () => laps >= 1, wait: 2500},
+  {say: '이제 직접 서핑!', do: () => { auto = false; keys = {}; }, wait: 1200}];
+</script>
+</body>
+</html>

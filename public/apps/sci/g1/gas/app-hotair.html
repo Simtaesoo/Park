@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>열기구 바람길 · 비행 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.hb{position:absolute;right:12px;bottom:12px;z-index:3}
+.hb button{font-weight:900;font-size:18px;font-family:inherit;width:96px;height:96px;border-radius:50%;border:4px solid #7a2a0a;background:radial-gradient(circle at 40% 35%,#ffcf6a,#ff7a2f);color:#3a1208;box-shadow:0 5px 0 #7a2a0a;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.hb button.on{transform:translateY(3px);box-shadow:0 2px 0 #7a2a0a;background:radial-gradient(circle at 40% 35%,#fff0a0,#ff5a1a)}
+.hb button:focus-visible{outline:3px solid #2e86de;outline-offset:3px}
+</style>
+</head>
+<body>
+<!-- 중1 [9과06-03] 온도와 부피의 관계(압력이 일정할 때 온도가 높을수록 기체의 부피가 커짐)를 입자 운동으로 설명(입자의 속력 ↑, 입자 사이 거리 ↑, 입자 수·크기는 그대로). 교과서 예: 열기구를 데우면 부푼다.
+     열기구 바람길(2026-11-03): 옆으로 흐르는 비행 게임(아이들이 즐기는 비행·배달 장르에서 원리만 얻음). 실제 열기구 조종사처럼 '높이를 골라 바람을 탄다'.
+     - 버너로 풍선 속 공기를 데우면 입자가 빨라지고 사이가 멀어져 부피가 커지려 한다 → 풍선 입구로 공기 일부가 빠져나가 속 공기가 가벼워져 떠오른다. 식으면 다시 내려온다.
+     - 뜨는 힘 ∝ 1 − (바깥 절대 온도 ÷ 속 절대 온도) 로 계산(속 공기 약 95 °C에서 무게와 비슷하게 균형). 화면에는 식 없이 '데우면 뜬다, 식으면 내려온다'.
+     - 열기구는 방향타가 없다. 높이마다 부는 바람의 방향이 달라서, 높이를 바꿔 가고 싶은 쪽 바람을 탄다.
+     모형 한계: 실제 열기구의 뜨는 힘은 공기 밀도 차이(부력) 때문이며, 높이에 따른 기온·기압 변화와 날씨는 단순화했다. 바람 세기·연료량은 모의값. -->
+<script>
+const LEVELS = [{n: '아침 마을 배달', len: 2600, winds: [[0, 35], [140, -30], [260, 45]], targets: [900, 1700, 2400], peaks: [[600, 120], [1300, 170], [2050, 140]]},
+  {n: '산 넘어 배달', len: 3200, winds: [[0, -25], [150, 45], [280, -20], [360, 70]], targets: [1000, 2000, 2950], peaks: [[500, 200], [1450, 260], [2400, 230]]},
+  {n: '골바람 협곡', len: 3600, winds: [[0, 50], [120, -45], [230, 35], [330, -30], [400, 80]], targets: [1100, 2200, 3350], peaks: [[700, 280], [1650, 320], [2700, 300]]}];
+const app = AppKit({
+  id: 'hotair', title: '열기구 바람길', unit: '중1 · 06 기체의 성질 · 3차시', back: '../../index.html#g1', sim: 'sim.html#tv', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'vest', shirt: '#7a4aa8', hat: 'cap', hatColor: '#ff7a2f', skin: '#c88a5a', hair: '#1a1210', face: 'happy'}, symbols: ['🎈', '🔥', '°C', '↑', '💨', 'V'],
+    say: ['열기구 배달부 하람이에요!\n오늘은 마을 세 곳에 편지를 배달해요.', '버너로 공기를 데우면 입자가 빨라지고\n부피가 커져서 가벼워져. 그래서 떠올라!', '열기구는 방향을 못 바꿔.\n높이를 골라 바람을 타야 해!']},
+  modes: [{key: 'fly', icon: '🎈', name: '배달 비행', desc: '세 코스 · 마을에 살짝 내려앉기'}, {key: 'free', icon: '🌤', name: '자유 비행', desc: '연료 무한 · 입자 모습 관찰'}],
+  lead: '<b>🔥 버너</b>를 누르고 있으면 풍선 속 공기가 데워져 <b>떠올라요</b>. 손을 떼면 식어서 <b>내려와요</b>. 높이마다 바람 방향이 달라요 — 알맞은 높이에서 바람을 타고 마을(깃발)에 살며시 내려앉으세요!',
+  howto: ['스페이스(또는 🔥 단추)를 누르고 있으면 버너가 켜져요.', '왼쪽 화살표 깃발이 높이마다 부는 바람이에요. 가고 싶은 쪽(→) 바람이 부는 높이로!', '마을 깃발 위에서 천천히 내려앉으면 배달 성공. 너무 빨리 떨어지면 쿵!', '오른쪽 위 풍선 속 입자: 데울수록 빨라지고 사이가 멀어져요.'],
+  recap: '<b>압력이 일정할 때 기체의 온도가 높을수록 부피가 커져요.</b> 데우면 기체 입자의 운동이 빨라지고 입자 사이 거리가 멀어지기 때문이에요(입자의 수와 크기는 그대로). 열기구는 풍선 속 공기를 데우면 공기가 팽창해 일부가 빠져나가고, 속 공기가 바깥 공기보다 가벼워져 떠올라요. 찌그러진 탁구공을 뜨거운 물에 넣으면 펴지는 것도 같은 까닭이에요.',
+  startLabel: '이륙', options: []
+});
+const {S, sfx, toast} = app;
+let L = null, li = 0, b = null, burner = false, fuel = 1, cam = 0, phase = 'idle', say = null, got = 0, free = false, auto = false, parts = [], crashes = 0, t = 0;
+const TOUT = 20;
+const PIL = {}; ['happy', 'worry', 'wow'].forEach(f => PIL[f] = Person.img(Person.svg({outfit: 'vest', shirt: '#7a4aa8', hat: 'cap', hatColor: '#ff7a2f', skin: '#c88a5a', hair: '#1a1210', face: f, pose: f === 'happy' ? 'wave' : 'stand', size: 200})));
+const ground = x => { let h = 40 + Math.sin(x * .004) * 14; L.peaks.forEach(([px, ph]) => { h += ph * Math.exp(-(((x - px) / 160) ** 2)); }); return h; };
+const windAt = alt => { let w = L.winds[0][1]; L.winds.forEach(([a0, v]) => { if (alt >= a0) w = v; }); return w; };
+function load(i){ li = i; L = LEVELS[i]; b = {x: 120, alt: ground(120) + 2, vy: 0, vx: 0, T: TOUT, landed: true}; fuel = 1; cam = 0; got = 0; t = 0; L.done = L.targets.map(() => false); app.setLevel(i, LEVELS.length); talk(`${L.n}! 마을 ${L.targets.length}곳. 버너를 켜서 떠올라 봐요.`, 'happy', 4);
+  parts = Array.from({length: 40}, () => ({x: Math.random(), y: Math.random(), a: Math.random() * 6, in: true})); }
+app.onStart = () => { free = app.opts.mode === 'free'; crashes = 0; phase = 'play'; load(0); app.panel('온도와 부피', '<p>데우면 입자가 빨라지고 사이가 멀어져 부피 ↑<br>입자의 수·크기는 그대로</p>'); app.panel('열기구', '<p>데움 → 공기 팽창, 일부 빠져나감 → 가벼워져 뜸<br>식힘 → 내려옴</p>'); };
+const hb = app.el('div', {class: 'hb'}); hb.innerHTML = '<button type="button" aria-label="버너 켜기">🔥<br>버너</button>'; app.stage.appendChild(hb); const bb = hb.firstChild;
+const on = v => e => { burner = v; bb.classList.toggle('on', v); e && e.preventDefault(); }; bb.addEventListener('pointerdown', e => { e.stopPropagation(); on(true)(e); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bb.addEventListener(ev, on(false)));
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || phase !== 'play') return; if (e.code === 'Space' || e.code === 'ArrowUp') { burner = true; bb.classList.add('on'); e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') { burner = false; bb.classList.remove('on'); } });
+function talk(tx, face, sec){ say = {t: tx, face: face || 'happy', life: sec || 4}; }
+app.step = dt => { if (phase !== 'play') return; dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoFly();
+  const bOn = burner && (free || fuel > 0); if (bOn) { b.T = Math.min(125, b.T + dt * 22); if (!free) fuel = Math.max(0, fuel - dt * .011); } b.T -= (b.T - TOUT) * dt * .07;
+  /* 뜨는 힘 ∝ 1 − T바깥/T속 (절대 온도), 약 95 °C 에서 무게와 균형 */ const lift = 42 * (1 - (TOUT + 273) / (b.T + 273)) - 8.5; b.vy += lift * dt * 9; b.vy *= Math.pow(.4, dt); b.alt += b.vy * dt;
+  const gh = ground(b.x); if (b.alt <= gh) { if (!b.landed) { const hard = b.vy < -28; b.landed = true; if (hard) { crashes++; sfx.bad(); talk(`쿵! 너무 빨리 내려왔어요(${Math.round(-b.vy)}). 미리 버너를 살짝 켜서 천천히 내려앉아요.`, 'worry', 3.5); } else { const k = L.targets.findIndex((tx, i) => !L.done[i] && Math.abs(tx - b.x) < 70); if (k >= 0) { L.done[k] = true; got++; sfx.win(); app.addScore(200); app.confetti && app.confetti(); talk(`배달 성공! (${got}/${L.targets.length})`, 'happy', 2.5); if (L.done.every(Boolean)) next(); } else { sfx.click(); } } } b.alt = gh; b.vy = Math.max(0, b.vy); b.vx *= Math.pow(.02, dt); }
+  else { b.landed = false; const w = windAt(b.alt - 0); b.vx += (w - b.vx) * Math.min(1, dt * .9); } b.x = Math.max(40, Math.min(L.len - 40, b.x + b.vx * dt)); if (b.alt > 470) { b.alt = 470; b.vy = Math.min(0, b.vy); }
+  parts.forEach(p => { const sp = .15 + (b.T - TOUT) / 100 * .5; p.a += (Math.random() - .5) * 2; p.x += Math.cos(p.a) * sp * dt; p.y += Math.sin(p.a) * sp * dt; if (p.x < 0 || p.x > 1) p.a = Math.PI - p.a; if (p.y < 0 || p.y > 1) p.a = -p.a; p.x = Math.max(0, Math.min(1, p.x)); p.y = Math.max(0, Math.min(1, p.y)); });
+  const want = Math.round(40 * (TOUT + 273) / (b.T + 273)); /* 속 공기 입자 수: 데울수록 줄어듦(빠져나감) */ parts.forEach((p, i) => p.in = i < want);
+  cam += (Math.max(0, Math.min(L.len - S.w, b.x - S.w * .4)) - cam) * Math.min(1, dt * 3);
+  if (!free && fuel <= 0 && b.landed && !L.done.every(Boolean)) { phase = 'between'; talk('연료가 떨어졌어요. 다음 코스로!', 'worry', 3); setTimeout(next, 1500); } };
+function next(){ phase = 'between'; setTimeout(() => { if (li + 1 < LEVELS.length) { phase = 'play'; load(li + 1); } else finish(); }, 1600); }
+function finish(){ phase = 'over'; app.finish({stars: crashes === 0 ? 3 : crashes <= 2 ? 2 : 1, title: '배달 비행 끝!', summary: `쿵 내려앉은 횟수 <b>${crashes}</b><br>과학 한 줄: 압력이 일정할 때 기체를 데우면 입자가 빨라지고 사이가 멀어져 부피가 커져요. 열기구는 속 공기를 데워 팽창한 공기 일부가 빠져나가 가벼워지므로 떠올라요.`, best: crashes + '번', bestValue: -crashes}); }
+function autoFly(){ const k = L.targets.findIndex((_, i) => !L.done[i]); if (k < 0) return; const tx = L.targets[k], dx = tx - b.x, want = dx > 0 ? 1 : -1; let best = null; L.winds.forEach(([a0, v], i) => { if (Math.sign(v) === want) { const top = (L.winds[i + 1] || [480])[0], mid = (a0 + Math.min(top, 470)) / 2; if (!best || Math.abs(mid - b.alt) < Math.abs(best - b.alt)) best = Math.max(mid, ground(b.x) + 60); } });
+  const clear = Math.max(...[0, 1, 2, 3, 4].map(j => ground(b.x + want * j * 70))) + 45, near = dx * want > -40 && Math.abs(dx) < (b.alt - ground(b.x)) * 1.5 + 90 && windAt(ground(b.x) + 30) * want > 0;
+  if (near) { burner = b.alt - ground(b.x) < 25 ? b.vy < -10 : b.vy < -22; } else { const target = Math.max(best || 200, clear); burner = b.alt < target - 5 ? true : (b.alt > target + 25 ? false : b.vy < -6); } bb.classList.toggle('on', burner); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, narrow = W < 640, sy = (H - 40) / 520, Y = alt => H - 20 - alt * sy;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(.7, '#ffe6c8'); sky.addColorStop(1, '#ffd4a0'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,240,200,.9)'; g.beginPath(); g.arc(W * .82, H * .2, 34, 0, 7); g.fill();
+  for (let k = 0; k < 7; k++) { const x = ((k * 420 - cam * .3) % (W + 400) + W + 400) % (W + 400) - 200, y = H * (.15 + (k % 3) * .1); g.fillStyle = 'rgba(255,255,255,.85)'; [[-40, 0, 26], [0, -12, 34], [40, 0, 24]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }); }
+  /* 바람층 */ L.winds.forEach(([a0, v], i) => { const a1 = (L.winds[i + 1] || [520])[0], y0 = Y(a1), y1 = Y(a0); g.fillStyle = i % 2 ? 'rgba(255,255,255,.08)' : 'rgba(120,180,255,.06)'; g.fillRect(0, y0, W, y1 - y0); const n = 6; for (let k = 0; k < n; k++) { const x = ((k * W / n + tm * v * 2) % W + W) % W, y = (y0 + y1) / 2 + Math.sin(k + tm) * 8; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sign(v) * 26, y); g.stroke(); g.beginPath(); g.moveTo(x + Math.sign(v) * 26, y); g.lineTo(x + Math.sign(v) * 18, y - 5); g.moveTo(x + Math.sign(v) * 26, y); g.lineTo(x + Math.sign(v) * 18, y + 5); g.stroke(); }
+    g.fillStyle = '#1e3a5a'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`${v > 0 ? '→' : '←'} 바람 ${Math.abs(v)}`, 8, (y0 + y1) / 2 + 4); });
+  /* 땅 */ g.fillStyle = '#7ab85a'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, Y(ground(x + cam))); g.lineTo(W, H); g.fill(); g.fillStyle = 'rgba(60,100,40,.35)'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, Y(ground(x + cam)) + 10); g.lineTo(W, H); g.fill();
+  L.targets.forEach((tx, i) => { const x = tx - cam; if (x < -80 || x > W + 80) return; const y = Y(ground(tx)); for (let k = -1; k <= 1; k++) { g.fillStyle = ['#f4c08a', '#f6e0b0', '#e8b0a0'][k + 1]; g.fillRect(x + k * 30 - 12, y - 26, 24, 22); g.fillStyle = '#b5462f'; g.beginPath(); g.moveTo(x + k * 30 - 15, y - 26); g.lineTo(x + k * 30, y - 40); g.lineTo(x + k * 30 + 15, y - 26); g.fill(); } g.fillStyle = '#5a3a1a'; g.fillRect(x + 50, y - 60, 3, 60); g.fillStyle = L.done[i] ? '#7cdc8a' : '#e8413a'; g.beginPath(); g.moveTo(x + 53, y - 60); g.lineTo(x + 78, y - 52); g.lineTo(x + 53, y - 44); g.fill(); g.strokeStyle = 'rgba(232,65,58,.5)'; g.setLineDash([5, 5]); g.strokeRect(x - 70, y - 4, 140, 6); g.setLineDash([]); });
+  /* 열기구 */ const x = b.x - cam, y = Y(b.alt), R = narrow ? 34 : 44, puff = 1 + (b.T - TOUT) / 400, hot = Math.min(1, (b.T - TOUT) / 100);
+  g.strokeStyle = '#5a3a1a'; g.lineWidth = 1.5; [-12, 12].forEach(dx => { g.beginPath(); g.moveTo(x + dx * .8, y - 22); g.lineTo(x + dx * R / 20, y - 22 - R * .9); g.stroke(); });
+  g.fillStyle = '#9a6a3a'; rr(g, x - 13, y - 22, 26, 18, 4); g.fill(); g.strokeStyle = '#5a3a1a'; g.stroke(); const pi = PIL[say ? say.face : 'happy']; if (pi.complete) g.drawImage(pi, x - 13, y - 44, 26, 34);
+  const cy2 = y - 22 - R * 1.55; g.save(); g.translate(x, cy2); g.scale(puff, puff); ['#e8413a', '#ffd23f', '#3fa0e8', '#ffd23f', '#e8413a'].forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, R * 1.05); g.bezierCurveTo((k - 2.5) * R * .55, R * .6, (k - 2.5) * R * .55, -R * 1.1, 0, -R * 1.1); g.bezierCurveTo((k - 1.5) * R * .55, -R * 1.1, (k - 1.5) * R * .55, R * .6, 0, R * 1.05); g.fill(); }); g.strokeStyle = 'rgba(60,20,10,.5)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, -R * .05, R * .95, R * 1.08, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(-R * .4, -R * .5, R * .16, R * .36, -.3, 0, 7); g.fill(); g.restore();
+  if (burner && (free || fuel > 0)) { for (let k = 0; k < 4; k++) { g.fillStyle = ['#fff2a0', '#ffb84a', '#ff6a2a'][k % 3]; g.beginPath(); g.ellipse(x, y - 30 - k * 5, 5 - k, 10 - k * 2, 0, 0, 7); g.fill(); } }
+  /* 풍선 속 입자 창 */ const pw = narrow ? 110 : 150, ph = narrow ? 96 : 120, px = W - pw - 10, py = 70; g.fillStyle = 'rgba(30,20,10,.82)'; rr(g, px, py, pw, ph + 40, 12); g.fill(); g.save(); rr(g, px + 8, py + 24, pw - 16, ph - 8, 8); g.clip(); g.fillStyle = `rgba(${120 + hot * 135},${80 + (1 - hot) * 60},${60},.35)`; g.fillRect(px, py, pw, ph);
+  parts.forEach(p => { if (!p.in) return; g.fillStyle = hot > .5 ? '#ffb38a' : '#bfe6ff'; g.beginPath(); g.arc(px + 12 + p.x * (pw - 24), py + 28 + p.y * (ph - 16), 3, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(px + 12 + p.x * (pw - 24), py + 28 + p.y * (ph - 16)); g.lineTo(px + 12 + p.x * (pw - 24) - Math.cos(p.a) * (4 + hot * 10), py + 28 + p.y * (ph - 16) - Math.sin(p.a) * (4 + hot * 10)); g.stroke(); }); g.restore();
+  g.fillStyle = '#ffe9c4'; g.font = '700 11px sans-serif'; g.textAlign = 'left'; g.fillText(`풍선 속 공기 ${Math.round(b.T)} °C`, px + 10, py + 16); g.fillText(`${hot > .6 ? '빠름' : hot > .3 ? '보통' : '느림'} · 안에 남은 입자 ${parts.filter(p => p.in).length}개`, px + 10, py + ph + 22); g.font = '600 9.5px sans-serif'; g.fillText('팽창한 공기 일부가 입구로 나감', px + 10, py + ph + 35);
+  /* 머리판 */ g.fillStyle = 'rgba(30,40,60,.85)'; rr(g, 10, 10, narrow ? W - 20 : 430, 50, 12); g.fill(); g.fillStyle = '#eef6ff'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`; g.fillText(`${L.n} · 배달 ${got}/${L.targets.length} · 연료 ${free ? '∞' : Math.round(fuel * 100) + '%'}`, 22, 32); g.font = '600 12px sans-serif'; g.fillText(`높이 ${Math.round(b.alt - ground(b.x))} · 오르내림 ${b.vy > 3 ? '↑' : b.vy < -3 ? '↓' : '—'} ${Math.abs(Math.round(b.vy))}`, 22, 50);
+  if (say) { const fs = narrow ? 12 : 14, bw = Math.min(W - 140, 540); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, by = narrow ? 70 : 70; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, 10, by, bw, bh, 12); g.fill(); g.fillStyle = '#1e3a5a'; ls.forEach((l, i) => g.fillText(l, 22, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#8fd0ff'); s.addColorStop(1, '#ffd4a0'); g.fillStyle = s; g.fillRect(0, 0, W, H); for (let k = 0; k < 3; k++) { const x = W * (.25 + k * .25), y = H * (.45 + Math.sin(tm + k) * .08); ['#e8413a', '#ffd23f', '#3fa0e8'].forEach((c, j) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + (j - 1) * 10, y, 14, 32, 0, 0, 7); g.fill(); }); g.fillStyle = '#9a6a3a'; g.fillRect(x - 7, y + 40, 14, 10); } };
+app.onDemo = on => { auto = on; if (!on) { burner = false; bb.classList.remove('on'); } };
+app.demo = [
+  {say: '<b>🔥 버너</b>를 누르고 있으면 공기가 데워져 떠올라요. 오른쪽 위 입자가 빨라지고 사이가 멀어지는 걸 보세요. (시범은 자동)', do: () => { auto = true; }, wait: 4200},
+  {say: '왼쪽 글씨가 높이마다 부는 <b>바람</b>이에요. 가고 싶은 쪽(→) 바람이 부는 높이에 머물러요.', wait: 4200},
+  {say: '마을 깃발 위에서 버너를 살짝살짝 켜며 <b>천천히</b> 내려앉으면 배달 성공!', until: () => got >= 1, wait: 2000}];
+</script>
+</body>
+</html>

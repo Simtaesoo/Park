@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>암석 변신 공방 · 주문 퍼즐</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.kq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.kq button{font-family:inherit;font-weight:900;font-size:13.5px;min-height:54px;padding:3px 10px;border-radius:14px;border:3px solid #2a1a0a;background:#fff8ec;color:#2a1a0a;box-shadow:0 3px 0 #2a1a0a;cursor:pointer;line-height:1.15}
+.kq button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.kq .w{background:#d8ecff}.kq .p{background:#ffd8b0}.kq .m{background:#ffb0a0}.kq .c{background:#e8d8ff}.kq .no{background:#ff9a8a}
+.kq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.kq[hidden]{display:none!important}
+@media (max-width:560px){.kq button{flex:1 1 30%;font-size:12px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과09-03] 암석의 분류와 순환 — 3차시(슬라이드 3차시: 화성암 — 지표 근처에서 빨리 식으면 결정이 작다(현무암·유문암), 깊은 곳에서 천천히 식으면 크다(반려암·화강암), 어두운/밝은. 퇴적암 — 진흙 이암, 모래 사암, 자갈 역암, 석회질 물질 석회암. 변성암 — 이암 → 편암 → 편마암, 석회암 → 대리암, 사암 → 규암, 압력으로 줄무늬(엽리). 순환: 풍화·침식·퇴적·다짐 → 퇴적암, 열과 압력 → 변성암, 녹음 → 마그마, 식어 굳음 → 화성암, 한 방향으로만 가지 않는다).
+     암석 변신 공방(2026-11-05): 주문 퍼즐 — 아이들이 즐기는 '재료를 바꿔 가며 주문한 물건을 만드는' 공방 게임에서 원리만 얻음. 규칙 = 암석의 순환.
+     - 지금 가진 암석에 과정(풍화·침식·퇴적 / 열과 압력 / 녹음 / 식음)을 적용해 손님이 주문한 암석으로 바꾼다. 적은 단계로 만들수록 점수가 높다.
+     모형 한계: 실제 암석의 순환은 수천~수억 년이 걸리고, 어떤 암석이 무엇으로 변하는지는 성분·조건에 따라 더 다양하다. 이 게임은 교과서에 나온 짝만 쓴다(화강암 → 편마암도 포함). 표본 그림은 특징을 강조한 그림이다. -->
+<script>
+const RK = {
+  granite: {n: '화강암', g: '화성암', col: '#e8dcd0', dot: ['#2a2a2a', '#f4f0e8', '#e8b8a0'], size: 9}, basalt: {n: '현무암', g: '화성암', col: '#3a3a3e', dot: ['#2a2a2e'], size: 2, holes: true}, rhyolite: {n: '유문암', g: '화성암', col: '#d8c8c0', dot: ['#c8b0a8'], size: 2}, gabbro: {n: '반려암', g: '화성암', col: '#2e3a34', dot: ['#1a1a1a', '#5a6a60'], size: 9},
+  mud: {n: '이암', g: '퇴적암', col: '#7a7a72', dot: ['#6a6a62'], size: 1, layer: true}, sand: {n: '사암', g: '퇴적암', col: '#d8b880', dot: ['#c8a060', '#e8d0a0'], size: 3}, cong: {n: '역암', g: '퇴적암', col: '#b8a888', dot: ['#8a7a6a', '#c8c0b0', '#6a5a4a'], size: 14}, lime: {n: '석회암', g: '퇴적암', col: '#e0dcd0', dot: ['#c8c4b8'], size: 2, shell: true},
+  schist: {n: '편암', g: '변성암', col: '#6a7a72', dot: ['#a8b8b0'], size: 2, band: 6}, gneiss: {n: '편마암', g: '변성암', col: '#d0c8c0', dot: ['#2a2a2a'], size: 3, band: 14}, marble: {n: '대리암', g: '변성암', col: '#f4f2ee', dot: ['#d8d4d0'], size: 4, vein: true}, quartzite: {n: '규암', g: '변성암', col: '#e8d8c8', dot: ['#f4ece0'], size: 3},
+  magma: {n: '마그마', g: '녹은 물질', col: '#ff6a1a'}};
+const META = {mud: 'schist', schist: 'gneiss', lime: 'marble', sand: 'quartzite', granite: 'gneiss'};
+const LV = [{n: '1일차 · 첫 손님들', orders: [['basalt', 'magma'], ['sand', 'granite'], ['marble', 'lime']]}, {n: '2일차 · 순환 한 바퀴', orders: [['granite', 'basalt'], ['gneiss', 'mud'], ['quartzite', 'basalt']]}, {n: '3일차 · 까다로운 주문', orders: [['gabbro', 'marble'], ['gneiss', 'lime'], ['cong', 'schist'], ['rhyolite', 'quartzite']]}];
+const app = AppKit({
+  id: 'rockshop', title: '암석 변신 공방', unit: '중2 · 02 지권의 변화 · 3차시', back: '../../index.html#g2', sim: 'sim.html#rock', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#8a5a3a', shirt: '#f0e0c8', skin: '#a8683e', hair: '#5a5a5a', hairStyle: 'short', beard: 'mustache', hat: 'cap', hatColor: '#5a3a2a', face: 'happy', prop: 'wrench'}, symbols: ['🪨', '🌋', '🌊', '🔥', '❄', '♻']},
+  modes: [{key: 'std', icon: '🪨', name: '사흘 영업', desc: '주문 10건'}, {key: 'pro', icon: '🧠', name: '순환도 숨김', desc: '가운데 순환 그림이 없어요'}],
+  lead: '손님이 원하는 암석을 만들어요! 가진 암석에 <b>과정 단추</b>를 눌러 바꿔요: <b>풍화·침식·퇴적</b>(어떤 퇴적물?) → 퇴적암, <b>열과 압력</b> → 변성암, <b>녹이기</b> → 마그마, <b>식히기</b>(어디서? 얼마나 빨리?) → 화성암. 적은 단계일수록 좋아요!',
+  howto: ['식히기: 지표 근처에서 빨리 → 결정이 작은 화성암, 지하 깊은 곳에서 천천히 → 결정이 큰 화성암. 어두운/밝은 마그마도 골라요.', '풍화·침식·퇴적: 진흙 → 이암, 모래 → 사암, 자갈 → 역암, 석회질 물질(조개껍데기 등) → 석회암.', '열과 압력: 이암 → 편암 → 편마암, 석회암 → 대리암, 사암 → 규암, 화강암 → 편마암.'],
+  recap: '암석은 생성 과정에 따라 <b>화성암</b>(마그마가 식어 굳음 — 빨리 식으면 결정이 작고, 천천히 식으면 크다), <b>퇴적암</b>(퇴적물이 쌓여 다져지고 굳음 — 이암·사암·역암·석회암), <b>변성암</b>(열과 압력을 받아 성질이 변함 — 편암·편마암·대리암·규암, 줄무늬 엽리)으로 나눠요. 암석은 풍화·침식·퇴적, 변성 작용, 녹음, 식어 굳음을 거쳐 오랜 시간에 걸쳐 계속 다른 암석으로 변해요(<b>암석의 순환</b>), 한 방향으로만 가지 않아요.',
+  startLabel: '공방 문 열기', options: []
+});
+const {S, sfx, toast} = app;
+const SM = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => SM[f] = Person.img(Person.svg({outfit: 'apron', color: '#8a5a3a', shirt: '#f0e0c8', skin: '#a8683e', hair: '#5a5a5a', hairStyle: 'short', beard: 'mustache', hat: 'cap', hatColor: '#5a3a2a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 160})));
+const CUST = [{outfit: 'vest', color: '#ffd23f', skin: '#f2c49b', hair: '#1a1210', hairStyle: 'short', hat: 'hardhat', hatColor: '#ffd23f'}, {outfit: 'trench', color: '#6a4a8a', skin: '#c88a5a', hair: '#3a2210', hairStyle: 'long', eyes: 'glasses'}, {outfit: 'tee', color: '#3a8ad8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'curly'}].map(o => Person.img(Person.svg(Object.assign({face: 'happy', pose: 'wave', size: 140}, o))));
+let phase = 'idle', li = 0, oi = 0, pro = false, cur = 'basalt', target = 'magma', steps = 0, sub = null, hist = [], done = 0, score = 0, miss = 0, auto = false, aw = 0, say = null, face = 'happy', t = 0, morph = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const kq = app.el('div', {class: 'kq', hidden: ''}); app.stage.appendChild(kq); kq.addEventListener('pointerdown', e => e.stopPropagation());
+function bar(){ if (sub === 'sed') kq.innerHTML = [['mud', '진흙'], ['sand', '모래'], ['cong', '자갈'], ['lime', '석회질 물질(조개껍데기)']].map(([k, n]) => `<button type="button" class="w" data-s="${k}">${n} 쌓기</button>`).join('') + '<button type="button" data-x="1">취소</button>';
+  else if (sub === 'cool') kq.innerHTML = [['basalt', '지표 근처 · 빨리', '어두운 마그마'], ['rhyolite', '지표 근처 · 빨리', '밝은 마그마'], ['gabbro', '지하 깊은 곳 · 천천히', '어두운 마그마'], ['granite', '지하 깊은 곳 · 천천히', '밝은 마그마']].map(([k, a, b]) => `<button type="button" class="c" data-s="${k}">${a}<small>${b}</small></button>`).join('') + '<button type="button" data-x="1">취소</button>';
+  else kq.innerHTML = `<button type="button" class="w" data-a="sed">🌊 풍화·침식·퇴적<small>→ 퇴적암</small></button><button type="button" class="p" data-a="meta">🔥 열과 압력<small>→ 변성암</small></button><button type="button" class="m" data-a="melt">🌋 녹이기<small>→ 마그마</small></button><button type="button" class="c" data-a="cool">❄ 식히기<small>마그마 → 화성암</small></button>`;
+  kq.hidden = false; kq.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.x) { sub = null; return bar(); } if (b.dataset.a) act(b.dataset.a); else pick(b.dataset.s); }); }
+function act(a){ if (phase !== 'work') return; if (a === 'sed') { if (cur === 'magma') return nope('마그마는 먼저 식어 굳어야 풍화될 수 있어요.'); sub = 'sed'; return bar(); } if (a === 'cool') { if (cur !== 'magma') return nope('식혀서 굳히는 것은 마그마일 때만 — 지금은 이미 고체 암석이에요.'); sub = 'cool'; return bar(); }
+  if (a === 'melt') { if (cur === 'magma') return nope('이미 마그마예요.'); change('magma', '녹아서 마그마가 되었어요.'); return; }
+  if (a === 'meta') { if (cur === 'magma') return nope('마그마는 먼저 굳어야 해요.'); const to = META[cur]; if (!to) return nope(`${RK[cur].n}이(가) 열과 압력을 받아 변하는 암석은 이 게임에서 다루지 않아요(교과서 짝: 이암 → 편암 → 편마암, 석회암 → 대리암, 사암 → 규암).`); change(to, `열과 압력을 받아 ${RK[to].n}이(가) 되었어요${RK[to].band ? ' — 줄무늬(엽리)가 생겼어요' : ''}.`); } }
+function pick(k){ const was = sub; sub = null; if (was === 'sed') change(k, `${RK[cur].n}이(가) 풍화·침식되어 쌓이고 다져져 ${RK[k].n}이(가) 되었어요.`); else change(k, `${k === 'basalt' || k === 'rhyolite' ? '지표 근처에서 빨리 식어 결정이 작은' : '지하 깊은 곳에서 천천히 식어 결정이 큰'} ${RK[k].n}이(가) 되었어요.`); }
+function nope(s){ miss++; sfx.bad(); talk(s, 'worry', 3.4); }
+function change(k, msg){ hist.push(cur); cur = k; steps++; morph = 1; sfx.pop(); if (cur === target) return finishOrder(); talk(msg, 'focus', 2.6); bar(); }
+function finishOrder(){ phase = 'pause'; kq.hidden = true; const par = shortest(LV[li].orders[oi][1], target), p = Math.max(40, 150 - (steps - par) * 30); score += p; app.addScore(p); done++; sfx.win(); app.confetti && app.confetti(30); talk(`완성! ${RK[target].n} — ${steps}단계(가장 짧은 길 ${par}단계).`, 'wow', 3); setTimeout(() => { oi++; if (oi >= LV[li].orders.length) { li++; if (li >= LV.length) return finish(); dayStart(); } else order(); }, auto ? 150 : 2600); }
+function nbrs(k){ if (k === 'magma') return ['basalt', 'rhyolite', 'gabbro', 'granite']; const r = ['magma', 'mud', 'sand', 'cong', 'lime']; if (META[k]) r.push(META[k]); return r; }
+function shortest(a, b){ const q = [[a, 0]], seen = new Set([a]); while (q.length) { const [x, d] = q.shift(); if (x === b) return d; for (const y of nbrs(x)) if (!seen.has(y)) { seen.add(y); q.push([y, d + 1]); } } return 9; }
+function order(){ const [tg, st] = LV[li].orders[oi]; phase = 'work'; target = tg; cur = st; steps = 0; hist = []; sub = null; bar(); talk(`손님: "${RK[tg].n} 하나 부탁해요!" — 지금 가진 것은 ${RK[st].n}.`, 'focus', 3.6); }
+function dayStart(){ oi = 0; app.setLevel(li, LV.length); phase = 'pause'; talk(LV[li].n, 'happy', 2); setTimeout(order, auto ? 10 : 1200); }
+function finish(){ phase = 'over'; kq.hidden = true; app.finish({stars: miss <= 1 && score >= 1200 ? 3 : score >= 800 ? 2 : 1, title: '공방 문 닫을 시간! 🪨', summary: `주문 ${done}건 · 헛손질 ${miss}번 · 점수 ${score}<br>과학 한 줄: 마그마가 빨리 식으면 결정이 작은 화성암, 천천히 식으면 결정이 큰 화성암이 되고, 퇴적물이 쌓여 굳으면 퇴적암, 열과 압력을 받으면 변성암이 돼요. 암석은 이 과정을 거쳐 계속 순환해요.`, best: score + '점', bestValue: score}); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; li = 0; done = 0; score = 0; miss = 0; app.panel('화성암', '<p>빨리 식음(지표): 현무암·유문암(결정 작음)<br>천천히(깊은 곳): 반려암·화강암(결정 큼)</p>'); app.panel('퇴적암·변성암', '<p>이암·사암·역암·석회암<br>편암·편마암·대리암·규암(엽리)</p>'); dayStart(); };
+app.step = dt => { dt = Math.min(dt, .05); t += dt; morph = Math.max(0, morph - dt * 2); if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto && phase === 'work' && (aw += dt) > .5) { aw = 0; /* 가장 짧은 길의 다음 칸 */ const nx = nbrs(cur).filter(y => shortest(y, target) === shortest(cur, target) - 1)[0]; if (!nx) return; if (nx === 'magma') act('melt'); else if (cur === 'magma') { sub = 'cool'; pick(nx); } else if (['mud', 'sand', 'cong', 'lime'].includes(nx)) { sub = 'sed'; pick(nx); } else act('meta'); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function rock(g, k, x, y, r, tm){ const R = RK[k]; g.save(); g.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2, rr2 = r * (1 + Math.sin(i * 2.3 + k.length) * .1); i ? g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2 * .8) : g.moveTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2 * .8); } g.closePath();
+  if (k === 'magma') { const gr = g.createRadialGradient(x, y, r * .1, x, y, r); gr.addColorStop(0, '#ffe080'); gr.addColorStop(.5, '#ff7a1a'); gr.addColorStop(1, '#a82a0a'); g.fillStyle = gr; g.fill(); g.clip(); for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(255,240,150,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(x + Math.sin(tm + i) * r * .4, y + Math.cos(tm * .8 + i) * r * .3, r * .2, 0, 4); g.stroke(); } g.restore(); return; }
+  g.fillStyle = R.col; g.fill(); g.clip(); let s = k.length * 7; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  if (R.layer) for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.06)'; g.fillRect(x - r, y - r + i * r * .25, r * 2, r * .12); }
+  if (R.band) for (let i = 0; i < 12; i++) { g.strokeStyle = k === 'gneiss' ? (i % 2 ? '#2a2a2a' : '#f4f0e8') : 'rgba(200,220,210,.6)'; g.lineWidth = k === 'gneiss' ? R.band * .5 : 2; g.beginPath(); for (let u = -1; u <= 1; u += .05) { const xx = x + u * r, yy = y - r + i * r * .2 + Math.sin(u * 4 + i) * r * .06; u > -1 ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }
+  const n = Math.round(r * r / (R.size * R.size) * 1.2); for (let i = 0; i < Math.min(n, 700); i++) { g.fillStyle = R.dot[Math.floor(rnd() * R.dot.length)]; const px = x + (rnd() - .5) * 2 * r, py = y + (rnd() - .5) * 1.6 * r, sz = R.size * (.5 + rnd() * .8); if (k === 'cong') { g.beginPath(); g.ellipse(px, py, sz, sz * .7, rnd() * 3, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; g.stroke(); } else g.fillRect(px, py, sz, sz * (R.size > 6 ? .7 : 1)); }
+  if (R.holes) for (let i = 0; i < 14; i++) { g.fillStyle = '#18181c'; g.beginPath(); g.ellipse(x + (rnd() - .5) * 1.6 * r, y + (rnd() - .5) * 1.2 * r, 3 + rnd() * 5, 2 + rnd() * 4, 0, 0, 7); g.fill(); }
+  if (R.shell) for (let i = 0; i < 5; i++) { g.strokeStyle = '#b8b0a0'; g.lineWidth = 2; const sx = x + (rnd() - .5) * 1.4 * r, sy = y + (rnd() - .5) * r; g.beginPath(); g.arc(sx, sy, 8, Math.PI, 0); g.stroke(); for (let k2 = -2; k2 <= 2; k2++) { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + k2 * 3.5, sy - 7); g.stroke(); } }
+  if (R.vein) for (let i = 0; i < 4; i++) { g.strokeStyle = 'rgba(150,150,170,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - r, y - r * .6 + i * r * .4); g.bezierCurveTo(x - r * .3, y - r * .2 + i * r * .3, x + r * .3, y - r * .7 + i * r * .4, x + r, y - r * .3 + i * r * .4); g.stroke(); }
+  const sh = g.createRadialGradient(x - r * .4, y - r * .4, r * .1, x, y, r * 1.2); sh.addColorStop(0, 'rgba(255,255,255,.25)'); sh.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = sh; g.fillRect(x - r * 1.2, y - r, r * 2.4, r * 2); g.restore(); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720; const wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#5a3e2a'); wall.addColorStop(1, '#3a2818'); g.fillStyle = wall; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.fillStyle = '#7a5a3a'; g.fillRect(0, H * .62, W, H * .38); g.fillStyle = '#8a6a48'; g.fillRect(0, H * .62, W, 10);
+  /* 순환도 */ if (!pro && !narrow) { const cx = W / 2, cy = H * .3, R = Math.min(W * .14, H * .17), nodes = [['마그마', -Math.PI / 2, '#ff7a1a'], ['화성암', Math.PI / 6 - .2, '#c8a090'], ['퇴적암', Math.PI * .5 + .0, '#d8b880'], ['변성암', Math.PI * 7 / 6 + .2, '#8a9a92']]; g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); const grp = cur === 'magma' ? '마그마' : RK[cur].g; nodes.forEach(([n, a, c]) => { const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; g.fillStyle = grp === n ? '#ffd23f' : c; g.beginPath(); g.arc(x, y, grp === n ? 30 : 24, 0, 7); g.fill(); g.fillStyle = '#1a0a0a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(n, x, y + 4); }); g.fillStyle = 'rgba(255,240,200,.75)'; g.font = '800 10.5px sans-serif'; g.fillText('♻ 암석의 순환', cx, cy + 4); }
+  /* 손님과 주문 */ const im = CUST[(li * 3 + oi) % 3], cxw = narrow ? W - 110 : W - 230; if (im.complete) g.drawImage(im, cxw, H * .62 - (narrow ? 130 : 180), narrow ? 100 : 137, narrow ? 131 : 180); g.fillStyle = '#fffaf0'; rr(g, cxw - (narrow ? 130 : 200), H * .62 - (narrow ? 200 : 260), narrow ? 220 : 280, narrow ? 64 : 84, 14); g.fill(); g.fillStyle = '#2a1a0a'; g.font = `900 ${narrow ? 13 : 15}px sans-serif`; g.textAlign = 'left'; g.fillText(`주문: ${RK[target].n}`, cxw - (narrow ? 118 : 186), H * .62 - (narrow ? 176 : 228)); g.font = '700 11.5px sans-serif'; g.fillText(target === 'magma' ? '녹은 물질' : `${RK[target].g}`, cxw - (narrow ? 118 : 186), H * .62 - (narrow ? 156 : 206)); if (!narrow) rock(g, target, cxw + 50, H * .62 - 215, 26, tm);
+  /* 작업대 위 지금 암석 */ const rx = narrow ? W * .38 : W * .4, ry = H * .62 + (H * .38) * .35, r = Math.min(narrow ? 70 : 100, H * .14) * (1 + morph * .15); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(rx, ry + r * .85, r * 1.1, r * .2, 0, 0, 7); g.fill(); rock(g, cur, rx, ry, r, tm); g.fillStyle = '#fff'; g.font = `900 ${narrow ? 15 : 19}px sans-serif`; g.textAlign = 'center'; g.fillText(`${RK[cur].n}${cur === 'magma' ? '' : ` (${RK[cur].g})`}`, rx, ry - r - 12); const sm = SM[face]; if (sm.complete) g.drawImage(sm, 10, H * .62 - (narrow ? 110 : 170), narrow ? 84 : 130, narrow ? 110 : 170);
+  if (hist.length) { g.fillStyle = 'rgba(255,240,200,.85)'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText('지나온 길: ' + hist.concat([cur]).map(k => RK[k].n).join(' → '), 12, narrow ? H - 130 : H - 76); }
+  g.fillStyle = '#fff'; g.font = '800 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`${(LV[li] || LV[2]).n} · 단계 ${steps} · 완성 ${done} · 점수 ${score}`, 12, narrow ? 104 : 64);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 40, 560); g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 22).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bxx = narrow ? 10 : 20, byy = narrow ? 112 : 84; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw, bh, 12); g.fill(); g.fillStyle = '#2a1a0a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + 11, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#4a3220'; g.fillRect(0, 0, W, H); const ks = Object.keys(RK); ks.forEach((k, i) => { const a = tm * .3 + i / ks.length * Math.PI * 2; rock(g, k, W / 2 + Math.cos(a) * W * .32, H / 2 + Math.sin(a) * H * .3, 26, tm); }); };
+app.demo = [
+  {say: '주문한 암석과 지금 가진 암석을 비교하고 <b>과정 단추</b>로 바꿔요.', wait: 3600},
+  {say: '마그마를 식힐 때는 <b>어디서, 얼마나 빨리</b>? 빨리 식으면 결정이 작고, 천천히 식으면 커요!', wait: 4600}];
+</script>
+</body>
+</html>

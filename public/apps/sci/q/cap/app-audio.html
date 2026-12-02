@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오디오 수리점 · 교류 회로와 에너지</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ab{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.ab[hidden]{display:none!important}
+.ab .grp{display:flex;gap:3px;align-items:center;background:#2a1e14;border:2px solid #d8a050;border-radius:12px;padding:3px}
+.ab .grp span{color:#ffe2b0;font-weight:900;font-size:11px;padding:0 4px}
+.ab button{font:inherit;font-weight:900;font-size:13px;min-height:46px;min-width:58px;padding:2px 8px;border-radius:9px;border:none;background:#4a3a2a;color:#ffe2b0;cursor:pointer}
+.ab button[aria-pressed="true"]{background:#d8a050;color:#2a1e14}
+.ab button.go{background:#3ad87a;color:#062;min-width:90px;border:2px solid #fff}
+.ab button small{display:block;font-size:9.5px}
+.ab button:focus-visible,.cq2 button:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff4e2;border:3px solid #2a1e14;border-radius:16px;padding:12px;color:#2a1e14;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #2a1e14;background:#fff;cursor:pointer}
+@media (max-width:520px){.ab button{min-width:0;font-size:11.5px;padding:2px 5px}.ab .grp span{font-size:10px}}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자01-06] 교류 회로(저항·코일·축전기의 진동수에 따른 특성)와 에너지 — 회로 소자와 에너지 1차시 게임 '오디오 수리점'(2026-11-08).
+     착안: 고장 난 기계를 부품을 바꿔 고치는 수리점 운영 게임에서 원리만 얻음 — 가게·인물·스피커 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 1차시, q/ac/slides2): 코일의 리액턴스 X_L = 2πfL(진동수가 높을수록 전류를 더 방해), 축전기 X_C = 1/(2πfC)(진동수가 높을수록 덜 방해).
+       스피커(저항 8 Ω)와 부품을 직렬로 이은 회로의 전류 크기 ∝ 1/√(R² + X²) — 이 값으로 스피커 소리 크기를 정하고 실제 소리(Web Audio)로 들려준다.
+       고음용 트위터 앞에는 축전기, 저음용 우퍼 앞에는 코일. 갈림 진동수는 X = R 일 때: f = 1/(2πRC) 또는 R/(2πL) — 2 kHz 면 C ≈ 10 μF, L ≈ 0.64 mH.
+       에너지: 저항은 전기 에너지를 열로 소비, 축전기(전기장)·코일(자기장)은 반 주기 동안 저장했다가 되돌려 주어 한 주기 평균 소비 전력이 0. 220 V(실횻값) · 44 Ω → 5 A · 1100 W. 실횻값 = 최댓값 ÷ √2.
+     모형 한계: 스피커를 순수한 8 Ω 저항으로 보았고, 실제 스피커의 코일 성분과 부품의 저항은 뺐다. 소리 크기는 전류 크기에 비례한다고 단순화했다. -->
+<script>
+const R = 8, FREQ = [100, 1000, 8000];
+const PARTS = {w: {n: '도선', icon: '━'}, c10: {n: '축전기 10 μF', icon: '⊣⊢', C: 10e-6}, l064: {n: '코일 0.64 mH', icon: '∿', L: .64e-3}, c47: {n: '축전기 47 μF', icon: '⊣⊢', C: 47e-6}, c2: {n: '축전기 2.2 μF', icon: '⊣⊢', C: 2.2e-6}, l01: {n: '코일 0.1 mH', icon: '∿', L: .1e-3}, l47: {n: '코일 4.7 mH', icon: '∿', L: 4.7e-3}};
+const X = (p, f) => p.C ? 1 / (2 * Math.PI * f * p.C) : p.L ? 2 * Math.PI * f * p.L : 0;
+const gainOf = (k, f) => R / Math.hypot(R, X(PARTS[k], f));
+const ST = [
+  {n: '1번 손님 · 웅웅대는 트위터', opts: {tw: ['w', 'c10', 'l064'], wf: ['w', 'c10', 'l064']}, ok: s => s.tw === 'c10' && s.wf === 'l064', tip: '고음용 <b>트위터</b>에 저음이, 저음용 <b>우퍼</b>에 고음이 섞여 나와요. 각 스피커 앞에 축전기와 코일 중 무엇을 달까요? 시험음으로 들어 보세요!'},
+  {n: '2번 손님 · 갈림 진동수 2 kHz', opts: {tw: ['c2', 'c10', 'c47'], wf: ['l01', 'l064', 'l47']}, ok: s => s.tw === 'c10' && s.wf === 'l064', tip: '두 스피커가 <b>2 kHz</b>에서 소리를 나눠 맡게 해 달래요. 부품의 리액턴스가 스피커 저항(8 Ω)과 같아지는 진동수가 갈림점!'}];
+const QE = [
+  {t: '교류 진동수가 높아지면 코일과 축전기가 전류를 방해하는 정도는?', o: [['코일은 더 방해, 축전기는 덜 방해', 1], ['코일은 덜 방해, 축전기는 더 방해', 0], ['둘 다 변하지 않는다', 0]]},
+  {t: '가정용 220 V는 실횻값이다. 전압의 최댓값은 약?', o: [['약 311 V (220 × √2)', 1], ['220 V', 0], ['약 156 V (220 ÷ √2)', 0]]},
+  {t: '직류 전원에 축전기만 연결하면 충전이 끝난 뒤 전류는?', o: [['흐르지 않는다', 1], ['계속 커진다', 0], ['교류처럼 방향이 바뀐다', 0]]}];
+const app = AppKit({
+  id: 'audioshop', title: '오디오 수리점', unit: '고3 · 전자기와 양자 · 회로 소자와 에너지 · 1차시', back: '../../index.html', sim: 'sim.html#rlc', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'apron', color: '#8a5a2a', skin: '#c98a5c', hair: '#151010', hairStyle: 'spiky', hat: 'none', eyes: 'glasses', face: 'happy', pose: 'wave', prop: 'wrench'}, say: ['어서 와요, 레트로 오디오 수리점! 나는 사장 민재.', '스피커는 교류 신호로 울려. 높은 음은 진동수가 높고 낮은 음은 진동수가 낮지.', '코일과 축전기는 진동수에 따라 전류를 다르게 막아. 그걸 이용해 소리를 나눠 보자 — 소리 켜고!'], symbols: ['X_L', 'X_C', '2πfL', '1/2πfC', '🔊', '∿']},
+  modes: [{key: 'std', icon: '🔧', name: '수리 의뢰', desc: '스피커 2건 + 전기 요금 + 질문'}, {key: 'ear', icon: '👂', name: '귀로만', desc: '전류 막대 없이 소리로'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '코일은 <b>진동수가 높을수록</b> 전류를 더 막고(X_L = 2πfL), 축전기는 <b>진동수가 낮을수록</b> 더 막아요(X_C = 1/2πfC). 고음용 트위터 앞엔 무엇을, 저음용 우퍼 앞엔 무엇을 달아야 할까요? 시험음(100 Hz·1 kHz·8 kHz)으로 들어 보며 고쳐요!',
+  howto: ['트위터·우퍼 칸에서 부품을 골라요.', '🔊 시험음 단추로 100 Hz·1 kHz·8 kHz를 들려줘요(스피커 떨림·전류 막대).', '고쳤다 싶으면 ✔ 수리 완료.', '마지막 손님: 전기 요금 계산기!'],
+  recap: '<b>교류 회로</b>: 실횻값 = 최댓값 ÷ √2(가정용 220 V·60 Hz). 저항은 에너지를 열로 소비. 코일(X_L = 2πfL)은 자기장에, 축전기(X_C = 1/2πfC)는 전기장에 에너지를 저장했다가 되돌려 주어 평균 소비 전력이 0. 진동수가 높을수록 코일은 전류를 더 방해, 축전기는 덜 방해 → 스피커 크로스오버, 필터.',
+  startLabel: '가게 문 열기', options: []
+});
+const {sfx} = app;
+const OW = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => OW[f] = Person.img(Person.svg({outfit: 'apron', color: '#8a5a2a', skin: '#c98a5c', hair: '#151010', hairStyle: 'spiky', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', si = -1, S = null, sel = {tw: 'w', wf: 'w'}, f = 1000, playing = 0, solved = 0, ePred = 0, score = 0, cq = null, qOK = 0, ac = null, nodes = null;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 소리 ---------- */
+function play(fr){ try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; } f = fr; playing = 1.6; if (app.store.get('muted', false)) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = fr; const vol = .16 * (gainOf(sel.tw, fr) + gainOf(sel.wf, fr)) / 2; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .05); g.gain.setValueAtTime(vol, t + 1.3); g.gain.linearRampToValueAtTime(0, t + 1.5); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.55); }
+/* ---------- 단추 ---------- */
+const ab = app.el('div', {class: 'ab', hidden: ''}); app.stage.appendChild(ab); ab.addEventListener('pointerdown', e => e.stopPropagation());
+function renderAB(){ ab.innerHTML = ['tw', 'wf'].map(sp => `<div class="grp"><span>${sp === 'tw' ? '🔈 트위터' : '🔊 우퍼'}</span>${S.opts[sp].map(k => `<button type="button" data-sp="${sp}" data-k="${k}" aria-pressed="${sel[sp] === k}">${PARTS[k].icon}<small>${PARTS[k].n.replace('축전기 ', '').replace('코일 ', '')}</small></button>`).join('')}</div>`).join('') + `<div class="grp"><span>시험음</span>${FREQ.map(fr => `<button type="button" data-f="${fr}">${fr >= 1000 ? fr / 1000 + 'k' : fr}<small>Hz</small></button>`).join('')}</div><button type="button" class="go" id="ok">✔ 수리 완료</button>`;
+  ab.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { sel[b.dataset.sp] = b.dataset.k; sfx.click(); renderAB(); }); ab.querySelectorAll('[data-f]').forEach(b => b.onclick = () => play(+b.dataset.f)); ab.querySelector('#ok').onclick = check; }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; si = -1; solved = 0; score = 0; qOK = 0; ePred = 0; app.panel('수리 노트', '<p>X_L = 2πfL — 높은 음일수록 ↑</p><p>X_C = 1/(2πfC) — 낮은 음일수록 ↑</p><p>전류 ∝ 1/√(R² + X²), R = 8 Ω</p><p>갈림 진동수: X = R</p><p>평균 소비 전력: 저항만! (L·C 는 0)</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ si++; if (si >= ST.length) return mode === 'std' ? energy() : ask(QE, finish); S = ST[si]; sel = {tw: S.opts.tw[0], wf: S.opts.wf[0]}; phase = 'run'; ab.hidden = false; renderAB(); app.setLevel(si, ST.length + (mode === 'std' ? 2 : 1)); talk(`🔧 ${S.n} — ${S.tip}`, 'focus', 7); }
+function check(){ if (phase !== 'run') return; if (S.ok(sel)) { solved++; score += 120; app.addScore(120); sfx.win(); app.confetti && app.confetti(14); phase = 'done'; ab.hidden = true;
+    const xc = X(PARTS[sel.tw], 2000), xl = X(PARTS[sel.wf], 2000); talk(si === 0 ? '✅ 트위터 앞 축전기는 저음(낮은 진동수)을 막고, 우퍼 앞 코일은 고음을 막아요!' : `✅ 2 kHz에서 X_C = ${xc.toFixed(1)} Ω, X_L = ${xl.toFixed(1)} Ω — 둘 다 스피커 8 Ω 과 같아져 소리를 반씩 나눠요.`, 'wow', 6); setTimeout(next, auto ? 900 : 6200); }
+  else { sfx.bad(); score = Math.max(0, score - 10); talk('아직 소리가 섞여요. 100 Hz와 8 kHz 시험음을 들어 보며 스피커 떨림을 비교해 봐요.', 'worry', 4); } }
+function energy(){ phase = 'energy'; ab.hidden = true; app.setLevel(ST.length, ST.length + 2); const qs = [{t: '⚡ 마지막 손님: 220 V(실횻값) 교류에 <b>44 Ω 전열기</b>를 1시간 켜면 평균 소비 전력은?', o: [['1100 W (5 A × 220 V)', 1], ['0 W', 0], ['4840 W', 0]]}, {t: '같은 교류에 <b>축전기만</b> 연결하면 한 주기 평균 소비 전력은?', o: [['거의 0 — 반 주기 동안 저장했다가 되돌려 준다', 1], ['1100 W', 0], ['전열기보다 크다', 0]]}, {t: '같은 교류에 <b>코일만</b> 연결하면?', o: [['평균 소비 전력은 거의 0 — 자기장에 저장했다 되돌려 준다', 1], ['코일이 뜨거워지며 1100 W를 쓴다', 0], ['전류가 흐르지 않는다', 0]]}];
+  let qi = 0; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= qs.length) { app.setLevel(ST.length + 1, ST.length + 2); return ask(QE, finish); } cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>${qs[qi].t}</p>` + qs[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { ePred++; score += 50; app.addScore(50); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + qs[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; ab.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; ab.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : solved >= 2 && qOK >= 2 ? 3 : solved >= 1 ? 2 : 1;
+  app.finish({stars: st, title: '오늘 장사 끝 🔧', summary: `${mode === 'quiz' ? '' : `수리 ${solved}/2 · `}${mode === 'std' ? `전기 요금 ${ePred}/3 · ` : ''}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 코일은 높은 진동수를, 축전기는 낮은 진동수를 더 방해해요. 저항은 에너지를 열로 쓰고, 코일·축전기는 저장했다 되돌려 주어 평균 소비 전력이 0이에요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; playing = Math.max(0, playing - dt); if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto && phase === 'run' && tt % .5 < dt) { const want = {tw: 'c10', wf: 'l064'}; if (sel.tw !== want.tw) { sel.tw = want.tw; renderAB(); } else if (sel.wf !== want.wf) { sel.wf = want.wf; renderAB(); } else check(); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({si, phase, solved, ePred, qOK, sel});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function shop(g, W, H){ g.fillStyle = '#2a1e14'; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 60) { g.fillStyle = x % 120 ? '#33261a' : '#2e2216'; g.fillRect(x, 0, 60, H * .75); } g.fillStyle = '#5a3a20'; g.fillRect(0, H * .75, W, H * .25); g.fillStyle = '#7a5030'; g.fillRect(0, H * .75, W, 6); for (let i = 0; i < 5; i++) { const x = 40 + i * 170; if (x > W - 80) break; g.fillStyle = '#1a120c'; Draw.rr(g, x, 70, 110, 60, 6); g.fill(); g.fillStyle = '#d8a050'; g.beginPath(); g.arc(x + 30, 100, 14, 0, 7); g.fill(); g.fillStyle = '#ff8a3a'; g.fillRect(x + 56, 92, 40, 6); } }
+function speaker(g, x, y, s, amp, label){ g.fillStyle = '#1a120c'; Draw.rr(g, x - 60 * s, y - 80 * s, 120 * s, 160 * s, 10 * s); g.fill(); g.strokeStyle = '#d8a050'; g.lineWidth = 2; g.stroke(); const r = (label.startsWith('우퍼') ? 44 : 26) * s, wob = Math.sin(tt * 60) * amp * 4 * s; g.fillStyle = '#4a3a2a'; g.beginPath(); g.arc(x, y, r + 6 * s, 0, 7); g.fill(); const gr = g.createRadialGradient(x, y, 2, x, y, r + wob); gr.addColorStop(0, '#888'); gr.addColorStop(1, '#2a2a2a'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r + wob, 0, 7); g.fill(); g.fillStyle = '#d8a050'; g.beginPath(); g.arc(x, y, r * .3, 0, 7); g.fill(); if (amp > .05) for (let i = 1; i <= 3; i++) { g.strokeStyle = `rgba(255,226,176,${amp * (.6 - i * .15)})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + i * 14 * s + (tt * 40 % 14), -.6, .6); g.stroke(); g.beginPath(); g.arc(x, y, r + i * 14 * s + (tt * 40 % 14), Math.PI - .6, Math.PI + .6); g.stroke(); }
+  g.fillStyle = '#ffe2b0'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(label, x, y + 96 * s); }
+app.draw = (g, W, H) => { const nar = W < 720; shop(g, W, H); if (!S || phase === 'quiz' || phase === 'energy' || phase === 'idle') { hud(g, W, H, nar); return; } const s = nar ? .8 : 1.1, y = nar ? H * .44 : H * .46, tx = nar ? W * .28 : W * .32, wx = nar ? W * .72 : W * .58, on = playing > 0 ? Math.min(1, playing * 3) : 0;
+  const at = gainOf(sel.tw, f) * on, aw = gainOf(sel.wf, f) * on; speaker(g, tx, y, s, at, '트위터 (고음용)'); speaker(g, wx, y, s, aw, '우퍼 (저음용)');
+  [[tx, sel.tw], [wx, sel.wf]].forEach(([x, k]) => { const p = PARTS[k], py = y - 120 * s; g.fillStyle = '#ffe2b0'; g.fillRect(x - 1, py, 2, 30 * s); g.fillStyle = p.C ? '#7fe0ff' : p.L ? '#ff8a3a' : '#ccc'; g.font = `900 ${20 * s}px sans-serif`; g.textAlign = 'center'; g.fillText(p.icon, x, py - 4); g.font = '700 11px sans-serif'; g.fillText(p.n, x, py - 26 * s); });
+  g.strokeStyle = '#ffe2b0'; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, y - 150 * s); g.lineTo(wx, y - 150 * s); g.stroke(); g.fillStyle = '#ffe2b0'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('🎛 앰프 신호(교류)', (tx + wx) / 2, y - 158 * s);
+  if (mode !== 'ear') { const bx = nar ? 12 : W - 270, by = nar ? H - 300 : 90, bw = nar ? W - 24 : 256; g.fillStyle = 'rgba(255,244,226,.95)'; Draw.rr(g, bx, by, bw, 110, 10); g.fill(); g.fillStyle = '#2a1e14'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText('전류 크기 (트위터 ▮ · 우퍼 ▮)', bx + 10, by + 16); FREQ.forEach((fr, i) => { const yy = by + 34 + i * 24, a = gainOf(sel.tw, fr), b = gainOf(sel.wf, fr); g.fillStyle = '#2a1e14'; g.font = '700 11px ui-monospace,monospace'; g.fillText(`${fr >= 1000 ? fr / 1000 + 'k' : fr}`.padStart(4) + ' Hz', bx + 8, yy + 9); g.fillStyle = '#2e8fe0'; g.fillRect(bx + 70, yy, (bw - 84) / 2 * a, 8); g.fillStyle = '#e8702a'; g.fillRect(bx + 70, yy + 9, (bw - 84) / 2 * b, 8); }); }
+  if (playing > 0) { g.fillStyle = '#ffd23f'; g.font = `900 ${nar ? 16 : 20}px sans-serif`; g.textAlign = 'center'; g.fillText(`♪ ${f} Hz`, (tx + wx) / 2, y + 130 * s); }
+  if (!nar) { const im = OW[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, 20, H * .75 - 150, 130, 150); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(255,244,226,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#2a1e14'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(S && phase !== 'quiz' && phase !== 'energy' ? `🔧 ${S.n} · 점수 ${score}` : phase === 'energy' ? `⚡ 전기 요금 계산 · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,244,226,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1e14'; g.lineWidth = 2; g.stroke(); const fi = OW[face] || OW.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1e14'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; shop(g, W, H); speaker(g, W * .35, H * .55, 1.1, .6 + .4 * Math.sin(tm * 2), ''); speaker(g, W * .65, H * .55, 1.1, .6 + .4 * Math.cos(tm * 2), ''); };
+app.demo = [
+  {say: '🔊 100 Hz 시험음! 지금은 둘 다 도선이라 두 스피커가 똑같이 떨려요.', do: () => { auto = false; play(100); }, wait: 3000},
+  {say: '트위터 앞에 축전기를 달면? 낮은 음(100 Hz)에서는 X_C 가 커서 전류가 거의 못 흘러요.', do: () => { sel.tw = 'c10'; renderAB(); play(100); }, wait: 3500},
+  {say: '8 kHz 고음에서는 축전기가 잘 통과시켜요. 우퍼는 코일로! 이제 직접 고쳐 봐요.', do: () => { play(8000); }, wait: 3000}];
+</script>
+</body>
+</html>

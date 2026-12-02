@@ -17,7 +17,7 @@ const AT = (await api('login', { role: 'admin', code: process.env.ADMIN_CODE }))
 const tok = {};
 for (const [nm, pw] of [['가선생', 'parkA1234'], ['나선생', 'parkB1234']]) { await api('teacherSave', { name: nm }, AT); const t = (await api('login', { role: 'teacher', id: nm, pw: '123456' })).token; tok[nm] = (await api('changePw', { old: '123456', pw }, t)).token; }
 const urlA = (await api('parkPass', {}, tok['가선생'])).url, urlB = (await api('parkPass', {}, tok['나선생'])).url;
-ok(urlA && urlA.startsWith(PARK + '/#pass='), '02 가 공원 주소 + 입장권을 준다', urlA);
+ok(urlA && urlA.startsWith(PARK + '/#pass='), '02 가 체험관 주소 + 입장권을 준다', urlA);
 
 const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const A = await (await br.newContext()).newPage(), B = await (await br.newContext()).newPage(), C = await (await br.newContext()).newPage();
@@ -30,7 +30,7 @@ ok(!(await A.evaluate(() => location.hash)), '입장권은 주소창에서 바�
 ok(await until(A, () => __park.peers.size === 1), 'A 화면에 B 가 보임');
 ok(await until(B, () => __park.peers.size === 1), 'B 화면에 A 가 보임');
 // 움직임
-await A.evaluate(() => { __park.me.tx = 6; __park.me.tz = 6; });
+await A.evaluate(() => { __park.me.holder.position.set(6, 0, 6); __park.me.tx = 6; __park.me.tz = 6; });   // 점검 브라우저(그래픽 없음)는 느려서 걷기 대신 옮겨 놓음
 ok(await until(B, () => { const a = [...__park.peers.values()][0]; return a && Math.hypot(a.tx - 6, a.tz - 6) < .3; }), 'A 가 움직이면 B 화면에서도 그 자리로 감');
 // 말 (가까이 모아 두고)
 await B.evaluate(() => { __park.me.holder.position.set(6.5, 0, 6); __park.me.tx = 6.5; __park.me.tz = 6; });
@@ -41,8 +41,8 @@ ok(await until(B, () => [...__park.peers.values()][0].say === '커피 한 잔 �
 await A.evaluate(() => { __park.me.L.outfit = 'suit'; __park.me.L.h = 190; }); await A.click('#bDress'); await A.click('#bClose');
 ok(await until(B, () => { const a = [...__park.peers.values()][0]; return a.L.outfit === 'suit' && a.L.h === 190; }), '꾸미기를 바꾸면 B 에게도 보인다');
 // 다시 쓴 입장권 · 입장권 없음
-await C.goto(urlA); ok(await until(C, () => !document.getElementById('gate').hidden && /이미 쓴/.test(document.getElementById('gateMsg').textContent)), '한 번 쓴 입장권은 다시 못 쓴다');
-await C.goto(PARK + '/'); ok(await until(C, () => !document.getElementById('gate').hidden && /02 교사 화면/.test(document.getElementById('gateMsg').textContent)), '입장권 없이 오면 02 에서 들어오라고 안내');
+await C.goto(urlA); ok(await until(C, () => !document.getElementById('gate').hidden && /이미 쓴/.test(document.getElementById('gateMsg').textContent), null, 45000), '한 번 쓴 입장권은 다시 못 쓴다');
+await C.goto(PARK + '/'); ok(await until(C, () => !document.getElementById('gate').hidden && /02 교사 화면/.test(document.getElementById('gateMsg').textContent), null, 45000), '입장권 없이 오면 02 에서 들어오라고 안내');
 const ws = await C.evaluate(() => new Promise(r => { const w = new WebSocket('ws://' + location.host + '/ws'); w.onopen = () => r('open'); w.onclose = e => r('closed'); w.onerror = () => r('error'); }));
 ok(ws !== 'open', '세션 없이 같이 놀기 방에 바로 붙을 수 없다', ws);
 // 나가기

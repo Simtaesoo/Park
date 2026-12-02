@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 매머드 몰이</title>
+<meta name="description" content="빙하기 구석기 사람이 되어 네 명의 사냥꾼을 움직여 매머드를 늪과 함정으로 몰아가는 실시간 협동 몰이 사냥 게임. 바람 냄새, 불, 함께 에워싸기, 고기 나누기와 막집, 그리고 신석기로의 변화.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.mm-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.mm-ui > *{pointer-events:auto}
+.mm-hud{position:absolute;left:10px;top:10px;width:min(300px,calc(100% - 20px));pointer-events:none!important;color:#2a1f18;border-radius:10px 14px 8px 12px;padding:8px 12px 9px;font-size:13px;line-height:1.4;
+  background:radial-gradient(circle at 85% 20%,rgba(196,70,42,.18) 0 18px,transparent 19px),repeating-radial-gradient(circle at 30% 40%,rgba(90,60,30,.06) 0 2px,transparent 2px 9px),linear-gradient(160deg,#eedfbf,#dcc79c);border:2px solid #2a1f18;box-shadow:0 4px 0 rgba(20,14,10,.5)}
+.mm-hud h4{margin:0;font:400 18px var(--f-display);letter-spacing:1px;color:#5a2412}
+.mm-hud .sub{font-size:12px;font-weight:700;color:#6a4a2a}
+.mm-bar{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-top:3px}
+.mm-bar i{flex:1;height:9px;border-radius:5px;background:rgba(42,31,24,.18);overflow:hidden;border:1.5px solid #2a1f18}
+.mm-bar i b{display:block;height:100%}
+.mm-tip{margin-top:5px;font-size:12.5px;font-weight:700;color:#2f4a1e;border-top:1.5px dashed rgba(42,31,24,.35);padding-top:4px}
+.mm-tip.warn{color:#a8321e}
+.mm-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,10,8,.6);z-index:6;padding:14px}
+.mm-ev[hidden]{display:none}
+.mm-ev .c{position:relative;max-width:580px;width:100%;display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:start;color:#2a1f18;border:3px solid #2a1f18;border-radius:16px 10px 18px 12px;padding:16px 18px;
+  background:radial-gradient(circle at 92% 12%,rgba(196,70,42,.2) 0 22px,transparent 23px),repeating-radial-gradient(circle at 30% 40%,rgba(90,60,30,.06) 0 2px,transparent 2px 9px),linear-gradient(160deg,#f1e4c8,#dcc79c);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.mm-ev .art svg{width:118px;height:auto}
+.mm-ev h3{margin:0 0 6px;font:400 22px var(--f-display);color:#7a2a14;letter-spacing:1px}
+.mm-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.mm-ev .loot{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.mm-ev .loot span{background:#2a1f18;color:#f1e4c8;border-radius:8px;padding:4px 9px;font-size:13px;font-weight:700}
+.mm-ev button{grid-column:1/-1;justify-self:end;border:0;border-radius:10px;background:#a8321e;color:#f1e4c8;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #4a1a0c}
+.mm-keys{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.mm-keys button{width:52px;height:52px;border-radius:50%;border:2px solid #2a1f18;background:#eedfbf;color:#2a1f18;font:400 20px var(--f-display);box-shadow:0 3px 0 #2a1f18}
+.mm-keys button[aria-pressed="true"]{background:#e09a4a}
+@media (max-width:640px){.mm-hud{font-size:12px;padding:6px 9px}.mm-hud h4{font-size:16px}.mm-ev .c{grid-template-columns:1fr;padding:14px}.mm-ev .art{display:none}.mm-keys button{width:44px;height:44px;font-size:17px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 매머드 몰이 (역사① 2단원 1차시 · 9역02-01) — 위에서 보는 실시간 협동 몰이 사냥 =====================
+   착안(원리만): 양치기 · 몰이 게임의 '쫓으면 반대로 달아난다'는 몸으로 익히는 규칙, 협동 게임의 '혼자서는 못 하고 여럿이 맞춰야 한다',
+   전략 게임의 '병사를 하나씩 골라 자리를 잡는다'. 상대는 매머드(들이받기) · 추위(먹을거리가 줄어듦) · 해 지기.
+   역사 지식이 곧 규칙(지시 14):
+   · 구석기 사람들은 무리를 지어 옮겨 다니며 사냥 · 채집을 했다. 큰 짐승은 혼자 잡을 수 없어 함께 몰았다 — 셋 이상이 에워싸야 끝낸다.
+   · 사냥감 몰이: 짐승을 늪 · 구덩이 · 막다른 곳으로 몰았다고 보는 연구가 있다(멕시코 툴테펙에서 약 1만 5천 년 전 매머드를 빠뜨린 것으로 보이는 구덩이가 발굴됨, 2019).
+   · 불: 구석기 사람들은 불을 다루어 추위를 견디고 음식을 익히고 짐승을 쫓았다 — 횃불 든 사냥꾼은 짐승이 더 멀리서 피하고, 들이받지 못한다.
+   · 바람: 짐승은 냄새로 사람을 알아챈다 — 바람이 사람에게서 짐승 쪽으로 불면 더 멀리서 달아난다(바람 아래쪽에서 다가가기).
+   · 뗀석기(주먹도끼 · 찌르개)로 사냥하고 고기를 손질했다. 고기는 무리가 함께 나누었다(평등한 무리 생활).
+   · 집: 동굴에서만 산 것이 아니라 막집을 지었다. 우크라이나 메지리치 등에서는 매머드 뼈로 얽은 집터가 나왔다(약 1만 5천 년 전).
+   · 빙하기가 끝나며 매머드 같은 큰 짐승이 줄었고, 약 1만 년 전부터 씨를 뿌리고 머물러 사는 신석기 생활(간석기 · 토기 · 움집)이 시작되었다.
+   모형의 한계: 한 번의 사냥을 90초로 줄였고, 매머드가 사람을 피하는 힘 · 냄새 거리 · 먹을거리 수치는 게임용이다.
+     실제로 구석기 사람들이 매머드를 얼마나 자주 사냥했는지, 죽은 짐승을 거둔 것(청소 동물처럼)인지는 연구자마다 의견이 다르다. 실제 사냥에는 창이 중요했지만 게임에서는 '에워싸기'로 줄였다. */
+const D = Draw, TAU = Math.PI * 2;
+const LOOK = [
+  {hat: 'none', hair: '#3a2416', hairStyle: 'short', coat: 'tunic', robe: '#8a5a36', trim: '#e6d3ae', sash: '#5a3a22', skin: '#d29a6a', pants: '#6a4a2a', boots: '#5a3a22', prop: 'spear', beard: 'short', face: 'focus'},
+  {hat: 'none', hair: '#1e140e', hairStyle: 'braid', coat: 'tunic', robe: '#a0703e', trim: '#efe2c4', sash: '#a8321e', skin: '#b9804e', pants: '#7a5a34', boots: '#4a3020', prop: 'spear', face: 'smile'},
+  {hat: 'none', hair: '#5a3a22', hairStyle: 'bun', coat: 'tunic', robe: '#7a4a2a', trim: '#d9c49a', sash: '#5a3a22', skin: '#e2b08a', pants: '#5e4228', boots: '#5a3a22', prop: 'spear', face: 'happy'},
+  {hat: 'none', hair: '#2b1d16', hairStyle: 'short', coat: 'tunic', robe: '#94643a', trim: '#e6d3ae', sash: '#3a2a1a', skin: '#8f5a32', pants: '#6a4a2a', boots: '#4a3020', prop: 'spear', beard: 'long', face: 'wink'}];
+const ELDER = {hat: 'none', hair: '#d8d0c4', hairStyle: 'bun', coat: 'deel', robe: '#7a4a2a', trim: '#e6d3ae', sash: '#a8321e', skin: '#c99266', face: 'smile', boots: '#5a3a22'};
+const HUNTS = [
+  {name: '첫 사냥 · 늪', sub: '낮 · 서풍이 약하게', time: 90, wind: [1, 0], ws: .5, torches: 0, mam: [720, 430], camp: [120, 780], traps: [{k: 'bog', x: 230, y: 300, r: 120}], rocks: [[470, 200, 55], [820, 690, 62], [520, 560, 40]],
+    intro: '<p>눈 덮인 초원에 매머드 한 마리가 풀을 뜯는다. 우리 넷이 함께 <b>늪</b>(왼쪽 위)으로 몰아 빠뜨리자.</p><p>매머드는 사람을 보면 <b>반대쪽</b>으로 달아난다. 늪의 반대편에서 다가가자. 너무 가까이 가면 들이받는다!</p>'},
+  {name: '두 번째 사냥 · 함정 구덩이', sub: '저녁 · 북풍', time: 90, wind: [0, 1], ws: .7, torches: 2, mam: [520, 380], camp: [1080, 800], traps: [{k: 'pit', x: 1020, y: 420, r: 78}], rocks: [[1000, 250, 70], [1010, 600, 62], [760, 300, 34], [300, 650, 50]],
+    intro: '<p>지난번 늪은 말라 버렸다. 이번엔 나뭇가지로 덮은 <b>구덩이</b>(오른쪽, 바위 사이)를 파 두었다. 좁으니 정확히 몰아야 한다.</p><p><b>불</b>을 챙겼다 — 횃불 든 두 사람(1 · 2)을 매머드는 더 멀리서 피하고, 들이받지 못한다. 저녁이라 서둘러야 한다.</p>'},
+  {name: '세 번째 사냥 · 눈보라', sub: '거센 동풍 · 냄새가 멀리 간다', time: 85, wind: [-1, 0], ws: 1.2, torches: 2, mam: [640, 420], camp: [130, 800], traps: [{k: 'pit', x: 260, y: 640, r: 80}, {k: 'bog', x: 1040, y: 170, r: 105}], rocks: [[760, 520, 60], [880, 260, 55], [380, 600, 45], [620, 760, 40]],
+    intro: '<p>눈보라가 몰아친다. 바람이 <b>동쪽에서 서쪽으로</b> 거세게 분다 — 바람 위(동쪽)에 선 사람의 냄새는 아주 멀리까지 간다.</p><p>바람에 실린 냄새는 매머드를 서쪽(왼쪽)으로 민다 — 왼쪽 아래 구덩이로 몰기 좋다. 오른쪽 위 늪도 써도 된다.</p>'}];
+const WX = 1200, WY = 900;
+
+const app = AppKit({
+  id: 'm1-mammoth', theme: 'lascaux', immersive: true, dark: true, back: '../index.html#u2',
+  title: '매머드 몰이', unit: '역사① 2단원 1차시 · 선사 시대: 뗀석기에서 농경으로',
+  lead: '빙하기의 겨울, 우리 무리는 먹을거리가 모자랍니다. 네 사냥꾼을 움직여 매머드를 늪과 구덩이로 몰아가세요. 혼자서는 못 잡아요 — 바람과 불을 쓰고, 함께 에워싸야 합니다.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, LOOK[1])),
+    say: ['우리는 옮겨 다니며 사냥하고 열매를 따는 무리야.', '매머드는 혼자서는 절대 못 잡아. 넷이 함께 몰아야 해!', '바람 냄새를 읽고, 불을 들고, 늪으로 몰아가자.'],
+    symbols: ['주먹도끼', '불', '무리', '매머드', '바람', '막집', '나눔', '빙하기']},
+  modes: [{key: 'story', name: '빙하기의 겨울', desc: '세 번의 사냥 · 막집 · 신석기까지', icon: '🔥'},
+          {key: 'endless', name: '끝없는 겨울', desc: '먹을거리가 다할 때까지 몇 마리?', icon: '❄️'}],
+  howto: ['사냥꾼(1~4)을 <b>눌러 끌거나</b>, 누른 뒤 땅을 누르면 그곳으로 달려가요.', '매머드는 가까운 사람의 <b>반대쪽</b>으로 달아나요(검은 화살표). 함정의 반대편에서 밀어요.', '바람이 사람 → 매머드로 불면 냄새로 멀리서 알아채요. <b>횃불</b> 든 사람은 더 멀리서 피하고 들이받히지 않아요.', '늪 · 구덩이에 빠지면 <b>셋 이상이 에워싸</b> 사냥을 끝내요. 해가 지기 전에!'],
+  recap: '<b>구석기 시대</b>: 사람들은 돌을 깨뜨려 만든 <b>뗀석기</b>(주먹도끼 · 찍개 · 찌르개)로 사냥하고 고기를 손질했다. <b>불</b>을 다루어 추위를 견디고 음식을 익혔다. 먹을거리를 찾아 <b>무리를 지어 옮겨 다녔고</b>, 큰 짐승은 여럿이 함께 잡았다. 함께 얻은 것은 함께 나누어, 지배하는 사람이 따로 없는 평등한 생활이었다. 동굴 · 바위 그늘 · <b>막집</b>에 살았다(매머드 뼈로 얽은 집터도 있다). 동굴 벽에 사냥감을 그리기도 했다(라스코 · 알타미라).<br><b>신석기 시대</b>: 약 1만 년 전 빙하기가 끝나 날씨가 따뜻해지자 큰 짐승이 줄고 작은 짐승 · 식물이 늘었다. 사람들은 씨를 뿌려 <b>농경</b>을 시작하고 가축을 길렀으며, 강가에 <b>움집</b>을 짓고 머물러 살았다(정착). 돌을 갈아 만든 <b>간석기</b>, 곡식을 담고 익히는 <b>토기</b>(빗살무늬 토기)를 썼다.<br><small>오개념 점검: 구석기 사람들은 동굴에서만 산 것이 아니다(막집). 농사는 신석기에 시작되었다. 모형의 한계: 사냥 시간 · 매머드가 피하는 힘 · 냄새 거리 · 먹을거리 수치는 게임용이며, 구석기 사람들이 매머드를 얼마나 사냥했는지는 연구자마다 의견이 다르다.</small>',
+  startLabel: '사냥을 떠나자'
+});
+const S = app.S;
+
+/* ---------- 상태 ---------- */
+let G = null, sel = 0;
+const ui = app.el('div', {class: 'mm-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'mm-hud'}); ui.appendChild(hud);
+const keys = app.el('div', {class: 'mm-keys', role: 'group', 'aria-label': '사냥꾼 고르기'}); ui.appendChild(keys);
+const ev = app.el('div', {class: 'mm-ev', hidden: ''}); ui.appendChild(ev);
+[keys, ev].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+keys.innerHTML = [0, 1, 2, 3].map(i => `<button type="button" data-h="${i}" aria-label="사냥꾼 ${i + 1}">${i + 1}</button>`).join('');
+keys.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { sel = +b.dataset.h; app.sfx.click(); renderKeys(); });
+function renderKeys(){ keys.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === sel))); }
+addEventListener('keydown', e => { if (!G) return; const n = +e.key; if (n >= 1 && n <= 4) { sel = n - 1; renderKeys(); } });
+const pimg = {}; const himg = k => pimg[k] || (pimg[k] = Figure.img(Figure.person(Object.assign({size: 120, alt: '사냥꾼'}, LOOK[k]))));
+const stunImg = {}; const himgStun = k => stunImg[k] || (stunImg[k] = Figure.img(Figure.person(Object.assign({size: 120, alt: '사냥꾼'}, LOOK[k], {face: 'worry'}))));
+
+function newGame(mode){ G = {mode, hunt: 0, food: 60, wins: 0, hurts: 0, fails: 0, over: false, pause: true, fx: [], log: [], built: 0, round: 0}; buildSide(); beginHunt(0); }
+function huntDef(i){ if (G.mode === 'story' || i < HUNTS.length) return HUNTS[i % HUNTS.length];
+  const r = D.rng(i * 977 + 5), base = HUNTS[i % 3], ang = r() * TAU; return Object.assign({}, base, {name: `${i + 1}번째 사냥`, sub: '바람이 바뀐다', wind: [Math.cos(ang), Math.sin(ang)], ws: .5 + r() * .8, time: Math.max(45, 90 - i * 5)}); }
+function beginHunt(i){ const H = huntDef(i); G.H = H; G.hunt = i; G.t = 0; G.done = false; G.fin = 0; G.phase = 'hunt';
+  G.hunters = LOOK.map((l, k) => ({k, x: H.camp[0] + (k % 2) * 44 - 22, y: H.camp[1] + (k > 1 ? 40 : 0) - 20, tx: null, ty: null, stun: 0, torch: k < H.torches, face: 1, ph: k}));
+  G.m = {x: H.mam[0], y: H.mam[1], vx: 0, vy: 0, face: -1, anger: 0, charge: 0, cx: 0, cy: 0, trapped: null, sink: 0, wt: 0, gx: H.mam[0], gy: H.mam[1], P: [0, 0], ph: 0};
+  G.snow = Array.from({length: H.ws > 1 ? 160 : 50}, (_, k) => ({x: (k * 137) % WX, y: (k * 89) % WY, s: 1 + (k % 3)}));
+  bgKey = ''; sel = 0; renderKeys(); renderHud();
+  showEvent(H.name, H.intro + (G.mode === 'endless' && i >= 3 ? `<p>${i + 1}번째 사냥. 바람의 방향을 먼저 보세요(왼쪽 위 화살표).</p>` : ''), LOOK[i % 4], () => { app.toast('사냥꾼을 끌어 매머드 뒤로 보내요', 'info'); }); }
+function showEvent(t, html, art, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 118, pose: 'point'}, art))}</div><div><h3>${t}</h3>${html}</div><button type="button" id="mmOk">계속</button></div>`;
+  const ok = ev.querySelector('#mmOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+
+/* ---------- 진행 ---------- */
+const len = (x, y) => Math.hypot(x, y) || 1e-6;
+function senseR(h){ const H = G.H, m = G.m, dx = m.x - h.x, dy = m.y - h.y, d = len(dx, dy), up = (H.wind[0] * dx + H.wind[1] * dy) / d;   /* up > 0: 바람이 사람 → 매머드로 분다 */
+  return 210 + (h.torch ? 110 : 0) + (up > .5 ? 170 * H.ws * (up - .5) * 2 : 0); }
+app.step = dt => { if (!G || G.over) return; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life);
+  G.snow.forEach(p => { p.x += G.H.wind[0] * (40 + 120 * G.H.ws) * dt * p.s; p.y += (G.H.wind[1] * (40 + 120 * G.H.ws) + 18) * dt * p.s; p.x = (p.x + WX) % WX; p.y = (p.y + WY) % WY; });
+  if (G.pause || G.phase !== 'hunt') return;
+  G.t += dt; G.food = Math.max(0, G.food - dt * .33 * (G.mode === 'endless' ? 1 + G.hunt * .12 : 1)); const H = G.H, m = G.m;
+  /* 사냥꾼 */
+  G.hunters.forEach(h => { h.ph += dt; if (h.stun > 0) { h.stun -= dt; return; } if (h.tx == null) return; const dx = h.tx - h.x, dy = h.ty - h.y, d = len(dx, dy); if (d < 4) { h.tx = null; return; }
+    const sp = Math.min(d, 175 * dt); h.x += dx / d * sp; h.y += dy / d * sp; if (Math.abs(dx) > 2) h.face = dx > 0 ? 1 : -1; pushOut(h, 22); });
+  /* 매머드: 가까운 사람의 반대쪽으로 */
+  let px = 0, py = 0, near = null, nd = 1e9;
+  G.hunters.forEach(h => { const dx = m.x - h.x, dy = m.y - h.y, d = len(dx, dy), R = senseR(h); if (d < R) { const w = (1 - d / R) * (h.torch ? 1.8 : 1); px += dx / d * w; py += dy / d * w; }
+    if (!h.torch && h.stun <= 0 && d < nd) { nd = d; near = h; } });
+  m.P = [px, py]; const pm = len(px, py);
+  if (m.trapped) { m.vx = m.vy = 0; m.ph += dt * .5; const c = G.hunters.filter(h => h.stun <= 0 && len(h.x - m.x, h.y - m.y) < 160).length; G.ring = c;
+    if (c >= 3) { G.fin += dt / 2.4; if (G.fin >= 1) return huntWin(); } else G.fin = Math.max(0, G.fin - dt * .2); }
+  else if (m.charge > 0) { m.charge -= dt; const dx = m.cx - m.x, dy = m.cy - m.y, d = len(dx, dy); m.vx = dx / d * 270; m.vy = dy / d * 270; m.x += m.vx * dt; m.y += m.vy * dt; m.ph += dt * 3;
+    G.hunters.forEach(h => { if (h.stun <= 0 && !h.torch && len(h.x - m.x, h.y - m.y) < 62) { h.stun = 3.5; const k = 80 / len(h.x - m.x, h.y - m.y); h.x += (h.x - m.x) * k * .01 * 80; h.y += (h.y - m.y) * k * .01 * 80; h.tx = null; clampW(h); G.hurts++; m.charge = 0; app.sfx.bad(); app.toast('매머드가 들이받았다! 너무 가까이 가지 말고, 횃불로 겁을 줘요', 'bad'); G.fx.push({x: h.x, y: h.y - 40, txt: '쿵!', t: 0, life: 1, col: '#ffb59a'}); } }); }
+  else { let tx, ty, sp;
+    if (pm > .1) { tx = px / pm; ty = py / pm; sp = 110 + 120 * Math.min(1, pm); }
+    else { m.wt -= dt; if (m.wt <= 0) { m.wt = 3 + Math.random() * 3; m.gx = D.clamp(m.x + (Math.random() - .5) * 260, 120, WX - 120); m.gy = D.clamp(m.y + (Math.random() - .5) * 200, 120, WY - 120); } const dx = m.gx - m.x, dy = m.gy - m.y, d = len(dx, dy); tx = dx / d; ty = dy / d; sp = d > 10 ? 28 : 0; }
+    /* 바위 · 가장자리 피하기 */ H.rocks.forEach(([rx, ry, rr]) => { const dx = m.x - rx, dy = m.y - ry, d = len(dx, dy); if (d < rr + 110) { const f = (rr + 110 - d) / 110 * 1.6; tx += dx / d * f; ty += dy / d * f; } });
+    const E = 90; if (m.x < E) tx += (E - m.x) / E * 1.5; if (m.x > WX - E) tx -= (m.x - WX + E) / E * 1.5; if (m.y < E) ty += (E - m.y) / E * 1.5; if (m.y > WY - E) ty -= (m.y - WY + E) / E * 1.5;
+    const tl = len(tx, ty); let slow = 1; H.traps.forEach(T => { if (T.k === 'bog' && len(m.x - T.x, m.y - T.y) < T.r) slow = .3; });
+    const k = Math.min(1, dt * 3); m.vx += (tx / tl * sp * slow - m.vx) * k; m.vy += (ty / tl * sp * slow - m.vy) * k; m.x += m.vx * dt; m.y += m.vy * dt; m.ph += dt * Math.min(3, len(m.vx, m.vy) / 40);
+    pushOut(m, 60); clampW(m, 50);
+    /* 화 · 들이받기 */ if (near && nd < 115) m.anger += dt * 1.25; else m.anger = Math.max(0, m.anger - dt * .5);
+    if (m.anger > 1 && near) { m.anger = 0; m.charge = 1.1; m.cx = near.x; m.cy = near.y; app.sfx.whoosh(); G.fx.push({x: m.x, y: m.y - 90, txt: '뿌우우!', t: 0, life: 1, col: '#ffd08a'}); }
+    /* 함정 */ H.traps.forEach(T => { const d = len(m.x - T.x, m.y - T.y); if (T.k === 'pit' && d < T.r * .8) trap(T); if (T.k === 'bog') { if (d < T.r * .8) { m.sink += dt; if (m.sink > 1.2) trap(T); } else m.sink = Math.max(0, m.sink - dt); } }); }
+  if (Math.abs(m.vx) > 6) m.face = m.vx > 0 ? 1 : -1;
+  if (G.t >= H.time || G.food <= 0) return huntFail(G.food <= 0 ? '먹을거리가 다 떨어졌다' : '해가 져 버렸다');
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function trap(T){ const m = G.m; if (m.trapped) return; m.trapped = T; m.x = D.lerp(m.x, T.x, .5); m.y = D.lerp(m.y, T.y, .5); app.sfx.ok(); app.toast(T.k === 'pit' ? '구덩이에 빠졌다! 셋 이상이 다가가 에워싸요' : '늪에 빠졌다! 셋 이상이 다가가 에워싸요', 'good'); }
+function pushOut(o, r){ G.H.rocks.forEach(([rx, ry, rr]) => { const dx = o.x - rx, dy = o.y - ry, d = len(dx, dy); if (d < rr + r) { o.x = rx + dx / d * (rr + r); o.y = ry + dy / d * (rr + r); } }); }
+function clampW(o, e){ e = e || 20; o.x = D.clamp(o.x, e, WX - e); o.y = D.clamp(o.y, e, WY - e); }
+function huntWin(){ G.phase = 'camp'; G.wins++; G.food = Math.min(140, G.food + 55); app.sfx.win(); app.confetti(90); const H = G.H, i = G.hunt;
+  G.log.push({name: H.name, ok: true, t: Math.round(G.t)});
+  const story = G.mode === 'story', last = story && i >= HUNTS.length - 1;
+  const camp = [
+    '<p>모두가 고기를 <b>똑같이 나누었다</b>. 혼자 잡은 것이 아니니 누구의 것도 아니다 — 무리 생활은 함께 얻고 함께 나눈다.</p><p>뗀석기(<b>주먹도끼</b>)로 가죽을 벗기고 고기를 잘랐다. 가죽은 옷과 덮개가 된다.</p>',
+    '<p>불가에서 고기를 <b>익혀</b> 먹었다. 불은 추위를 막고, 짐승을 쫓고, 밤을 밝힌다.</p><p>큰 뼈와 엄니를 모아 <b>막집</b>의 뼈대를 얽고 가죽을 덮었다(우크라이나 메지리치의 매머드 뼈 집터처럼). 사람들이 동굴에서만 산 것은 아니다.</p>',
+    '<p>겨울을 넘겼다. 그런데 해가 갈수록 날씨가 따뜻해지고, 매머드 무리는 북쪽으로 사라져 간다…</p>'][Math.min(i, 2)];
+  showEvent(`사냥 성공 · ${Math.round(G.t)}초`, `<div class="loot"><span>고기 · 먹을거리 +55</span><span>가죽</span><span>뼈 · 엄니</span></div>${camp}`, ELDER, () => {
+    if (last) return showEvent('빙하기가 끝나 간다 — 약 1만 년 전', '<p>큰 짐승이 줄자 사람들은 들에서 거둔 씨앗을 땅에 뿌려 보았다(<b>농경</b>). 개 · 양을 길들이고, 강가에 <b>움집</b>을 지어 한곳에 머물렀다(<b>정착</b>).</p><p>돌을 갈아 날을 세운 <b>간석기</b>(돌괭이 · 갈판), 곡식을 담고 끓이는 <b>토기</b>(빗살무늬 토기)가 생겼다 — <b>신석기 시대</b>.</p><p>먹을거리는 늘었지만, 일하는 시간과 병, 다툼도 늘었다는 연구가 있다. 농사는 축복이었을까?</p>', ELDER, end);
+    if (story && G.wins === 2) G.built = 1;
+    beginHunt(i + 1); }); }
+function huntFail(why){ G.phase = 'camp'; G.fails++; app.sfx.bad(); G.log.push({name: G.H.name, ok: false});
+  if (G.food <= 0 || (G.mode === 'story' && G.fails >= 3) || (G.mode === 'endless' && G.food < 20)) { G.over = true; app.toast(why, 'bad'); return setTimeout(() => end(why), 1200); }
+  G.food = Math.max(0, G.food - 10);
+  showEvent('놓쳤다…', `<p>${why}. 오늘은 빈손으로 막집에 돌아왔다(먹을거리 −10).</p><p>팁: 매머드는 가까운 사람의 <b>반대쪽</b>으로 달아난다. 함정을 등지지 말고 <b>함정의 반대편</b>에 서서 반원으로 밀자. 바람이 사람에게서 매머드 쪽으로 불면 더 멀리서 알아챈다.</p>`, ELDER, () => beginHunt(G.hunt)); }
+function end(why){ G.over = true; const story = G.mode === 'story', ok = story ? G.wins >= HUNTS.length : G.wins >= 3;
+  const stars = story ? (G.wins >= 3 ? (G.hurts <= 1 && G.fails === 0 ? 3 : 2) : G.wins >= 1 ? 1 : 0) : G.wins >= 6 ? 3 : G.wins >= 3 ? 2 : G.wins >= 1 ? 1 : 0;
+  const score = G.wins * 100 + Math.round(G.food) - G.hurts * 10, k = 'm1-mammoth:best-' + G.mode, prev = app.store.get(k, 0); if (score > prev) app.store.set(k, score);
+  app.finish({stars, best: score, bestValue: score, title: story ? (ok ? '겨울을 넘겼다' : '무리가 흩어졌다') : `매머드 ${G.wins}마리`,
+    summary: `${why ? why + '.<br>' : ''}성공 ${G.wins} · 놓침 ${G.fails} · 들이받힘 ${G.hurts} · 남은 먹을거리 ${Math.round(G.food)} · 점수 ${score}${prev ? ` (최고 ${prev})` : ''}<br>${G.log.map(l => `${l.name} ${l.ok ? '✔' : '✗'}`).join(' · ')}<br>혼자서는 못 하는 사냥 — 구석기 사람들은 무리를 지어 함께 사냥하고, 함께 나누며 옮겨 다녔어요.`}); }
+
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G || !G.H) return; const H = G.H, left = Math.max(0, H.time - G.t), m = G.m;
+  const tip = m.trapped ? (G.ring >= 3 ? ['에워쌌다! 그대로 버텨요…'] : [`빠졌다! <b>셋 이상</b>이 가까이 가 에워싸요 (지금 ${G.ring || 0}명)`, true])
+    : m.anger > .55 ? ['매머드가 화났다 — 가까운 사람은 물러나요!', true]
+    : len(m.P[0], m.P[1]) > .1 ? ['매머드가 달아난다 — 검은 화살표가 함정을 가리키게 서요'] : ['매머드 뒤(함정의 반대편)로 사냥꾼을 보내요'];
+  hud.innerHTML = `<h4>${H.name}</h4><div class="sub">${H.sub}${G.mode === 'endless' ? ` · 잡은 매머드 ${G.wins}` : ''}</div>
+    <div class="mm-bar"><span style="width:62px">해 ${Math.ceil(left)}초</span><i><b style="width:${left / H.time * 100}%;background:linear-gradient(90deg,#c4462a,#e09a4a)"></b></i></div>
+    <div class="mm-bar"><span style="width:62px">먹을거리 ${Math.round(G.food)}</span><i><b style="width:${Math.min(100, G.food / 1.4)}%;background:${G.food < 25 ? '#a8321e' : '#6a8a3a'}"></b></i></div>
+    <div class="mm-tip${tip[1] ? ' warn' : ''}">${tip[0]}</div>`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>무리 생활</b>: 큰 짐승은 여럿이 함께 — 셋 이상이 에워싸야 사냥이 끝나요.</li><li><b>몰이 사냥</b>: 짐승을 늪 · 구덩이로 몰았다고 보는 연구(툴테펙 구덩이, 약 1만 5천 년 전).</li><li><b>불</b>: 횃불 든 사람은 짐승이 멀리서 피하고 들이받지 못해요.</li><li><b>바람과 냄새</b>: 바람이 사람 → 짐승으로 불면 멀리서 알아채요.</li><li><b>뗀석기 · 나눔 · 막집</b>: 사냥 뒤 고기는 함께 나누고, 뼈로 막집을 얽었어요.</li><li>빙하기가 끝나 → <b>신석기</b>: 농경 · 정착 · 간석기 · 토기.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">사냥 한 번을 90초로 줄였고, 매머드가 피하는 힘 · 냄새 거리 · 먹을거리 수치는 게임용이에요. 실제 사냥에는 창(찌르개를 매단 창)이 중요했지만 여기서는 ‘함께 에워싸기’로 줄였어요. 구석기 사람들이 매머드를 얼마나 자주 사냥했는지, 죽은 짐승을 거둔 것인지는 연구자마다 의견이 달라요.</p>'); }
+
+/* ---------- 화면 좌표(세로 화면은 땅을 눕혀 그림) ---------- */
+let V = {s: 1, ox: 0, oy: 0, por: false};
+function fitView(w, h){ const por = h > w * 1.05, wide = !por && w >= 900, top = por ? 222 : 8, bot = por ? 70 : 8, left = wide ? 318 : 8, right = wide ? 96 : 8, aw = w - left - right, ah = h - top - bot;   /* 머리 패널 · 단추를 피해 땅을 놓는다 */
+  const s = por ? Math.min(aw / WY, ah / WX) : Math.min(aw / WX, ah / WY);
+  V = {s, por, ox: left + (aw - (por ? WY : WX) * s) / 2, oy: top + (ah - (por ? WX : WY) * s) / 2}; }
+const toS = (x, y) => V.por ? [V.ox + y * V.s, V.oy + x * V.s] : [V.ox + x * V.s, V.oy + y * V.s];
+const toW = (sx, sy) => V.por ? [(sy - V.oy) / V.s, (sx - V.ox) / V.s] : [(sx - V.ox) / V.s, (sy - V.oy) / V.s];
+const sprK = () => V.por ? 1.35 : 1;   /* 세로 화면에서는 인물 · 매머드를 조금 크게 */
+
+/* ---------- 누르기 · 끌기 ---------- */
+let drag = null;
+function hunterAt(sx, sy){ let best = null, bd = 34 * sprK() + 10; G.hunters.forEach(h => { const [x, y] = toS(h.x, h.y - 30); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = h; } }); return best; }
+app.pointer({down(x, y){ if (!G || G.pause || G.over || G.phase !== 'hunt') return; const h = hunterAt(x, y); if (h) { sel = h.k; renderKeys(); drag = {h, x, y}; app.sfx.click(); } else { send(G.hunters[sel], x, y); drag = null; } },
+  move(x, y, d){ if (drag && d) { drag.x = x; drag.y = y; } }, up(x, y){ if (drag) { const [hx, hy] = toS(drag.h.x, drag.h.y - 30); if (Math.hypot(x - hx, y - hy) > 18) send(drag.h, x, y); drag = null; } }});
+function send(h, sx, sy){ if (!h || h.stun > 0) return; const [x, y] = toW(sx, sy); h.tx = D.clamp(x, 20, WX - 20); h.ty = D.clamp(y, 20, WY - 20); }
+
+/* ---------- 그리기 ---------- */
+let bg = null, bgKey = '';
+function paintBg(w, h){ const key = `${w}x${h}:${G ? G.hunt : 0}:${V.por}`; if (key === bgKey) return; bgKey = key; const d = devicePixelRatio || 1; bg = document.createElement('canvas'); bg.width = w * d; bg.height = h * d; const g = bg.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const H = G ? G.H : HUNTS[0], r = D.rng(31 + (G ? G.hunt : 0) * 7);
+  g.fillStyle = '#2a1f18'; g.fillRect(0, 0, w, h);
+  const [ax, ay] = toS(0, 0), [bx, by] = toS(WX, WY); const x0 = Math.min(ax, bx), y0 = Math.min(ay, by), ww = Math.abs(bx - ax), hh = Math.abs(by - ay);
+  const gr = g.createLinearGradient(x0, y0, x0 + ww, y0 + hh); gr.addColorStop(0, '#d8cfae'); gr.addColorStop(1, '#c9bd94'); g.fillStyle = gr; D.rr(g, x0, y0, ww, hh, 18); g.fill();
+  g.save(); D.rr(g, x0, y0, ww, hh, 18); g.clip();
+  for (let k = 0; k < 26; k++) { const [x, y] = toS(r() * WX, r() * WY), rr = (40 + r() * 90) * V.s; g.fillStyle = 'rgba(248,250,255,.55)'; g.beginPath(); g.ellipse(x, y, rr * 1.6, rr * .8, r() * 3, 0, TAU); g.fill(); }   /* 눈 무더기 */
+  g.strokeStyle = 'rgba(120,110,60,.55)'; g.lineWidth = 1.4; for (let k = 0; k < 700; k++) { const [x, y] = toS(r() * WX, r() * WY), l = (5 + r() * 9) * V.s; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .3, y - l); g.moveTo(x, y); g.lineTo(x + l * .3, y - l * .9); g.stroke(); }   /* 마른 풀 */
+  for (let k = 0; k < 18; k++) { const [x, y] = toS(r() * WX, r() * WY); g.fillStyle = 'rgba(90,110,70,.5)'; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(x + (q - 2) * 5 * V.s, y - Math.abs(q - 2) * 3 * V.s, 6 * V.s, 0, TAU); g.fill(); } }   /* 키 작은 버드나무 덤불 */
+  /* 함정 */ H.traps.forEach(T => { const [x, y] = toS(T.x, T.y), R = T.r * V.s;
+    if (T.k === 'bog') { const bg2 = g.createRadialGradient(x, y, 0, x, y, R); bg2.addColorStop(0, '#3a3a24'); bg2.addColorStop(.75, '#5a5530'); bg2.addColorStop(1, 'rgba(90,85,48,0)'); g.fillStyle = bg2; g.beginPath(); for (let a = 0; a <= 24; a++) { const an = a / 24 * TAU, rr = R * (.85 + .15 * Math.sin(an * 3 + T.x)); g.lineTo(x + Math.cos(an) * rr * 1.2, y + Math.sin(an) * rr); } g.fill();
+      g.strokeStyle = '#3f5a2a'; g.lineWidth = 2.2; for (let k = 0; k < 22; k++) { const an = r() * TAU, rr = R * (.7 + r() * .45), px = x + Math.cos(an) * rr * 1.2, py = y + Math.sin(an) * rr; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (r() - .5) * 4, py - 14 * V.s - r() * 8); g.stroke(); g.fillStyle = '#6a4a2a'; g.fillRect(px - 1.5, py - 16 * V.s - 4, 3, 7); } }
+    else { g.fillStyle = '#3a2618'; g.beginPath(); g.ellipse(x, y, R, R * .82, 0, 0, TAU); g.fill(); g.strokeStyle = '#7a5a34'; g.lineWidth = 3; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x - R * .9, y + k * R * .22); g.lineTo(x + R * .9, y + k * R * .22 + (r() - .5) * 8); g.stroke(); g.beginPath(); g.moveTo(x + k * R * .24, y - R * .75); g.lineTo(x + k * R * .24 + (r() - .5) * 8, y + R * .75); g.stroke(); }
+      g.fillStyle = 'rgba(200,190,140,.35)'; g.beginPath(); g.ellipse(x, y, R, R * .82, 0, 0, TAU); g.fill(); g.strokeStyle = '#2a1f18'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(x, y, R, R * .82, 0, 0, TAU); g.stroke(); g.setLineDash([]); } });
+  /* 바위 */ H.rocks.forEach(([rx, ry, rr]) => { const [x, y] = toS(rx, ry), R = rr * V.s; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 6, y + R * .55, R * 1.05, R * .45, 0, 0, TAU); g.fill();
+    g.fillStyle = '#8a8478'; g.strokeStyle = '#2a1f18'; g.lineWidth = 3; g.beginPath(); for (let a = 0; a < 9; a++) { const an = a / 9 * TAU, q = R * (.8 + .2 * Math.sin(a * 2.3 + rx)); g.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q * .8); } g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(x - R * .3, y - R * .3, R * .35, R * .18, -.4, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(x - R * .05, y - R * .6, R * .55, R * .16, 0, 0, TAU); g.fill(); });
+  /* 막집(매머드 뼈 + 가죽) · 모닥불 */ { const [x, y] = toS(H.camp[0], H.camp[1] + 60), s = V.s * sprK(); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 4, 60 * s, 14 * s, 0, 0, TAU); g.fill();
+    g.fillStyle = '#8a5a36'; g.strokeStyle = '#2a1f18'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 52 * s, y); g.quadraticCurveTo(x - 46 * s, y - 70 * s, x, y - 74 * s); g.quadraticCurveTo(x + 46 * s, y - 70 * s, x + 52 * s, y); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#efe3c4'; g.lineWidth = 5 * s; [-1, 1].forEach(k => { g.beginPath(); g.moveTo(x + k * 18 * s, y); g.quadraticCurveTo(x + k * 30 * s, y - 60 * s, x - k * 6 * s, y - 82 * s); g.stroke(); });
+    g.fillStyle = '#2a1f18'; g.beginPath(); g.moveTo(x - 12 * s, y); g.quadraticCurveTo(x, y - 34 * s, x + 12 * s, y); g.fill();
+    g.fillStyle = '#e6d8b8'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x - 48 * s + k * 16 * s, y - 4 * s, 7 * s, 5 * s, 0, 0, TAU); g.fill(); } }
+  g.restore();
+  g.strokeStyle = '#2a1f18'; g.lineWidth = 4; D.rr(g, x0, y0, ww, hh, 18); g.stroke(); }
+/* 매머드: 옆모습(덥수룩한 털 · 둥근 머리 혹 · 휜 엄니) — 동굴 벽화처럼 굵은 숯 테두리 */
+function drawMammoth(g, x, y, s, face, ph, mood, sink){ g.save(); g.translate(x, y); g.scale(face * s, s); const ink = '#2a1f18', fur = '#6a4026', fur2 = '#4e2e1a', lt = '#8a5a36';
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 4, 92, 18, 0, 0, TAU); g.fill();
+  if (sink) { g.beginPath(); g.rect(-130, -200, 260, 200 - sink * 60); g.clip(); }
+  const leg = (lx, off, far) => { const a = Math.sin(ph * 3 + off) * 10; g.fillStyle = far ? fur2 : fur; g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.moveTo(lx - 13, -50); g.lineTo(lx - 12 + a * .3, -4); g.quadraticCurveTo(lx + a * .3, 4, lx + 12 + a * .3, -4); g.lineTo(lx + 13, -50); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d9c49a'; g.beginPath(); g.ellipse(lx + a * .3, -2, 11, 3, 0, 0, TAU); g.fill(); };
+  leg(-52, 0, true); leg(38, Math.PI, true);
+  /* 몸 · 머리 혹 */ const bob = Math.sin(ph * 6) * 1.5; g.fillStyle = fur; g.strokeStyle = ink; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(-86, -48 + bob); g.bezierCurveTo(-96, -96, -60, -118, -16, -116); g.bezierCurveTo(14, -128, 48, -146, 70, -128); g.bezierCurveTo(92, -112, 96, -84, 88, -64); g.bezierCurveTo(80, -46, 60, -40, 40, -40); g.lineTo(-70, -36); g.quadraticCurveTo(-88, -38, -86, -48 + bob); g.closePath(); g.fill(); g.stroke();
+  /* 털 결 */ g.strokeStyle = fur2; g.lineWidth = 3; for (let k = 0; k < 16; k++) { const hx = -78 + k * 10, hy = -100 + Math.abs(k - 9) * 3; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(hx + 4, hy + 30, hx - 2 + Math.sin(ph * 4 + k) * 3, -30); g.stroke(); }
+  g.strokeStyle = lt; g.lineWidth = 3; g.beginPath(); g.moveTo(-50, -108); g.quadraticCurveTo(0, -122, 40, -132); g.stroke();
+  /* 앞다리 */ leg(-36, Math.PI * .5, false); leg(52, Math.PI * 1.5, false);
+  /* 배 아래로 늘어진 긴 털 */ g.fillStyle = fur2; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(-84, -44); for (let k = 0; k <= 18; k++) { const fx = -84 + k * 9.5, fy = -44 + (k % 2 ? 22 : 12) + Math.sin(ph * 5 + k) * 2; g.lineTo(fx, fy); } g.lineTo(88, -60); g.lineTo(-84, -60); g.closePath(); g.fill(); g.stroke();
+  /* 코 · 엄니 · 눈 · 귀 */ g.fillStyle = fur; g.strokeStyle = ink; g.lineWidth = 5; const tr = Math.sin(ph * 2) * 6;
+  g.beginPath(); g.moveTo(84, -84); g.bezierCurveTo(106, -70, 104, -34, 98 + tr * .3, -14); g.quadraticCurveTo(96, -4, 104 + tr, -6); g.lineTo(108 + tr, 0); g.quadraticCurveTo(86, 4, 84, -14); g.bezierCurveTo(84, -38, 84, -60, 72, -70); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#efe3c4'; g.beginPath(); g.moveTo(80, -66); g.bezierCurveTo(118, -50, 140, -64, 136, -104); g.bezierCurveTo(132, -92, 120, -64, 82, -58); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(96, -60); g.quadraticCurveTo(122, -58, 130, -86); g.stroke();
+  g.fillStyle = ink; g.beginPath(); g.ellipse(70, -96, 4.5, mood === 'angry' ? 3 : 5.5, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(71.5, -98, 1.6, 0, TAU); g.fill();
+  if (mood === 'angry') { g.strokeStyle = ink; g.lineWidth = 3.5; g.beginPath(); g.moveTo(62, -106); g.lineTo(78, -101); g.stroke(); }
+  g.fillStyle = fur2; g.strokeStyle = ink; g.lineWidth = 3.5; g.beginPath(); g.ellipse(52, -92, 9, 14, -.3, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(-20, -100, 40, 9, -.15, 0, TAU); g.fill();
+  g.restore(); }
+function drawTorch(g, x, y, s, t){ g.strokeStyle = '#5a3a22'; g.lineWidth = 4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 * s, y - 26 * s); g.stroke(); const fx = x + 7 * s, fy = y - 30 * s, f = 1 + Math.sin(t * 18) * .12;
+  D.glow(g, fx, fy, 46 * s, '255,170,80', .45); g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(fx - 7 * s, fy); g.quadraticCurveTo(fx - 6 * s, fy - 14 * s * f, fx, fy - 20 * s * f); g.quadraticCurveTo(fx + 7 * s, fy - 10 * s, fx + 7 * s, fy); g.closePath(); g.fill(); g.fillStyle = '#ffe08a'; g.beginPath(); g.ellipse(fx, fy - 4 * s, 3.5 * s, 7 * s * f, 0, 0, TAU); g.fill(); }
+app.draw = (g, w, h) => { if (!G || !G.H) return; fitView(w, h); paintBg(w, h); g.drawImage(bg, 0, 0, w, h); const H = G.H, m = G.m, t = performance.now() / 1000, k = sprK();
+  if (G.hunt === 1 && G.mode === 'story') { g.fillStyle = 'rgba(120,40,30,.13)'; g.fillRect(0, 0, w, h); }
+  /* 냄새 · 겁주는 범위 */ G.hunters.forEach(hh => { const [x, y] = toS(hh.x, hh.y), R = senseR(hh) * V.s; g.strokeStyle = hh.torch ? 'rgba(255,150,60,.35)' : 'rgba(42,31,24,.18)'; g.lineWidth = 1.5; g.setLineDash([3, 6]); g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke(); g.setLineDash([]);
+    const [wx, wy] = V.por ? [H.wind[1], H.wind[0]] : H.wind; g.strokeStyle = 'rgba(90,60,30,.35)'; g.lineWidth = 2; for (let q = 1; q <= 3; q++) { const d = (q * 38 + (t * 40 % 38)) * V.s * (H.ws + .4), ex = x + wx * d, ey = y - 20 + wy * d; g.beginPath(); g.moveTo(ex - wy * 6, ey + wx * 6); g.quadraticCurveTo(ex, ey, ex + wy * 6, ey - wx * 6); g.stroke(); } });
+  /* 목표 선 */ G.hunters.forEach(hh => { if (hh.tx == null) return; const [a, b] = toS(hh.x, hh.y), [c, d] = toS(hh.tx, hh.ty); g.strokeStyle = 'rgba(168,50,30,.7)'; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]); g.strokeStyle = '#a8321e'; g.lineWidth = 3; g.beginPath(); g.moveTo(c - 6, d - 6); g.lineTo(c + 6, d + 6); g.moveTo(c + 6, d - 6); g.lineTo(c - 6, d + 6); g.stroke(); });
+  if (drag) { const [a, b] = toS(drag.h.x, drag.h.y); D.arrow(g, a, b - 20, drag.x, drag.y, 'rgba(168,50,30,.9)', 3); }
+  /* 그리기 순서: 위에서 아래로 */ const items = G.hunters.map(hh => ({y: hh.y, f: () => drawHunter(g, hh, t, k)})); items.push({y: m.y, f: () => { const [x, y] = toS(m.x, m.y); const sx = V.por ? (m.vy >= 0 ? 1 : -1) : m.face; drawMammoth(g, x, y, .62 * V.s * k, m.trapped && m.trapped.k === 'pit' ? sx : sx, m.ph, m.anger > .55 || m.charge > 0 ? 'angry' : '', m.trapped ? (m.trapped.k === 'pit' ? 1 : .55) : m.sink * .2); }});
+  items.sort((a, b) => (V.por ? 0 : a.y - b.y)).forEach(o => o.f());
+  /* 달아날 방향 */ const pm = len(m.P[0], m.P[1]); if (!m.trapped && pm > .1) { const [x, y] = toS(m.x, m.y - 70), [px, py] = V.por ? [m.P[1], m.P[0]] : m.P; D.arrow(g, x, y, x + px / pm * 60 * Math.min(1.4, .5 + pm), y + py / pm * 60 * Math.min(1.4, .5 + pm), '#2a1f18', 5); }
+  if (m.anger > .4 && !m.trapped) { const [x, y] = toS(m.x, m.y); D.text(g, '!', x, y - 110 * V.s * k, {size: 30, weight: 900, color: '#ffd08a', stroke: '#a8321e', strokeW: 5, display: true}); }
+  if (m.trapped) { const [x, y] = toS(m.x, m.y); g.strokeStyle = '#2a1f18'; g.lineWidth = 5; g.beginPath(); g.arc(x, y - 30, 160 * V.s, 0, TAU); g.stroke(); g.strokeStyle = '#e09a4a'; g.lineWidth = 7; g.beginPath(); g.arc(x, y - 30, 160 * V.s, -Math.PI / 2, -Math.PI / 2 + TAU * G.fin); g.stroke(); D.text(g, `에워싸기 ${G.ring || 0}/3`, x, y - 30 - 160 * V.s - 14, {size: 15, weight: 900, color: '#f1e4c8', stroke: '#2a1f18', strokeW: 4}); }
+  /* 바람 화살표 */ { const bx = V.por ? 44 : w - 52, by = V.por ? h - 40 : 60, cr = V.por ? 30 : 40; [wx, wy] = V.por ? [H.wind[1], H.wind[0]] : H.wind; g.fillStyle = 'rgba(241,228,200,.92)'; g.strokeStyle = '#2a1f18'; g.lineWidth = 2.5; g.beginPath(); g.arc(bx, by, cr, 0, TAU); g.fill(); g.stroke(); D.arrow(g, bx - wx * cr * .6, by - wy * cr * .6, bx + wx * cr * .6, by + wy * cr * .6, '#2f5a8a', 4 + H.ws * 2); D.text(g, '바람', bx, V.por ? by - cr - 8 : by + 52, {size: 13, weight: 700, color: '#f1e4c8', stroke: '#2a1f18', strokeW: 4}); }
+  /* 눈보라 */ g.fillStyle = 'rgba(255,255,255,.75)'; G.snow.forEach(p => { const [x, y] = toS(p.x, p.y); g.fillRect(x, y, p.s * 1.6, p.s * 1.6); });
+  if (H.ws > 1) { const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .7); vg.addColorStop(0, 'rgba(230,236,245,0)'); vg.addColorStop(1, 'rgba(230,236,245,.45)'); g.fillStyle = vg; g.fillRect(0, 0, w, h); }
+  for (const f of G.fx) { const [x, y] = toS(f.x, f.y); g.globalAlpha = 1 - f.t / f.life; D.text(g, f.txt, x, y - f.t * 30, {size: 20, weight: 900, color: f.col, stroke: '#2a1f18', strokeW: 5, display: true}); g.globalAlpha = 1; } };
+function drawHunter(g, hh, t, k){ const [x, y] = toS(hh.x, hh.y), hgt = 64 * V.s * k * 1.15, wdt = hgt * 200 / 262, run = hh.tx != null && hh.stun <= 0, bob = run ? Math.abs(Math.sin(t * 12 + hh.k)) * 4 : 0;
+  if (hh.k === sel) { g.strokeStyle = '#e09a4a'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, wdt * .55, wdt * .2, 0, 0, TAU); g.stroke(); }
+  g.save(); g.translate(x, y - bob); if (hh.stun > 0) g.rotate(Math.sin(t * 8) * .25); if ((V.por ? 1 : hh.face) < 0) g.scale(-1, 1); const im = hh.stun > 0 ? himgStun(hh.k) : himg(hh.k); if (im.complete && im.naturalWidth) g.drawImage(im, -wdt / 2, -hgt, wdt, hgt); g.restore();
+  if (hh.torch) drawTorch(g, x - wdt * .32, y - hgt * .3 - bob, V.s * k * 1.1, t + hh.k);
+  g.fillStyle = hh.k === sel ? '#e09a4a' : '#f1e4c8'; g.strokeStyle = '#2a1f18'; g.lineWidth = 2.5; g.beginPath(); g.arc(x + wdt * .42, y - hgt * .92, 10, 0, TAU); g.fill(); g.stroke(); D.text(g, String(hh.k + 1), x + wdt * .42, y - hgt * .92 + 1, {size: 13, weight: 900, color: '#2a1f18'});
+  if (hh.stun > 0) D.text(g, '쿵…', x, y - hgt - 8, {size: 13, weight: 700, color: '#ffb59a', stroke: '#2a1f18', strokeW: 3}); }
+app.onStart = o => newGame(o.mode || 'story');
+/* 살아 있는 타이틀: 동굴 벽화처럼 걷는 매머드 */
+app.attract = (g, w, h, t) => { g.fillStyle = '#2a1f18'; g.fillRect(0, 0, w, h); const gr = g.createRadialGradient(w * .65, h * .5, 40, w * .65, h * .5, Math.max(w, h) * .7); gr.addColorStop(0, '#d9c09a'); gr.addColorStop(.6, '#b8996e'); gr.addColorStop(1, '#3a2a1e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(168,50,30,.35)'; [[.82, .2], [.9, .32], [.75, .78]].forEach(([a, b], i) => { const x = w * a, y = h * b; g.beginPath(); g.ellipse(x, y + 10, 16, 20, 0, 0, TAU); g.fill(); for (let f = 0; f < 5; f++) { g.save(); g.translate(x, y); g.rotate(-.7 + f * .35); g.fillRect(-3.5, -46, 7, 30); g.restore(); } });
+  const x = w * .62 + Math.sin(t * .25) * w * .12, face = Math.cos(t * .25) > 0 ? 1 : -1; drawMammoth(g, x, h * .72, Math.min(w, h) / 420, face, t, '', 0);
+  g.strokeStyle = 'rgba(42,31,24,.6)'; g.lineWidth = 3; [0, 1, 2].forEach(k => { const hx = x - face * (240 + k * 50) * Math.min(w, h) / 600, hy = h * .74; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx, hy - 50); g.moveTo(hx, hy - 50); g.arc(hx, hy - 58, 8, 0, TAU); g.moveTo(hx - 14, hy - 28); g.lineTo(hx + face * 30, hy - 60); g.stroke(); }); };
+/* ---------- 시범 ---------- */
+const hs = i => () => { const hh = G.hunters[i]; return toS(hh.x, hh.y - 30); };
+const behind = (dx, dy) => () => { const T = G.H.traps[0], m = G.m, ux = m.x - T.x, uy = m.y - T.y, l = len(ux, uy); return toS(m.x + ux / l * 190 - uy / l * dx, m.y + uy / l * 190 + ux / l * dx + dy); };
+app.onDemo = on => { if (on) { newGame('story'); ev.hidden = true; G.pause = false; } };
+app.demo = [
+  {say: '매머드는 가까운 사람의 <b>반대쪽</b>으로 달아나요. 왼쪽 위 <b>늪</b>으로 몰아야 해요.', wait: 2400},
+  {say: '사냥꾼을 <b>끌어서</b> 매머드 뒤(늪의 반대편)로 보내요.', drag: () => [hs(0)(), behind(0, 0)()], ms: 1300, wait: 600},
+  {say: '둘째는 조금 옆으로 — 반원으로 벌려 서면 똑바로 밀려요.', drag: () => [hs(1)(), behind(150, 0)()], ms: 1300, wait: 600},
+  {say: '셋째는 반대쪽 옆에.', drag: () => [hs(2)(), behind(-150, 0)()], ms: 1300, wait: 2400},
+  {say: '검은 화살표가 달아날 방향이에요. 너무 가까이 가면 <b>들이받으니</b> 거리를 두고 따라가요.', do: () => { G.hunters.forEach((hh, i) => { const p = toW(...behind([0, 150, -150, 60][i], 0)()); hh.tx = p[0]; hh.ty = p[1]; }); }, wait: 2600},
+  {say: '늪에 빠지면 <b>셋 이상</b>이 가까이 가서 에워싸요. 바람 화살표도 꼭 보세요!', wait: 2600}];
+window.__mm = {get G(){ return G; }, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, send: (i, x, y) => { const h = G.hunters[i]; h.tx = x; h.ty = y; }, ok: () => { const b = document.querySelector('#mmOk'); if (b) b.click(); }, senseR};   /* 점검용 */
+</script>
+</body>
+</html>

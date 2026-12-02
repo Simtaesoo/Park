@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>분광 리듬 스테이지 · 스펙트럼과 우주의 구성 원소</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pads{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 8px}
+.pads button{font:inherit;font-weight:900;font-size:17px;flex:1;max-width:170px;min-height:70px;padding:4px 6px;border-radius:16px;border:3px solid #fff;background:#140a30;color:#fff;box-shadow:0 0 0 3px #140a30,0 6px 0 #000;cursor:pointer;touch-action:none}
+.pads button small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.pads button.hit{transform:translateY(3px);box-shadow:0 0 0 3px #140a30,0 2px 0 #000}
+.pads button:focus-visible,.ch button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.pads[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:92px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #140a30;background:#fff;color:#140a30;box-shadow:0 3px 0 #140a30;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-01-02] 스펙트럼으로 우주의 구성 원소 알기 — 자연의 구성 원소 1차시 게임.
+     분광 리듬 스테이지(2026-11-06): 떨어지는 음표를 박자에 맞춰 누르는 리듬 게임에서 원리만 얻음(베끼지 않음). 규칙 = 원소마다 고유한 선 스펙트럼(지문), 방출선과 흡수선의 위치가 같다.
+     선 위치(nm, 실험실 대표값): 수소 410.2·434.0·486.1·656.3(슬라이드 1차시 표) · 헬륨 447.1·501.6·587.6·667.8 · 나트륨 589.0·589.6(노란 이중선, 가로등 589 nm) · 칼슘 393.4·396.8.
+     1판 방출 스펙트럼(검은 바탕에 밝은 선) · 2판 흡수 스펙트럼(무지개 바탕에 검은 선, 위치는 같음) · 3판 두 원소가 섞인 별빛(둘 다 누르기).
+     모형 한계: 원소마다 대표적인 선 몇 개만 그렸다. 실제 스펙트럼에는 선이 더 많고 선의 진하기도 다르며, 별의 흡수선은 표면 온도에 따라 진하기가 달라진다. 나트륨 이중선(589.0·589.6)은 화면에서 거의 한 줄로 보인다. -->
+<script>
+const EL = {H: {n: '수소', l: [410.2, 434.0, 486.1, 656.3], key: 'D'}, He: {n: '헬륨', l: [447.1, 501.6, 587.6, 667.8], key: 'F'}, Na: {n: '나트륨', l: [589.0, 589.6], key: 'J'}, Ca: {n: '칼슘', l: [393.4, 396.8], key: 'K'}};
+const KEYS = ['H', 'He', 'Na', 'Ca'], L0 = 380, L1 = 700;
+const RD = [{n: '1판 · 방출 스펙트럼', type: 'em', beats: 12, bpm: 70, mix: false}, {n: '2판 · 흡수 스펙트럼', type: 'ab', beats: 12, bpm: 76, mix: false}, {n: '3판 · 별빛 속 두 원소', type: 'ab', beats: 10, bpm: 64, mix: true}];
+const Q = [{q: '같은 원소의 방출선과 흡수선 위치는?', o: ['같다', '다르다', '흡수선이 항상 더 붉은 쪽'], a: 0, ex: '원자는 자신이 내보낼 수 있는 파장의 빛만 흡수해요. 그래서 방출선과 흡수선의 위치가 같아 원소의 지문이 돼요.'}, {q: '별빛의 흡수 스펙트럼으로 알 수 있는 것은?', o: ['별의 나이만', '별을 이루는 원소', '별까지의 거리만'], a: 1, ex: '별빛의 흡수선 위치를 원소의 선 스펙트럼과 비교하면 별을 구성하는 원소를 알 수 있어요. 대부분의 별에서 수소와 헬륨이 가장 많아요.'}];
+const app = AppKit({
+  id: 'specrhythm', title: '분광 리듬 스테이지', unit: '고1 · 통합과학1 · 02 자연의 구성 원소 · 1차시', back: '../../index.html#hi1', sim: 'sim.html#spec', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'tee', color: '#9b59b6', shirt: '#140a30', skin: '#8a5a3a', hair: '#ff5aa0', hairStyle: 'spiky', eyes: 'goggles', face: 'happy', prop: 'none'}, say: ['분광 리듬 스테이지에 온 걸 환영해요! DJ 프리즘이에요.', '원소마다 선 스펙트럼 무늬가 달라요 — 그게 원소의 지문!', '무늬가 판정선에 닿을 때 그 원소 패드를 눌러요!'], symbols: ['H', 'He', 'Na', 'Ca', '♪', '|||']},
+  modes: [{key: 'std', icon: '🎧', name: '스테이지 3판', desc: '방출 → 흡수 → 별빛'}, {key: 'easy', icon: '🐢', name: '느린 박자', desc: '천천히 내려와요'}],
+  lead: '원소마다 고유한 <b>선 스펙트럼 무늬</b>가 박자에 맞춰 내려와요. 무늬를 보고 <b>어느 원소인지</b> 알아낸 다음, <b>판정선에 닿는 순간</b> 그 원소 패드를 눌러요(D·F·J·K). 2판부터는 <b>흡수 스펙트럼</b> — 무지개 바탕의 검은 선도 위치는 같아요!',
+  howto: ['아래 패드의 원소 무늬(작은 선)를 먼저 외워요: 수소 4줄, 헬륨 4줄, 나트륨 노란 1줄, 칼슘 보라 2줄.', '내려오는 무늬가 판정선에 닿을 때 패드를 눌러요. 박자가 정확할수록 점수가 커요.', '3판은 두 원소가 섞여 있어요 — 둘 다 눌러요!'],
+  recap: '<b>연속 스펙트럼</b>: 끊김 없는 무지개색 띠. <b>방출 스펙트럼</b>: 고온의 기체가 내는 빛, 검은 바탕에 밝은 선. <b>흡수 스펙트럼</b>: 연속 스펙트럼이 저온 기체를 지날 때 생기는 검은 선. <b>같은 원소는 방출선과 흡수선의 위치가 같다</b> → 원소의 지문. 별빛의 흡수선으로 별의 구성 원소를 알아내요 — 대부분 수소와 헬륨!',
+  startLabel: '스테이지 입장', options: []
+});
+const {S, sfx, toast} = app;
+const DJ = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => DJ[f] = Person.img(Person.svg({outfit: 'tee', color: '#9b59b6', shirt: '#140a30', skin: '#8a5a3a', hair: '#ff5aa0', hairStyle: 'spiky', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+let phase = 'idle', mode = 'std', ri = -1, rd = null, notes = [], t0 = 0, songT = 0, hits = {}, combo = 0, best = 0, perfect = 0, good = 0, miss = 0, auto = false, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, flash = {}, judge = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+function wl2rgb(w){ let r = 0, g = 0, b = 0; if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else r = 1; const f = w < 420 ? .3 + .7 * (w - 380) / 40 : w > 680 ? .3 + .7 * (700 - w) / 20 : 1; return `rgb(${Math.round(255 * r * f)},${Math.round(255 * g * f)},${Math.round(255 * b * f)})`; }
+function lay(){ const W = S.w, H = S.h, nar = W < 720, x0 = nar ? 12 : W * .16, x1 = nar ? W - 12 : W * .7, top = nar ? 110 : 80, jy = H - (nar ? 130 : 150); return {W, H, nar, x0, x1, top, jy, X: w => x0 + (w - L0) / (L1 - L0) * (x1 - x0)}; }
+/* ---------- 흐름 ---------- */
+function startRound(){ ri++; if (ri >= RD.length) return finish(); rd = RD[ri]; notes = []; const bpm = rd.bpm * (mode === 'easy' ? .75 : 1), sp = 60 / bpm * 2; for (let i = 0; i < rd.beats; i++) { let els = [KEYS[Math.floor(Math.random() * 4)]]; if (rd.mix) { let b; do b = KEYS[Math.floor(Math.random() * 4)]; while (b === els[0]); els.push(b); } notes.push({els, t: 3 + i * sp, done: {}, res: null}); } songT = 0; app.setLevel(ri, RD.length); phase = 'play'; pads.hidden = false; renderPads(); talk(`🎧 ${rd.n}${rd.type === 'ab' ? ' — 무지개 바탕의 검은 선! 위치는 방출선과 같아요.' : ''}${rd.mix ? ' 두 원소를 모두 눌러요.' : ''}`, 'focus', 4); }
+const FALL = 2.6;
+function press(k){ if (phase !== 'play') return; flash[k] = .2; const n = notes.find(n => !n.res && Math.abs(n.t - songT) < .45 && !n.done[k]); if (!n) { combo = 0; return; }
+  if (!n.els.includes(k)) { n.res = 'wrong'; tot++; miss++; combo = 0; sfx.bad(); judge = {txt: '✖', t: 0}; talk(`그 무늬는 ${n.els.map(e => EL[e].n).join(' + ')}였어요. (${n.els.map(e => EL[e].l.join('·')).join(' / ')} nm)`, 'worry', 3); return; }
+  n.done[k] = Math.abs(n.t - songT); if (n.els.every(e => n.done[e] != null)) { const d = Math.max(...Object.values(n.done)); tot++; ok++; combo++; best = Math.max(best, combo); const p = d < .15; if (p) perfect++; else good++; const pts = (p ? 100 : 60) + combo * 5; score += pts; app.addScore(pts); sfx.ok(); n.res = p ? 'perfect' : 'good'; judge = {txt: p ? 'PERFECT' : 'GOOD', t: 0}; } }
+function endRound(){ phase = 'q'; pads.hidden = true; const q = Q[ri % Q.length]; if (ri === RD.length - 1) return choose(q, finish); choose(q, startRound); }
+function finish(){ phase = 'over'; pads.hidden = true; const st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1;
+  app.finish({stars: st, title: '스테이지 끝 🎧', summary: `PERFECT ${perfect} · GOOD ${good} · MISS ${miss} · 최고 콤보 ${best} · 점수 ${score}<br>과학 한 줄: 원소마다 선 스펙트럼의 위치가 달라 <b>원소의 지문</b>이 돼요. 같은 원소는 <b>방출선과 흡수선의 위치가 같아</b>, 별빛의 흡수선으로 별을 이루는 원소를 알아내요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk('🔮 ' + q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+const pads = app.el('div', {class: 'pads', hidden: ''}); app.stage.appendChild(pads); pads.addEventListener('pointerdown', e => e.stopPropagation());
+function renderPads(){ pads.innerHTML = KEYS.map(k => `<button type="button" data-k="${k}">${EL[k].n}<small>${EL[k].key} 키 · ${EL[k].l.length === 2 && k === 'Na' ? '589 nm' : EL[k].l.map(x => Math.round(x)).join('·')}</small></button>`).join(''); pads.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); press(b.dataset.k); })); }
+addEventListener('keydown', e => { if (e.repeat) return; const k = {KeyD: 'H', KeyF: 'He', KeyJ: 'Na', KeyK: 'Ca'}[e.code]; if (k) press(k); });
+app.onStart = o => { mode = o.mode || 'std'; ri = -1; score = 0; ok = 0; tot = 0; combo = 0; best = 0; perfect = 0; good = 0; miss = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('스펙트럼 세 가지', '<p>연속: 무지개색 띠 · 방출: 검은 바탕 밝은 선 · 흡수: 무지개 바탕 검은 선<br>같은 원소 → 방출선 = 흡수선 위치</p>'); phase = 'wait'; talk('조명 켜고, 분광기 준비!', 'happy', 2); setTimeout(startRound, auto ? 200 : 1600); };
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } Object.keys(flash).forEach(k => flash[k] -= dt); if (judge) { judge.t += dt; if (judge.t > .7) judge = null; }
+  if (auto && choiceUI && (tt % 1) < dt) { const q = Q[ri % Q.length], b = choiceUI.querySelector(`[data-i="${q.a}"]`); if (b) b.click(); }
+  if (phase !== 'play') return; songT += dt; if (auto) notes.forEach(n => { if (!n.res && Math.abs(n.t - songT) < .05) n.els.forEach(e => { if (n.done[e] == null) press(e); }); });
+  notes.forEach(n => { if (!n.res && songT - n.t > .45) { n.res = 'miss'; tot++; miss++; combo = 0; judge = {txt: 'MISS', t: 0}; if (miss % 3 === 1) talk(`놓친 무늬: ${n.els.map(e => EL[e].n).join(' + ')} — ${n.els.map(e => EL[e].l.map(x => Math.round(x)).join('·')).join(' / ')} nm`, 'worry', 3); } });
+  if (notes.length && songT > notes[notes.length - 1].t + 1.2) endRound(); };
+app.onDemo = on => { auto = on; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function band(g, P, y, h, type, els, a){ /* 한 줄 스펙트럼: 방출(검은 바탕 + 밝은 선) 또는 흡수(무지개 + 검은 선) */ g.globalAlpha = a; if (type === 'ab') { for (let w = L0; w < L1; w += 2) { g.fillStyle = wl2rgb(w); g.fillRect(P.X(w), y, P.X(w + 2) - P.X(w) + .5, h); } } else { g.fillStyle = '#05030f'; g.fillRect(P.x0, y, P.x1 - P.x0, h); }
+  els.forEach(e => EL[e].l.forEach(w => { const x = P.X(w); if (type === 'ab') { g.fillStyle = '#000'; g.fillRect(x - 1.6, y, 3.2, h); } else { g.fillStyle = wl2rgb(w); g.shadowColor = wl2rgb(w); g.shadowBlur = 10; g.fillRect(x - 1.8, y, 3.6, h); g.shadowBlur = 0; } })); g.globalAlpha = 1; }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#140a30'); bg.addColorStop(1, '#2a0f4a'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const P = lay();
+  /* 무대 조명 */ for (let i = 0; i < 5; i++) { const x = W * (.1 + i * .2), a = .06 + .05 * Math.sin(tt * 2 + i); g.fillStyle = `rgba(${i % 2 ? '255,90,160' : '120,200,255'},${a})`; g.beginPath(); g.moveTo(x, 60); g.lineTo(x - 80, H); g.lineTo(x + 80, H); g.closePath(); g.fill(); }
+  /* 파장 눈금 */ g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; for (let w = 400; w <= 700; w += 50) { g.fillText(w + ' nm', P.X(w), P.top - 6); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(P.X(w), P.top, 1, P.jy - P.top); g.fillStyle = 'rgba(255,255,255,.7)'; }
+  /* 판정선 */ g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.moveTo(P.x0 - 6, P.jy); g.lineTo(P.x1 + 6, P.jy); g.stroke();
+  if (rd) notes.forEach(n => { const dy = (n.t - songT) / FALL, y = P.jy - dy * (P.jy - P.top) - 14; if (y < P.top - 30 || y > P.jy + 30) return; const a = n.res === 'miss' || n.res === 'wrong' ? .25 : n.res ? .4 : 1; band(g, P, y, 28, rd.type, n.els, a); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.strokeRect(P.x0, y, P.x1 - P.x0, 28); });
+  if (judge) { g.globalAlpha = 1 - judge.t / .7; g.fillStyle = judge.txt === 'PERFECT' ? '#ffd23f' : judge.txt === 'GOOD' ? '#7be07a' : '#ff6a6a'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText(judge.txt, (P.x0 + P.x1) / 2, P.jy - 40 - judge.t * 30); g.globalAlpha = 1; }
+  /* 패드 위 견본 무늬 */ if (phase === 'play' && rd) { const pw = Math.min(170, (W - 40) / 4), gx = (W - (pw + 8) * 4 + 8) / 2; KEYS.forEach((k, i) => { const x = gx + i * (pw + 8), y = H - 104; const mini = {x0: x + 6, x1: x + pw - 6, X: w => x + 6 + (w - L0) / (L1 - L0) * (pw - 12)}; band(g, mini, y, 14, rd.type, [k], (flash[k] || 0) > 0 ? 1 : .85); }); }
+  g.fillStyle = '#fff'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`콤보 ${combo}`, P.nar ? 12 : P.x1 + 20, P.nar ? P.top - 24 : P.top + 30);
+  if (!P.nar) { const fi = DJ[face]; if (fi.complete) g.drawImage(fi, W - 170, H - 300, 140, 160); }
+  if (say) { const fs = P.nar ? 12 : 13.5, sw = P.nar ? W - 16 : Math.min(W * .26, 300), sx = P.nar ? 8 : W - sw - 12, sy = P.nar ? 54 : 80; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw - 20).slice(0, P.nar ? 3 : 8), sh = 14 + ls.length * fs * 1.45; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, sx, sy, sw, sh, 12); g.fill(); g.fillStyle = '#140a30'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 10, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#140a30'; g.fillRect(0, 0, W, H); const P = {x0: W * .45, x1: W * .95, X: w => W * .45 + (w - L0) / (L1 - L0) * W * .5}; KEYS.forEach((k, i) => band(g, P, H * (.25 + i * .14) + Math.sin(tm * 2 + i) * 6, 22, i % 2 ? 'ab' : 'em', [k], 1)); };
+app.demo = [
+  {say: '패드 위 <b>작은 무늬</b>가 각 원소의 지문이에요. 수소 4줄, 헬륨 4줄, 나트륨 노란 1줄, 칼슘 보라 2줄.', wait: 6500},
+  {say: '내려오는 무늬가 <b>노란 판정선</b>에 닿을 때 그 원소 패드를 눌러요. 2판부터는 흡수선 — 위치는 같아요!', wait: 6500}];
+</script>
+</body>
+</html>

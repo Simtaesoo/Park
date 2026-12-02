@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 권리의 퍼즐</title>
+<meta name="description" content="의회의 서기가 되어 흘러오는 조항 조각 가운데 진짜 조항만 골라 돌리고 끼워 권리 청원(1628) · 권리 장전(1689) · 독립 선언과 헌법(1776 · 1787)을 완성하는 퍼즐 게임. 왕의 명령서를 가려내고, 왕의 손이 조항을 찢기 전에 막는다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.rp-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.rp-ui > *{pointer-events:auto}
+.rp-hud{position:absolute;left:10px;top:8px;right:10px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rp-hud span{background:#f3e7c8;color:#2a1a0e;border:2px solid #2a1a0e;border-radius:6px;padding:2px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #8a1e18}
+.rp-hud b{font:900 15px var(--f-display)}
+.rp-hud .k{background:#f6d4c8}
+.rp-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,18,12,.62);z-index:6;padding:14px}
+.rp-ev[hidden]{display:none}
+.rp-ev .c{position:relative;max-width:580px;width:100%;display:grid;grid-template-columns:118px 1fr;gap:12px;color:#2a1a0e;border:3px solid #2a1a0e;border-radius:6px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;
+  background:repeating-linear-gradient(0deg,rgba(120,80,30,.05) 0 2px,transparent 2px 6px),linear-gradient(#f7ecd0,#e8d6a8);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.rp-ev .art svg{width:118px;height:auto}
+.rp-ev h3{margin:0 0 4px;font:900 21px var(--f-display);color:#7a1612}
+.rp-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.rp-ev small{color:#5a3a1a}
+.rp-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.rp-ev button{border:2px solid #2a1a0e;border-radius:8px;background:linear-gradient(#fff6dc,#ecd9a6);color:#2a1a0e;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #2a1a0e;text-align:left}
+.rp-ev button small{display:block;font-weight:500;font-size:12px}
+.rp-ev button.go2{background:linear-gradient(#2f6a4a,#1e4a32);color:#f7ecd0}
+@media (max-width:640px){.rp-hud span{font-size:11.5px;padding:2px 6px}.rp-hud b{font-size:13px}.rp-ev .c{grid-template-columns:1fr}.rp-ev .art{display:none}.rp-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 권리의 퍼즐 (역사① 5단원 1차시 · 9역05-01 영국 혁명 · 미국 혁명) — 의회 서기의 문서 맞추기 =====================
+   착안(원리만): 블록 끼우기 퍼즐의 '모양을 돌려 빈칸을 빈틈없이 채운다', 컨베이어 게임의 '흘러가는 것 가운데 알맞은 것을 골라 집는다',
+   두더지 잡기의 '상대가 손을 뻗는 곳을 제때 막는다'. 상대는 왕 — 왕의 명령서를 섞어 넣고, 왕의 손으로 다 된 조항을 찢으려 한다.
+   조작: 지금까지의 역사① 게임(끌어 놓기 순서 · 타일 돌리기 · 선 긋기 · 진자 · 저울 · 고리 누르기)과 다르게 — 조각을 끌어 문서 칸에 끼우고, 눌러서 90° 돌림.
+     조각 모양 자체는 역사와 상관없는 퍼즐이지만, '어떤 조각을 넣느냐'가 곧 그 문서의 실제 조항이다(지시 14).
+   역사 지식이 곧 규칙:
+   · 1628 권리 청원(찰스 1세): 의회 동의 없는 세금 · 강제 대부 금지, 법에 따르지 않은 체포 · 구금 금지, 군인을 민가에 강제로 묵게 하지 않음, 평시 군법(계엄) 금지.
+     찰스 1세는 받아들였다가 1629년 의회를 해산하고 11년 동안 의회 없이 다스림(선박세 등) → 1642 내전 → 1649 처형 · 공화정(크롬웰) → 1660 왕정복고.
+   · 1689 권리 장전(명예혁명 뒤 윌리엄 3세 · 메리 2세): 의회 동의 없이 법을 멈추거나 · 세금을 걷거나 · 평시 상비군을 둘 수 없다, 의원 선거의 자유, 의회 안 발언의 자유,
+     지나친 보석금 · 벌금 · 잔인한 형벌 금지. (가톨릭 신자는 왕이 될 수 없다는 조항도 있다 — 한계.)
+   · 1765 인지세법 · '대표 없이 과세 없다', 1773 차법 · 보스턴 차 사건, 1774 참을 수 없는 법(보스턴 항구 닫기 · 매사추세츠 자치 제한) → 1775 전쟁.
+   · 1776 독립 선언: 모든 사람은 평등하게 창조되었다, 생명 · 자유 · 행복 추구의 권리, 정부의 정당한 권력은 피치자의 동의에서, 권리를 해치는 정부는 바꾸거나 없앨 수 있다(로크의 생각).
+   · 1787 미국 헌법: 입법(의회) · 행정(대통령) · 사법(법원)의 삼권 분립(몽테스키외), 연방제, 왕 대신 뽑은 대통령(공화정). 한계: 노예제가 남고, 노예를 인구로 셀 때 5분의 3, 여성 · 원주민의 권리는 빠짐.
+   모형의 한계: 조항은 줄여 쉽게 고쳐 쓴 것이고 실제 문서는 훨씬 길다. 왕이 조항을 '찢는' 것은 왕과 의회의 다툼을 나타낸 비유이며, 조각 모양 · 시간 · 점수는 게임 규칙이다.
+     독립 선언과 헌법은 11년 떨어진 다른 문서인데 한 판에 함께 맞춘다. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  clerk: {hat: 'capotain', coat: 'tunic', robe: '#2a2a2a', trim: '#f4f0e6', sash: '#2a2a2a', skin: '#f0c8a0', hair: '#5a3a20', beard: 'short', prop: 'scroll', boots: '#2a1a10', collar: '#f4f0e6'},
+  charles: {hat: 'crown', coat: 'caftan', robe: '#2a3a6a', trim: '#e0b24a', sash: '#c0392b', skin: '#f2d0b0', hair: '#4a2a18', beard: 'short', boots: '#2a1a10', face: 'focus'},
+  james: {hat: 'crown', coat: 'caftan', robe: '#6a1e2a', trim: '#e0b24a', sash: '#2a4a8a', skin: '#efc8a6', hair: '#2a1a12', hatColor: '#e0b24a', boots: '#2a1a10', face: 'focus'},
+  george: {hat: 'periwig', wig: '#f2eee6', coat: 'caftan', robe: '#b8241a', trim: '#e0b24a', sash: '#2a4a8a', skin: '#f6d6bc', boots: '#2a1a10', face: 'focus'},
+  will: {hat: 'periwig', wig: '#5a3a24', coat: 'caftan', robe: '#8a1e18', trim: '#e9d8a0', sash: '#e07a1a', skin: '#efc8a6', boots: '#2a1a10', face: 'smile'},
+  mary: {hat: 'crown', coat: 'caftan', robe: '#2a4a7a', trim: '#e9d8a0', sash: '#e0b24a', skin: '#f6d6bc', hair: '#2a1a12', hairStyle: 'bun', boots: '#2a1a10', face: 'happy'},
+  crom: {hat: 'capotain', coat: 'tunic', robe: '#5a4a3a', trim: '#c8c8c8', sash: '#c0392b', skin: '#e8b890', hair: '#6a4a2a', boots: '#2a1a10', armor: true, armorColor: '#8a929a', face: 'focus'},
+  jeff: {hat: 'periwig', wig: '#d8d0c4', coat: 'caftan', robe: '#5a3a24', trim: '#e8dcc0', sash: '#2a4a3a', skin: '#f2c8a4', boots: '#2a1a10', prop: 'scroll'},
+  patriot: {hat: 'tricorn', wig: '#c8b89a', coat: 'tunic', robe: '#2a4a7a', trim: '#e8dcc0', sash: '#c0392b', skin: '#e8b890', boots: '#2a1a10', face: 'happy'},
+  enslaved: {hat: 'none', hair: '#141010', coat: 'tunic', robe: '#a89a7a', trim: '#7a6a4a', sash: '#7a6a4a', skin: '#6a4028', boots: '#5a3a1a', face: 'worry'},
+  woman: {hat: 'none', hair: '#5a3a20', hairStyle: 'bun', coat: 'caftan', robe: '#7a5a7a', trim: '#f4f0e6', sash: '#f4f0e6', skin: '#f2c8a4', boots: '#2a1a10', face: 'worry'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 118, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose) => imgC[k + pose] || (imgC[k + pose] = Figure.img(Figure.person(Object.assign({size: 200, pose}, P[k]))));
+
+const ACTS = [
+  {key: 'pet', name: '1628 권리 청원', doc: 'Petition of Right · 권리 청원', king: 'charles', kingName: '찰스 1세', cols: 4, rows: 4, time: 70, drop: 7, hand: 13,
+    ok: ['의회 동의 없이 세금 · 강제 대부를 걷지 않는다', '법에 따르지 않고 사람을 가두지 않는다', '군인을 백성의 집에 억지로 묵게 하지 않는다', '평화로울 때 군법으로 다스리지 않는다'],
+    bad: ['선박세는 왕이 마음대로 정한다', '왕의 명령이면 누구든 가둔다', '왕의 권력은 신이 주었다', '의회는 왕이 부를 때만 연다'],
+    pre: ['charles', '의회의 서기가 되다', '스튜어트 왕조의 찰스 1세는 왕의 권력이 신에게서 왔다고 믿고, 의회의 동의 없이 세금과 강제 대부를 걷었다. 1628년 의회는 왕에게 <b>권리 청원</b>을 내밀기로 했다.<br>흘러오는 조각 가운데 <b>진짜 조항</b>만 골라 문서를 채우세요. 왕의 명령서가 섞여 있어요!'],
+    post: ['crom', '그 뒤 — 왕과 의회의 내전', '찰스 1세는 청원을 받아들였지만 이듬해(1629) 의회를 해산하고 11년 동안 의회 없이 다스렸다. 1642년 왕과 의회의 <b>내전</b>이 일어났고, 의회파(크롬웰)가 이겨 1649년 왕을 처형하고 공화정을 세웠다. 그러나 크롬웰의 독재에 대한 불만으로 1660년 왕정이 돌아왔다.']},
+  {key: 'bor', name: '1689 권리 장전', doc: 'Bill of Rights · 권리 장전', king: 'james', kingName: '제임스 2세', cols: 6, rows: 4, time: 95, drop: 5.5, hand: 10,
+    ok: ['의회 동의 없이 법을 멈추지 않는다', '의회 동의 없이 세금을 걷지 않는다', '평화로울 때 의회 동의 없이 군대를 두지 않는다', '의원 선거는 자유로워야 한다', '의회 안에서 한 말로 벌받지 않는다', '지나친 벌금 · 잔인한 형벌 금지'],
+    bad: ['왕은 마음대로 법을 멈출 수 있다', '왕의 상비군을 늘린다', '의회는 열지 않아도 된다', '왕이 의원을 골라 앉힌다', '세금은 왕의 명령으로 걷는다'],
+    pre: ['will', '1688 명예혁명', '제임스 2세가 의회를 무시하고 법을 멈추자, 의회는 그를 몰아내고 딸 메리와 남편 윌리엄(네덜란드)을 새 왕으로 맞았다. 큰 전쟁 없이 이루었다고 ‘명예혁명’이라 부른다(잉글랜드 쪽의 이름 — 아일랜드 · 스코틀랜드에서는 전쟁이 이어졌다).<br>두 사람이 왕이 되기 전에 받아들일 <b>권리 장전</b>을 완성하세요.'],
+    post: ['mary', '입헌 군주제', '윌리엄과 메리가 권리 장전을 받아들였다. 이제 왕도 법 아래에 있고, 세금 · 법 · 군대는 <b>의회</b>의 동의를 얻어야 한다 — 입헌 군주제와 의회 정치의 바탕.<br><small>한계: 그때 의원을 뽑을 수 있는 사람은 땅을 가진 일부 남성이었고, 권리 장전은 가톨릭 신자가 왕이 될 수 없게 했다.</small>']},
+  {key: 'usa', name: '1776 독립 선언 · 1787 헌법', doc: 'Declaration & Constitution · 독립 선언과 헌법', king: 'george', kingName: '조지 3세', cols: 9, rows: 4, lock: 1, time: 115, drop: 4.6, hand: 8.5,
+    ok: ['모든 사람은 평등하게 태어났다', '생명 · 자유 · 행복을 추구할 권리', '정부의 권력은 국민의 동의에서 나온다', '권리를 해치는 정부는 바꿀 수 있다', '법은 의회가 만든다(입법)', '법은 대통령이 집행한다(행정)', '재판은 법원이 한다(사법)', '연방과 주가 권력을 나눈다'],
+    bad: ['대표 없이 세금을 낸다(인지세법)', '차는 동인도 회사만 판다', '보스턴 항구를 닫는다', '식민지 의회를 왕이 닫는다', '왕이 나라의 주인이다', '대통령이 법을 만들고 재판도 한다'],
+    pre: ['patriot', '대표 없이 과세 없다', '1765년 영국 의회는 북아메리카 식민지의 신문 · 문서에 세금(인지세)을 매겼다. 식민지 사람들은 “영국 의회에 우리 대표가 없다 — <b>대표 없이 과세 없다</b>”며 맞섰다. 1773 보스턴 차 사건, 1775 전쟁, 1776년 7월 13개 식민지가 독립을 선언했다.<br><b>독립 선언</b>과 1787년 <b>헌법</b>의 조항을 함께 맞추세요. 오른쪽 끝 칸은…'],
+    post: ['enslaved', '채워지지 않은 칸', '1783년 파리 조약으로 독립을 인정받고, 1787년 헌법으로 공화정 · 연방제 · 삼권 분립의 나라가 섰다. 그러나 “모든 사람은 평등하다”는 문서 옆에 <b>빈칸</b>이 남았다 — 노예로 살던 아프리카계 사람 약 70만 명(1790 조사), 여성, 원주민의 권리. 헌법은 노예를 인구로 셀 때 5분의 3으로 셌다.<br>이 칸은 뒤 사람들이 오랜 운동으로 채워 간다(→ 7단원 민권 운동).']}];
+const UPG = [{k: 'candle', n: '긴 초', d: '시간 +20초'}, {k: 'guard', n: '의회 경비', d: '왕의 손이 더 늦게, 더 천천히 와요'}, {k: 'tray', n: '느린 쟁반', d: '조각이 천천히 흘러요'}, {k: 'clerk', n: '노련한 서기', d: '왕의 명령서를 넣으면 왕권이 덜 올라요'}];
+
+/* ---------- 조각: 네 칸 블록(테트로미노) ---------- */
+const SHAPES = (() => { const base = [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]]], out = [], seen = new Set();
+  base.forEach(b => { let c = b; for (let r = 0; r < 4; r++) { const k = norm(c).map(p => p.join(',')).sort().join(';'); if (!seen.has(k)) { seen.add(k); out.push(norm(c)); } c = c.map(([x, y]) => [-y, x]); } }); return out; })();
+function norm(c){ const mx = Math.min(...c.map(p => p[0])), my = Math.min(...c.map(p => p[1])); return c.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); }
+const rot = c => norm(c.map(([x, y]) => [-y, x]));
+function partition(W, H, lock, lockRow){ const g = Array.from({length: H}, (_, y) => Array.from({length: W}, (_, x) => lock && (lockRow ? y >= H - lock : x >= W - lock) ? -2 : -1)), pcs = [];
+  const go = () => { let fx = -1, fy = -1; outer: for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === -1) { fx = x; fy = y; break outer; } if (fx < 0) return true;
+    const sh = SHAPES.slice().sort(() => Math.random() - .5);
+    for (const s of sh) { const [ax, ay] = s[0], ox = fx - ax, oy = fy - ay; if (s.every(([x, y]) => g[oy + y] && g[oy + y][ox + x] === -1)) { s.forEach(([x, y]) => g[oy + y][ox + x] = pcs.length); pcs.push({cells: s, x: ox, y: oy}); if (go()) return true; pcs.pop(); s.forEach(([x, y]) => g[oy + y][ox + x] = -1); } } return false; };
+  go(); return pcs; }
+
+const app = AppKit({
+  id: 'm1-rights', theme: 'charter', immersive: true, dark: true, back: '../index.html#u5',
+  title: '권리의 퍼즐', unit: '역사① 5단원 1차시 · 영국 혁명과 미국 혁명',
+  lead: '왕이 세금도 법도 마음대로 정하던 나라. 의회의 서기가 되어 흘러오는 조각 가운데 <b>진짜 조항</b>만 골라 문서를 빈틈없이 채우세요. 왕은 명령서를 섞어 넣고, 다 쓴 조항을 찢으려 손을 뻗어요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.clerk)),
+    say: ['나는 영국 하원의 서기. 깃펜과 양피지가 내 무기지.', '세금은 누가 정할까? 왕일까, 백성의 대표일까?', '진짜 조항만 골라 끼워\n왕의 나라를 국민의 나라로 바꿔 보자!'],
+    symbols: ['권리 청원', '권리 장전', '의회', '1688', '대표 없이 과세 없다', '독립 선언', '삼권 분립', '1787']},
+  modes: [{key: 'story', name: '세 문서', desc: '권리 청원 → 권리 장전 → 독립 선언 · 헌법, 문서마다 의회를 키워요', icon: '📜'},
+          {key: 'rush', name: '바쁜 의회', desc: '세 문서의 조항이 뒤섞여 끝없이 — 왕권이 가득 차면 끝', icon: '🕯️'}],
+  howto: ['아래 쟁반에 <b>조항 조각</b>이 흘러가요. 끌어서 위 문서의 빈칸에 끼우고, <b>누르면 90° 돌아가요</b>.', '<b>진짜 조항</b>만 넣어요. 왕의 명령서를 넣으면 붉게 물들고 <b>왕권</b>이 올라요 — 다시 끌어 문서 밖(쟁반 위나 벽난로)으로 빼요.', '<b>왕의 손</b>이 다 넣은 조항 위로 뻗어 오면, 고리가 닫히기 전에 <b>손을 눌러</b> 막아요. 못 막으면 그 조항이 찢겨 쟁반으로 돌아가요.', '초가 다 타기 전에 빈칸 없이 채우면 문서 완성! 왕권이 100이 되면 왕이 의회를 해산해요.'],
+  recap: '<b>세금은 누가 정할까?</b> 17세기 영국 왕은 왕권이 신에게서 왔다며(왕권신수설) 의회의 동의 없이 세금을 걷었다. 의회는 <b>권리 청원</b>(1628)으로 맞섰고, 다툼은 내전 · 왕의 처형(1649) · 공화정 · 왕정복고로 이어졌다. <b>명예혁명</b>(1688) 뒤 윌리엄과 메리가 받아들인 <b>권리 장전</b>(1689)으로 왕도 법 아래에 놓였다 — 세금 · 법 · 군대는 의회의 동의로(입헌 군주제 · 의회 정치).<br><b>미국 혁명</b>: 영국 의회가 식민지에 인지세 등을 매기자 “<b>대표 없이 과세 없다</b>”. 보스턴 차 사건(1773) → 전쟁(1775) → <b>독립 선언</b>(1776: 모든 사람은 평등, 생명 · 자유 · 행복 추구의 권리, 정부의 권력은 국민의 동의에서 — 로크) → 파리 조약(1783) → <b>헌법</b>(1787: 공화정 · 연방제 · 삼권 분립 — 몽테스키외). 프랑스 · 에스파냐가 식민지 편에서 도왔다.<br><b>공통점</b>: 권력이 한 사람이 아니라 국민(의 대표)에게 있다는 생각, 권리를 글로 적은 문서. <b>한계</b>: 그 ‘국민’은 좁았다 — 영국은 땅을 가진 일부 남성만 투표, 미국은 노예제가 남고 여성 · 원주민의 권리가 빠졌다.<br><small>오개념 점검: 영국 혁명으로 왕이 없어진 것이 아니다 — 의회 중심의 입헌 군주제. 미국 혁명으로 모든 사람이 곧바로 평등해지지 않았다. 모형의 한계: 조항은 줄여 쉽게 고쳐 쓴 것이고, 조각 모양 · 왕의 손 · 시간은 게임 규칙이다.</small>',
+  startLabel: '의회를 열자'
+});
+const S = app.S;
+
+/* ---------- 상태 ---------- */
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'rp-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="rp-hud"></div><div class="rp-ev" hidden></div>';
+const hudEl = ui.querySelector('.rp-hud'), evEl = ui.querySelector('.rp-ev');
+function newAct(A, up){ up = up || {}; const tr = S.h > S.w * 1.05, cols = tr ? A.rows : A.cols, rows = tr ? A.cols : A.rows; const pcs = partition(cols, rows, A.lock, tr);   /* 세로 화면이면 문서를 세워서(칸이 커지게) */
+  const texts = A.ok.slice().sort(() => Math.random() - .5);
+  const pieces = pcs.map((p, i) => ({id: i, ok: true, txt: texts[i], cells: p.cells, home: p, gx: null, gy: null, tx: 0}));
+  /* 진짜 조각은 처음부터 모양을 돌려 둔다(돌려 맞추기) */ pieces.forEach(p => { const n = Math.floor(Math.random() * 4); for (let k = 0; k < n; k++) p.cells = rot(p.cells); });
+  G = {A, up, pieces, cols, rows, tr, grid: Array.from({length: rows}, (_, y) => Array.from({length: cols}, (_, x) => A.lock && (tr ? y >= rows - A.lock : x >= cols - A.lock) ? -2 : -1)), tray: [], badLeft: A.bad.slice().sort(() => Math.random() - .5), nextId: 100,
+    time: A.time + (up.candle ? 20 : 0), time0: 0, king: 0, dropT: 2.5, handT: A.hand * (up.guard ? 1.4 : 1), hand: null, hold: null, t: 0, over: false, pause: false, fx: [], blocked: 0, torn: 0, badIn: 0, okIn: 0};
+  G.time0 = G.time; pieces.forEach((p, i) => trayAdd(p, i)); }
+function trayAdd(p, i){ const LL = trayLen(); p.tx = i != null ? 40 + i * (TC() * 4 + 24) : Math.max(Math.min(LL, S.w + 40), ...G.tray.map(q => q.tx + pw(q) + 18)); p.gx = p.gy = null; G.tray.push(p); }
+const prows = p => Math.max(...p.cells.map(c => c[1])) + 1, tcOf = p => Math.min(TC(), (L.trayH - 26) / prows(p)), pw = p => (Math.max(...p.cells.map(c => c[0])) + 1) * tcOf(p), ph = p => prows(p) * tcOf(p);   /* 쟁반에서는 세로로 긴 조각을 줄여 보임 */
+let L = {}; const TC = () => L.tc || 30;
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, A = G ? {cols: G.cols, rows: G.rows} : ACTS[0];
+  const trayH = por ? Math.min(150, h * .2) : Math.min(170, h * .24);
+  const topPad = por ? 46 : 52, availW = w * (por ? .94 : .78), availH = h - trayH - topPad - (por ? 70 : 54);
+  const cs = Math.floor(Math.min(availW / A.cols, availH / (A.rows + 1.2), 96));
+  const gw = cs * A.cols, gh = cs * A.rows; L = {cs, gx: Math.round((w - gw) / 2 + (por ? 0 : w * .04)), gy: Math.round(topPad + cs * .9 + (availH - gh - cs * 1.2) / 2), gw, gh, trayY: h - trayH, trayH, tc: Math.min(cs * .62, (trayH - 30) / 2), por}; }
+const trayLen = () => Math.max(S.w, 900) + 200;
+app.onResize = () => { if (G) layout(); };
+
+/* ---------- 규칙 ---------- */
+function fits(p, gx, gy, ignore){ return p.cells.every(([x, y]) => { const r = G.grid[gy + y]; if (!r) return false; const v = r[gx + x]; return v === -1 || (ignore != null && v === ignore); }); }
+function place(p, gx, gy){ p.gx = gx; p.gy = gy; p.cells.forEach(([x, y]) => G.grid[gy + y][gx + x] = p.id); G.tray = G.tray.filter(q => q !== p); if (!G.placed) G.placed = []; if (!G.placed.includes(p)) G.placed.push(p);
+  if (p.ok) { G.okIn++; app.sfx.ok(); app.addScore(10); fxAt(p, '조항 +10', '#2f7a4a'); } else { G.badIn++; G.king += G.up.clerk ? 18 : 28; app.sfx.bad(); app.toast(`왕의 명령서! “${p.txt}”`, 'bad'); fxAt(p, '왕권 ↑', '#b8241a'); }
+  checkDone(); }
+function unplace(p){ if (p.gx == null) return; p.cells.forEach(([x, y]) => { if (G.grid[p.gy + y] && G.grid[p.gy + y][p.gx + x] === p.id) G.grid[p.gy + y][p.gx + x] = -1; }); p.gx = p.gy = null; G.placed = (G.placed || []).filter(q => q !== p); }
+function checkDone(){ const full = G.grid.every(r => r.every(v => v !== -1)), allOk = (G.placed || []).every(p => p.ok);
+  if (full && allOk) actWin(); else if (full) app.toast('빈칸은 다 찼지만 왕의 명령서가 섞여 있어요 — 빼내요!', 'info'); }
+function fxAt(p, txt, col){ const [x, y] = cellXY(p.gx + .5, p.gy + .5); G.fx.push({x, y, txt, col, t: 0}); }
+const cellXY = (gx, gy) => [L.gx + gx * L.cs, L.gy + gy * L.cs];
+function burn(p){ /* 문서 밖에 놓은 왕의 명령서는 벽난로로 */ G.tray = G.tray.filter(q => q !== p); app.sfx.whoosh(); app.toast('왕의 명령서를 벽난로에!', 'good'); app.addScore(5); G.burned = (G.burned || 0) + 1; }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A;
+  G.time -= dt; if (G.time <= 0) return actLose('초가 다 탔다 — 회기가 끝났다');
+  /* 왕권: 문서 안의 명령서가 있는 동안 계속 오른다 */ const badIn = (G.placed || []).filter(p => !p.ok).length; G.king += badIn * 5 * dt; if (G.king >= 100) return actLose(`${A.kingName}가 의회를 해산했다`);
+  /* 쟁반 흐름 */ const sp = (CAMP.mode === 'rush' ? 46 + G.t * .25 : 42) * (G.up.tray ? .7 : 1); if (!app.demoOn) G.tray.forEach(p => { if (p === (G.hold && G.hold.p)) return; p.tx -= sp * dt; });   /* 시범 동안은 쟁반을 멈춤 */
+  const LL = trayLen(); G.tray.forEach(p => { if (p.tx + pw(p) < -20) { p.tx = Math.max(LL - 200, ...G.tray.filter(q => q !== p).map(q => q.tx + pw(q) + 18)); } });
+  /* 왕의 사자가 명령서를 섞어 넣음 */ G.dropT -= dt; if (G.dropT <= 0) { G.dropT = A.drop * (.8 + Math.random() * .4) * (CAMP.mode === 'rush' ? Math.max(.5, 1 - G.t / 200) : 1);
+    if (G.tray.filter(p => !p.ok).length < 4) { if (!G.badLeft.length) G.badLeft = A.bad.slice().sort(() => Math.random() - .5); const txt = G.badLeft.pop(); const p = {id: G.nextId++, ok: false, txt, cells: SHAPES[Math.floor(Math.random() * SHAPES.length)], gx: null, gy: null, tx: 0}; trayAdd(p); G.fx.push({msg: true, t: 0}); } }
+  /* 왕의 손: 다 넣은 진짜 조항을 찢으러 옴 */ const okPl = (G.placed || []).filter(p => p.ok);
+  if (!G.hand) { G.handT -= dt; if (G.handT <= 0 && okPl.length) { G.handT = A.hand * (G.up.guard ? 1.4 : 1) * (.8 + Math.random() * .4); const p = okPl[Math.floor(Math.random() * okPl.length)]; G.hand = {p, t: 0, dur: CAMP.mode === 'rush' ? Math.max(.9, 2.6 - CAMP.docs * .25) : G.up.guard ? 3.4 : 2.6}; app.sfx.zap(); } }
+  else { G.hand.t += dt; if (!G.placed.includes(G.hand.p)) G.hand = null; else if (G.hand.t >= G.hand.dur) { const p = G.hand.p; unplace(p); trayAdd(p); G.king += 12; G.torn++; app.sfx.bad(); app.toast(`${A.kingName}가 조항을 찢었다!`, 'bad'); G.hand = null; } }
+  G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1.4);
+  renderHud(); };
+function blockHand(){ if (!G.hand) return false; G.hand = null; G.blocked++; app.sfx.pop(); app.addScore(5); app.toast('의회가 막았다!', 'good'); G.king = Math.max(0, G.king - 4); return true; }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 150) return; lastHud = n; const A = G.A, done = (G.placed || []).filter(p => p.ok).length;
+  hudEl.innerHTML = `<span><b>${A.name}</b></span><span>🕯️ <b>${Math.ceil(G.time)}</b>초</span><span>조항 <b>${done}/${G.pieces.length}</b></span><span class="k">👑 왕권 <b>${Math.round(G.king)}</b>/100</span>${CAMP.mode === 'rush' ? `<span>완성 <b>${CAMP.docs}</b></span>` : ''}`; }
+
+/* ---------- 진행 ---------- */
+function actWin(){ if (G.over) return; G.over = true; const A = G.A, bonus = Math.round(G.time * 2); app.addScore(50 + bonus); app.sfx.win(); app.confetti(120);
+  const stars = G.badIn === 0 && G.king < 30 ? 3 : G.king < 60 ? 2 : 1; RES.push({name: A.name, ok: true, stars, left: Math.round(G.time), king: Math.round(G.king), bad: G.badIn, torn: G.torn});
+  G.sealT = 0;
+  if (CAMP.mode === 'rush') { CAMP.docs++; const keepT = G.time, keepK = G.king; setTimeout(() => { newAct(rushAct(), CAMP.up); G.time = Math.min(G.time0, keepT + Math.max(15, 40 - CAMP.docs * 4)); G.king = Math.max(0, keepK - 10); layout(); }, 900); return; }
+  setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p>`, [['계속', () => nextAct()]]), 1100); }
+function actLose(why){ if (G.over) return; G.over = true; app.sfx.bad(); app.toast(why, 'bad'); RES.push({name: G.A.name, ok: false, stars: 0, why, left: 0, king: Math.round(G.king), bad: G.badIn, torn: G.torn});
+  if (CAMP.mode === 'rush') return setTimeout(finishAll, 1200);
+  CAMP.fails++; setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(G.A.king, '의회가 흩어졌다', `<p>${why}.</p><p>진짜 조항과 왕의 명령서를 다시 떠올려 보자 — 한 번 더!</p>`, [['다시 열기', () => startAct(CAMP.i)]]); }, 1300); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); const picks = UPG.filter(u => !CAMP.up[u.k]).sort(() => Math.random() - .5).slice(0, 3);
+  card('clerk', '의회를 키우자', '<p>다음 문서를 위해 하나를 고르세요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = 1; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); layout(); app.setLevel(i, ACTS.length); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p><p><small>상대: ${A.kingName} · 조항 ${A.ok.length}개 · 초 ${G.time}초</small></p>`, [['시작', () => {}]]); }
+function rushAct(){ const A0 = ACTS[CAMP.docs % 3], k = ACTS.map(a => a.ok).flat(), b = ACTS.map(a => a.bad).flat();
+  return Object.assign({}, A0, {name: `바쁜 의회 ${CAMP.docs + 1}`, cols: 6, rows: 4, lock: 0, ok: k.sort(() => Math.random() - .5).slice(0, 6), bad: b, time: 90, drop: Math.max(2.6, 5 - CAMP.docs * .4), hand: Math.max(5, 10 - CAMP.docs)}); }
+function finishAll(){ const ok = RES.filter(r => r.ok).length, score = app.player.score;
+  const stars = CAMP.mode === 'rush' ? (CAMP.docs >= 4 ? 3 : CAMP.docs >= 2 ? 2 : CAMP.docs ? 1 : 0) : ok < ACTS.length ? (ok ? 1 : 0) : Math.min(...RES.filter(r => r.ok).map(r => r.stars));
+  app.finish({stars, title: CAMP.mode === 'rush' ? `문서 ${CAMP.docs}장 완성` : ok >= ACTS.length ? '왕의 나라에서 국민의 나라로' : '왕의 힘이 아직 세다…', best: score, bestValue: score,
+    summary: RES.map(r => `${r.name}: ${r.ok ? `완성 · 남은 초 ${r.left}초 · 왕권 ${r.king}` : '실패 (' + r.why + ')'} · 넣은 명령서 ${r.bad} · 찢긴 조항 ${r.torn}`).join('<br>') + `<br>점수 ${score}<br>${ok ? '세금 · 법 · 군대는 국민의 대표가 정한다 — 그러나 그 ‘국민’은 아직 좁았다.' : '왕이 마음대로 하던 일(세금 · 체포 · 군대)을 막는 조항을 찾아보세요.'}`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>권리 청원</b>(1628, 찰스 1세): 의회 동의 없는 세금 · 강제 대부, 법에 없는 체포, 군인 강제 숙박, 평시 군법 금지.</li><li><b>권리 장전</b>(1689, 명예혁명 뒤): 의회 동의 없이 법 정지 · 세금 · 평시 군대 금지, 선거 · 의회 발언의 자유, 잔인한 형벌 금지.</li><li><b>독립 선언</b>(1776): 평등, 생명 · 자유 · 행복 추구, 정부 권력은 국민의 동의에서, 정부를 바꿀 권리.</li><li><b>헌법</b>(1787): 입법 · 행정 · 사법 삼권 분립, 연방제, 공화정.</li><li><b>왕의 명령서</b>: 왕권신수설 · 선박세 · 인지세 · 차법 · 항구 봉쇄처럼 왕(과 그 의회)이 마음대로 하던 일.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">조항은 줄여 쉽게 고쳐 쓴 것이고 실제 문서는 훨씬 길어요. 왕이 조항을 ‘찢는’ 것은 왕과 의회의 다툼을 나타낸 비유이고, 조각 모양 · 시간 · 왕권 수치는 게임 규칙이에요. 독립 선언(1776)과 헌법(1787)은 11년 떨어진 다른 문서인데 한 판에 함께 맞춰요.</p>'); }
+
+/* ---------- 누르기 · 끌기 ---------- */
+function pieceAt(x, y){ for (const p of (G.placed || []).slice().reverse()) { for (const [cx, cy] of p.cells) { const [X, Y] = cellXY(p.gx + cx, p.gy + cy); if (x >= X && x < X + L.cs && y >= Y && y < Y + L.cs) return p; } }
+  for (const p of G.tray.slice().reverse()) { const ty = trayPY(p); for (const [cx, cy] of p.cells) { const X = p.tx + cx * tcOf(p), Y = ty + cy * tcOf(p); if (x >= X - 3 && x < X + tcOf(p) + 3 && y >= Y - 3 && y < Y + tcOf(p) + 3) return p; } } return null; }
+const trayPY = p => L.trayY + (L.trayH - ph(p)) / 2 + 6;
+function handXY(){ if (!G.hand) return null; const p = G.hand.p, cx = p.cells.reduce((a, c) => a + c[0], 0) / 4 + .5, cy = p.cells.reduce((a, c) => a + c[1], 0) / 4 + .5; return cellXY(p.gx + cx, p.gy + cy); }
+app.pointer({down(x, y){ if (!G || G.over || G.pause) return; const hx = handXY(); if (hx && Math.hypot(hx[0] - x, hx[1] - y) < L.cs * .9) { blockHand(); return; }
+    const p = pieceAt(x, y); if (!p) return; const fromGrid = p.gx != null; let ox, oy;
+    if (fromGrid) { const [X, Y] = cellXY(p.gx, p.gy); ox = (x - X) / L.cs; oy = (y - Y) / L.cs; } else { ox = (x - p.tx) / tcOf(p); oy = (y - trayPY(p)) / tcOf(p); }
+    G.hold = {p, fromGrid, ox, oy, x0: x, y0: y, x, y, moved: false, gx: p.gx, gy: p.gy}; app.sfx.click(); },
+  move(x, y){ const H = G && G.hold; if (!H) return; H.x = x; H.y = y; if (!H.moved && Math.hypot(x - H.x0, y - H.y0) > 9) { H.moved = true; if (H.fromGrid) unplace(H.p); } },
+  up(x, y){ release(x, y); }, long(){} });
+app.stage.addEventListener('pointerup', e => { if (G && G.hold) { const r = app.stage.getBoundingClientRect(); release(e.clientX - r.left, e.clientY - r.top); } });
+function release(x, y){ const H = G && G.hold; if (!H) return; G.hold = null; const p = H.p;
+  if (!H.moved) { /* 누르기 = 돌리기 */ const nc = rot(p.cells); if (H.fromGrid) { const old = p.cells, gx = p.gx, gy = p.gy; unplace(p); p.cells = nc; if (fits(p, gx, gy)) { p.gx = gx; p.gy = gy; p.cells.forEach(([cx, cy]) => G.grid[gy + cy][gx + cx] = p.id); G.placed.push(p); } else { p.cells = old; p.gx = gx; p.gy = gy; p.cells.forEach(([cx, cy]) => G.grid[gy + cy][gx + cx] = p.id); G.placed.push(p); app.toast('여기서는 돌릴 자리가 없어요', 'info'); } } else p.cells = nc; app.sfx.tick(); return; }
+  const gx = Math.round((x - L.gx) / L.cs - H.ox), gy = Math.round((y - L.gy) / L.cs - H.oy);
+  if (fits(p, gx, gy)) { place(p, gx, gy); return; }
+  if (!p.ok && y < L.trayY && (x < L.gx - 10 || x > L.gx + L.gw + 10 || y < L.gy - 10 || y > L.gy + L.gh + 10)) { burn(p); return; }
+  if (!p.ok && y < L.trayY && H.fromGrid) { burn(p); return; }
+  if (!G.tray.includes(p)) { p.gx = p.gy = null; G.tray.push(p); p.tx = D.clamp(x - H.ox * tcOf(p), 0, S.w - pw(p)); } else p.tx = D.clamp(x - H.ox * tcOf(p), -pw(p) / 2, S.w); }
+addEventListener('keydown', e => { if (!G || !G.hold) return; if (e.key === 'r' || e.key === 'R') { G.hold.p.cells = rot(G.hold.p.cells); G.hold.moved = true; } });
+
+/* ---------- 그리기 ---------- */
+const wrapCache = {};
+function wrap(g, txt, maxW, size){ const k = txt + '|' + Math.round(maxW) + '|' + size; if (wrapCache[k]) return wrapCache[k]; g.font = `700 ${size}px 'Noto Serif KR','Gowun Batang',serif`; const words = txt.split(' '), lines = []; let cur = '';
+  words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); return wrapCache[k] = lines; }
+function drawPiece(g, p, X, Y, c, o){ o = o || {}; const set = new Set(p.cells.map(q => q.join(','))), red = !p.ok && o.inDoc;
+  g.save(); if (o.lift) { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.shadowOffsetY = 8; }
+  p.cells.forEach(([x, y]) => { g.fillStyle = red ? '#e8b0a0' : '#f4e6c2'; g.fillRect(X + x * c, Y + y * c, c + .5, c + .5); }); g.restore();
+  /* 결 · 얼룩 */ g.save(); g.beginPath(); p.cells.forEach(([x, y]) => g.rect(X + x * c, Y + y * c, c, c)); g.clip(); const gr = g.createLinearGradient(X, Y, X + c * 3, Y + c * 2); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(140,100,40,.18)'); g.fillStyle = gr; g.fillRect(X, Y, c * 4, c * 4);
+  g.strokeStyle = 'rgba(120,90,40,.16)'; g.lineWidth = 1; for (let yy = Y + 8; yy < Y + c * 4; yy += 7) { g.beginPath(); g.moveTo(X, yy); g.lineTo(X + c * 4, yy); g.stroke(); } g.restore();
+  /* 바깥 테두리 */ g.strokeStyle = red ? '#8a1e18' : '#3a2410'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath();
+  p.cells.forEach(([x, y]) => { const x0 = X + x * c, y0 = Y + y * c; if (!set.has(`${x},${y - 1}`)) { g.moveTo(x0, y0); g.lineTo(x0 + c, y0); } if (!set.has(`${x},${y + 1}`)) { g.moveTo(x0, y0 + c); g.lineTo(x0 + c, y0 + c); } if (!set.has(`${x - 1},${y}`)) { g.moveTo(x0, y0); g.lineTo(x0, y0 + c); } if (!set.has(`${x + 1},${y}`)) { g.moveTo(x0 + c, y0); g.lineTo(x0 + c, y0 + c); } }); g.stroke();
+  /* 글: 가장 넓은 가로줄에 맞춰 */ const rows = {}; p.cells.forEach(([x, y]) => { (rows[y] = rows[y] || []).push(x); }); let best = null; Object.entries(rows).forEach(([y, xs]) => { xs.sort((a, b) => a - b); let run = [xs[0]]; xs.forEach((x, i) => { if (i && x === run[run.length - 1] + 1) run.push(x); else if (i) run = [x]; if (!best || run.length > best.n) best = {n: run.length, y: +y, x0: run[0]}; }); });
+  const ys = Object.keys(rows).map(Number), tall = best.n === 1; const size = Math.max(9, Math.min(15, c * .2)); const maxW = tall ? c - 6 : best.n * c - 10;
+  let lines = wrap(g, p.txt, maxW, size); const lh = size * 1.22; let cxT = X + (best.x0 + best.n / 2) * c, cyT = Y + (best.y + .5) * c;
+  if (lines.length * lh > c - 4) { /* 두 줄에 걸쳐 */ const nb = rows[best.y + 1] && rows[best.y + 1].some(x => x >= best.x0 && x < best.x0 + best.n) ? 1 : rows[best.y - 1] && rows[best.y - 1].some(x => x >= best.x0 && x < best.x0 + best.n) ? -1 : 0; cyT += nb * c / 2; }
+  if (tall) { cxT = X + (best.x0 + .5) * c; cyT = Y + (Math.min(...ys) + (Math.max(...ys) - Math.min(...ys) + 1) / 2) * c; }
+  g.font = `700 ${size}px 'Noto Serif KR','Gowun Batang',serif`; g.fillStyle = red ? '#7a1612' : '#2a1a0e'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.slice(0, 5).forEach((ln, i) => g.fillText(ln, cxT, cyT + (i - (Math.min(5, lines.length) - 1) / 2) * lh));
+  if (red) { g.fillStyle = '#b8241a'; g.beginPath(); g.arc(X + (best.x0 + best.n) * c - 12, Y + best.y * c + 12, 9, 0, TAU); g.fill(); D.text(g, '👑', X + (best.x0 + best.n) * c - 12, Y + best.y * c + 12, {size: 10}); } }
+app.draw = (g, w, h) => { if (!G) return; if (!L.cs) layout(); const t = performance.now() / 1000, A = G.A;
+  /* 하원의 초록 가죽 탁자 */ const bg = g.createRadialGradient(w / 2, h * .4, 50, w / 2, h * .45, Math.max(w, h) * .8); bg.addColorStop(0, '#2f5a3e'); bg.addColorStop(1, '#122a1c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(224,190,110,.25)'; g.lineWidth = 2; g.strokeRect(10, 40, w - 20, L.trayY - 48); g.strokeStyle = 'rgba(224,190,110,.12)'; g.strokeRect(16, 46, w - 32, L.trayY - 60);
+  /* 초 · 잉크병 · 깃펜 */ if (!L.por) { const cx = L.gx - 70, cy = L.gy + L.gh - 10, frac = D.clamp(G.time / G.time0, 0, 1), ch = 120 * frac + 10; g.fillStyle = '#c9a14a'; g.beginPath(); g.ellipse(cx, cy + 6, 26, 8, 0, 0, TAU); g.fill(); g.fillStyle = '#f2ead0'; g.fillRect(cx - 9, cy - ch, 18, ch); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.strokeRect(cx - 9, cy - ch, 18, ch);
+    D.glow(g, cx, cy - ch - 10, 40, '255,200,90', .45); g.fillStyle = '#ffd36a'; g.beginPath(); g.ellipse(cx + Math.sin(t * 9) * 1.2, cy - ch - 9, 5, 10, 0, 0, TAU); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.ellipse(cx, cy - ch - 6, 2.4, 5, 0, 0, TAU); g.fill();
+    D.text(g, `${Math.ceil(G.time)}초`, cx, cy + 24, {size: 13, weight: 700, color: '#f4ead2', stroke: '#122a1c', strokeW: 3});
+    const ix = L.gx + L.gw + 60, iy = L.gy + L.gh - 20; g.fillStyle = '#1a1a2a'; g.beginPath(); g.ellipse(ix, iy, 22, 16, 0, 0, TAU); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 2; g.stroke(); g.strokeStyle = '#f2ead0'; g.lineWidth = 5; g.beginPath(); g.moveTo(ix - 4, iy - 6); g.quadraticCurveTo(ix + 20, iy - 60, ix + 34, iy - 96); g.stroke(); g.strokeStyle = '#3a2410'; g.lineWidth = 1.2; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(ix + 6 + k * 3, iy - 30 - k * 7); g.lineTo(ix + 16 + k * 3, iy - 34 - k * 7); g.stroke(); } }
+  /* 양피지 문서 */ const pad = L.cs * .35, dX = L.gx - pad, dY = L.gy - L.cs * .9, dW = L.gw + pad * 2, dH = L.gh + L.cs * .9 + pad * 1.4;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 20; g.shadowOffsetY = 8; g.fillStyle = '#ead7a8'; D.rr(g, dX, dY, dW, dH, 6); g.fill(); g.restore();
+  const pg = g.createRadialGradient(dX + dW / 2, dY + dH / 2, 20, dX + dW / 2, dY + dH / 2, dW * .7); pg.addColorStop(0, 'rgba(255,248,224,.6)'); pg.addColorStop(1, 'rgba(160,110,50,.25)'); g.fillStyle = pg; D.rr(g, dX, dY, dW, dH, 6); g.fill();
+  g.strokeStyle = '#7a4a1e'; g.lineWidth = 2; D.rr(g, dX + 6, dY + 6, dW - 12, dH - 12, 4); g.stroke(); g.strokeStyle = 'rgba(122,74,30,.5)'; g.lineWidth = 1; D.rr(g, dX + 10, dY + 10, dW - 20, dH - 20, 3); g.stroke();
+  D.text(g, dW < 420 ? A.doc.split(' · ').pop() : A.doc, dX + dW / 2, dY + L.cs * .5, {size: Math.min(22, L.cs * .3), weight: 900, color: '#5a1a10', display: false});
+  /* 칸 */ for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) { const [X, Y] = cellXY(x, y), v = G.grid[y][x]; if (v === -2) continue; g.strokeStyle = 'rgba(90,60,20,.28)'; g.lineWidth = 1; g.setLineDash([3, 4]); g.strokeRect(X + 2, Y + 2, L.cs - 4, L.cs - 4); g.setLineDash([]); }
+  if (A.lock) { const [X, Y] = G.tr ? cellXY(0, G.rows - A.lock) : cellXY(G.cols - A.lock, 0), lw = G.tr ? L.gw : L.cs * A.lock, lh = G.tr ? L.cs * A.lock : L.gh; g.fillStyle = 'rgba(60,40,20,.16)'; g.fillRect(X + 3, Y + 3, lw - 6, lh - 6); g.save(); g.translate(X + lw / 2, Y + lh / 2); const lines = G.tr ? ['아직 빠진 사람들 — 노예 · 여성 · 원주민'] : ['아직 빠진', '사람들', '', '노예 · 여성', '· 원주민'];
+    lines.forEach((ln, i) => D.text(g, ln, 0, (i - (lines.length - 1) / 2) * Math.min(18, L.cs * .24), {size: Math.min(13, L.cs * .17), weight: 700, color: '#6a4a2a'})); g.restore(); }
+  /* 놓인 조각 */ (G.placed || []).forEach(p => { if (G.hold && G.hold.p === p && G.hold.moved) return; const [X, Y] = cellXY(p.gx, p.gy); drawPiece(g, p, X, Y, L.cs, {inDoc: true}); });
+  /* 완성 인장 */ if (G.over && G.sealT != null) { G.sealT += 1 / 60; const s = Math.min(1, G.sealT * 3), sx = dX + dW - 34, sy = dY + dH - 30; g.save(); g.translate(sx, sy); g.scale(2 - s, 2 - s); g.globalAlpha = s; g.fillStyle = '#a8241a'; g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, r = k % 2 ? 26 : 30; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); D.text(g, '승인', 0, 1, {size: 15, weight: 900, color: '#f4d8b0'}); g.restore(); }
+  /* 왕의 손 */ if (G.hand) { const [hx, hy] = handXY(), f = G.hand.t / G.hand.dur; g.save(); g.strokeStyle = 'rgba(184,36,26,.9)'; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy, L.cs * .62, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - f)); g.stroke();
+    g.translate(hx, hy - L.cs * .1 + Math.sin(t * 14) * 2); const s = L.cs / 70; g.scale(s, s); g.fillStyle = '#b8241a'; g.strokeStyle = '#2a1a0e'; g.lineWidth = 3; g.beginPath(); g.moveTo(-14, 30); g.lineTo(-18, 70); g.lineTo(18, 70); g.lineTo(14, 30); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f2e6d0'; D.rr(g, -18, 22, 36, 10, 4); g.fill(); g.stroke(); g.fillStyle = '#e8c4a0'; g.beginPath(); g.moveTo(-16, 24); g.quadraticCurveTo(-24, 0, -14, -14); g.lineTo(-8, -26); g.lineTo(-2, -10); g.lineTo(2, -30); g.lineTo(8, -10); g.lineTo(14, -24); g.lineTo(18, -6); g.quadraticCurveTo(22, 10, 16, 24); g.closePath(); g.fill(); g.stroke();
+    g.restore(); D.text(g, `${A.kingName}의 손 — 눌러 막기!`, hx, hy + L.cs * .78, {size: 12.5, weight: 700, color: '#ffd9c8', stroke: '#2a0a08', strokeW: 4}); }
+  /* 쟁반 */ const ty = L.trayY; const tg = g.createLinearGradient(0, ty, 0, h); tg.addColorStop(0, '#5a3a1e'); tg.addColorStop(1, '#3a2410'); g.fillStyle = tg; g.fillRect(0, ty, w, h - ty); g.fillStyle = 'rgba(255,220,150,.12)'; g.fillRect(0, ty, w, 3);
+  for (let x = -((t * 30) % 40); x < w; x += 40) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x, ty + 6, 2, L.trayH - 12); }
+  D.text(g, '청원 쟁반 — 조항 조각이 흘러가요', 12, ty + 12, {size: 11.5, weight: 700, color: 'rgba(244,234,210,.75)', align: 'left'});
+  G.tray.forEach(p => { if (G.hold && G.hold.p === p && G.hold.moved) return; if (p.tx > w + 10 || p.tx + pw(p) < -10) return; drawPiece(g, p, p.tx, trayPY(p), tcOf(p)); });
+  /* 왕의 사자 */ const km = pimg(A.king, 'point'), ks = L.por ? 64 : 92; if (km.complete) g.drawImage(km, w - ks - 6, ty - ks * .95, ks, ks);
+  const msg = G.fx.find(f => f.msg); D.text(g, msg ? '명령서를 넣었다!' : A.kingName, w - ks / 2 - 6, ty - ks - 4, {size: 12, weight: 700, color: msg ? '#ffb0a0' : '#f4ead2', stroke: '#2a0a08', strokeW: 3.5});
+  const ck = pimg('clerk', 'stand'); if (ck.complete && !L.por) g.drawImage(ck, 8, ty - 84, 84, 84);
+  /* 왕권 막대 */ const kx = L.por ? 10 : w - 30, kyT = L.por ? h - 10 : 60, kh = L.por ? 0 : ty - 90; if (!L.por) { g.fillStyle = 'rgba(0,0,0,.35)'; D.rr(g, kx, kyT, 16, kh, 8); g.fill(); g.fillStyle = G.king > 70 ? '#e0402a' : '#b8241a'; const hh = kh * Math.min(1, G.king / 100); D.rr(g, kx, kyT + kh - hh, 16, hh, 8); g.fill(); D.text(g, '왕권', kx + 8, kyT - 10, {size: 11, weight: 700, color: '#f4ead2'}); }
+  /* 들고 있는 조각 */ if (G.hold && G.hold.moved) { const H = G.hold, overDoc = H.y < L.trayY, c = overDoc ? L.cs : tcOf(H.p); const X = H.x - H.ox * c, Y = H.y - H.oy * c;
+    if (overDoc) { const gx = Math.round((H.x - L.gx) / L.cs - H.ox), gy = Math.round((H.y - L.gy) / L.cs - H.oy); if (fits(H.p, gx, gy)) { g.fillStyle = 'rgba(90,200,120,.3)'; H.p.cells.forEach(([x, y]) => { const [cx, cy] = cellXY(gx + x, gy + y); g.fillRect(cx + 2, cy + 2, L.cs - 4, L.cs - 4); }); } }
+    drawPiece(g, H.p, X, Y, c, {lift: true}); }
+  G.fx.forEach(f => { if (f.msg) return; g.globalAlpha = 1 - f.t / 1.4; D.text(g, f.txt, f.x, f.y - f.t * 30, {size: 15, weight: 900, color: f.col, stroke: '#f4ead2', strokeW: 4}); g.globalAlpha = 1; }); };
+app.attract = (g, w, h, t) => { const bg = g.createRadialGradient(w / 2, h * .4, 50, w / 2, h * .45, Math.max(w, h) * .8); bg.addColorStop(0, '#2f5a3e'); bg.addColorStop(1, '#122a1c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const c = Math.min(70, w / 12), X = w * .62 - c * 3, Y = h * .3; g.fillStyle = '#ead7a8'; D.rr(g, X - 20, Y - 50, c * 6 + 40, c * 4 + 80, 6); g.fill(); g.strokeStyle = '#7a4a1e'; g.lineWidth = 2; D.rr(g, X - 12, Y - 42, c * 6 + 24, c * 4 + 64, 4); g.stroke();
+  if (!app._ap) app._ap = partition(6, 4).map((p, i) => ({id: i, ok: true, cells: p.cells, gx: p.x, gy: p.y, txt: ACTS[1].ok[i]}));
+  app._ap.forEach((p, i) => { const k = (t * .5 - i * .35) % 4, drop = D.clamp(k, 0, 1); if (k > 3.4) return; drawPiece(g, p, X + p.gx * c, Y + p.gy * c - (1 - D.ease(drop)) * 60, c, {}); }); };
+
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0, docs: 0}; buildSide(); evEl.hidden = true; if (CAMP.mode === 'rush') { newAct(rushAct(), {}); layout(); card('clerk', '바쁜 의회', '<p>세 문서의 조항이 뒤섞여 끝없이 들어와요. 문서를 채울 때마다 초가 조금 길어져요. 왕권이 100이 되거나 초가 다 타면 끝!</p>', [['시작', () => {}]]); } else startAct(0); };
+
+/* ---------- 시범 ---------- */
+const homeOf = p => p.home; const okTray = () => G.tray.find(q => q.ok && q.tx > 20 && q.tx + pw(q) < S.w - 120);
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0, docs: 0}; RES = []; newAct(ACTS[0], {}); layout(); G.tray.forEach((p, i) => p.tx = 40 + i * (S.w > 600 ? 170 : 110)); G.dropT = 4; G.handT = 99; } };
+let dP = null; const pc = p => [p.tx + tcOf(p) * (p.cells[0][0] + .5), trayPY(p) + tcOf(p) * (p.cells[0][1] + .5)];
+app.demo = [
+  {say: '1628년 하원. 아래 <b>쟁반</b>에 조항 조각이 흘러가요. 위 <b>문서</b>의 빈칸을 빈틈없이 채우는 거예요.', wait: 2400},
+  {say: '조각을 <b>누르면 90°</b> 돌아가요. 칸에 맞는 모양으로 돌려요.', do: () => { dP = okTray() || G.tray[0]; }, tap: () => pc(dP), wait: 1200},
+  {say: '<b>진짜 조항</b>을 끌어 문서에 끼워요. 초록으로 빛나는 자리면 들어가요.', do: () => { dP = okTray() || G.tray[0]; dP.cells = dP.home.cells.slice(); }, drag: () => { const a = pc(dP), h = dP.home, [X, Y] = cellXY(h.x + h.cells[0][0] + .5, h.y + h.cells[0][1] + .5); return [a, [X, Y]]; }, ms: 1300, wait: 1400},
+  {say: '왕의 명령서도 섞여 와요 — <b>‘왕의 명령이면 누구든 가둔다’</b> 같은 말은 넣지 말고, 들어갔다면 끌어 밖으로 빼서 벽난로에!', do: () => { G.dropT = 0; }, wait: 2600},
+  {say: '<b>왕의 손</b>이 다 넣은 조항으로 뻗어 오면 고리가 닫히기 전에 <b>손을 눌러</b> 막아요!', do: () => { if (!(G.placed || []).some(p => p.ok)) { const q = G.tray.find(p => p.ok); q.cells = q.home.cells.slice(); if (fits(q, q.home.x, q.home.y)) place(q, q.home.x, q.home.y); } G.handT = 0; }, until: () => !!G.hand, wait: 300},
+  {say: '<b>왕의 손</b>이 다 넣은 조항으로 뻗어 오면 고리가 닫히기 전에 <b>손을 눌러</b> 막아요!', tap: () => handXY() || [S.w / 2, S.h / 2], wait: 1600},
+  {say: '초가 다 타기 전에 문서를 채우면 <b>승인</b>! 왕권이 100이 되면 왕이 의회를 해산해요.', wait: 2200}];
+window.__rp = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, fits, place, unplace, rot, cellXY, blockHand, burn, handXY, trayAdd, pw,
+  step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

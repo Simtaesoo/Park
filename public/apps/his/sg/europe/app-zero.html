@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 탄소 제로 도시</title>
+<meta name="description" content="위에서 본 도시 판에 태양광 지붕 · 풍력 · 노면 전차 · 자전거 길 · 도시 숲 · 물 광장을 놓아 2050년까지 기후 중립(배출 − 흡수 = 0)을 이룬다. 2030년엔 1990년보다 55% 줄이기, 큰비가 오면 물 광장이 집을 지킨다. 차만 막으면 출퇴근을 못 한다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.zr-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.zr-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.zr-hud span{background:rgba(246,252,244,.95);color:#1a2e22;border:2px solid #1a2e22;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.zr-hud b{font:400 15px var(--f-display);color:#2a8a4a}.zr-hud .bad b{color:#c8302a}
+.zr-tools{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;padding:6px 8px;pointer-events:auto;background:rgba(246,252,244,.97);border-top:3px solid #1a2e22;overflow-x:auto;align-items:center}
+.zr-tools button{flex:0 0 auto;border:2px solid #1a2e22;border-radius:10px;background:#fff;color:#1a2e22;font:800 11.5px var(--f-body);padding:3px 7px;min-height:52px;min-width:70px;box-shadow:0 3px 0 #1a2e22;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.zr-tools button i{font-style:normal;font-size:18px}
+.zr-tools button.on{background:#ffe08a;box-shadow:0 0 0 3px #2a8a4a;transform:translateY(-3px)}
+.zr-tools button.next{background:#2a8a4a;color:#fff;min-width:96px}
+.zr-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,30,20,.55);z-index:6;padding:12px}
+.zr-ev[hidden]{display:none}
+.zr-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1a2e22;border:3px solid #1a2e22;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f6fcf4;box-shadow:0 7px 0 #2a8a4a}
+.zr-ev .art svg{width:104px;height:auto}
+.zr-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.zr-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.zr-ev small{color:#4a6a5a}
+.zr-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.zr-ev .acts.grid{display:grid;grid-template-columns:1fr}
+.zr-ev button{border:2px solid #1a2e22;border-radius:10px;background:#f6fcf4;color:#1a2e22;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #1a2e22;text-align:left}
+.zr-ev button.go2{background:#2a8a4a;color:#fff;text-align:center}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.zr-hud span{font-size:11px;padding:1px 6px}.zr-ev .c{grid-template-columns:1fr}.zr-ev .art{display:none}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 탄소 제로 도시 (사회 지리 3단원 3차시 · 9사(지리)03-02 기후위기와 지속가능한 도시) — 도시 판 고쳐 짓기 =====================
+   착안(원리만): 도시 짓기 게임의 '한정된 예산으로 칸마다 무엇을 놓을지 — 놓은 것끼리의 거리가 효과를 바꾼다'.
+   사회(지리) 과목 처음 쓰는 장르: 위에서 본 도시 판 고쳐 짓기(5년마다 예산, 칸을 골라 바꾸기).
+   교과 개념이 곧 규칙:
+   · 기후 중립 = 배출 − 흡수 = 0(유럽 기후법 2021: 2030년까지 1990년보다 적어도 55% 감축, 2050년 기후 중립). 처음 도시의 배출을 '1990년 수준'으로 둔다.
+   · 에너지: 석탄 발전소(+12) → 풍력 · 태양광 단지(0), 집(+1) → 태양광 지붕 · 단열 집(0)(프라이부르크 태양광 마을).
+   · 이동: 노면 전차(둘레 2칸) · 자전거 길(둘레 1칸)이 닿지 않는 집은 자동차로 출퇴근(+1) — 보봉 · 코펜하겐 · 파리 리볼리 거리.
+     '차 없는 거리'만 만들고 대안이 없으면 출퇴근을 못 해 불만(자동차를 금지하기만 하면 안 된다).
+   · 초록 공간: 도시 숲(−3, 흡수), 물 광장(로테르담 — 2035 · 2045 큰비 때 둘레 2칸 집을 지킴: 기후 적응).
+   모형의 한계: 숫자는 비교를 위한 점수이지 실제 배출량이 아니다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#2a8a4a', trim: '#fff', sash: '#ffd84a', pants: '#2a2a3a', skin: '#f0c8a0', boots: '#2a1e14', face: 'happy'}, o || {}));
+const MAP0 = ['HHRHHRHP', 'HHRCCRHH', 'RRRCCRRR', 'HH.RR.HH', 'H.HRRH.H', 'HHHRRHHP'];
+const TOOLS = {
+  S: {n: '태양광 지붕', ic: '🔆', cost: 1, on: 'H', d: '집 → 에너지를 적게 쓰고 스스로 만드는 집(+1 → 0)'},
+  W: {n: '풍력 · 태양광 단지', ic: '🌬', cost: 4, on: 'P', d: '석탄 발전소 → 재생 에너지(+12 → 0)'},
+  T: {n: '노면 전차', ic: '🚋', cost: 2, on: 'R', d: '도로에 전차 — 둘레 2칸 집은 차 대신 전차로'},
+  B: {n: '자전거 길', ic: '🚲', cost: 1, on: 'R', d: '도로에 자전거 길 — 둘레 1칸 집은 자전거로'},
+  F: {n: '도시 숲', ic: '🌳', cost: 2, on: '.R', d: '빈터 · 도로 → 숲(−3, 탄소 흡수 · 더위 줄이기)'},
+  Q: {n: '물 광장', ic: '⛹', cost: 2, on: '.R', d: '평소엔 놀이터, 큰비엔 빗물 저장 — 둘레 3칸 집을 지킴'},
+  X: {n: '차 없는 거리', ic: '🚸', cost: 0, on: 'R', d: '도로 → 놀이 거리(둘레 1칸 차량 0) — 대안이 없으면 불만!'}};
+const app = AppKit({
+  id: 'sg-zero', theme: 'greencity', immersive: true, dark: false, back: '../index.html#u3', players: false,
+  title: '탄소 제로 도시', unit: '사회(지리) 3단원 3차시 · 기후위기와 지속가능한 도시',
+  lead: '시장이 되어 도시를 고쳐 지어요! 5년마다 받는 예산으로 <b>태양광 · 풍력 · 노면 전차 · 자전거 길 · 숲 · 물 광장</b>을 놓아 <b>2030년 55% 감축</b>, <b>2050년 기후 중립</b>(배출 − 흡수 = 0)을 이뤄요.',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['배출 − 흡수\n= 0!', '차만 막으면\n출근을 못 해', '큰비엔\n물 광장'],
+    symbols: ['기후 중립', '재생 에너지', '노면 전차', '자전거 길', '도시 숲', '물 광장', '15분 도시']},
+  modes: [{key: 'story', name: '2025 → 2050', desc: '다섯 번 고쳐 짓기', icon: '🏙'},
+          {key: 'tight', name: '빠듯한 예산', desc: '예산이 줄어요', icon: '💸'}],
+  howto: ['아래에서 <b>도구</b>를 고르고 칸을 눌러요(바꿀 수 있는 칸만). 오른쪽 위 예산만큼.', '<b>5년 보내기</b>를 누르면 배출이 그래프에 찍혀요. 2030년엔 처음보다 55% 넘게 줄이기, 2050년엔 <b>0 이하</b>.', '전차 · 자전거 길이 닿지 않는 집은 자동차로 출퇴근(+1). <b>차 없는 거리</b>만 만들면 불만이 커져요.', '2035 · 2045 <b>큰비</b> — 물 광장 둘레 3칸 밖의 집은 물에 잠겨요.'],
+  recap: '<b>유럽 연합의 약속</b>: 유럽 기후법(2021) — 2030년까지 온실가스를 1990년보다 적어도 55% 줄이고, 2050년 기후 중립(배출량에서 흡수량을 뺀 값이 0). 탄소 중립은 하나도 내보내지 않는 것이 아니다.<br><b>바뀐 도시들</b>: 프라이부르크 보봉 지구 · 태양광 마을(태양광 지붕, 에너지를 적게 쓰는 집, 주차는 마을 가장자리, 노면 전차), 코펜하겐(차도와 인도 사이 자전거 길, 자전거 출퇴근), 파리 리볼리 거리(2020 차로를 자전거 길로, 15분 도시), 로테르담 물 광장(평소 농구장 · 놀이터, 큰비 때 빗물 저장 — 적응).<br><b>탄소 중립 도시의 생활</b>: 에너지(태양광 · 바람, 단열) · 이동(전차 · 자전거 · 걷기, 가까운 생활권) · 초록 공간(공원 · 물 광장 · 숲 — 탄소 흡수, 더위 · 홍수 줄이기). 자동차를 금지하기만 하면 안 되고 대중교통 · 자전거 길 같은 대안이 함께 필요하다.<br><b>우리 도시에</b>: 학교 · 아파트 지붕 태양광, 끊기지 않는 자전거 길 · 편한 대중교통, 빗물을 담는 공원 · 도시 숲.',
+  startLabel: '시장 취임'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'zr-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="zr-hud"></div><div class="zr-tools">' + Object.entries(TOOLS).map(([k, t]) => `<button type="button" data-t="${k}"><i>${t.ic}</i>${t.n}<small>${t.cost}</small></button>`).join('') + '<button type="button" class="next" data-t="next"><i>⏩</i>5년 보내기</button></div>';
+const ev = app.el('div', {class: 'zr-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.zr-hud'), toolsEl = ui.querySelector('.zr-tools');
+[ev, toolsEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+toolsEl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (!G || G.pause) return; const k = b.dataset.t; if (k === 'next') return advance(); G.tool = G.tool === k ? null : k; syncTools(); app.sfx.click(); if (G.tool) app.toast(`${TOOLS[k].ic} ${TOOLS[k].n} — ${TOOLS[k].d}`, 'info'); });
+function syncTools(){ toolsEl.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', !!G && G.tool === b.dataset.t)); }
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 모형 ---------- */
+const R = MAP0.length, C = MAP0[0].length;
+const isHome = t => t === 'H' || t === 'S';
+function near(gr, r, c, kinds, d){ for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (kinds.includes(gr[i][j]) && Math.abs(i - r) + Math.abs(j - c) <= d) return true; return false; }
+function calc(gr){ let homes = 0, plants = 0, cars = 0, forest = 0, stuck = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const t = gr[r][c]; if (t === 'H') homes++; if (t === 'P') plants++; if (t === 'F') forest++;
+    if (isHome(t)) { const tr = near(gr, r, c, 'T', 2) || near(gr, r, c, 'B', 1), car = near(gr, r, c, 'X', 1); if (!tr) { if (car) stuck++; else cars++; } } }
+  const em = homes + plants * 12 + cars, ab = forest * 3; return {em, ab, net: em - ab, homes, plants, cars, forest, stuck}; }
+/* ---------- 판 ---------- */
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h, por: h > w * 1.05}; const top = 44 + 34, bot = 72, side = L.por ? 0 : 240; L.cs = Math.floor(Math.min((w - side - 20) / C, (h - top - bot - (L.por ? 130 : 10)) / R)); L.ox = Math.floor((w - side - L.cs * C) / 2); L.oy = top + 4; L.gx = L.por ? 12 : L.ox + L.cs * C + 18; L.gy = L.por ? L.oy + L.cs * R + 10 : top + 10; L.gw = L.por ? w - 24 : side - 30; L.gh = L.por ? 110 : 190; }
+function newGame(mode){ G = {mode, gr: MAP0.map(r => r.split('')), year: 2025, budget: 0, per: mode === 'tight' ? 8 : 10, hist: [], spent: 0, unhappy: 0, flooded: 0, pause: true, over: false, tool: null, fx: [], built: {}}; const s = calc(G.gr); G.base = s.net; G.hist.push({y: 2025, v: s.net}); G.budget = G.per * 2; }
+function renderHud(){ if (!G) return; const s = calc(G.gr), pct = Math.round((1 - s.net / G.base) * 100); hudEl.innerHTML = `<span><b>${G.year}</b>년</span><span>예산 <b>${G.budget}</b></span><span class="${s.net > 0 ? '' : ''}">배출 <b>${s.em}</b> − 흡수 <b>${s.ab}</b> = <b>${s.net}</b></span><span>처음보다 <b>${pct}%</b> 감축</span><span class="${s.stuck ? 'bad' : ''}">출퇴근 못 함 <b>${s.stuck}</b>집</span>`; }
+function build(r, c){ if (!G.tool) return app.toast('아래에서 도구를 먼저 골라요', 'info'); const T = TOOLS[G.tool], cur = G.gr[r][c]; if (!T.on.includes(cur)) return app.toast(`${T.n}은(는) ${[...T.on].map(x => ({H: '집', P: '발전소', R: '도로', '.': '빈터'})[x]).join(' · ')}에만 놓을 수 있어요`, 'bad'); if (G.budget < T.cost) return app.toast('예산이 모자라요 — 5년을 보내면 새 예산이 와요', 'bad');
+  G.gr[r][c] = G.tool; G.budget -= T.cost; G.spent += T.cost; G.built[G.tool] = (G.built[G.tool] || 0) + 1; G.fx.push({r, c, t: 0}); app.sfx.pop(); if (G.tool === 'X') { const s = calc(G.gr); if (s.stuck) app.toast(`🚸 차 없는 거리 — 그런데 전차 · 자전거 길이 없는 집 ${s.stuck}곳이 출퇴근을 못 해요!`, 'bad'); } renderHud(); }
+function advance(){ if (G.year >= 2050) return; G.year += 5; const s = calc(G.gr); G.hist.push({y: G.year, v: s.net}); G.unhappy += s.stuck; G.budget += G.per; app.sfx.click(); renderHud();
+  const msgs = []; if (s.stuck) msgs.push(`😠 출퇴근을 못 하는 집 ${s.stuck}곳 — 대안 없이 차만 막으면 안 돼요.`);
+  if (G.year === 2035 || G.year === 2045) { let fl = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (isHome(G.gr[r][c]) && !near(G.gr, r, c, 'Q', 3)) fl++; G.flooded += fl; G.rain = 2.5; msgs.push(fl ? `🌧 큰비! 물 광장이 지키지 못한 집 <b>${fl}곳</b>이 물에 잠겼어요.` : '🌧 큰비! 물 광장이 빗물을 담아 모든 집이 무사해요 — 적응!'); }
+  if (G.year === 2030) { const pct = Math.round((1 - s.net / G.base) * 100); msgs.push(pct >= 55 ? `✔ 2030 목표 달성 — 처음보다 ${pct}% 감축(55% 이상)!` : `✗ 2030 목표(55% 감축)에 못 미쳐요 — 지금 ${pct}%.`); G.goal30 = pct >= 55; }
+  if (G.year >= 2050) return end(); if (msgs.length) card(ME({face: s.stuck ? 'worry' : 'focus'}), `${G.year}년`, msgs.map(m => `<p>${m}</p>`).join(''), [['계속 고쳐 짓기', () => {}]]); }
+function end(){ const s = calc(G.gr), zero = s.net <= 0; G.zero = zero; app.sfx[zero ? 'win' : 'bad'](); if (zero) app.confetti(60);
+  card(ME({face: zero ? 'happy' : 'worry', pose: zero ? 'cheer' : 'stand'}), zero ? '2050 기후 중립 달성!' : '2050 — 아직 기후 중립이 아니에요', `<p>배출 ${s.em} − 흡수 ${s.ab} = <b>${s.net}</b>. 2030 목표 ${G.goal30 ? '✔' : '✗'} · 물에 잠긴 집 ${G.flooded} · 출퇴근 불만 ${G.unhappy}</p><p><small>탄소 중립은 하나도 안 내보내는 것이 아니라, 배출에서 흡수를 뺀 값이 0이 되는 것이에요.</small></p>`, [['우리 도시라면?', ours]]); }
+function ours(){ card(ME({face: 'focus'}), '우리 도시에 먼저 바꾸고 싶은 것', '<p>하나를 골라요(정답은 없어요).</p>', [['🔆 학교 · 아파트 지붕 태양광', 'e'], ['🚲 끊기지 않는 자전거 길 · 편한 대중교통', 't'], ['🌳 빗물을 담는 공원 · 도시 숲', 'g']].map(([t, k]) => [t, () => { G.pick = k; finishAll(); }]), true); }
+function finishAll(){ G.over = true; app.finish({stars: G.zero && G.goal30 && G.flooded <= 8 && !G.unhappy ? 3 : G.zero ? 2 : G.goal30 ? 1 : 0, title: G.zero ? '기후 중립 도시의 시장' : '도시를 더 바꿔 봐요', best: Math.max(0, 100 - calc(G.gr).net * 2 - G.flooded - G.unhappy), bestValue: calc(G.gr).net, summary: `2050 순배출 ${calc(G.gr).net} · 2030 목표 ${G.goal30 ? '달성' : '미달'} · 잠긴 집 ${G.flooded} · 출퇴근 불만 ${G.unhappy}`}); }
+app.step = dt => { if (!G) return; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < .6); if (G.rain) G.rain = Math.max(0, G.rain - dt); };
+app.pointer({down(x, y){ if (!G || G.pause || !ev.hidden) return; const c = Math.floor((x - L.ox) / L.cs), r = Math.floor((y - L.oy) / L.cs); if (r >= 0 && c >= 0 && r < R && c < C) build(r, c); }});
+
+/* ---------- 그리기 ---------- */
+function tile(g, t, x, y, s, tm, r, c){ g.fillStyle = {R: '#8a8a8a', T: '#8a8a8a', B: '#8a8a8a', X: '#e8d8b0', '.': '#c8d8a0', C: '#d8d0c8', F: '#7ab858', Q: '#c8d8a0'}[t] || '#c8d8a0'; g.fillRect(x, y, s, s);
+  if (t === 'R' || t === 'T' || t === 'B') { g.strokeStyle = '#f0f0f0'; g.setLineDash([s * .1, s * .1]); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + s / 2); g.lineTo(x + s, y + s / 2); g.stroke(); g.setLineDash([]); }
+  if (t === 'R') { const cx = x + ((tm * 40 + r * 30 + c * 17) % s); g.fillStyle = ['#c8302a', '#2a6ab8', '#e0a020'][(r + c) % 3]; D.rr(g, cx - s * .12, y + s * .55, s * .24, s * .14, 3); g.fill(); g.fillStyle = 'rgba(80,80,80,.35)'; g.beginPath(); g.arc(cx - s * .18, y + s * .62, s * .05, 0, TAU); g.fill(); }
+  if (t === 'T') { g.strokeStyle = '#5a4a3a'; g.lineWidth = 2; [.38, .62].forEach(f => { g.beginPath(); g.moveTo(x, y + s * f); g.lineTo(x + s, y + s * f); g.stroke(); }); const tx = x + ((tm * 25 + c * 13) % (s * 1.2)) - s * .1; g.fillStyle = '#c8302a'; D.rr(g, tx - s * .2, y + s * .32, s * .4, s * .36, 4); g.fill(); g.fillStyle = '#fff'; g.fillRect(tx - s * .14, y + s * .38, s * .1, s * .1); g.fillRect(tx + s * .02, y + s * .38, s * .1, s * .1); }
+  if (t === 'B') { g.fillStyle = '#2a9a5a'; g.fillRect(x, y + s * .7, s, s * .16); D.text(g, '🚲', x + ((tm * 18 + c * 9) % s), y + s * .78, {size: s * .22}); }
+  if (t === 'X') { D.text(g, '🚸', x + s / 2, y + s / 2, {size: s * .45}); }
+  if (t === 'H' || t === 'S') { g.fillStyle = '#f0e0c0'; g.fillRect(x + s * .15, y + s * .35, s * .7, s * .5); g.fillStyle = t === 'S' ? '#2a4a7a' : '#b8502a'; g.beginPath(); g.moveTo(x + s * .08, y + s * .38); g.lineTo(x + s * .5, y + s * .1); g.lineTo(x + s * .92, y + s * .38); g.fill(); if (t === 'S') { g.strokeStyle = '#9ac8f0'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + s * (.08 + i * .1), y + s * (.38 - i * .07)); g.lineTo(x + s * (.92 - i * .1), y + s * (.38 - i * .07)); g.stroke(); } } g.fillStyle = '#5a7aa8'; g.fillRect(x + s * .25, y + s * .48, s * .14, s * .14); g.fillRect(x + s * .6, y + s * .48, s * .14, s * .14); g.fillStyle = '#7a4a2a'; g.fillRect(x + s * .44, y + s * .6, s * .12, s * .25); }
+  if (t === 'C') { g.fillStyle = '#8a9ab0'; g.fillRect(x + s * .2, y + s * .1, s * .6, s * .8); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 5; i++) g.fillRect(x + s * .25, y + s * (.16 + i * .14), s * .5, s * .06); }
+  if (t === 'P') { g.fillStyle = '#6a6a6a'; g.fillRect(x + s * .15, y + s * .45, s * .7, s * .45); g.fillRect(x + s * .62, y + s * .1, s * .14, s * .4); g.fillStyle = 'rgba(70,70,70,.45)'; g.beginPath(); g.arc(x + s * .7, y + s * .05 - (tm * 6 % 8), s * .14, 0, TAU); g.fill(); D.text(g, '석탄', x + s / 2, y + s * .7, {size: s * .18, weight: 800, color: '#fff'}); }
+  if (t === 'W') { g.fillStyle = '#2a4a7a'; for (let i = 0; i < 3; i++) g.fillRect(x + s * (.1 + i * .27), y + s * .65, s * .22, s * .2); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + s * .5, y + s * .6); g.lineTo(x + s * .5, y + s * .25); g.stroke(); g.save(); g.translate(x + s * .5, y + s * .25); g.rotate(tm * 3); for (let i = 0; i < 3; i++) { g.rotate(TAU / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -s * .18); g.stroke(); } g.restore(); }
+  if (t === 'F') { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#2a7a3a' : '#3a9a4a'; g.beginPath(); g.arc(x + s * (.28 + (i % 2) * .44), y + s * (.3 + Math.floor(i / 2) * .4), s * .2, 0, TAU); g.fill(); } }
+  if (t === 'Q') { g.fillStyle = '#4a9ad8'; g.fillRect(x + s * .12, y + s * .12, s * .76, s * .76); g.fillStyle = '#7ac0f0'; for (let i = 0; i < 3; i++) g.fillRect(x + s * .2, y + s * (.25 + i * .2), s * .6, s * .06); D.text(g, '⛹', x + s / 2, y + s / 2, {size: s * .35}); }
+  g.strokeStyle = 'rgba(26,46,34,.2)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, s - 1, s - 1); }
+function graph(g){ const {gx, gy, gw, gh} = L; g.fillStyle = '#fff'; D.rr(g, gx, gy, gw, gh, 8); g.fill(); g.strokeStyle = '#1a2e22'; g.lineWidth = 2; g.stroke(); const mx = G.base * 1.05, mn = -12, X = y => gx + 26 + (y - 2025) / 25 * (gw - 40), Y = v => gy + 14 + (mx - v) / (mx - mn) * (gh - 34);
+  g.strokeStyle = '#c8302a'; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(2025), Y(0)); g.lineTo(X(2050), Y(0)); g.stroke(); g.strokeStyle = '#e0a020'; g.beginPath(); g.moveTo(X(2030), Y(G.base * .45)); g.lineTo(X(2030) + 1, Y(mn)); g.moveTo(X(2025), Y(G.base * .45)); g.lineTo(X(2035), Y(G.base * .45)); g.stroke(); g.setLineDash([]);
+  D.text(g, '0 = 기후 중립', X(2050) - 2, Y(0) - 8, {size: 10, weight: 800, color: '#c8302a', align: 'right'}); D.text(g, '2030: −55%', X(2030) + 4, Y(G.base * .45) - 8, {size: 10, weight: 800, color: '#a87010', align: 'left'});
+  g.strokeStyle = '#2a8a4a'; g.lineWidth = 3; g.beginPath(); G.hist.forEach((p, i) => i ? g.lineTo(X(p.y), Y(p.v)) : g.moveTo(X(p.y), Y(p.v))); g.stroke(); G.hist.forEach(p => { g.fillStyle = '#2a8a4a'; g.beginPath(); g.arc(X(p.y), Y(p.v), 4, 0, TAU); g.fill(); });
+  const cur = calc(G.gr); g.fillStyle = '#8ac8a0'; g.beginPath(); g.arc(X(G.year), Y(cur.net), 4, 0, TAU); g.fill(); [2025, 2030, 2040, 2050].forEach(y => D.text(g, String(y), X(y), gy + gh - 9, {size: 10, weight: 700, color: '#4a6a5a'})); D.text(g, '순배출(배출 − 흡수)', gx + gw / 2, gy + 8, {size: 11, weight: 800, color: '#1a2e22'}); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); g.fillStyle = '#e8f2e4'; g.fillRect(0, 0, w, h); if (!G) return; const tm = performance.now() / 1000, s = L.cs;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const x = L.ox + c * s, y = L.oy + r * s; tile(g, G.gr[r][c], x, y, s, tm, r, c); if (G.tool && TOOLS[G.tool].on.includes(G.gr[r][c])) { g.strokeStyle = `rgba(42,138,74,${.5 + .3 * Math.sin(tm * 5)})`; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, s - 6, s - 6); }
+    if (isHome(G.gr[r][c])) { const tr = near(G.gr, r, c, 'T', 2) || near(G.gr, r, c, 'B', 1); if (!tr) D.text(g, near(G.gr, r, c, 'X', 1) ? '😠' : '🚗', x + s * .82, y + s * .18, {size: s * .22}); } }
+  G.fx.forEach(f => { g.globalAlpha = 1 - f.t / .6; g.fillStyle = '#fff'; g.fillRect(L.ox + f.c * s, L.oy + f.r * s, s, s); g.globalAlpha = 1; });
+  if (G.rain > 0) { g.strokeStyle = 'rgba(60,110,200,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 90; i++) { const rx = L.ox + ((i * 53 + tm * 300) % (s * C)), ry = L.oy + ((i * 37 + tm * 600) % (s * R)); g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 3, ry + 10); g.stroke(); } }
+  graph(g); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#e8f2e4'; g.fillRect(0, 0, w, h); const s = 56, keys = 'HSWTBFQ'; for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) tile(g, keys[(Math.floor(x / s) * 3 + Math.floor(y / s)) % keys.length], x, y, s, t, 0, 0); };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); newGame(CAMP.mode); renderHud();
+  app.panel('도구', '<ul class="rules" style="padding-left:18px;margin:0">' + Object.values(TOOLS).map(t => `<li><b>${t.ic} ${t.n}</b>(${t.cost}) — ${t.d}</li>`).join('') + '</ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">숫자는 비교를 위한 점수이지 실제 배출량이 아니에요. 처음 도시의 배출을 1990년 수준으로 보았어요.</p>');
+  card(ME({face: 'focus'}), '2025년, 시장 취임', `<p>우리 도시의 순배출은 <b>${G.base}</b>. 유럽 기후법처럼 <b>2030년까지 55% 감축</b>, <b>2050년 기후 중립(0 이하)</b>을 약속했어요.</p><p>처음 예산 <b>${G.per * 2}</b>(취임 예산), 그 뒤 5년마다 <b>${G.per}</b>. 🚗 표시는 자동차로 출퇴근하는 집이에요.</p>`, [['고쳐 짓기 시작', () => renderHud()]]); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story'}; layout(); newGame('story'); G.pause = false; renderHud(); } };
+const cellP = (r, c) => () => [L.ox + (c + .5) * L.cs, L.oy + (r + .5) * L.cs];
+app.demo = [
+  {say: '석탄 발전소(+12)가 가장 큰 배출! <b>🌬 풍력 · 태양광 단지</b>를 골라…', click: '.zr-tools [data-t="W"]', wait: 900},
+  {say: '발전소 칸을 눌러 바꿔요.', tap: cellP(0, 7), wait: 1500},
+  {say: '<b>🚋 노면 전차</b>를 도로에 놓으면 둘레 2칸 집의 🚗가 사라져요.', click: '.zr-tools [data-t="T"]', wait: 800},
+  {say: '', tap: cellP(2, 2), wait: 1600},
+  {say: '예산을 다 쓰면 <b>⏩ 5년 보내기</b>. 오른쪽 그래프로 2030 · 2050 목표를 확인해요.', wait: 2400}];
+window.__zr = {get G(){ return G; }, get L(){ return L; }, calc, build, advance, TOOLS, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

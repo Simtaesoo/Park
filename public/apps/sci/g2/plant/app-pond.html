@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연못 잠수부 · 플랫폼 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pp{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:flex;justify-content:space-between;pointer-events:none}
+.pp div{display:flex;gap:8px;pointer-events:auto}
+.pp button{width:60px;height:56px;border-radius:16px;border:2px solid #0b3a3a;background:rgba(220,255,245,.9);font-size:22px;font-weight:900;color:#0b3a3a;box-shadow:0 3px 0 #0b3a3a;touch-action:none;user-select:none;-webkit-user-select:none}
+.pp button.lamp{width:auto;padding:0 14px;font-size:15px;background:#ffe08a}
+.pp button.on{transform:translateY(2px);box-shadow:0 1px 0 #0b3a3a}
+.pp button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+@media (min-width:900px) and (pointer:fine){.pp .mv{display:none}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과12-02] 식물의 호흡(포도당 + 산소 → 이산화 탄소 + 물 + 에너지), 광합성과 호흡의 관계(빛이 있을 때 광합성, 호흡은 항상), BTB 용액으로 확인.
+     연못 잠수부(2026-11-03): 옆으로 흐르는 물속 플랫폼 게임(아이들이 즐기는 점프·헤엄 플랫폼 장르에서 원리만 얻음). 규칙 = 광합성과 호흡의 기체 출입.
+     - 검정말은 빛을 받을 때만 광합성을 해서 산소 방울을 낸다(빛이 셀수록 많이). 어둠에서는 광합성이 없고 호흡만 해서 산소를 내지 않는다.
+     - 물의 색은 BTB 용액처럼: 이산화 탄소가 줄면 파랑(빛 속 검정말 주변), 늘면 노랑(어둠 속 검정말·잠수부의 숨), 그 사이는 초록.
+     - 잠수부는 숨을 쉬며 산소를 쓰고 이산화 탄소를 내보낸다(공기 막대). 산소 방울을 모아 숨을 채운다. 밤에는 손전등으로 검정말에 빛을 비춰야 방울이 생긴다.
+     모형 한계: 실제 연못에서 산소는 물에 녹아 퍼지고, 방울을 '먹어서' 숨을 쉬는 것은 놀이 규칙이다. 손전등 빛은 햇빛보다 훨씬 약해 실제로는 광합성이 아주 적다. BTB 색은 이산화 탄소가 물에 녹아 산성이 되는 정도를 단순화한 것. -->
+<script>
+const STAGES = [
+  {n: '아침 연못', sun: t => .9, sky: '#9fd8ff', map: [
+    '........................................................',
+    '........................................................',
+    '.......................................................E',
+    '..............===.................====..............====',
+    '.........===..........====.............................',
+    '...===........................===...........===........',
+    '......................................................',
+    '.....P.......P.............P.......P..........P........',
+    '#######..######..########...#########...######....######',
+    '########################################################'], seeds: [[12, 3], [26, 3], [44, 4]]},
+  {n: '구름 낀 한낮', sun: t => (Math.sin(t * .55) > -.2 ? .85 : .08), sky: '#b8c8d8', map: [
+    '...........................................................',
+    '..........................................................E',
+    '.........................====..................====....====',
+    '..............====..................====...................',
+    '.......===...........................................===..',
+    '...===.......................===..........===..............',
+    '...........................................................',
+    '......P......P.......P...........P.......P.........P.......',
+    '#####..#####...######..######..#######...#####...#####..####',
+    '############################################################'], seeds: [[16, 2], [30, 4], [50, 1]]},
+  {n: '깜깜한 밤', sun: t => 0, sky: '#0e1830', map: [
+    '..........................................................',
+    '.........................................................E',
+    '...................====..........====...............======',
+    '..........===...........................===..............',
+    '....===.......................===.............===........',
+    '.........................................................',
+    '..........................................................',
+    '...P.......P........P.........P..........P........P......',
+    '######..#######..########..#######..#########...#########',
+    '##########################################################'], seeds: [[11, 2], [32, 3], [47, 3]]}];
+const app = AppKit({
+  id: 'pond', title: '연못 잠수부', unit: '중2 · 05 식물과 에너지 · 2차시', back: '../../index.html#g2', sim: 'sim.html#resp', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'tee', shirt: '#2bb3a0', eyes: 'goggles', hairStyle: 'pony', hair: '#2b1d16', skin: '#d9a37a', face: 'happy'}, symbols: ['O₂', 'CO₂', 'BTB', '🌿', '🔦', '🫧'],
+    say: ['연못 탐사대 잠수부 하늘이야!\n오늘은 연못 속 씨앗을 찾을 거야.', '검정말은 빛을 받으면 광합성으로\n산소 방울을 만들어. 그걸로 숨을 채워!', '밤에는 광합성 없이 호흡만 해.\n손전등으로 빛을 비춰 줘야 해!']},
+  modes: [{key: 'dive', icon: '🤿', name: '연못 탐사', desc: '아침 → 구름 → 밤 · 씨앗 모으기'}, {key: 'btb', icon: '🧪', name: 'BTB 관찰', desc: '천천히 · 물 색 변화와 까닭 보기'}],
+  lead: '물속을 헤엄치며 <b>씨앗</b>을 모아 출구로! 숨(공기 막대)은 점점 줄어요. <b>빛을 받는 검정말</b>이 광합성으로 만든 <b>산소 방울</b>을 모아 채우세요. 어둠에서는 호흡만 해서 방울이 안 나와요!',
+  howto: ['← → (A·D)로 움직이고, ↑ · 스페이스(W)로 헤엄쳐 올라가요.', 'L(🔦 손전등)을 켜면 앞쪽 검정말에 빛이 닿아 방울이 생겨요(배터리 사용).', '물 색은 BTB처럼: 파랑 = 이산화 탄소가 적음(광합성), 노랑 = 많음(호흡).', '씨앗 셋을 모은 뒤 오른쪽 끝 출구(E)로!'],
+  recap: '<b>광합성</b>(빛이 있을 때): 이산화 탄소 + 물 → 포도당 + 산소. <b>호흡</b>(낮과 밤 항상, 모든 살아 있는 세포): 포도당 + 산소 → 이산화 탄소 + 물 + 에너지. 빛이 셀 때는 광합성량이 호흡량보다 많아 식물이 산소를 내보내고, 밤에는 호흡만 해서 이산화 탄소를 내보내요. <b>BTB 용액</b>은 이산화 탄소가 늘면 노랑, 줄면 파랑으로 변해요.',
+  startLabel: '잠수 시작', options: []
+});
+const {S, sfx, toast} = app;
+let si = 0, st = null, map = [], me = null, cam = 0, air = 1, bat = 1, lamp = false, bubbles = [], seeds = [], got = 0, keys = {}, phase = 'idle', say = null, t = 0, plants = [], deaths = 0, auto = false, slow = false;
+const TS = 34, G = 520, IMG = {}; ['happy', 'worry', 'wow'].forEach(f => IMG[f] = Person.img(Person.svg({outfit: 'tee', shirt: '#2bb3a0', eyes: 'goggles', hairStyle: 'pony', hair: '#2b1d16', skin: '#d9a37a', face: f, pose: f === 'happy' ? 'cheer' : 'point', size: 200})));
+const solid = (x, y) => { const r = Math.floor(y / TS), c = Math.floor(x / TS); if (c < 0) return true; const ch = (map[r] || '')[c]; return ch === '#' || ch === '='; };
+function load(i){ si = i; st = STAGES[i]; map = st.map; me = {x: TS * 1.5, y: TS * 6, vx: 0, vy: 0, face: 1, on: false}; cam = 0; air = 1; bat = 1; lamp = false; bubbles = []; got = 0; t = 0;
+  seeds = st.seeds.map(([c, r]) => ({x: (c + .5) * TS, y: (r + .5) * TS, got: false})); plants = []; map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'P') plants.push({x: (c + .5) * TS, y: (r + 1) * TS, h: 70 + (c % 3) * 16, co2: 0, light: 0}); }));
+  app.setLevel(i, STAGES.length); talk(`${st.n}! ${i === 2 ? '해가 없으니 광합성도 없어요. 🔦 손전등을 아껴 써요.' : i === 1 ? '구름이 해를 가리면 방울이 멈춰요.' : '햇빛 받은 검정말에서 산소 방울이 올라와요.'}`, 'happy', 5); }
+app.onStart = () => { slow = app.opts.mode === 'btb'; deaths = 0; phase = 'play'; load(0); app.panel('광합성과 호흡', '<p>빛 있을 때: 광합성 > 호흡 → 산소를 내보냄<br>어둠: 호흡만 → 이산화 탄소를 내보냄</p>'); app.panel('BTB 색', '<p>파랑: 이산화 탄소 적음<br>초록: 중간<br>노랑: 이산화 탄소 많음</p>'); };
+/* ---------- 조작 ---------- */
+const pp = app.el('div', {class: 'pp'}); pp.innerHTML = '<div class="mv"><button type="button" data-k="l" aria-label="왼쪽">◀</button><button type="button" data-k="r" aria-label="오른쪽">▶</button></div><div><button type="button" class="lamp" id="lamp">🔦 손전등</button><button type="button" data-k="u" aria-label="헤엄쳐 올라가기">⤴</button></div>';
+app.stage.appendChild(pp); pp.addEventListener('pointerdown', e => e.stopPropagation());
+pp.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, on = v => e => { keys[k] = v; b.classList.toggle('on', !!v); e.preventDefault(); }; b.addEventListener('pointerdown', on(1)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, on(0))); });
+pp.querySelector('#lamp').onclick = () => { lamp = !lamp && bat > 0; sfx.click(); };
+const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u'};
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || phase !== 'play') return; if (KM[e.code]) { keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyL' && !e.repeat) { lamp = !lamp && bat > 0; sfx.click(); } });
+addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; });
+/* ---------- 진행 ---------- */
+function talk(tx, face, sec){ say = {t: tx, face: face || 'happy', life: sec || 4}; }
+app.step = dt => { if (phase !== 'play') return; dt = Math.min(dt, .04) * (slow ? .75 : 1); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto) autoPlay();
+  const sun = st.sun(t);
+  /* 잠수부 움직임(물속: 느린 중력·헤엄) */ const ax = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); me.vx += (ax * 210 - me.vx) * Math.min(1, dt * 6); if (ax) me.face = ax;
+  me.vy += 260 * dt; if (keys.u) me.vy = Math.max(me.vy - 900 * dt, -170); me.vy = Math.min(me.vy, 160);
+  const w = 14, h = 24; let nx = me.x + me.vx * dt; if (solid(nx + Math.sign(me.vx) * w, me.y - h * .5) || solid(nx + Math.sign(me.vx) * w, me.y + h * .45)) { nx = me.x; me.vx = 0; } me.x = Math.max(w, nx);
+  let ny = me.y + me.vy * dt; me.on = false; if (me.vy > 0 && (solid(me.x - w * .7, ny + h * .5) || solid(me.x + w * .7, ny + h * .5))) { ny = Math.floor((ny + h * .5) / TS) * TS - h * .5; me.vy = 0; me.on = true; } if (me.vy < 0 && (solid(me.x - w * .7, ny - h * .5) || solid(me.x + w * .7, ny - h * .5))) { ny = (Math.floor((ny - h * .5) / TS) + 1) * TS + h * .5; me.vy = 0; } me.y = Math.max(h, ny);
+  /* 손전등 */ if (lamp) { bat = Math.max(0, bat - dt * .09); if (bat <= 0) { lamp = false; talk('손전등 배터리가 다 됐어요!', 'worry', 2); } }
+  /* 검정말: 빛 = 햇빛 + 손전등(약함). 광합성은 빛이 있을 때만, 호흡은 항상 */ plants.forEach(p => { const lampL = lamp && Math.sign(p.x - me.x) === me.face && Math.abs(p.x - me.x) < 170 && Math.abs(p.y - p.h / 2 - me.y) < 120 ? .55 : 0; p.light = Math.min(1, sun + lampL); const photo = p.light * 1.0, resp = .25; p.co2 += ((resp - photo) * .6 - p.co2 * .25) * dt;
+    if (photo > resp && Math.random() < dt * (photo - resp) * 4.5) bubbles.push({x: p.x + (Math.random() - .5) * 26, y: p.y - p.h * (.4 + Math.random() * .5), r: 5 + Math.random() * 4, v: 40 + Math.random() * 25}); });
+  if (Math.random() < dt * 3) bubbles.push({x: me.x + me.face * 6, y: me.y - 22, r: 2.5, v: 55, out: 1});   /* 잠수부의 날숨(이산화 탄소) — 작은 방울, 숨에는 도움 안 됨 */
+  bubbles.forEach(b => { b.y -= b.v * dt; b.x += Math.sin(t * 3 + b.r) * 8 * dt; if (!b.out && Math.hypot(b.x - me.x, b.y - me.y) < 22 + b.r) { b.dead = 1; air = Math.min(1, air + .09); sfx.bubble(); } if (b.y < 10) b.dead = 1; }); bubbles = bubbles.filter(b => !b.dead);
+  /* 숨: 산소를 쓰고 이산화 탄소를 내보냄 */ air -= dt * (slow ? .028 : .045); if (air <= 0) { deaths++; sfx.bad(); talk('숨이 모자라요! 처음 자리에서 다시 — 빛 받은 검정말 근처에서 방울을 모아요.', 'worry', 4); me.x = TS * 1.5; me.y = TS * 6; me.vx = me.vy = 0; air = 1; }
+  seeds.forEach(s => { if (!s.got && Math.hypot(s.x - me.x, s.y - me.y) < 26) { s.got = true; got++; sfx.ok(); app.addScore(100); talk(`씨앗 ${got}/${seeds.length}!`, 'happy', 1.4); } });
+  const ec = map.findIndex(r => r.includes('E')), ex = (map[ec].indexOf('E') + .5) * TS, ey = (ec + .5) * TS;
+  if (Math.hypot(ex - me.x, ey - me.y) < 34) { if (got < seeds.length) { if (!say || say.t.indexOf('씨앗을') < 0) talk(`씨앗을 다 모아야 나갈 수 있어요 (${got}/${seeds.length})`, 'worry', 2); } else { phase = 'between'; sfx.win(); app.confetti && app.confetti(); app.addScore(200 + Math.round(air * 100)); setTimeout(() => { if (si + 1 < STAGES.length) { phase = 'play'; load(si + 1); } else finish(); }, 1600); } }
+  cam += (Math.max(0, Math.min(map[0].length * TS - S.w, me.x - S.w * .4)) - cam) * Math.min(1, dt * 5); };
+function finish(){ phase = 'over'; app.finish({stars: deaths === 0 ? 3 : deaths <= 2 ? 2 : 1, title: '연못 탐사 끝!', summary: `숨이 모자랐던 횟수 <b>${deaths}</b><br>과학 한 줄: 식물은 빛이 있을 때 광합성으로 산소를 내보내고, 호흡은 낮과 밤 언제나 해요. 밤에는 호흡만 해서 이산화 탄소가 늘어나요(BTB 노랑).`, best: deaths + '번', bestValue: -deaths}); }
+function autoPlay(){ const s = seeds.find(z => !z.got), tx = s ? s.x : (map[0].length - 1.5) * TS, ty = s ? s.y : TS * 2; keys.r = tx > me.x + 8 ? 1 : 0; keys.l = tx < me.x - 8 ? 1 : 0; keys.u = (ty < me.y - 10 || (me.on && Math.random() < .03) || (Math.abs(me.vx) < 20 && (keys.r || keys.l) && Math.random() < .5)) ? 1 : 0; if (air < .5 && st.sun(t) < .3 && bat > .1) lamp = true; if (air > .9) lamp = false; }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const btb = v => { /* v: −1(이산화 탄소 적음, 파랑) ~ 0(초록) ~ +1(많음, 노랑) */ const c = v < 0 ? [[46, 170, 110], [40, 110, 210]] : [[46, 170, 110], [225, 200, 60]], k = Math.min(1, Math.abs(v)), a = c[0], b = c[1]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',')})`; };
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, sun = st.sun(t), sc = Math.min(2, Math.max(.8, H / (map.length * TS + 70))), oy = H - map.length * TS * sc - 8;
+  const avg = plants.reduce((a, p) => a + p.co2, 0) / Math.max(1, plants.length) + (1 - air) * .15; g.fillStyle = st.sky; g.fillRect(0, 0, W, oy + 20);
+  const wg = g.createLinearGradient(0, oy, 0, H); wg.addColorStop(0, btb(Math.max(-1, Math.min(1, avg * 1.6)))); wg.addColorStop(1, '#0a2a2a'); g.save(); g.globalAlpha = .9; g.fillStyle = wg; g.fillRect(0, oy + 14, W, H); g.restore();
+  g.fillStyle = `rgba(255,250,210,${sun * .18})`; for (let k = 0; k < 6; k++) { const x = ((k * 230 - cam * .3) % (W + 300)) - 100; g.beginPath(); g.moveTo(x, oy + 14); g.lineTo(x + 60, oy + 14); g.lineTo(x + 140, H); g.lineTo(x + 40, H); g.fill(); }
+  g.save(); g.translate(-cam * sc, oy); g.scale(sc, sc);
+  map.forEach((row, r) => [...row].forEach((ch, c) => { const x = c * TS, y = r * TS; if (ch === '#') { g.fillStyle = r === map.length - 1 || (map[r - 1] || '')[c] === '#' ? '#3a2e22' : '#5a4632'; g.fillRect(x, y, TS + .5, TS + .5); if ((map[r - 1] || '')[c] !== '#') { g.fillStyle = '#6a8a4a'; g.fillRect(x, y, TS + .5, 5); } } if (ch === '=') { g.fillStyle = '#7a8a8a'; rr(g, x + 1, y + 6, TS - 2, TS * .45, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 6, y + 9, TS - 14, 3); } if (ch === 'E') { g.fillStyle = '#ffd36b'; g.fillRect(x + TS * .4, y - TS, 4, TS * 2); g.fillStyle = got >= seeds.length ? '#7fdc9a' : '#e8413a'; g.beginPath(); g.moveTo(x + TS * .4 + 4, y - TS); g.lineTo(x + TS * 1.2, y - TS * .7); g.lineTo(x + TS * .4 + 4, y - TS * .4); g.fill(); } }));
+  /* 검정말 + 주변 BTB 물빛 */ plants.forEach(p => { const v = Math.max(-1, Math.min(1, p.co2 * 2.2)); const rg = g.createRadialGradient(p.x, p.y - p.h / 2, 4, p.x, p.y - p.h / 2, 80); rg.addColorStop(0, btb(v).replace('rgb', 'rgba').replace(')', ',.55)')); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(p.x - 80, p.y - p.h / 2 - 80, 160, 160);
+    for (let k = 0; k < 5; k++) { const sx = p.x + (k - 2) * 6; g.strokeStyle = '#2f7a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx, p.y); g.quadraticCurveTo(sx + Math.sin(tm + k) * 10, p.y - p.h / 2, sx + Math.sin(tm * 1.2 + k) * 14, p.y - p.h * (.75 + (k % 2) * .2)); g.stroke();
+      for (let j = 1; j < 7; j++) { const yy = p.y - p.h * j / 7, xx = sx + Math.sin(tm + k) * 10 * j / 7; g.fillStyle = p.light > .3 ? '#4cbc56' : '#2f6a3a'; g.beginPath(); g.ellipse(xx - 5, yy, 6, 2.5, .6, 0, 7); g.ellipse(xx + 5, yy, 6, 2.5, -.6, 0, 7); g.fill(); } }
+    if (p.light > .3) { g.fillStyle = 'rgba(255,240,150,.8)'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('광합성', p.x, p.y - p.h - 8); } else { g.fillStyle = 'rgba(255,220,120,.7)'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('호흡만', p.x, p.y - p.h - 8); } });
+  bubbles.forEach(b => { g.strokeStyle = b.out ? 'rgba(220,220,200,.6)' : 'rgba(255,255,255,.85)'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(b.x - b.r * .3, b.y - b.r * .3, b.r * .3, 0, 7); g.fill(); if (b.r > 7.5) { g.fillStyle = '#fff'; g.font = '700 8px sans-serif'; g.textAlign = 'center'; g.fillText('O₂', b.x, b.y + 3); } });
+  seeds.forEach(s => { if (s.got) return; g.fillStyle = '#ffcf3f'; g.shadowColor = '#ffcf3f'; g.shadowBlur = 12; g.beginPath(); g.ellipse(s.x, s.y + Math.sin(tm * 3 + s.x) * 3, 8, 11, .4, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#7bd36a'; g.beginPath(); g.ellipse(s.x + 4, s.y - 10, 6, 3, -.6, 0, 7); g.fill(); });
+  if (lamp) { const lg = g.createRadialGradient(me.x, me.y, 4, me.x + me.face * 90, me.y, 170); lg.addColorStop(0, 'rgba(255,240,170,.45)'); lg.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(me.x, me.y); g.arc(me.x, me.y, 170, me.face > 0 ? -.5 : Math.PI - .5, me.face > 0 ? .5 : Math.PI + .5); g.closePath(); g.fill(); }
+  const im = IMG[air < .3 ? 'worry' : say && say.face === 'wow' ? 'wow' : 'happy']; if (im.complete) { g.save(); g.translate(me.x, me.y); g.rotate(me.on ? 0 : Math.sin(tm * 6) * .08); g.scale(me.face, 1); g.drawImage(im, -24, -40, 48, 63); g.restore(); }
+  g.restore();
+  if (si === 2 || sun < .3) { g.fillStyle = `rgba(5,10,25,${.5 - sun * .4})`; g.fillRect(0, 0, W, H); }
+  /* 머리판 */ const narrow = W < 600; g.fillStyle = 'rgba(8,30,30,.85)'; rr(g, 10, 10, narrow ? W - 20 : 420, 58, 12); g.fill(); g.fillStyle = '#dff8ef'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`; g.textAlign = 'left'; g.fillText(`${st.n} · 🌱 씨앗 ${got}/${seeds.length} · ${sun > .3 ? '☀ 빛 있음' : '🌙 빛 없음'}`, 22, 32);
+  g.fillText('🫧 숨', 22, 56); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(70, 46, 120, 12); g.fillStyle = air > .3 ? '#7fdcff' : '#ff7a6a'; g.fillRect(70, 46, 120 * air, 12); g.fillStyle = '#dff8ef'; g.fillText('🔦', 200, 56); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(226, 46, 70, 12); g.fillStyle = '#ffe08a'; g.fillRect(226, 46, 70 * bat, 12);
+  if (!narrow || true) { const v = Math.max(-1, Math.min(1, avg * 1.6)); g.fillStyle = btb(v); rr(g, narrow ? W - 104 : 440, narrow ? 76 : 14, 94, 50, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('연못 BTB 색', narrow ? W - 57 : 487, narrow ? 96 : 34); g.fillText(v < -.25 ? '파랑: CO₂ 적음' : v > .25 ? '노랑: CO₂ 많음' : '초록: 중간', narrow ? W - 57 : 487, narrow ? 114 : 52); }
+  if (say) { const fs = narrow ? 12 : 14, bw = Math.min(W - 40, 560); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, by = narrow ? 134 : 80; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, W / 2 - bw / 2, by, bw, bh, 12); g.fill(); g.fillStyle = '#0b3a3a'; g.textAlign = 'center'; ls.forEach((l, i) => g.fillText(l, W / 2, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { const wg = g.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, '#2aa070'); wg.addColorStop(1, '#0a3a3a'); g.fillStyle = wg; g.fillRect(0, 0, W, H); for (let k = 0; k < 30; k++) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc((k * 97) % W, H - ((tm * 50 + k * 70) % H), 4 + k % 4, 0, 7); g.stroke(); } };
+app.onDemo = on => { auto = on; if (!on) keys = {}; };
+app.demo = [
+  {say: '← → 로 움직이고 ↑ 로 헤엄쳐 올라가요. 왼쪽 위 <b>숨 막대</b>가 점점 줄어요. (시범은 자동)', do: () => { auto = true; }, wait: 3600},
+  {say: '<b>빛을 받는 검정말</b>에서 광합성으로 <b>산소 방울</b>이 올라와요. 닿으면 숨이 채워져요!', wait: 3800},
+  {say: '어둠에서는 호흡만 해서 방울이 없어요. 물빛도 BTB처럼 노랗게! 🔦 손전등으로 빛을 비춰요.', wait: 3800},
+  {say: '씨앗 셋을 모아 오른쪽 끝 깃발로!', wait: 2600}];
+</script>
+</body>
+</html>

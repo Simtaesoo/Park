@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>체관 철도 · 분기 퍼즐</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.rl{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:8px}
+.rl button{font-weight:800;font-size:14px;line-height:1.1;font-family:inherit;min-height:48px;padding:0 14px;border-radius:14px;border:2px solid #2a3a1a;background:#f4f0d8;color:#2a3a1a;box-shadow:0 3px 0 #2a3a1a;cursor:pointer}
+.rl button[aria-pressed="true"]{background:#9fd8ff}
+.rl button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+@media (max-width:560px){.rl button{min-height:42px;font-size:12px;padding:0 9px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과12-03] 광합성 산물의 생성·저장·사용 과정(포도당 → 녹말 → 설탕 → 녹말 등), 녹말 검출(아이오딘 반응).
+     체관 철도(2026-11-03): 실시간 철도 분기 퍼즐(아이들이 즐기는 '갈림길 바꿔 기차 보내기' 장르에서 원리만 얻음). 규칙 = 광합성 산물의 이동과 저장.
+     - 잎: 낮에 광합성으로 만든 포도당이 곧 녹말로 바뀌어 잠시 저장된다(잎 속 녹말 알갱이). 주로 밤에 녹말이 물에 잘 녹는 설탕으로 바뀌어 체관을 따라 이동한다(설탕 기차).
+     - 체관(주황 선로)은 잎에서 필요한 곳으로 위·아래 모두 간다. 물관(파란 선로)은 뿌리에서 잎으로 위로만 물을 나른다(저절로 다니는 물 기차).
+     - 판마다 실제 식물 하나: 고구마(덩이뿌리 → 녹말), 감자(덩이줄기 → 녹말), 사과나무(열매 → 포도당·과당). 새싹·새 가지 끝은 설탕을 생장과 호흡에 쓴다.
+     - 🧪 아이오딘 검사: 잎에 녹말이 있으면 청람색.
+     모형 한계: 실제로 설탕은 낮에도 조금씩 옮겨 가고, 체관에는 기차처럼 덩어리가 아니라 설탕이 녹은 즙이 흐른다. 저장 기관이 채워지는 양과 시간은 모의값이다. -->
+<script>
+/* 노드: x,y(0~1). 종류: leaf(잎) · j(갈림길, outs 중 sw 번째로 감) · sink(받는 곳) */
+const LV = [
+  {n: '고구마', story: '고구마 잎에서 만든 양분을 땅속 덩이뿌리로! 새싹도 굶기면 안 돼요.', days: 3,
+    nodes: {L1: {t: 'leaf', x: .22, y: .32, to: 'J1'}, L2: {t: 'leaf', x: .78, y: .4, to: 'J1'}, J1: {t: 'j', x: .5, y: .36, outs: ['S1', 'J2']}, J2: {t: 'j', x: .5, y: .66, outs: ['R1', 'R2']},
+      S1: {t: 'sink', x: .5, y: .1, k: 'grow', n: '새싹(생장)'}, R1: {t: 'sink', x: .3, y: .86, k: 'starch', n: '덩이뿌리', store: '녹말'}, R2: {t: 'sink', x: .7, y: .88, k: 'starch', n: '덩이뿌리', store: '녹말'}}},
+  {n: '감자', story: '감자는 땅속 줄기(덩이줄기)에 녹말을 저장해요. 꽃도 양분이 필요해요.', days: 3,
+    nodes: {L1: {t: 'leaf', x: .18, y: .3, to: 'J1'}, L2: {t: 'leaf', x: .82, y: .26, to: 'J1'}, L3: {t: 'leaf', x: .78, y: .5, to: 'J2'}, J1: {t: 'j', x: .5, y: .3, outs: ['S1', 'J2']}, J2: {t: 'j', x: .5, y: .55, outs: ['F1', 'J3']}, J3: {t: 'j', x: .5, y: .74, outs: ['T1', 'T2']},
+      S1: {t: 'sink', x: .5, y: .08, k: 'grow', n: '새싹(생장)'}, F1: {t: 'sink', x: .24, y: .52, k: 'grow', n: '꽃'}, T1: {t: 'sink', x: .25, y: .88, k: 'starch', n: '덩이줄기', store: '녹말'}, T2: {t: 'sink', x: .75, y: .88, k: 'starch', n: '덩이줄기', store: '녹말'}}},
+  {n: '사과나무', story: '사과 열매에는 포도당·과당이 저장돼 단맛이 나요. 새 가지와 뿌리도 살펴요.', days: 3,
+    nodes: {L1: {t: 'leaf', x: .16, y: .22, to: 'J1'}, L2: {t: 'leaf', x: .84, y: .2, to: 'J1'}, L3: {t: 'leaf', x: .2, y: .5, to: 'J2'}, J1: {t: 'j', x: .5, y: .26, outs: ['S1', 'J2']}, J2: {t: 'j', x: .5, y: .48, outs: ['A1', 'J3']}, J3: {t: 'j', x: .5, y: .64, outs: ['A2', 'R1']},
+      S1: {t: 'sink', x: .5, y: .06, k: 'grow', n: '새 가지 끝'}, A1: {t: 'sink', x: .8, y: .46, k: 'fruit', n: '사과 열매', store: '포도당·과당'}, A2: {t: 'sink', x: .22, y: .7, k: 'fruit', n: '사과 열매', store: '포도당·과당'}, R1: {t: 'sink', x: .5, y: .9, k: 'grow', n: '뿌리(호흡·생장)'}}}];
+const DAY = 26, NIGHT = 20;
+const app = AppKit({
+  id: 'rail', title: '체관 철도', unit: '중2 · 05 식물과 에너지 · 3차시', back: '../../index.html#g2', sim: 'sim.html#store', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#3a5a2a', tie: '#e9b949', hat: 'cap', hatColor: '#c0392b', skin: '#f2c49b', hair: '#2b1d16', face: 'happy'}, symbols: ['녹말', '설탕', '체관', '물관', '🚂', 'I₂'],
+    say: ['식물 속 철도 역장 초롱이에요!\n오늘도 양분 기차가 출발해요.', '잎에 쌓인 녹말은 주로 밤에\n설탕으로 바뀌어 체관 선로로 떠나요.', '갈림길을 눌러 방향을 바꿔\n필요한 곳에 설탕을 보내 주세요!']},
+  modes: [{key: 'run', icon: '🚂', name: '철도 운행', desc: '세 식물 · 사흘씩'}, {key: 'calm', icon: '🌙', name: '천천히', desc: '기차가 느리고 굶는 곳이 없어요'}],
+  lead: '잎에서 출발하는 <b>설탕 기차</b>를 <b>갈림길을 눌러</b> 필요한 곳으로 보내요. 새싹·꽃은 생장에 쓰고, 고구마·감자는 <b>녹말</b>로, 사과는 <b>포도당·과당</b>으로 저장해요.',
+  howto: ['갈림길(동그란 전환기)을 누르면 기차가 갈 방향이 바뀌어요.', '낮에는 잎에 녹말이 쌓이고, 주로 밤에 설탕으로 바뀌어 기차가 많이 떠나요.', '새싹·꽃의 막대가 바닥나면 시들어요. 저장 기관은 수확 전까지 채워요.', '🧪 아이오딘 검사로 잎에 녹말이 있는지 보세요(청람색).'],
+  recap: '잎에서 광합성으로 만든 <b>포도당</b>은 곧 <b>녹말</b>로 바뀌어 잎에 잠시 저장돼요. 주로 밤에 물에 잘 녹는 <b>설탕</b>으로 바뀌어 <b>체관</b>을 따라 필요한 곳(위·아래 모두)으로 이동하고, 뿌리·줄기에는 녹말, 열매에는 포도당·과당, 씨에는 단백질·지방 등으로 저장되거나 생장·호흡에 쓰여요. <b>물관</b>은 물과 무기 양분을 뿌리에서 위로 날라요.',
+  startLabel: '기차 출발', options: []
+});
+const {S, sfx, toast} = app;
+let li = 0, L = null, N = {}, trains = [], waters = [], t = 0, day = 0, phase = 'idle', say = null, iod = false, calm = false, lost = 0, auto = false, flash = [];
+const ST = {}; ['happy', 'worry', 'wow'].forEach(f => ST[f] = Person.img(Person.svg({outfit: 'uniform', color: '#3a5a2a', tie: '#e9b949', hat: 'cap', hatColor: '#c0392b', skin: '#f2c49b', hair: '#2b1d16', face: f, pose: f === 'happy' ? 'cheer' : 'point', size: 200})));
+function load(i){ li = i; L = LV[i]; N = JSON.parse(JSON.stringify(L.nodes)); Object.values(N).forEach(n => { if (n.t === 'leaf') n.starch = 0; if (n.t === 'j') n.sw = 0; if (n.t === 'sink') { n.fill = n.k === 'grow' ? .6 : 0; } }); trains = []; t = 0; day = 0; app.setLevel(i, LV.length); talk(L.story, 'happy', 5); }
+app.onStart = () => { calm = app.opts.mode === 'calm'; lost = 0; phase = 'play'; load(0); app.panel('이동과 저장', '<p>포도당 → 녹말(잎) → 설탕(체관 이동) → 녹말·포도당·단백질·지방(저장)</p>'); app.panel('물관과 체관', '<p>물관: 물·무기 양분, 위로<br>체관: 설탕, 위·아래 모두</p>'); };
+const isDay = () => (t % (DAY + NIGHT)) < DAY;
+/* ---------- 단추 ---------- */
+const rl = app.el('div', {class: 'rl'}); rl.innerHTML = '<button type="button" id="iod" aria-pressed="false">🧪 아이오딘 검사</button>'; app.stage.appendChild(rl); rl.addEventListener('pointerdown', e => e.stopPropagation());
+rl.querySelector('#iod').onclick = () => { iod = !iod; rl.querySelector('#iod').setAttribute('aria-pressed', String(iod)); sfx.click(); if (iod) talk(isDay() ? '잎에 녹말이 쌓여 청람색으로 변했어요(광합성 산물).' : Object.values(N).some(n => n.t === 'leaf' && n.starch > 1) ? '밤에도 아직 녹말이 남아 있어요. 설탕으로 바뀌어 빠져나가는 중!' : '녹말이 거의 없어요 — 밤새 설탕으로 바뀌어 체관으로 떠났어요.', 'wow', 4); };
+const P = n => [n.x * S.w, 70 + n.y * (S.h - 150)];
+app.pointer({tap(x, y){ const j = Object.values(N).find(n => n.t === 'j' && Math.hypot(P(n)[0] - x, P(n)[1] - y) < 34); if (j) { j.sw = (j.sw + 1) % j.outs.length; sfx.click(); } }});
+/* ---------- 진행 ---------- */
+function talk(tx, face, sec){ say = {t: tx, face: face || 'happy', life: sec || 4}; }
+app.step = dt => { if (phase !== 'play') return; dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } const d = isDay(), sp = calm ? .22 : .32;
+  const dn = Math.floor(t / (DAY + NIGHT)); if (dn !== day) { day = dn; if (day >= L.days) return endPlant(); talk(`${day + 1}일째 아침! 잎이 다시 광합성을 시작해요.`, 'happy', 3); }
+  Object.values(N).forEach(n => { if (n.t === 'leaf') { if (d) n.starch = Math.min(8, n.starch + dt * .38); const rate = d ? .05 : .55; n.cd = (n.cd || 0) - dt; if (n.starch >= 1 && n.cd <= 0 && Math.random() < rate * dt * 6) { n.starch -= 1; n.cd = calm ? 1.8 : 1.2; trains.push({at: n, to: N[n.to], f: 0}); } }
+    if (n.t === 'sink' && n.k === 'grow' && !calm) { n.fill = Math.max(0, n.fill - dt * .018); if (n.fill <= 0 && !n.wilt) { n.wilt = 1; lost++; sfx.bad(); talk(`${n.n}이(가) 양분이 모자라 시들었어요! 갈림길을 바꿔 설탕을 보내요.`, 'worry', 3.5); } if (n.fill > .25) n.wilt = 0; } });
+  trains.forEach(tr => { const a = P(tr.at), b = P(tr.to), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; tr.f += sp * 200 * dt / len; if (tr.f >= 1) { const n = tr.to; if (n.t === 'j') { tr.at = n; tr.to = N[n.outs[n.sw]]; tr.f = 0; } else { tr.done = 1; arrive(n); } } }); trains = trains.filter(tr => !tr.done);
+  if (Math.random() < dt * 1.2) waters.push({f: 0}); waters.forEach(w => w.f += dt * .15); waters = waters.filter(w => w.f < 1);
+  flash.forEach(f => f.t -= dt); flash = flash.filter(f => f.t > 0);
+  if (auto) autoSwitch(); };
+function arrive(n){ n.fill = Math.min(1, n.fill + (n.k === 'grow' ? .14 : .09)); app.addScore(n.k === 'grow' && n.fill < .4 ? 30 : 15); sfx.pop(); flash.push({n, t: .8, txt: n.k === 'grow' ? '생장·호흡에 씀' : `${n.store}로 저장`}); }
+function endPlant(){ phase = 'between'; const st = Object.values(N).filter(n => n.t === 'sink' && n.k !== 'grow'), avg = st.reduce((a, n) => a + n.fill, 0) / st.length; sfx.win(); app.confetti && app.confetti(); talk(`${L.n} 수확! 저장 기관 평균 ${Math.round(avg * 100)}% · ${st[0].store}로 가득`, 'happy', 3); app.addScore(Math.round(avg * 300)); totals.push(avg); setTimeout(() => { if (li + 1 < LV.length) { phase = 'play'; load(li + 1); } else finish(); }, 2600); }
+let totals = []; const _st = app.onStart; app.onStart = () => { totals = []; _st(); };
+function finish(){ phase = 'over'; const avg = totals.reduce((a, b) => a + b, 0) / totals.length; app.finish({stars: avg >= .8 && lost <= 1 ? 3 : avg >= .55 ? 2 : 1, title: '세 식물 수확 끝!', summary: `저장 기관 평균 <b>${Math.round(avg * 100)}%</b> · 시든 횟수 ${lost}<br>과학 한 줄: 잎의 포도당은 녹말로 잠시 저장됐다가 주로 밤에 설탕으로 바뀌어 체관으로 이동하고, 뿌리·줄기엔 녹말, 열매엔 포도당·과당으로 저장돼요.`, best: Math.round(avg * 100) + '%', bestValue: Math.round(avg * 100)}); }
+function autoSwitch(){ Object.values(N).forEach(j => { if (j.t !== 'j') return; const need = id => { const n = N[id]; if (n.t === 'sink') return n.k === 'grow' ? (1 - n.fill) * 1.6 : 1 - n.fill; return Math.max(...n.outs.map(need)); }; const best = j.outs.map(need), k = best.indexOf(Math.max(...best)); j.sw = k; }); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function lab(g, tx, x, y){ g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,30,15,.85)'; g.strokeText(tx, x, y); g.fillStyle = '#fff'; g.fillText(tx, x, y); }
+function organ(g, n, x, y, tm){ const s = Math.min(S.w, S.h) * .055;
+  if (n.k === 'starch') { const sz = s * (1 + n.fill * .9), col = li === 0 ? '#b0566a' : '#c8a26a'; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, sz * (li === 0 ? 1.5 : 1.15), sz, li === 0 ? .3 : 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x - sz * .4, y - sz * .35, sz * .3, sz * .15, -.4, 0, 7); g.fill(); if (li === 1) { g.fillStyle = '#7a5a3a'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.7) * sz * .6, y + Math.sin(k * 1.7) * sz * .5, 2, 0, 7); g.fill(); } } }
+  else if (n.k === 'fruit') { const sz = s * (.6 + n.fill * .8); g.fillStyle = n.fill > .7 ? '#e8413a' : n.fill > .35 ? '#e8a03a' : '#8fd34a'; g.beginPath(); g.arc(x, y, sz, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(x - sz * .35, y - sz * .35, sz * .25, 0, 7); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + 3, y - sz - 8); g.stroke(); }
+  else { const wl = n.wilt; g.fillStyle = wl ? '#a89a5a' : '#6ac24a'; for (let k = 0; k < 3; k++) { g.save(); g.translate(x, y); g.rotate((k - 1) * .6 + (wl ? .8 : 0) + Math.sin(tm * 2 + k) * .05); g.beginPath(); g.ellipse(0, -s * .7, s * .35, s * .7, 0, 0, 7); g.fill(); g.restore(); } if (n.n === '꽃') { g.fillStyle = wl ? '#c8b8a0' : '#f4f0ff'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.26) * s * .45, y - s * .9 + Math.sin(k * 1.26) * s * .45, s * .3, s * .2, k * 1.26, 0, 7); g.fill(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y - s * .9, s * .18, 0, 7); g.fill(); } } }
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, d = isDay(), narrow = W < 600, groundY = 70 + .78 * (H - 150);
+  const sky = g.createLinearGradient(0, 0, 0, groundY); sky.addColorStop(0, d ? '#9fd8ff' : '#14204a'); sky.addColorStop(1, d ? '#e8f6ff' : '#2a3a6a'); g.fillStyle = sky; g.fillRect(0, 0, W, groundY);
+  const soil = g.createLinearGradient(0, groundY, 0, H); soil.addColorStop(0, '#7a5a3a'); soil.addColorStop(1, '#4a3420'); g.fillStyle = soil; g.fillRect(0, groundY, W, H - groundY); g.fillStyle = '#6aa04a'; g.fillRect(0, groundY - 4, W, 8);
+  if (d) { g.fillStyle = '#ffd23f'; g.shadowColor = '#ffd23f'; g.shadowBlur = 30; g.beginPath(); g.arc(W * .88, 50, 22, 0, 7); g.fill(); g.shadowBlur = 0; } else { g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(W * .88, 50, 16, 0, 7); g.fill(); for (let k = 0; k < 30; k++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect((k * 97) % W, (k * 37) % (groundY * .6), 2, 2); } }
+  /* 물관: 뿌리 → 잎(파랑, 위로만) */ const sx = W * .5 - 14; g.strokeStyle = 'rgba(80,160,255,.55)'; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, H - 20); g.lineTo(sx, 70 + .08 * (H - 150)); g.stroke(); waters.forEach(w => { g.fillStyle = '#4aa3ff'; g.beginPath(); g.arc(sx, H - 20 - w.f * (H - 110), 5, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(80,160,255,.9)'; g.font = '700 11px sans-serif'; g.textAlign = 'right'; g.fillText('물관 ↑ (물)', sx - 8, groundY - 14);
+  /* 줄기(식물 몸) */ const topY = Math.min(...Object.values(N).map(n => P(n)[1])); g.lineCap = 'round'; g.strokeStyle = li === 2 ? '#7a5233' : '#4a8a3a'; g.lineWidth = li === 2 ? 34 : 22; g.beginPath(); g.moveTo(W * .5, topY + 20); g.lineTo(W * .5, groundY + 30); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 4; g.beginPath(); g.moveTo(W * .5 - 6, topY + 30); g.lineTo(W * .5 - 6, groundY); g.stroke(); g.strokeStyle = '#8a6a4a'; g.lineWidth = 4; [[-1, .2], [1, .35], [-1, .5], [1, .6]].forEach(([sgn, k]) => { g.beginPath(); g.moveTo(W * .5, groundY + 20); g.quadraticCurveTo(W * (.5 + sgn * .08), groundY + (H - groundY) * k, W * (.5 + sgn * .14), groundY + (H - groundY) * (k + .25)); g.stroke(); }); g.lineCap = 'butt';
+  /* 체관 선로 */ const edges = []; Object.entries(N).forEach(([id, n]) => { if (n.t === 'leaf') edges.push([n, N[n.to], 1]); if (n.t === 'j') n.outs.forEach((o, k) => edges.push([n, N[o], k === n.sw])); });
+  edges.forEach(([a, b, on]) => { const [x0, y0] = P(a), [x1, y1] = P(b); g.strokeStyle = '#3a2410'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = on ? '#ff9a3c' : '#9a7a5a'; g.lineWidth = 7; g.stroke(); g.setLineDash([3, 9]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; });
+  Object.values(N).forEach(n => { const [x, y] = P(n);
+    if (n.t === 'leaf') { g.save(); g.translate(x, y); g.rotate(x < W / 2 ? -.5 : .5); const lw = Math.min(W, H) * .11; g.fillStyle = d ? '#4cbc56' : '#2f7a3a'; g.beginPath(); g.ellipse(0, 0, lw, lw * .45, 0, 0, 7); g.fill(); g.strokeStyle = '#2a5a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-lw, 0); g.lineTo(lw, 0); g.stroke(); for (let k = 0; k < Math.floor(n.starch); k++) { g.fillStyle = iod ? '#2a2a7a' : '#f4f0e0'; g.beginPath(); g.arc(-lw * .6 + (k % 4) * lw * .35, (k < 4 ? -1 : 1) * lw * .15, 4, 0, 7); g.fill(); } g.restore(); lab(g, `잎 · 녹말 ${Math.floor(n.starch)}`, x, y + Math.min(W, H) * .075); }
+    if (n.t === 'j') { g.fillStyle = '#fff4dc'; g.strokeStyle = '#3a2410'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); g.stroke(); const [tx, ty] = P(N[n.outs[n.sw]]), a = Math.atan2(ty - y, tx - x); g.fillStyle = '#e8413a'; g.beginPath(); g.moveTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.lineTo(x + Math.cos(a + 2.5) * 9, y + Math.sin(a + 2.5) * 9); g.lineTo(x + Math.cos(a - 2.5) * 9, y + Math.sin(a - 2.5) * 9); g.fill(); }
+    if (n.t === 'sink') { organ(g, n, x, y, tm); const bw = 64; g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, x - bw / 2, y + 26, bw, 8, 4); g.fill(); g.fillStyle = n.k === 'grow' ? (n.fill < .25 ? '#e8413a' : '#7bd36a') : '#ffd23f'; rr(g, x - bw / 2, y + 26, bw * n.fill, 8, 4); g.fill(); lab(g, n.n + (n.store ? ` → ${n.store}` : ''), x, y + 48); } });
+  /* 설탕 기차 */ trains.forEach(tr => { const [x0, y0] = P(tr.at), [x1, y1] = P(tr.to), x = x0 + (x1 - x0) * tr.f, y = y0 + (y1 - y0) * tr.f, a = Math.atan2(y1 - y0, x1 - x0); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, -13, -7, 28, 16, 4); g.fill(); g.fillStyle = '#c0392b'; rr(g, -14, -8, 28, 16, 4); g.fill(); g.fillStyle = '#fff'; g.fillRect(-9, -5, 7, 7); g.fillRect(0, -5, 7, 7); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(-8, 8, 3, 0, 7); g.arc(8, 8, 3, 0, 7); g.fill(); g.restore(); });
+  flash.forEach(f => { const [x, y] = P(f.n); g.globalAlpha = f.t / .8; g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(`설탕 → ${f.txt}`, x, y - 40 - (1 - f.t) * 20); g.globalAlpha = 1; });
+  /* 머리판 */ g.fillStyle = 'rgba(30,40,20,.85)'; rr(g, 10, 10, narrow ? W - 20 : 430, 50, 12); g.fill(); g.fillStyle = '#eef8e0'; g.textAlign = 'left'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`; g.fillText(`${L.n} · ${Math.min(day + 1, L.days)}/${L.days}일 · ${d ? '☀ 낮: 잎에 녹말이 쌓여요' : '🌙 밤: 녹말 → 설탕, 기차 출발!'}`, 22, 32); g.font = '600 12px sans-serif'; g.fillText(`체관(주황) 선로: 위·아래 모두 · 시든 횟수 ${lost}`, 22, 50);
+  const ms = narrow ? 56 : 76, im = ST[say ? say.face : 'happy']; if (im.complete) g.drawImage(im, 10, H - ms * 1.31 - 8, ms, ms * 1.31);
+  if (say) { const fs = narrow ? 12 : 14, bw = Math.min(W - ms - 160, 520); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, bx = ms + 18, by = H - bh - 14; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#1e3a1e'; ls.forEach((l, i) => g.fillText(l, bx + 12, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#e8f6ff'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ff9a3c'; g.lineWidth = 8; g.beginPath(); g.moveTo(W * .2, H * .3); g.lineTo(W * .5, H * .4); g.lineTo(W * .5, H * .8); g.stroke(); const f = (tm * .3) % 1, x = f < .5 ? W * .2 + W * .3 * f * 2 : W * .5, y = f < .5 ? H * .3 + H * .1 * f * 2 : H * .4 + H * .4 * (f - .5) * 2; g.fillStyle = '#c0392b'; g.fillRect(x - 14, y - 8, 28, 16); };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '잎(초록)에 <b>녹말</b>이 쌓여요. 주로 밤에 <b>설탕</b>으로 바뀌어 빨간 <b>설탕 기차</b>가 떠나요.', wait: 3400},
+  {say: '동그란 <b>갈림길</b>을 누르면 화살표 방향이 바뀌어요. 필요한 곳으로 보내요!', tap: () => { const j = Object.values(N).find(n => n.t === 'j'); return P(j); }, wait: 2400},
+  {say: '새싹·꽃은 막대가 바닥나면 시들어요. 저장 기관(고구마)은 <b>녹말</b>로 저장해요. (시범은 자동)', do: () => { auto = true; }, wait: 4200},
+  {say: '파란 선은 <b>물관</b> — 물은 뿌리에서 위로만. 주황 <b>체관</b>은 위·아래 모두!', wait: 3400}];
+</script>
+</body>
+</html>

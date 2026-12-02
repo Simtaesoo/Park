@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>뼘 시장 도량형 감독관 · 단위와 도량형의 역사</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:15px;min-height:60px;flex:0 1 160px;min-width:0;padding:4px 6px;border-radius:14px;border:3px solid #2a1406;color:#2a1406;box-shadow:0 4px 0 #2a1406;cursor:pointer}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb .s{background:#ffb08a}.tb .f{background:#9be7a0}.tb .l{background:#9cd8ff}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.tb[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #2a1406;background:#fffaf0;color:#2a1406;box-shadow:0 3px 0 #2a1406;cursor:pointer;max-width:460px}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험1 [12과탐1-01-01] 과학의 본성과 역사 속 과학 탐구 — 단위와 도량형의 역사(2차시) 게임.
+     뼘 시장 도량형 감독관(2026-11-07): 손님 주문을 확인하고 판정하는 가게 감독 게임과 자로 재기 조작에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 2차시): 몸(뼘)으로 재면 사람마다 한 뼘이 달라(18 cm · 20.5 cm · 22 cm 예시) 같은 '6뼘'도 길이가 다르다 → 공통 기준(표준)이 필요 — 도량형.
+     1790년대 프랑스: 1 m = 북극에서 적도까지 자오선 길이의 1천만분의 1, 측량 뒤 백금 미터 기준자(1799). 미터 협약(1875) → 국제단위계, 지금은 빛의 속력으로 1 m를 정의.
+     측정값은 최소 눈금의 1/10까지 어림해 읽는다(과학의 기초).
+     모형 한계: '뼘 시장'과 상인은 지어낸 이야기이고, 뼘 길이·허용 오차(±2 cm)는 게임용 값이다. 실제 옛 도량형(자·되·근)의 값은 시대와 지역마다 달랐다. -->
+<script>
+const SELL = [{n: '민수네 비단집', span: 18}, {n: '지아네 무명집', span: 20.5}, {n: '선생님 삼베집', span: 22}];
+const QS = [{q: '📏 같은 "6뼘"으로 잘랐는데 천 길이가 가게마다 달랐던 까닭은?', o: ['사람마다 한 뼘의 길이가 달라서', '천이 늘어나서', '자를 거꾸로 대서'], a: 0, ex: '기준(뼘)이 사람마다 다르면 같은 수라도 길이가 달라요. 그래서 모두가 같은 기준(표준)을 쓰기로 약속해요.'},
+  {q: '🌍 1790년대 프랑스가 1 m를 정할 때 기준으로 삼은 것은?', o: ['북극에서 적도까지 자오선 길이의 1천만분의 1', '왕의 발 길이', '시장 상인 대표의 한 뼘'], a: 0, ex: '한 나라나 왕의 몸이 아니라 모두가 공유하는 자연(지구)에서 기준을 찾으려 했어요. 지금은 빛의 속력으로 정의해요.'},
+  {q: '🤝 국제단위계(SI)처럼 전 세계가 같은 단위를 쓰면 좋은 점은?', o: ['다른 나라의 실험 결과를 비교하고 다시 해 볼 수 있다', '측정 오차가 0이 된다', '단위를 쓸 필요가 없어진다'], a: 0, ex: '같은 기준을 쓰면 결과를 비교·재현할 수 있고 부품도 서로 맞아요. 단, 측정 오차는 여전히 있어요.'}];
+const app = AppKit({
+  id: 'market', title: '뼘 시장 도량형 감독관', unit: '고1 · 과학탐구실험1 · 01 과학의 본성과 역사 · 2차시', back: '../../index.html', sim: 'sim.html#units', theme: 'chalk', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#2a4a3a', shirt: '#f4e8d0', skin: '#c8885a', hair: '#1a1210', hairStyle: 'bun', hat: 'band', hatColor: '#c0392b', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['뼘 시장에 새로 온 도량형 감독관님, 반가워요!', '이 시장 상인들은 저마다 자기 손 뼘으로 천을 재서 팔아요.', '손님이 120 cm(= 6뼘이라 믿고 산 길이)를 샀는데 정말 맞는지 표준 미터자로 재어 판정해 주세요!'], symbols: ['✋', '📏', 'cm', '⚖', '🌍', '🤝']},
+  modes: [{key: 'std', icon: '📏', name: '감독 근무 8건', desc: '뼘 시장 → 표준 시장'}, {key: 'fast', icon: '⚡', name: '빠른 감독', desc: '10건, 시간 짧게'}],
+  lead: '손님이 산 천이 탁자에 놓여요. <b>천을 눌러 끌면</b> 표준 미터자의 <b>눈금 바늘</b>이 움직여요 — 천 끝에 정확히 맞추고, 주문 길이와 비교해 <b>[부족] [공정] [초과]</b>로 판정해요(허용 ±2 cm).',
+  howto: ['자 눈금은 1 cm. 바늘을 천 끝에 맞추면 잰 값이 나와요.', '주문(cm)과 잰 값 차이가 2 cm 이내면 공정!', '후반에는 왕실 표준자가 보급돼요. 무엇이 달라질까요?', '이야기와 뼘 값은 게임용이에요(모형 한계).'],
+  recap: '몸(뼘·발)을 기준으로 재면 <b>사람마다 기준이 달라</b> 같은 수라도 길이가 달라요. 그래서 사회는 <b>모두가 같은 기준(표준)</b> — <b>도량형</b>을 쓰기로 약속했어요. 1790년대 프랑스는 1 m를 <b>자오선 길이의 1천만분의 1</b>로 정하고 백금 기준자를 만들었고, <b>미터 협약</b>을 거쳐 오늘의 <b>국제단위계</b>가 되었어요(지금은 빛의 속력으로 정의).',
+  startLabel: '감독 시작', options: []
+});
+const {S, sfx, toast} = app;
+const INS = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => INS[f] = Person.img(Person.svg({outfit: 'uniform', color: '#2a4a3a', shirt: '#f4e8d0', skin: '#c8885a', hair: '#1a1210', hairStyle: 'bun', hat: 'band', hatColor: '#c0392b', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 130})));
+const SELLER = SELL.map((s, i) => Person.img(Person.svg([{outfit: 'apron', color: '#e04a7a', shirt: '#fff', skin: '#f0c8a0', hair: '#1a1210', hairStyle: 'short'}, {outfit: 'apron', color: '#3d8cf0', shirt: '#fff', skin: '#e8b48a', hair: '#6a3a1a', hairStyle: 'pony'}, {outfit: 'apron', color: '#3fbf5a', shirt: '#fff', skin: '#8a5a3a', hair: '#e8e0d0', hairStyle: 'bob', eyes: 'glasses'}][i])));
+let phase = 'idle', mode = 'std', oi = -1, O = null, cloth = 0, needle = 50, measured = false, left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, drag = false, asked = 0, log = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function nextOrder(){ oi++; const N = mode === 'std' ? 8 : 10; if (mode === 'std' && oi === 4 && asked < 1) { asked = 1; oi--; phase = 'q'; tb.hidden = true; return choose(QS[0], () => { talk('👑 왕실 칙령: 오늘부터 모든 상인은 같은 표준자(1 m = 100 cm)로 잰다!', 'wow', 4.5); setTimeout(nextOrder, auto ? 300 : 3800); }); } if (oi >= N) return quiz(1);
+  const std = oi >= 4, si = Math.floor(Math.random() * 3), n = [5, 6, 7][Math.floor(Math.random() * 3)]; const want = std ? 100 + Math.floor(Math.random() * 6) * 10 : Math.round(n * 20); const len = std ? want + (Math.random() - .5) * 2.4 : n * SELL[si].span + (Math.random() - .5) * 1.5; O = {si, n, want, len: Math.round(len * 10) / 10, std}; needle = 20 + Math.random() * 30; measured = false; left = mode === 'fast' ? 12 : 20; app.setLevel(oi, N); phase = 'meas'; tb.hidden = false;
+  talk(std ? `📏 ${SELL[si].n}: "표준자로 ${want} cm 잘랐어요!" 확인해 주세요.` : `✋ ${SELL[si].n}: "내 손으로 ${n}뼘 = ${want} cm 잘랐어요!" (손님은 ${want} cm로 알고 샀어요)`, 'focus', 4); }
+function judge(k){ if (phase !== 'meas') return; const diff = O.len - O.want, real = Math.abs(diff) <= 2 ? 'f' : diff < 0 ? 's' : 'l', rd = Math.abs(needle - O.len); tot++; const right = k === real; if (right) { ok++; score += 30 + Math.max(0, Math.round(20 - rd * 10)); app.addScore(30 + Math.max(0, Math.round(20 - rd * 10))); sfx.ok(); } else sfx.bad(); log.push({n: SELL[O.si].n, want: O.want, len: O.len, std: O.std});
+  talk(`${right ? '✅ 바른 판정!' : '✖ 다시 봐요.'} 실제 길이 ${O.len.toFixed(1)} cm (주문 ${O.want} cm, 차이 ${diff > 0 ? '+' : ''}${diff.toFixed(1)} cm). ${O.std ? '같은 표준자로 재니 어느 가게든 거의 같아요.' : `이 상인의 한 뼘은 약 ${SELL[O.si].span} cm라 ${O.n}뼘 = ${(O.n * SELL[O.si].span).toFixed(0)} cm예요.`}`, right ? 'wow' : 'worry', 4.5);
+  app.panel('감독 일지', log.map(l => `<div style="font-size:12px">${l.std ? '📏' : '✋'} ${l.n}: 주문 ${l.want} → 실제 ${l.len} cm</div>`).join('')); phase = 'res'; tb.hidden = true; setTimeout(nextOrder, auto ? 400 : 4200); }
+function quiz(i){ if (i >= QS.length) return finish(); phase = 'q'; tb.hidden = true; choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; tb.hidden = true; const st = ok >= tot - 1 ? 3 : ok >= tot * .6 ? 2 : 1;
+  app.finish({stars: st, title: '감독 근무 끝 📏', summary: `바른 판정 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 기준이 사람마다 다르면 같은 수도 길이가 달라요 → 모두가 같은 <b>표준</b>(미터법 → 국제단위계)을 써서 비교·재현할 수 있게 됐어요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+tb.innerHTML = '<button type="button" class="s" data-k="s">⬇ 부족<small>주문보다 2 cm 넘게 짧음 · ←</small></button><button type="button" class="f" data-k="f">✅ 공정<small>±2 cm 안 · ↓</small></button><button type="button" class="l" data-k="l">⬆ 초과<small>2 cm 넘게 김 · →</small></button>'; tb.querySelectorAll('button').forEach(b => b.onclick = () => judge(b.dataset.k));
+function Lo(){ const W = S.w, H = S.h, nar = W < 720, rx = nar ? 14 : 60, rw = W - rx * 2 - (nar ? 0 : 180), ry = H * (nar ? .52 : .55); return {W, H, nar, rx, rw, ry, X: cm => rx + cm / 170 * rw, iX: x => (x - rx) / rw * 170}; }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'meas') return; drag = true; mv(e); }); app.stage.addEventListener('pointermove', e => { if (drag) mv(e); }); addEventListener('pointerup', () => drag = false);
+function mv(e){ const rc = app.stage.getBoundingClientRect(), L = Lo(); needle = Math.max(0, Math.min(170, L.iX(e.clientX - rc.left))); measured = true; }
+addEventListener('keydown', e => { if (phase !== 'meas') return; const m = {ArrowLeft: 's', ArrowDown: 'f', ArrowRight: 'l'}[e.key]; if (m) { e.preventDefault(); judge(m); } if (e.key === 'a') needle = Math.max(0, needle - .5); if (e.key === 'd') needle = Math.min(170, needle + .5); });
+app.onStart = o => { mode = o.mode || 'std'; oi = -1; score = 0; ok = 0; tot = 0; asked = 0; log = []; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('감독 일지', '<p>아직 기록이 없어요.</p>'); phase = 'wait'; talk('시장 문을 엽니다!', 'happy', 2); setTimeout(nextOrder, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .25) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase !== 'meas') return; if (Math.abs(needle - O.len) > .3) { needle += (O.len - needle) * .6; return; } const diff = O.len - O.want; judge(Math.abs(diff) <= 2 ? 'f' : diff < 0 ? 's' : 'l'); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'meas') { left -= dt; if (left <= 0) { tot++; sfx.bad(); talk(`⏰ 손님이 기다리다 가 버렸어요. 실제 길이는 ${O.len.toFixed(1)} cm였어요.`, 'worry', 3); phase = 'res'; tb.hidden = true; setTimeout(nextOrder, auto ? 300 : 3200); } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f4dcb0'); bg.addColorStop(1, '#c8a070'); g.fillStyle = bg; g.fillRect(0, 0, W, H); /* 차양 */ for (let i = 0; i < W / 60 + 1; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#f4f0e0'; g.beginPath(); g.moveTo(i * 60, 60); g.lineTo(i * 60 + 60, 60); g.lineTo(i * 60 + 60, 92); g.quadraticCurveTo(i * 60 + 30, 108, i * 60, 92); g.closePath(); g.fill(); } if (phase === 'idle' || !O) return; const L = Lo(), {rx, rw, ry, X, nar} = L;
+  /* 상인 */ const si = SELLER[O.si]; if (si.complete) g.drawImage(si, nar ? W - 110 : W - 200, ry - (nar ? 210 : 260), nar ? 90 : 150, nar ? 100 : 165); g.fillStyle = '#2a1406'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(SELL[O.si].n, nar ? W - 65 : W - 125, ry - (nar ? 100 : 86));
+  /* 탁자 */ g.fillStyle = '#8a5a2a'; g.fillRect(0, ry + 34, W, H - ry - 34); g.fillStyle = '#6a4020'; g.fillRect(0, ry + 34, W, 8);
+  /* 천 */ const cc = ['#e04a7a', '#3d8cf0', '#3fbf5a'][O.si]; const cg = g.createLinearGradient(0, ry - 26, 0, ry + 8); cg.addColorStop(0, cc); cg.addColorStop(1, '#2a1406'); g.fillStyle = cg; g.fillRect(X(0), ry - 26, X(O.len) - X(0), 30); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = X(0); x < X(O.len); x += 8) { g.beginPath(); g.moveTo(x, ry - 26); g.lineTo(x + 4, ry + 4); g.stroke(); }
+  /* 표준 미터자 */ g.fillStyle = '#f4e0a0'; rr(g, X(0) - 6, ry + 6, X(170) - X(0) + 12, 28, 4); g.fill(); g.strokeStyle = '#2a1406'; g.lineWidth = 1.5; g.stroke(); for (let c = 0; c <= 170; c++) { const x = X(c), h = c % 10 === 0 ? 14 : c % 5 === 0 ? 10 : 6; g.beginPath(); g.moveTo(x, ry + 6); g.lineTo(x, ry + 6 + h); g.stroke(); if (c % (nar ? 20 : 10) === 0) { g.fillStyle = '#2a1406'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText(c, x, ry + 31); } }
+  /* 바늘 + 확대경 */ const nx = X(needle); g.strokeStyle = '#c0182a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(nx, ry - 40); g.lineTo(nx, ry + 34); g.stroke(); g.fillStyle = '#c0182a'; g.beginPath(); g.moveTo(nx, ry - 34); g.lineTo(nx - 8, ry - 48); g.lineTo(nx + 8, ry - 48); g.closePath(); g.fill();
+  const zx = nar ? W / 2 : W * .42, zy = nar ? ry - 140 : ry - 150, zr = nar ? 48 : 60; g.save(); g.beginPath(); g.arc(zx, zy, zr, 0, 7); g.clip(); g.fillStyle = '#fff8e0'; g.fillRect(zx - zr, zy - zr, zr * 2, zr * 2); const zs = 12; const cx = needle; g.fillStyle = cc; g.fillRect(zx + (0 - cx) * zs, zy - 30, (O.len - 0) * zs, 26); g.strokeStyle = '#2a1406'; g.lineWidth = 1.5; for (let c = Math.floor(cx - 6); c <= cx + 6; c++) { const x = zx + (c - cx) * zs; g.beginPath(); g.moveTo(x, zy); g.lineTo(x, zy + (c % 10 === 0 ? 22 : c % 5 === 0 ? 16 : 10)); g.stroke(); if (c % 5 === 0) { g.fillStyle = '#2a1406'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(c, x, zy + 36); } } g.strokeStyle = '#c0182a'; g.lineWidth = 2; g.beginPath(); g.moveTo(zx, zy - 40); g.lineTo(zx, zy + 40); g.stroke(); g.restore(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; g.beginPath(); g.arc(zx, zy, zr, 0, 7); g.stroke(); g.fillStyle = '#2a1406'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText(`잰 값 ${needle.toFixed(1)} cm`, zx, zy + zr + 18);
+  /* 주문판 */ const pw = nar ? W - 16 : 260, px = nar ? 8 : 20, py = nar ? H - 150 : ry + 60; g.fillStyle = 'rgba(42,20,6,.88)'; rr(g, px, py, pw, 58, 10); g.fill(); g.fillStyle = '#fff4dc'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`🧾 주문 ${O.want} cm ${O.std ? '(표준자)' : `(${O.n}뼘)`}`, px + 10, py + 24); g.font = '800 12px sans-serif'; g.fillText(`⏱ ${Math.ceil(Math.max(0, left))}초 · 허용 ±2 cm`, px + 10, py + 46);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .56, 600), sx = 8, sy = nar ? 112 : 116; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,240,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1406'; g.lineWidth = 2; g.stroke(); const fi = INS[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#2a1406'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#f4dcb0'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4e0a0'; g.fillRect(W * .45, H * .55, W * .45, 26); for (let i = 0; i < 30; i++) { g.fillStyle = '#2a1406'; g.fillRect(W * .45 + i * W * .015, H * .55, 1.5, i % 5 ? 8 : 14); } g.fillStyle = '#e04a7a'; g.fillRect(W * .45, H * .55 - 28, W * .3 + Math.sin(tm) * 30, 26); };
+app.demo = [
+  {say: '천이 탁자에 놓이면 화면을 <b>눌러 끌어</b> 빨간 <b>바늘</b>을 천 끝에 맞춰요. 둥근 확대경으로 눈금을 정확히!', wait: 6000},
+  {say: '주문 길이와 비교해 <b>부족 · 공정(±2 cm) · 초과</b>를 판정해요. 같은 6뼘인데 왜 가게마다 다를까요?', wait: 6000}];
+</script>
+</body>
+</html>

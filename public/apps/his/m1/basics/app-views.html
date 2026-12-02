@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 같은 날, 다른 기억</title>
+<meta name="description" content="1776년 뉴욕 볼링 그린과 1919년 탑골공원의 3D 모형을 돌려, 그 자리에 있던 사람마다 다른 '기억'의 조각이 맞춰지는 자리를 찾는 게임 — 같은 일이 독립 · 반란 · 소요 · 나라의 뿌리로 다르게 기억되는 까닭(누가 · 언제 · 왜 남겼나)을 겪는다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.vw-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.vw-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:60%}
+.vw-hud span{background:rgba(20,22,34,.88);color:#f4ecd8;border:1.5px solid #d8b45a;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body)}
+.vw-hud b{font:700 15px var(--f-display);color:#f0c860}.vw-hud .low{background:#7a2418}
+.vw-wit{position:absolute;left:8px;top:44px;width:236px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.vw-wit button{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:center;text-align:left;border:1.5px solid #8a7a5a;border-left:6px solid var(--c);border-radius:4px;background:rgba(246,238,219,.95);color:#1c1e2a;padding:4px 6px;font:500 12px/1.4 var(--f-body);min-height:44px;cursor:pointer}
+.vw-wit button .nm{display:block;font:700 13.5px var(--f-body)}.vw-wit button b{color:#7a2418}
+.vw-wit button svg{width:40px;height:auto}
+.vw-wit button.done{opacity:.55;background:rgba(220,230,210,.95)}.vw-wit button.done .nm::after{content:' ✔';color:#2a7a3a}
+.vw-wit button.near{box-shadow:0 0 0 3px #f0c860}
+.vw-clue{display:none}
+.vw-alb{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;pointer-events:none}
+.vw-alb i{display:block;width:64px;height:40px;border:2px dashed rgba(240,200,96,.6);border-radius:3px;background:rgba(20,22,34,.5)}
+.vw-alb canvas{position:static!important;display:block;width:64px;height:40px;border:2px solid #f0c860;border-radius:3px}
+.vw-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,18,.72);z-index:6;padding:12px;pointer-events:auto}
+.vw-ev[hidden]{display:none}
+.vw-ev .c{max-width:680px;width:100%;color:#1c1e2a;border:1px solid #8a7a5a;padding:14px 16px;max-height:calc(100% - 8px);overflow:auto;background:#f6eedb;box-shadow:0 0 0 5px #d8b45a,0 0 0 7px #2a2440,0 14px 30px rgba(0,0,0,.6)}
+.vw-ev .pic{position:static!important;inset:auto!important;height:auto!important;aspect-ratio:16/10;display:block;width:100%;max-width:440px;margin:0 auto 8px;border:3px solid #2a2440;border-radius:2px}
+.vw-ev h3{margin:0 0 4px;font:700 21px var(--f-display);color:#2a2440}
+.vw-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.65}.vw-ev small{color:#5a4a3a}
+.vw-ev .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px;line-height:1.5;margin:0 0 8px}.vw-ev .kv dt{font-weight:700;color:#7a2418}.vw-ev .kv dd{margin:0}
+.vw-ev .names{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.vw-ev .names span{border:2px solid var(--c);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;background:#fff}
+.vw-ev .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.vw-ev button{border:2px solid #1c1e2a;border-radius:3px;background:linear-gradient(#fffaf0,#ecdcb8);color:#1c1e2a;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1c1e2a}
+.vw-ev button.go2{background:linear-gradient(#3a3462,#2a2440);color:#f6eedb}
+#stage .toast{top:auto;bottom:16%;font-size:15px;max-width:min(92%,540px);white-space:normal;text-align:center}
+@media (max-width:640px){.vw-wit .cl{display:none}.vw-clue{display:block;position:absolute;left:6px;right:6px;bottom:104px;background:rgba(246,238,219,.95);color:#1c1e2a;border-left:6px solid var(--c);border-radius:4px;padding:4px 8px;font:500 12.5px/1.45 var(--f-body)}.vw-clue b{color:#7a2418}.vw-clue:empty{display:none}.vw-hud{max-width:none;right:8px}.vw-hud span{font-size:11.5px;padding:1px 6px}.vw-hud b{font-size:13px}
+  .vw-wit{left:6px;right:6px;top:auto;bottom:54px;width:auto;flex-direction:row;gap:4px}.vw-wit button{grid-template-columns:1fr;flex:1;min-width:0;padding:3px 4px;text-align:center;font-size:0}.vw-wit button svg{display:none}.vw-wit button .nm{font-size:12px}
+  .vw-alb{left:6px;right:6px;justify-content:center}.vw-alb i,.vw-alb canvas{width:52px;height:32px}.vw-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script type="module">
+/* ===================== 같은 날, 다른 기억 (역사① 1단원 2차시 · 역사는 왜 배우는가) =====================
+   착안(원리만): 시점 맞추기 퍼즐(흩어진 조각이 꼭 한 자리에서 볼 때만 그림이 된다)의 '맞춰지는 순간' + 시간 제한.
+   역사① 처음 쓰는 조작: 3D 모형을 끌어 돌리기(좌우 = 둘레, 위아래 = 높이). 정사영 카메라라 '그 사람의 자리'에서만 조각이 이어진다.
+   역사 지식이 곧 규칙:
+   · 같은 날을 겪은(또는 나중에 그린) 사람마다 선 자리가 다르다 — 그 자리를 찾아야 그 사람의 기억이 보인다(관점).
+   · 1776.7.9 뉴욕: 독립 선언서 낭독 → 그날 저녁 볼링 그린의 조지 3세 기마상(금칠한 납, 1770)을 끌어내림.
+     병사(독립) · 국왕파(반란) · 코네티컷 리치필드(납을 녹여 총알 42,088발) · 화가 오어텔(1852~53, 80년 뒤 '영웅의 순간' — 여성 · 아이 · 원주민 가족을 그려 넣음).
+   · 1919.3.1 서울 탑골공원: 팔각정에서 독립 선언서 낭독, 만세 → 거리로. 학생(독립 만세) · 총독부 쪽 신문('소요') · 스코필드(사진으로 세계에 알림) · 오늘의 나(3·1절, 헌법 전문).
+   · 끝에 같은 일의 '이름'을 견준다 — 기억은 누군가 고른다(기념일 · 동상 · 그림 · 신문 · 교과서).
+   모형의 한계: 건물 · 사람 자리는 대강이다. 사람의 말은 그때 처지를 간추린 것이고, 기억 그림은 사료가 아니라 게임 그림이다. */
+import * as THREE from '../../assets/vendor/three.module.min.js';
+const D = Draw, TAU = Math.PI * 2, RAD = Math.PI / 180, INK = '#2a1a12';
+
+/* ---------- 사람 ---------- */
+const P = {
+  soldier: {hat: 'tricorn', wig: '#e8e2d6', hatColor: '#1a1816', coat: 'tunic', robe: '#2a3a6a', trim: '#d8c090', sash: '#f4f0e6', pants: '#d8ceb8', skin: '#f0c8a0', boots: '#1a1410', face: 'happy'},
+  sailor: {hat: 'flatcap', hatColor: '#2a2a3a', hair: '#5a3a20', coat: 'tunic', robe: '#e8e4d8', trim: '#2a3a6a', sash: '#c8302a', pants: '#e8e4d8', skin: '#e8b890', boots: '#2a1a10', face: 'happy'},
+  citizen: {hat: 'tricorn', wig: '#6a4a2a', hatColor: '#2a221a', coat: 'tunic', robe: '#7a4a2a', trim: '#e8dcc0', sash: '#5a3a22', pants: '#d8ceb8', skin: '#e8b890', boots: '#3a2a1a', face: 'wow'},
+  loyalist: {hat: 'periwig', wig: '#f2eee6', coat: 'caftan', robe: '#5a2a3a', trim: '#e8dcc0', sash: '#5a2a3a', skin: '#f2d0b0', boots: '#1a1410', face: 'worry', prop: 'scroll'},
+  woman: {hat: 'mobcap', band: '#6a5a48', hair: '#5a3a20', hairStyle: 'bun', coat: 'caftan', robe: '#6a5a7a', trim: '#e8e0d0', sash: '#e8e0d0', skin: '#f0c8a0', boots: '#2a1a10', face: 'focus'},
+  woman2: {hat: 'mobcap', band: '#8a3a2a', hair: '#8a5a2a', hairStyle: 'bun', coat: 'caftan', robe: '#8a5a3a', trim: '#f4f0e6', sash: '#f4f0e6', skin: '#f2c8a4', boots: '#3a2a1a', face: 'smile'},
+  painter: {hat: 'tophat', hatColor: '#1a1a1a', hair: '#5a3a22', beard: 'short', coat: 'caftan', robe: '#2a2a2a', trim: '#e8e0d0', sash: '#2a2a2a', skin: '#f0c8a8', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  student: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'po', robe: '#f1ece2', trim: '#f1ece2', sash: '#3a4a6a', skin: '#f0c8a0', boots: '#2a2a2a', face: 'focus', prop: 'scroll'},
+  elder: {hat: 'gat', hair: '#1a1210', beard: 'long', coat: 'po', robe: '#f4f0e4', trim: '#f4f0e4', sash: '#5a5a6a', skin: '#e8c098', boots: '#2a2a2a', face: 'happy'},
+  hanwoman: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'po', robe: '#f1ece2', trim: '#3a4a6a', sash: '#7a3a22', skin: '#f0c8a0', boots: '#2a2a2a', face: 'happy'},
+  boy: {hat: 'none', hair: '#1a1210', hairStyle: 'braid', coat: 'po', robe: '#ece6da', trim: '#ece6da', sash: '#8a4a2a', skin: '#f0c8a0', boots: '#2a2a2a', face: 'happy'},
+  police: {hat: 'kepi', hatColor: '#1a1a2a', band: '#c8302a', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#22242e', trim: '#c9a14a', sash: '#c9a14a', pants: '#22242e', skin: '#f0c8a0', boots: '#1a1410', face: 'worry'},
+  reporter: {hat: 'flatcap', hatColor: '#3a3a3a', hair: '#1a1210', glasses: true, coat: 'tunic', robe: '#3a3a3a', trim: '#e8e0d0', sash: '#3a3a3a', pants: '#3a3a3a', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  schofield: {hat: 'none', hair: '#8a6a4a', beard: 'mustache', glasses: true, coat: 'tunic', robe: '#4a4a52', trim: '#e8e0d0', sash: '#4a4a52', pants: '#4a4a52', skin: '#f2d0b0', boots: '#1a1410', face: 'focus', prop: 'camera'},
+  me: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'tunic', robe: '#2a6aa8', trim: '#f4f4f0', sash: '#f4f4f0', pants: '#2a2a3a', skin: '#f0c8a0', boots: '#f4f4f0', face: 'happy'}};
+const STATUE = {size: 200, color: '#c9a040', mane: '#a8802a', saddle: '#b08a30', rider: {hat: 'none', hair: '#b08a30', coat: 'tunic', robe: '#d4b048', trim: '#f0d878', sash: '#b08a30', pants: '#c9a040', skin: '#d8b450', boots: '#b08a30', face: 'focus', pose: 'point'}};
+const svgC = {}; const psvg = (k, o) => { const key = k + JSON.stringify(o || {}); return svgC[key] || (svgC[key] = Figure.person(Object.assign({size: 112, pose: 'stand'}, P[k], o || {}))); };
+const IMGS = []; const imgC = {};
+const pimg = (k, pose, face) => { const key = k + (pose || '') + (face || ''); if (!imgC[key]) { imgC[key] = Figure.img(Figure.person(Object.assign({size: 160}, P[k], {pose: pose || 'stand'}, face ? {face} : {}))); IMGS.push(imgC[key]); } return imgC[key]; };
+let horseImg = null; const himg = () => horseImg || (horseImg = Figure.img(Figure.horse(STATUE)), IMGS.push(horseImg), horseImg);
+const fig = (g, k, x, y, h, pose, face, flip) => { const im = pimg(k, pose, face); if (!im.complete || !im.naturalWidth) return; const w = h * 200 / 262; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore(); };
+
+/* ---------- 기억 그림 (640 × 400) ---------- */
+const PW = 640, PH = 400;
+function sky(g, a, b){ const gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, PW, PH); }
+function caption(g, t, sub, dark){ g.fillStyle = dark ? 'rgba(20,16,12,.82)' : 'rgba(246,238,219,.92)'; g.fillRect(0, PH - 58, PW, 58); g.fillStyle = dark ? '#f0c860' : '#7a2418'; g.fillRect(0, PH - 58, PW, 3);
+  D.text(g, t, PW / 2, PH - 36, {size: 25, weight: 700, color: dark ? '#f6eedb' : '#1c1e2a'}); D.text(g, sub, PW / 2, PH - 12, {size: 14, weight: 700, color: dark ? '#d8c8a0' : '#5a4a3a'}); }
+function statueAt(g, x, y, s, rot){ const im = himg(); g.save(); g.translate(x, y); g.rotate(rot || 0); if (im.complete && im.naturalWidth) g.drawImage(im, -s * .5, -s * 1.16, s, s * 1.16); g.restore(); }
+function pedestal(g, x, y, w, h){ g.fillStyle = '#e8e4dc'; g.fillRect(x - w / 2, y, w, h); g.fillStyle = '#c8c4bc'; g.fillRect(x - w / 2, y + h - 8, w, 8); g.strokeStyle = INK; g.lineWidth = 2.5; g.strokeRect(x - w / 2, y, w, h); g.fillStyle = '#d8d4cc'; g.fillRect(x - w / 2 - 8, y - 8, w + 16, 10); g.strokeRect(x - w / 2 - 8, y - 8, w + 16, 10); }
+function rowHouses(g, y, col, n){ for (let i = 0; i < n; i++) { const x = i * PW / n, w = PW / n - 6, h = 70 + (i * 37) % 50; g.fillStyle = col; g.fillRect(x, y - h, w, h + 4); g.beginPath(); g.moveTo(x - 2, y - h); g.lineTo(x + w / 2, y - h - 30); g.lineTo(x + w + 2, y - h); g.fill(); g.fillStyle = 'rgba(255,200,110,.55)'; for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) if ((i + r + c) % 3) g.fillRect(x + 12 + c * (w - 34), y - h + 14 + r * 26, 10, 14); } }
+function torch(g, x, y){ g.strokeStyle = '#4a2a14'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y - 40); g.stroke(); D.glow(g, x + 4, y - 46, 40, '255,170,60', .55); g.fillStyle = '#ffcc55'; g.beginPath(); g.ellipse(x + 4, y - 48, 6, 11, 0, 0, TAU); g.fill(); }
+function taegeuk(g, x, y, w){ const h = w * .66; g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h + w * .9); g.stroke(); g.fillStyle = '#fbf8f0'; g.fillRect(x, y, w, h); g.strokeStyle = '#8a8070'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
+  const cx = x + w / 2, cy = y + h / 2, r = h * .25; g.fillStyle = '#c8302a'; g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.fill(); g.fillStyle = '#1f4e9a'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI); g.fill();
+  g.fillStyle = '#1a1a1a'; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { for (let k = 0; k < 3; k++) g.fillRect(cx + sx * w * .33 - w * .06, cy + sy * h * .3 - h * .08 + k * h * .06, w * .12, h * .035); }); }
+function palgak(g, x, y, s){ /* 팔각정: 기단 · 기둥 · 두 겹 지붕 */ g.fillStyle = '#b8b0a0'; g.fillRect(x - s, y - s * .12, s * 2, s * .14); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x - s, y - s * .12, s * 2, s * .14);
+  [-.8, -.3, .3, .8].forEach(k => { g.fillStyle = '#8a2a1a'; g.fillRect(x + k * s - 5, y - s * .78, 10, s * .66); g.strokeRect(x + k * s - 5, y - s * .78, 10, s * .66); });
+  g.fillStyle = '#3a8a6a'; g.fillRect(x - s * .92, y - s * .84, s * 1.84, s * .08);
+  const roof = (yy, ww, hh) => { g.fillStyle = '#3a3a40'; g.beginPath(); g.moveTo(x - ww, yy); g.quadraticCurveTo(x - ww * .6, yy - hh * .25, x - ww * .45, yy - hh); g.lineTo(x + ww * .45, yy - hh); g.quadraticCurveTo(x + ww * .6, yy - hh * .25, x + ww, yy); g.quadraticCurveTo(x, yy - hh * .2, x - ww, yy); g.fill(); g.strokeStyle = INK; g.stroke(); };
+  roof(y - s * .8, s * 1.25, s * .32); g.fillStyle = '#8a2a1a'; g.fillRect(x - s * .5, y - s * 1.2, s, s * .14); roof(y - s * 1.08, s * .85, s * .34); g.fillStyle = '#c8a040'; g.beginPath(); g.arc(x, y - s * 1.45, 6, 0, TAU); g.fill(); }
+function stone(g, x, y, s, glass){ for (let k = 0; k < 10; k++) { const w = s * (1 - k * .06), yy = y - k * s * .22; g.fillStyle = k % 2 ? '#dcd8d0' : '#ece8e0'; g.fillRect(x - w / 2, yy - s * .16, w, s * .16); g.strokeStyle = '#6a6a6a'; g.lineWidth = 1.5; g.strokeRect(x - w / 2, yy - s * .16, w, s * .16); g.fillStyle = '#8a8a8a'; g.fillRect(x - w / 2 - 4, yy - s * .2, w + 8, s * .05); }
+  if (glass) { g.fillStyle = 'rgba(180,220,240,.25)'; g.fillRect(x - s * .8, y - s * 2.6, s * 1.6, s * 2.65); g.strokeStyle = '#4a6a7a'; g.lineWidth = 3; g.strokeRect(x - s * .8, y - s * 2.6, s * 1.6, s * 2.65); g.beginPath(); g.moveTo(x - s * .8, y - s * 2.6); g.lineTo(x, y - s * 3); g.lineTo(x + s * .8, y - s * 2.6); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(x - s * .6, y - s * 2.3); g.lineTo(x - s * .3, y - s * .6); g.stroke(); } }
+function hanok(g, y, n, col){ for (let i = 0; i < n; i++) { const x = i * PW / n - 10, w = PW / n + 14; g.fillStyle = '#e8e0d0'; g.fillRect(x + 8, y - 30, w - 16, 30); g.fillStyle = col || '#4a4a52'; g.beginPath(); g.moveTo(x, y - 26); g.quadraticCurveTo(x + w * .2, y - 34, x + w * .3, y - 48); g.lineTo(x + w * .7, y - 48); g.quadraticCurveTo(x + w * .8, y - 34, x + w, y - 26); g.closePath(); g.fill(); } }
+
+const PICS = {
+  soldier(g){ sky(g, '#1a2040', '#8a4a2a'); rowHouses(g, 300, '#3a2a2a', 6); g.fillStyle = '#5a4a3a'; g.fillRect(0, 300, PW, 100);
+    pedestal(g, 330, 214, 110, 90); statueAt(g, 320, 218, 220, -.42); g.strokeStyle = '#c8a870'; g.lineWidth = 3; [[150, 300], [190, 318], [110, 312]].forEach(([x, y]) => { g.beginPath(); g.moveTo(262, 92); g.quadraticCurveTo(200, 170, x + 20, y - 70); g.stroke(); });
+    [[100, 'sailor', 'point'], [150, 'soldier', 'point'], [200, 'citizen', 'point'], [60, 'soldier', 'cheer'], [470, 'sailor', 'cheer'], [530, 'soldier', 'cheer'], [590, 'citizen', 'stand']].forEach(([x, k, p], i) => fig(g, k, x, 352 + (i % 2) * 8, 118, p, null, x < 300));
+    torch(g, 250, 330); torch(g, 610, 320); caption(g, '“이제 왕은 우리 왕이 아니다!”', '대륙군 병사의 기억 · 1776년 7월 9일 저녁, 동상 앞에서', true); },
+  loyalist(g){ sky(g, '#0e1426', '#2a3a5a'); g.fillStyle = '#1e2638'; g.fillRect(0, 230, PW, 170); g.fillStyle = '#3a4a3a'; g.beginPath(); g.ellipse(320, 290, 190, 52, 0, 0, TAU); g.fill();
+    pedestal(g, 320, 250, 54, 40); g.save(); g.translate(360, 288); g.rotate(1.35); const im = himg(); if (im.complete) { g.globalAlpha = .9; g.drawImage(im, -55, -128, 110, 128); } g.restore();
+    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = 320 + Math.cos(a) * 150, y = 292 + Math.sin(a) * 42; g.fillStyle = '#0a0c14'; g.beginPath(); g.ellipse(x, y - 14, 6, 14, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(x, y - 32, 6, 0, TAU); g.fill(); if (i % 4 === 0) D.glow(g, x + 6, y - 46, 22, '255,160,60', .7); }
+    /* 부서진 왕관 장식(울타리 꼭대기) */ g.save(); g.translate(150, 300); g.rotate(-.5); g.fillStyle = '#d4a838'; g.beginPath(); g.moveTo(-26, 10); g.lineTo(-26, -14); g.lineTo(-14, -2); g.lineTo(0, -20); g.lineTo(14, -2); g.lineTo(26, -14); g.lineTo(26, 10); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); g.restore(); g.strokeStyle = '#d4a838'; g.lineWidth = 2; g.beginPath(); g.moveTo(178, 318); g.lineTo(190, 312); g.stroke();
+    /* 창틀 */ g.fillStyle = '#2a1a14'; g.fillRect(0, 0, PW, 22); g.fillRect(0, 0, 22, PH); g.fillRect(PW - 22, 0, 22, PH); g.fillRect(PW / 2 - 7, 0, 14, PH); g.fillRect(0, 160, PW, 12);
+    fig(g, 'loyalist', 560, 352, 130, 'stand', 'worry', true); caption(g, '“폭도들의 반란이다”', '국왕파 뉴욕 사람의 기억 · 높은 창에서 내려다본 밤', true); },
+  litchfield(g){ g.fillStyle = '#4a3020'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#6a4a30'; for (let i = 0; i < 8; i++) g.fillRect(0, i * 50, PW, 2); g.fillStyle = '#2a1a10'; g.fillRect(40, 70, 220, 230); g.fillStyle = '#1a0e08'; g.fillRect(70, 150, 160, 150); D.glow(g, 150, 260, 110, '255,140,40', .75); g.fillStyle = '#ff8a2a'; [[120, 290], [150, 280], [180, 292]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 14, y + 10); g.quadraticCurveTo(x, y - 40, x + 14, y + 10); g.fill(); });
+    g.fillStyle = '#3a3a3a'; g.beginPath(); g.ellipse(150, 238, 46, 18, 0, 0, TAU); g.fill(); g.fillStyle = '#c8c4bc'; g.beginPath(); g.ellipse(150, 232, 38, 10, 0, 0, TAU); g.fill();
+    g.fillStyle = '#7a5a3a'; g.fillRect(300, 270, 300, 18); g.fillRect(320, 288, 12, 60); g.fillRect(570, 288, 12, 60); for (let i = 0; i < 60; i++) { g.fillStyle = '#9a9a98'; g.beginPath(); g.arc(470 + (i % 12) * 8 - (i > 35 ? 4 : 0), 266 - Math.floor(i / 12) * 6, 4, 0, TAU); g.fill(); }
+    g.fillStyle = '#f2ead6'; g.fillRect(330, 236, 96, 32); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(330, 236, 96, 32); D.text(g, '42,088', 378, 253, {size: 20, weight: 900, color: '#7a2418'});
+    fig(g, 'woman', 300, 354, 140, 'point'); fig(g, 'woman2', 600, 352, 128, 'stand', 'focus', true); fig(g, 'boy', 250, 356, 84, 'stand', 'wow'); caption(g, '왕의 납이 총알 42,088발로', '코네티컷 리치필드 여성들의 기억 · 동상은 보지 못했다', true); },
+  oertel(g){ sky(g, '#9ac0e0', '#f4e8c8'); g.fillStyle = '#e8d8b0'; g.beginPath(); g.moveTo(0, 210); for (let x = 0; x <= PW; x += 40) g.lineTo(x, 200 + Math.sin(x * .02) * 8); g.lineTo(PW, PH); g.lineTo(0, PH); g.fill(); g.fillStyle = '#8aa070'; g.fillRect(0, 230, PW, 170);
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#5a7a4a'; g.beginPath(); g.arc(40 + i * 140, 190, 40, 0, TAU); g.fill(); }
+    pedestal(g, 330, 196, 100, 82); statueAt(g, 320, 200, 200, -.55); g.strokeStyle = '#8a6a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(246, 92); g.quadraticCurveTo(200, 180, 170, 290); g.stroke();
+    [[90, 'woman2', 'cheer', 'happy'], [150, 'citizen', 'point', 'happy'], [200, 'soldier', 'point', 'happy'], [470, 'woman', 'cheer', 'happy'], [540, 'sailor', 'cheer', 'happy'], [600, 'citizen', 'cheer', 'happy']].forEach(([x, k, p, f], i) => fig(g, k, x, 352 + (i % 2) * 6, 120, p, f, x < 300)); fig(g, 'boy', 420, 356, 70, 'cheer', 'happy');
+    /* 금 액자 */ g.strokeStyle = '#c8a040'; g.lineWidth = 16; g.strokeRect(8, 8, PW - 16, PH - 74); g.strokeStyle = '#7a5a20'; g.lineWidth = 2; g.strokeRect(16, 16, PW - 32, PH - 90); caption(g, '「조지 3세 동상 끌어내리기」', '화가 요하네스 오어텔의 그림 · 약 80년 뒤(1852~53)', false); },
+  student(g){ sky(g, '#c8d8e0', '#f0ece0'); g.fillStyle = '#c8b898'; g.fillRect(0, 260, PW, 140); palgak(g, 320, 262, 120); fig(g, 'student', 320, 252, 96, 'point', 'focus');
+    [[60, 'elder', 'cheer'], [120, 'hanwoman', 'cheer'], [180, 'student', 'cheer'], [450, 'boy', 'cheer'], [510, 'elder', 'cheer'], [580, 'student', 'cheer']].forEach(([x, k, p], i) => fig(g, k, x, 356 + (i % 2) * 6, 112, p, 'happy', x > 320)); taegeuk(g, 92, 210, 42); taegeuk(g, 540, 200, 46); taegeuk(g, 222, 226, 36);
+    caption(g, '“대한 독립 만세!”', '학생의 기억 · 1919년 3월 1일 오후, 탑골공원 팔각정', false); },
+  reporter(g){ g.fillStyle = '#e8e2d0'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#2a2a2a'; g.fillRect(24, 22, PW - 48, 4); g.fillRect(24, 72, PW - 48, 2); D.text(g, '총독부 쪽 신문', 120, 50, {size: 22, weight: 900, color: '#2a2a2a'}); D.text(g, '1919년 3월', 540, 50, {size: 14, weight: 700, color: '#4a4a4a'});
+    D.text(g, '騷擾 소요', 210, 118, {size: 52, weight: 900, color: '#1a1a1a'}); D.text(g, '— 질서를 어지럽힌 무리', 210, 160, {size: 18, weight: 700, color: '#3a3a3a'});
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 9; r++) { g.fillStyle = '#9a968c'; g.fillRect(30 + c * 180, 184 + r * 16, 160 - (r === 8 ? 60 : 0), 6); }
+    g.fillStyle = '#d0cabc'; g.fillRect(400, 90, 210, 230); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.strokeRect(400, 90, 210, 230); g.save(); g.beginPath(); g.rect(400, 90, 210, 230); g.clip(); g.filter = 'grayscale(1) contrast(1.2)'; fig(g, 'police', 560, 318, 150, 'stand', 'focus', true); fig(g, 'elder', 440, 318, 96, 'cheer', 'wow'); fig(g, 'student', 490, 322, 92, 'cheer', 'wow'); g.filter = 'none'; g.restore();
+    caption(g, '“소요 — 질서를 어지럽힌 일”', '조선 총독부 쪽 신문의 기억 · 담 밖에서 본 그날', false); },
+  schofield(g){ g.fillStyle = '#f4efe2'; g.fillRect(0, 0, PW, PH); g.save(); g.beginPath(); g.rect(26, 20, PW - 52, PH - 98); g.clip(); g.filter = 'sepia(.85) contrast(1.05)'; sky(g, '#d8d0c0', '#c0b090'); hanok(g, 200, 7); g.fillStyle = '#a89878'; g.fillRect(0, 200, PW, 200);
+    for (let i = 0; i < 11; i++) fig(g, ['elder', 'student', 'hanwoman', 'boy'][i % 4], 50 + i * 54, 300 + (i % 3) * 6, 104 - (i % 3) * 8, 'cheer', 'happy', i % 2); taegeuk(g, 160, 170, 34); taegeuk(g, 430, 160, 38); g.filter = 'none'; g.restore();
+    g.strokeStyle = '#6a5a3a'; g.lineWidth = 2; g.strokeRect(26, 20, PW - 52, PH - 98); [[26, 20], [PW - 26, 20], [26, PH - 78], [PW - 26, PH - 78]].forEach(([x, y]) => { g.fillStyle = '#3a2a1a'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x < 99 ? 18 : -18), y); g.lineTo(x, y + (y < 99 ? 18 : -18)); g.fill(); });
+    caption(g, '세계가 보아야 할 장면', '스코필드의 기억 · 사진기로 남긴 만세 행렬', false); },
+  me(g){ sky(g, '#7ab8e8', '#e8f0f4'); g.fillStyle = '#6a6a72'; [[0, 60], [90, 110], [530, 80], [590, 130]].forEach(([x, h]) => g.fillRect(x, 230 - h, 90, h)); g.fillStyle = '#c8c0b0'; g.fillRect(0, 250, PW, 150);
+    palgak(g, 220, 252, 90); stone(g, 470, 250, 46, true); taegeuk(g, 80, 200, 40); taegeuk(g, 600, 196, 36);
+    [[90, 'me', 'cheer'], [150, 'hanwoman', 'stand'], [330, 'elder', 'stand'], [380, 'me', 'point'], [570, 'boy', 'cheer']].forEach(([x, k, p], i) => fig(g, k, x, 356 + (i % 2) * 6, 104, p, 'happy', x > 320));
+    caption(g, '해마다 3월 1일, 다시 읽는다', '오늘 나의 기억 · 3·1절 기념 행사, 석탑은 유리 보호각 안에', false); }};
+
+/* ---------- 막 · 증인 ---------- */
+const ACTS = [
+  {key: '1776', name: '1776 뉴욕 볼링 그린', when: '1776년 7월 9일 저녁', ground: '#6a5a40', bg: '#141826',
+    pre: '독립 선언서가 뉴욕의 군대 앞에서 낭독된 날 저녁. 볼링 그린 광장의 <b>영국 왕 조지 3세 기마상</b>(금칠한 납, 1770)이 밧줄에 끌려 쓰러졌다. 그 자리에 있던(또는 나중에 그린) 네 사람의 기억을 찾아요.',
+    W: [
+      {k: 'soldier', who: '대륙군 병사', c: '#2a5ab0', yaw: 180, pitch: 8, clue: '북쪽 브로드웨이에서 몰려왔다. 밧줄을 잡고 <b>낮은 자리</b>에서 올려다보았다.', name: '독립 · 혁명',
+        kv: [['누가 · 언제', '그 자리에 있던 병사 · 선원 · 시민, 그날 저녁'], ['남긴 것', '왕과의 결별 — 우리는 독립한다'], ['빠진 것', '다음 날 워싱턴은 병사들이 이 일에 끼어든 것을 ‘무질서’라며 꾸짖었다.']]},
+      {k: 'loyalist', who: '국왕파 뉴욕 사람', c: '#7a2a4a', yaw: 35, pitch: 52, clue: '남쪽 요새 가까운 집의 <b>높은 창</b>에서 내려다보았다.', name: '반란',
+        kv: [['누가 · 언제', '영국 왕에게 충성하던 뉴욕 사람, 그날 밤'], ['남긴 것', '왕의 권위가 부서진 밤 — 반란'], ['빠진 것', '사람들이 왜 화가 났는지. 동상 머리는 국왕 편 사람들이 몰래 챙겨 영국으로 보냈다고 전한다.']]},
+      {k: 'woman', who: '리치필드의 여성', c: '#3a7a3a', yaw: 95, pitch: 18, clue: '동상은 보지 못했다. 납 조각이 실려 간 <b>동쪽 강가</b> 길 쪽, 낮은 자리.', name: '전쟁 준비',
+        kv: [['누가 · 언제', '코네티컷 리치필드의 여성 · 아이들, 몇 주 뒤'], ['남긴 것', '숫자(장부) — 녹인 납으로 총알 42,088발'], ['빠진 것', '동상 앞의 함성 — 그들은 그 밤을 보지 못했다.']]},
+      {k: 'painter', who: '화가 오어텔', c: '#b08a20', yaw: 275, pitch: 68, clue: '약 80년 뒤 그림으로 그렸다. 서쪽 <b>하늘 높이</b>에서 내려다보듯 한눈에.', name: '영웅의 순간',
+        kv: [['누가 · 언제', '독일에서 온 화가 요하네스 오어텔, 약 80년 뒤(1852~53)'], ['남긴 것', '하나 된 나라가 태어난 ‘영웅의 순간’ — 밝은 낮처럼'], ['빠진 것', '밤 · 혼란 · 반대한 사람들. 그 자리에 있었을 것 같지 않은 여성 · 아이 · 원주민 가족을 그려 넣었다.']]}],
+    post: ['같은 밤, 네 개의 이름', '같은 밤이 <b>독립</b>도, <b>반란</b>도, <b>전쟁 준비</b>도, <b>영웅의 순간</b>도 된다. 기억은 <b>누가 · 언제 · 어디서 · 왜</b> 남겼는지에 따라 달라진다. 80년 뒤 그림은 1776년의 사료라기보다 <b>1850년대 미국 사람들이 기억하고 싶던 독립</b>의 사료다.']},
+  {key: '1919', name: '1919 서울 탑골공원', when: '1919년 3월 1일 오후', ground: '#8a8070', bg: '#141c1e',
+    pre: '1919년 3월 1일 오후 2시 무렵, 탑골공원(그때 이름 파고다 공원) <b>팔각정</b>에서 한 학생이 독립 선언서를 읽었다. 같은 날을 서로 다른 자리에서 본 네 사람의 기억을 찾아요.',
+    W: [
+      {k: 'student', who: '선언서를 읽은 학생', c: '#c8302a', yaw: 180, pitch: 10, clue: '북쪽 <b>정문</b>(종로 쪽)으로 들어와 팔각정을 <b>낮은 자리</b>에서 바라보았다.', name: '독립 만세',
+        kv: [['누가 · 언제', '팔각정에 모인 학생 · 시민, 그날 오후'], ['남긴 것', '우리는 독립한 나라 — 태극기와 만세, 거리로'], ['빠진 것', '민족 대표 33인 가운데 여럿은 같은 시각 가까운 태화관에 따로 모였다.']]},
+      {k: 'reporter', who: '총독부 쪽 신문', c: '#4a4a4a', yaw: 40, pitch: 48, clue: '담 밖, 남동쪽 <b>높은 건물</b>에서 내려다보았다.', name: '소요',
+        kv: [['누가 · 언제', '조선 총독부와 그 기관지 『매일신보』, 며칠 뒤'], ['남긴 것', '‘소요’ — 소란을 일으켜 질서를 어지럽힌 일, 처벌할 일'], ['빠진 것', '사람들이 무엇을 바랐는지 — 독립.']]},
+      {k: 'schofield', who: '스코필드', c: '#2a6a8a', yaw: 270, pitch: 24, clue: '서쪽에서 사진기를 들었다. <b>조금 높은</b> 자리.', name: '세계에 알릴 일',
+        kv: [['누가 · 언제', '캐나다에서 온 세브란스 의학 전문학교 교수 스코필드, 1919년'], ['남긴 것', '만세 시위 사진, 뒤이은 제암리 학살 조사 — 바깥 세상이 볼 증거. 뒤에 ‘34번째 민족 대표’라 불렸다.'], ['빠진 것', '사진틀 밖의 일 — 사진도 찍은 사람이 고른 장면이다.']]},
+      {k: 'me', who: '오늘의 나', c: '#2a6aa8', yaw: 100, pitch: 72, clue: '100년 뒤, 동쪽 <b>하늘 높이</b>에서 공원 전체를 내려다본다.', name: '나라의 뿌리',
+        kv: [['누가 · 언제', '2026년의 우리'], ['남긴 것', '1949년 3·1절이 국경일이 되었고, 헌법 전문은 ‘3·1 운동으로 건립된 대한민국 임시 정부의 법통’을 잇는다고 적는다 — 우리가 누구인지'], ['빠진 것', '이름 없이 다치고 갇힌 수많은 사람들 — 그래서 더 찾아 기록한다.']]}],
+    post: ['같은 날, 네 개의 이름', '같은 날이 <b>독립 만세</b>도, <b>소요</b>도, <b>세계에 알릴 일</b>도, <b>나라의 뿌리</b>도 된다. 총독부가 붙인 이름 ‘소요’는 그 이름을 붙인 쪽의 처지를 보여 준다. 오늘 우리가 3·1절을 기념하는 것도 <b>공동체가 고른 기억</b>이다.']}];
+
+/* ---------- 3D ---------- */
+const app = AppKit({
+  id: 'm1-views', theme: 'diorama', immersive: true, dark: true, back: '../index.html#u1', players: false,
+  title: '같은 날, 다른 기억', unit: '역사① 1단원 2차시 · 역사는 왜 배우는가',
+  lead: '같은 날도 <b>어디에 서서 보았는지</b>, <b>언제 남겼는지</b>에 따라 다르게 기억된다. 모형을 돌려 그 사람의 자리를 찾으면 흩어진 기억의 조각이 하나의 그림이 된다 — 1776 뉴욕, 1919 서울.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.me)),
+    say: ['같은 날, 같은 자리.\n그런데 기억은 왜 다를까?', '모형을 돌려 그 사람이\n서 있던 자리를 찾아요.', '조각이 맞춰지면\n그 사람의 기억이 보여요.'],
+    symbols: ['1776', '1919', '독립', '반란', '소요', '만세', '記', '憶']},
+  modes: [{key: 'story', name: '두 날의 기억', desc: '1776 뉴욕 → 1919 서울, 증인마다 이름표가 있어요', icon: '🏛'},
+          {key: 'hard', name: '흐려진 기억', desc: '증인이 모형에 보이지 않아요 · 단서 글만 · 더 정확히 · 시간 짧게', icon: '🌫'}],
+  howto: ['모형을 <b>끌어</b> 돌려요 — 좌우로 끌면 둘레, 위아래로 끌면 높이(키보드 ← → ↑ ↓).', '왼쪽 <b>증인 카드</b>의 단서(어느 쪽 · 얼마나 높이)를 읽고 그 사람이 선 자리를 찾아요.', '자리가 맞으면 떠다니던 <b>조각이 한 그림</b>으로 이어져요. 잠깐 멈춰 있으면 기억을 얻어요.', '증인 카드를 누르면 그쪽으로 돌아봐요(시간 −8초). 시간 안에 넷을 모두 찾아요.'],
+  recap: '<b>같은 일, 다른 기억</b>: 1776 뉴욕의 동상 끌어내리기는 병사에게 <b>독립</b>, 국왕파에게 <b>반란</b>, 리치필드에는 <b>총알 42,088발</b>, 80년 뒤 화가 오어텔에게는 <b>영웅의 순간</b>(1850년대의 기억). 1919년 3·1 운동은 학생에게 <b>독립 만세</b>, 총독부에게 <b>‘소요’</b>, 스코필드에게 <b>세계에 알릴 일</b>, 오늘 우리에게 <b>나라의 뿌리</b>(3·1절 · 헌법 전문).<br><b>기억은 누군가 고른다</b>: 기념일 · 동상 · 그림 · 신문 · 교과서 — 누가 · 언제 · 왜 남겼나를 묻는다.<br><b>역사를 배우는 까닭</b>: <b>나</b>(우리가 어디서 왔나 — 정체성) · <b>판단</b>(같은 일을 다르게 부르는 까닭을 따져 봄) · <b>남</b>(다른 자리에 선 사람의 눈으로 봄 — 공감). 『동국통감』의 ‘감(鑑)’은 거울 — 비춰 보는 자리를 바꿔 볼 줄 아는 것.',
+  startLabel: '모형 앞에 서다'
+});
+const S = app.S;
+const R = new THREE.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); R.shadowMap.enabled = true; R.domElement.setAttribute('aria-hidden', 'true'); app.stage.insertBefore(R.domElement, S.cv);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#141826');
+const cam = new THREE.OrthographicCamera(-20, 20, 15, -15, .1, 400);
+scene.add(new THREE.HemisphereLight('#f4ecd8', '#3a3040', 1.1)); const sun = new THREE.DirectionalLight('#fff0d8', 1.6); sun.position.set(-20, 40, 18); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, far: 120}); scene.add(sun);
+const TGT = new THREE.Vector3(0, 1.5, 0);
+const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .85}, o || {}));
+const box = (w, h, d, c, x, y, z, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), c.isMaterial ? c : M(c, o)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
+const cyl = (r1, r2, h, c, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 16), c.isMaterial ? c : M(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
+/* 받침(박물관 모형대) */
+const base = new THREE.Group(); scene.add(base);
+base.add(cyl(19, 19.6, 1.6, M('#4a2e1c', {roughness: .6}), 0, -.8, 0, 64)); const ring = new THREE.Mesh(new THREE.TorusGeometry(19, .18, 8, 96), M('#c8a040', {metalness: .6, roughness: .35})); ring.rotation.x = Math.PI / 2; base.add(ring);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(18.9, 64), M('#6a5a40')); ground.rotation.x = -Math.PI / 2; ground.position.y = .01; ground.receiveShadow = true; base.add(ground);
+let world = null;
+/* 그림 → 판자 사람 */
+const texC = {};
+function figTex(k, pose, face){ const key = k + pose + (face || ''); if (texC[key]) return texC[key]; const im = pimg(k, pose, face), cv = document.createElement('canvas'); cv.width = 128; cv.height = 168; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 128, 168); g.drawImage(im, 0, 0, 128, 168); t.needsUpdate = true; }; if (im.complete && im.naturalWidth) paint(); else im.addEventListener('load', paint); return texC[key] = t; }
+function person3(k, x, z, h, pose, face){ const s = new THREE.Sprite(new THREE.SpriteMaterial({map: figTex(k, pose || 'stand', face), transparent: true, alphaTest: .4})); s.scale.set(h * 128 / 168, h, 1); s.position.set(x, h / 2, z); s.center.set(.5, .5); return s; }
+function label3(t, c){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.font = "700 30px 'IBM Plex Sans KR',sans-serif"; const w = Math.min(250, g.measureText(t).width + 26); g.fillStyle = 'rgba(246,238,219,.95)'; D.rr(g, (256 - w) / 2, 8, w, 46, 10); g.fill(); g.strokeStyle = c; g.lineWidth = 5; g.stroke(); D.text(g, t, 128, 32, {size: 28, weight: 700, color: '#1c1e2a'});
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tx, transparent: true, depthTest: false})); s.scale.set(6, 1.5, 1); s.renderOrder = 5; return s; }
+const dirOf = (yaw, pitch) => new THREE.Vector3(Math.sin(yaw * RAD) * Math.cos(pitch * RAD), Math.sin(pitch * RAD), Math.cos(yaw * RAD) * Math.cos(pitch * RAD));
+
+function build1776(gp){ ground.material.color.set('#6a5a40');
+  /* 물(남쪽 · 남서쪽 끝) */ const sea = new THREE.Mesh(new THREE.RingGeometry(14.5, 18.9, 48, 1, -Math.PI * .95, Math.PI * .9), M('#2a4a6a', {roughness: .3})); sea.rotation.x = -Math.PI / 2; sea.position.y = .03; gp.add(sea);
+  /* 볼링 그린(타원) + 쇠 울타리(왕관 장식) */ const gr = new THREE.Mesh(new THREE.CircleGeometry(1, 40), M('#4a7a3a')); gr.rotation.x = -Math.PI / 2; gr.scale.set(6.5, 4.6, 1); gr.position.y = .04; gr.receiveShadow = true; gp.add(gr);
+  for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, x = Math.cos(a) * 6.7, z = Math.sin(a) * 4.8; if (Math.abs(a - Math.PI * 1.5) < .12) continue; gp.add(box(.08, .9, .08, '#1a1a1a', x, .45, z)); if (i % 2 === 0 && i % 6) gp.add(box(.22, .16, .22, M('#c8a040', {metalness: .5, roughness: .4}), x, .98, z)); }
+  /* 받침돌 + 금칠한 납 기마상(밧줄에 끌려 기울어짐) */ gp.add(box(2, 1.7, 3, '#e8e4dc', 0, .85, 0)); gp.add(box(2.4, .2, 3.4, '#d8d4cc', 0, 1.8, 0));
+  const st = new THREE.Group(), gold = M('#d4a838', {metalness: .65, roughness: .3}); st.add(box(.9, .9, 2.2, gold, 0, .9, 0)); [[-.3, -.8], [.3, -.8], [-.3, .8], [.3, .8]].forEach(([x, z], i) => st.add(box(.22, .9, .22, gold, x, .2, z + (i === 0 ? -.2 : 0)))); st.add(box(.5, 1, .6, gold, 0, 1.5, -1.1)); st.add(box(.4, .5, .9, gold, 0, 1.9, -1.5));
+  st.add(cyl(.32, .4, 1.1, gold, 0, 1.9, .1)); const hd = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 10), gold); hd.position.set(0, 2.65, .1); st.add(hd); st.position.set(0, 1.9, 0); st.rotation.x = -.3; st.traverse(o => { if (o.isMesh) o.castShadow = true; }); gp.add(st);
+  const rope = new THREE.LineBasicMaterial({color: '#e8d8a8'}); [[-3, -6.5], [-1, -7.4], [1.5, -7]].forEach(([x, z]) => gp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 4.3, -.4), new THREE.Vector3(x, 1.1, z)]), rope)));
+  /* 브로드웨이(북쪽) 줄집 */ for (let i = 0; i < 5; i++) [-1, 1].forEach(sd => { const x = sd * (4.6 + (i % 2) * .4), z = -8.5 - i * 2.1, h = 2.6 + (i * 7 % 3) * .7; gp.add(box(2.6, h, 1.9, i % 2 ? '#8a3a2a' : '#7a4a3a', x, h / 2, z)); const rf = new THREE.Mesh(new THREE.CylinderGeometry(.01, 1.4, 1, 4), M('#3a2a2a')); rf.rotation.y = Math.PI / 4; rf.scale.set(1.3, 1, .95); rf.position.set(x, h + .5, z); rf.castShadow = true; gp.add(rf); });
+  /* 동쪽 · 서쪽 집 */ [[10, -4], [11.5, 0], [10.5, 4], [-10, -4], [-11, .5]].forEach(([x, z], i) => { const h = 2.4 + i % 3 * .6; gp.add(box(2.2, h, 2.6, i % 2 ? '#9a5a3a' : '#6a5a4a', x, h / 2, z)); });
+  /* 포트 조지(남쪽) */ const ft = M('#9a9080'); [[0, 10.5, 9, .9], [0, 13.5, 9, .9]].forEach(([x, z, w, d]) => gp.add(box(w, 1.6, d, ft, x, .8, z))); [-4.5, 4.5].forEach(x => gp.add(box(.9, 1.6, 3.9, ft, x, .8, 12))); gp.add(box(3, 1.8, 2, '#b8b0a0', 0, .9, 12));
+  /* 사람 · 횃불 */ [['soldier', -3, -6.3, 'point'], ['sailor', -1, -7.2, 'point'], ['citizen', 1.5, -6.8, 'point'], ['soldier', -4.6, -5, 'cheer'], ['sailor', 4.2, -4.2, 'cheer'], ['citizen', 5, -2, 'stand'], ['soldier', -5.4, 1.5, 'cheer'], ['citizen', 3.6, 3.6, 'stand'], ['woman', -2.4, 4.4, 'stand'], ['sailor', 2, -5.2, 'cheer'], ['soldier', 0, -5.6, 'point'], ['citizen', -6, -2.6, 'stand']].forEach(([k, x, z, p]) => gp.add(person3(k, x, z, 1.5, p)));
+  [[-2, -5.8], [3, -3.6], [-4.4, 2.6]].forEach(([x, z]) => { gp.add(cyl(.05, .05, 1.6, '#4a2a14', x, .8, z, 6)); const f = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({color: '#ffcc55'})); f.position.set(x, 1.7, z); gp.add(f); const l = new THREE.PointLight('#ffa040', 6, 9, 1.6); l.position.set(x, 2, z); gp.add(l); }); }
+function build1919(gp){ ground.material.color.set('#8a8070');
+  /* 종로(북쪽) + 전차 길 + 전차 */ gp.add(box(37, .06, 4.4, '#6a6458', 0, .03, -13.4)); [-.5, .5].forEach(dz => gp.add(box(34, .05, .08, '#3a3a3a', 0, .08, -13.4 + dz))); gp.add(box(3.6, 1.6, 1.3, '#c8a050', 7, .9, -13.4)); gp.add(box(3.8, .14, 1.5, '#4a3a2a', 7, 1.76, -13.4));
+  /* 공원 담 · 정문 */ const wall = M('#c8bca8'); gp.add(box(.4, 1, 22, wall, -11, .5, 0)); gp.add(box(.4, 1, 22, wall, 11, .5, 0)); gp.add(box(22.4, 1, .4, wall, 0, .5, 11)); gp.add(box(9.4, 1, .4, wall, -6.5, .5, -11)); gp.add(box(9.4, 1, .4, wall, 6.5, .5, -11));
+  gp.add(box(.5, 2, .5, '#8a2a1a', -1.6, 1, -11)); gp.add(box(.5, 2, .5, '#8a2a1a', 1.6, 1, -11)); const gr = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1, 4), M('#3a3a40')); gr.rotation.y = Math.PI / 4; gr.scale.set(1, .7, .45); gr.position.set(0, 2.35, -11); gp.add(gr);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 21.6), M('#a89c80')); lawn.rotation.x = -Math.PI / 2; lawn.position.y = .04; lawn.receiveShadow = true; gp.add(lawn);
+  /* 팔각정 */ gp.add(cyl(3.2, 3.4, .5, '#b8b0a0', 0, .25, -2, 8)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8; gp.add(cyl(.14, .14, 2.2, '#8a2a1a', Math.cos(a) * 2.6, 1.6, -2 + Math.sin(a) * 2.6, 8)); }
+  const r1 = new THREE.Mesh(new THREE.ConeGeometry(3.9, 1.3, 8), M('#3a3a40')); r1.position.set(0, 3.25, -2); r1.rotation.y = Math.PI / 8; r1.castShadow = true; gp.add(r1); gp.add(cyl(1.7, 1.7, .7, '#8a2a1a', 0, 3.9, -2, 8)); const r2 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.3, 8), M('#3a3a40')); r2.position.set(0, 4.8, -2); r2.rotation.y = Math.PI / 8; r2.castShadow = true; gp.add(r2);
+  /* 원각사지 십층 석탑 · 비 */ for (let k = 0; k < 10; k++) { const w = 1.5 - k * .09; gp.add(box(w, .34, w, k % 2 ? '#dcd8d0' : '#ece8e0', 5.5, .2 + k * .4, 5)); gp.add(box(w + .3, .07, w + .3, '#9a9a98', 5.5, .4 + k * .4, 5)); }
+  gp.add(box(1.2, .5, 1.8, '#7a7a78', -5.5, .25, 5.5)); gp.add(box(.9, 2.2, .3, '#8a8a88', -5.5, 1.6, 5.5));
+  /* 나무 */ [[-8, -7], [8, -7], [-8.5, 1], [8.5, 0], [-2, 8.5], [2.5, 8.5], [-9, 8.5]].forEach(([x, z]) => { gp.add(cyl(.18, .24, 1.4, '#5a4030', x, .7, z, 6)); const c = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), M('#8a9a6a')); c.position.set(x, 2.1, z); c.castShadow = true; gp.add(c); });
+  /* 담 밖 한옥 지붕 · 남동쪽 높은 건물 */ for (let i = 0; i < 6; i++) [[-14.4, -7 + i * 3], [14.4, -7 + i * 3]].forEach(([x, z]) => { if (Math.hypot(x, z) > 17.5) return; gp.add(box(2.4, 1.1, 2.4, '#e8e0d0', x, .55, z)); const rf = new THREE.Mesh(new THREE.ConeGeometry(2, .9, 4), M('#4a4a52')); rf.rotation.y = Math.PI / 4; rf.position.set(x, 1.55, z); gp.add(rf); });
+  gp.add(box(3.4, 4.6, 3, '#8a7a6a', 10.5, 2.3, 12)); /* 사람 */
+  gp.add(person3('student', 0, -2, 1.5, 'point')); [['elder', -3.4, -5.6], ['hanwoman', -1.6, -6], ['student', 1.6, -5.8], ['boy', 3.2, -5.4], ['elder', -4.6, -3.2], ['student', 4.4, -3], ['hanwoman', -4.2, .6], ['elder', 4.2, .8], ['student', -2.4, 1.8], ['boy', 2.2, 2], ['student', 0, 2.6], ['elder', -6, -1.2], ['student', 6, -1.4]].forEach(([k, x, z], i) => gp.add(person3(k, x, z, 1.4, i % 3 ? 'cheer' : 'stand', 'happy')));
+  [['police', -2.6, -12.2], ['police', 2.8, -12.4]].forEach(([k, x, z]) => gp.add(person3(k, x, z, 1.5, 'stand', 'worry')));
+  [[-1.6, -6.4], [3.4, -5.8], [-4.4, .2]].forEach(([x, z]) => { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 120; taegeuk(cv.getContext('2d'), 2, 2, 90); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true})); s.scale.set(.9, 1.1, 1); s.position.set(x + .3, 1.9, z); gp.add(s); }); }
+
+/* ---------- 기억 조각 ---------- */
+const NX = 4, NY = 3, PIC_W = 26, PIC_H = PIC_W * PH / PW;
+function makePic(w){ const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; w.cv = cv; w.tex = new THREE.CanvasTexture(cv); w.tex.colorSpace = THREE.SRGBColorSpace; paintPic(w); }
+function paintPic(w){ const g = w.cv.getContext('2d'); g.clearRect(0, 0, PW, PH); PICS[w.k === 'woman' ? 'litchfield' : w.k === 'painter' ? 'oertel' : w.k](g); g.strokeStyle = w.c; g.lineWidth = 6; g.strokeRect(3, 3, PW - 6, PH - 6); w.tex.needsUpdate = true;
+  const pend = IMGS.filter(im => !im.complete); if (pend.length) Promise.all(pend.map(im => new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }))).then(() => paintPic(w)); }
+function makeTiles(w, gp, rnd){ const d = dirOf(w.yaw, w.pitch), r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), u = new THREE.Vector3().crossVectors(d, r), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d));
+  w.d = d; w.tiles = []; const C = TGT.clone().addScaledVector(d, 6);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const tw = PIC_W / NX, th = PIC_H / NY, geo = new THREE.PlaneGeometry(tw, th), uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + uv.getX(k)) / NX, 1 - (j + 1 - uv.getY(k)) / NY);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map: w.tex, transparent: true, opacity: .4, depthTest: false, depthWrite: false, side: THREE.DoubleSide})); m.renderOrder = 10; m.quaternion.copy(q);
+    const x = -PIC_W / 2 + tw * (i + .5), y = PIC_H / 2 - th * (j + .5), s = (rnd() * 2 - 1) * 10; m.userData = {home: C.clone().addScaledVector(r, x).addScaledVector(u, y), d, s, spin: (rnd() * 2 - 1) * .5, ph: rnd() * TAU, q}; gp.add(m); w.tiles.push(m); } }
+
+/* ---------- 상태 ---------- */
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'vw-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="vw-hud"></div><div class="vw-wit"></div><div class="vw-clue"></div><div class="vw-alb"></div><div class="vw-ev" hidden></div>';
+const hudEl = ui.querySelector('.vw-hud'), witEl = ui.querySelector('.vw-wit'), albEl = ui.querySelector('.vw-alb'), clueEl = ui.querySelector('.vw-clue'), evEl = ui.querySelector('.vw-ev');
+const hard = () => CAMP && CAMP.mode === 'hard';
+const TOL = () => hard() ? 3.2 : 5, TIME = () => hard() ? 80 : 120;
+function seeded(n){ let s = n * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function newAct(i){ const A = ACTS[i]; if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } world = new THREE.Group(); scene.add(world); scene.background.set(A.bg);
+  (A.key === '1776' ? build1776 : build1919)(world); const rnd = seeded(i + 3);
+  const W = A.W.map(w => Object.assign({}, w)); W.forEach(w => { makePic(w); makeTiles(w, world, rnd); if (!hard()) { const p = dirOf(w.yaw, 0).multiplyScalar(17.2); const s = person3(w.k, p.x, p.z, 2.2, 'point'); world.add(s); const l = label3(w.who, w.c); l.position.set(p.x, 3.4, p.z); world.add(l); } });
+  G = {i, A, W, yaw: i ? 330 : 140, pitch: 32, vy: 0, vp: 0, t: 0, left: TIME(), hints: 0, found: 0, lock: 0, near: null, over: false, pause: false, flash: 0, drag: false};
+  app.setLevel(i, ACTS.length); renderWit(); renderAlb(); hud(); }
+function errOf(w){ return Math.acos(D.clamp(camDir().dot(w.d), -1, 1)) / RAD; }
+function camDir(){ return dirOf(G.yaw, G.pitch); }
+function renderWit(){ witEl.innerHTML = G.W.map((w, i) => `<button type="button" data-i="${i}" style="--c:${w.c}" class="${w.got ? 'done' : ''}">${psvg(w.k, {size: 40})}<span><span class="nm">${w.who}</span><span class="cl">${w.clue}</span></span></button>`).join('');
+  witEl.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (matchMedia('(max-width:640px)').matches && G.sel !== i) { G.sel = i; showClue(); app.sfx.click(); } else hintTo(i); }); showClue(); }
+function showClue(){ const i = G.sel != null ? G.sel : G.W.findIndex(w => !w.got), w = G.W[i]; if (!w) { clueEl.innerHTML = ''; return; } clueEl.style.setProperty('--c', w.c); clueEl.innerHTML = `<b>${w.who}</b>: ${w.clue} <small>(한 번 더 누르면 그쪽으로 돌아봐요 −8초)</small>`; }
+function renderAlb(){ albEl.innerHTML = ''; G.W.forEach(w => { if (w.got) { const c = document.createElement('canvas'); c.width = 128; c.height = 80; c.getContext('2d').drawImage(w.cv, 0, 0, 128, 80); c.style.borderColor = w.c; albEl.appendChild(c); } else albEl.appendChild(document.createElement('i')); }); }
+function hud(){ if (!G) return; hudEl.innerHTML = `<span>${G.A.name}</span><span class="${G.left < 20 ? 'low' : ''}">⏳ <b>${Math.ceil(G.left)}</b></span><span>기억 <b>${G.found}/4</b></span>`; }
+function hintTo(i){ if (!G || G.over || G.pause) return; const w = G.W[i]; if (w.got) return app.toast(`${w.who}의 기억은 이미 찾았어요.`); G.hints++; G.left = Math.max(1, G.left - 8); G.turn = {yaw: w.yaw, pitch: hard() ? G.pitch : D.clamp(w.pitch + 14, 4, 84)}; app.sfx.click(); app.toast(`${w.who} 쪽으로 돌아봐요 (−8초). 높이는 단서를 읽고 맞춰요.`); hud(); }
+const angD = (a, b) => ((a - b + 540) % 360) - 180;
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; G.left -= dt; if (G.left <= 0) { G.left = 0; return actEnd(false); }
+  if (Math.floor(G.left + dt) !== Math.floor(G.left)) hud();
+  if (!G.drag) { G.yaw += G.vy * dt; G.pitch = D.clamp(G.pitch + G.vp * dt, 4, 84); G.vy *= Math.pow(.02, dt); G.vp *= Math.pow(.02, dt); }
+  const k = keys; if (k.ArrowLeft) G.yaw -= 60 * dt; if (k.ArrowRight) G.yaw += 60 * dt; if (k.ArrowUp) G.pitch = Math.min(84, G.pitch + 40 * dt); if (k.ArrowDown) G.pitch = Math.max(4, G.pitch - 40 * dt);
+  if (G.turn) { const dy = angD(G.turn.yaw, G.yaw), dp = G.turn.pitch - G.pitch; G.yaw += dy * Math.min(1, dt * 4); G.pitch += dp * Math.min(1, dt * 4); if (Math.abs(dy) < .5 && Math.abs(dp) < .5) G.turn = null; }
+  G.yaw = (G.yaw + 360) % 360;
+  let best = null, be = 999; G.W.forEach(w => { if (w.got) return; w.e = errOf(w); if (w.e < be) { be = w.e; best = w; } }); G.near = best; G.be = be;
+  /* 가까우면 살짝 끌어당김(이야기 모드) */ if (best && be < (hard() ? 5 : 12) && !G.drag) { const k = Math.pow(.004, dt); G.vy *= k; G.vp *= k; }
+  if (best && !hard() && be < 9 && !G.drag && !G.turn) { G.yaw += angD(best.yaw, G.yaw) * Math.min(1, dt * 2.2); G.pitch += (best.pitch - G.pitch) * Math.min(1, dt * 2.2); }
+  if (best && be < TOL()) { G.lock += dt; if (G.lock > .7) capture(best); } else G.lock = Math.max(0, G.lock - dt * 2);
+  witEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('near', G.W[i] === best && be < 16)); };
+function capture(w){ w.got = true; G.sel = null; G.found++; G.lock = 0; G.flash = 1; app.sfx.win(); app.confetti(40); app.addScore(100 + (hard() ? 50 : 0)); w.tiles.forEach(m => m.visible = false); renderWit(); renderAlb(); hud(); RES.push({act: G.A.key, k: w.k});
+  G.pause = true; setTimeout(() => { card(w.k, `${w.who}의 기억`, `<canvas class="pic" width="${PW}" height="${PH}" role="img" aria-label="${w.who}의 기억 그림"></canvas><dl class="kv">${w.kv.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="names"><span style="--c:${w.c}">이 사람이 붙인 이름: ${w.name}</span></div>`, [[G.found >= 4 ? '이 날의 이름들 보기' : '다음 기억 찾기', () => { if (G.found >= 4) actEnd(true); }]]); const pc = evEl.querySelector('canvas.pic'); if (pc) pc.getContext('2d').drawImage(w.cv, 0, 0); }, 450); }
+function actEnd(ok){ G.over = true; const A = G.A, left = Math.round(G.left); RES.push({act: A.key, end: true, found: G.found, left, hints: G.hints}); if (ok) app.addScore(left * 2);
+  const names = G.W.map(w => `<span style="--c:${w.c};${w.got ? '' : 'opacity:.4'}">${w.who}: ${w.got ? w.name : '?'}</span>`).join('');
+  card(G.W[0].k, ok ? A.post[0] : '시간이 다 되었다', `${ok ? '' : `<p>기억 ${G.found}개를 찾았어요. 못 찾은 기억은 흐려졌어요.</p>`}<div class="names">${names}</div><p>${A.post[1]}</p><p><small>남은 시간 ${left}초 · 돌아보기 ${G.hints}번</small></p>`, [[G.i + 1 < ACTS.length ? `다음: ${ACTS[G.i + 1].name}` : '끝내기', () => nextAct()]]); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ newAct(i); const A = ACTS[i]; card(A.W[0].k, `${A.name} — ${A.when}`, `<p>${A.pre}</p><p><small>모형을 끌어 돌려요. 증인 카드의 단서: 어느 쪽에서 · 얼마나 높이.</small></p>`, [['돌려 보기', () => {}]]); }
+function finishAll(){ const ends = RES.filter(r => r.end), all = ends.reduce((s, r) => s + r.found, 0), hints = ends.reduce((s, r) => s + r.hints, 0), score = app.player.score;
+  const stars = all >= 8 && hints <= 2 ? 3 : all >= 8 ? 2 : all >= 4 ? 1 : 0;
+  app.finish({stars, title: `기억 ${all}/8개를 모았다`, best: score, bestValue: score, summary: ends.map(r => `${r.act}: 기억 ${r.found}/4 · 남은 시간 ${r.left}초 · 돌아보기 ${r.hints}번`).join('<br>') + `<br>점수 ${score}<br>같은 일도 누가 · 언제 · 어디서 · 왜 남겼는지에 따라 다른 이름으로 기억된다.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><h3>${t}</h3>${html}<div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G && !G.over) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2') || evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>자리 = 관점</b>: 같은 날을 겪은 사람마다 선 자리(쪽 · 높이)가 달라요. 그 자리에서만 그 사람의 기억이 보여요.</li><li><b>언제 남겼나</b>: 그 자리에서 바로(병사 · 학생), 며칠 · 몇 주 뒤(신문 · 리치필드), 80년 · 100년 뒤(오어텔 · 오늘의 나).</li><li><b>이름도 해석</b>: 독립 ↔ 반란, 독립 만세 ↔ ‘소요’.</li><li><b>빠진 것</b>: 기억 카드마다 그 사람이 남기지 않은 것을 함께 봐요.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">건물 · 사람 · 증인의 자리는 대강이에요(1776 볼링 그린 남쪽의 포트 조지, 1919 탑골공원 북쪽의 종로와 정문은 실제 방향). 기억 그림과 사람의 말은 그때의 처지를 간추린 게임 그림이지 사료가 아니에요. 1776 동상 머리의 행방과 울타리 왕관 장식을 부순 일은 ‘전한다’ 정도로만 알려져 있어요. 스코필드가 3월 1일 탑골공원 안에서 찍었는지는 확실하지 않아 ‘서울의 만세 행렬’로 그렸어요.</p>'); }
+
+/* ---------- 조작 ---------- */
+const keys = {}; addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && G && !G.pause) { keys[e.key] = true; e.preventDefault(); } }); addEventListener('keyup', e => { keys[e.key] = false; });
+let drag = null;
+app.pointer({down(x, y){ if (!G) return; drag = {x, y, lx: x, ly: y, t: performance.now()}; G.drag = true; G.turn = null; G.vy = G.vp = 0; },
+  move(x, y){ if (!drag || !G || G.pause) return;   /* AppKit 의 길게 누르기(0.55초)가 눌림을 끊어도 계속 돌릴 수 있게 d 대신 drag 로 */ const dx = x - drag.lx, dy = y - drag.ly, now = performance.now(), dt = Math.max(1, now - drag.t) / 1000; drag.lx = x; drag.ly = y; drag.t = now; G.yaw -= dx * .32; G.pitch = D.clamp(G.pitch + dy * .22, 4, 84); G.vy = -dx * .32 / dt * .5; G.vp = dy * .22 / dt * .5; },
+  up(){ drag = null; if (G) G.drag = false; }});
+addEventListener('pointerup', () => { drag = null; if (G) G.drag = false; }); addEventListener('pointercancel', () => { drag = null; if (G) G.drag = false; });
+
+/* ---------- 그리기 ---------- */
+let size = '';
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000, por = h > w * 1.05; const k = Math.round(w) + 'x' + Math.round(h); if (k !== size) { size = k; R.setSize(w, h, false); }
+  const half = por ? 21 / (w / h) * .82 : 19.5, ar = w / h; cam.left = -half * ar; cam.right = half * ar; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix();
+  const d = camDir(); cam.position.copy(TGT).addScaledVector(d, 120); cam.up.set(0, 1, 0); cam.lookAt(TGT);
+  const tol = TOL(), fade = hard() ? Math.min(1, G.t / TIME()) : 0;
+  G.W.forEach(wt => { if (wt.got) return; const e = wt.e == null ? errOf(wt) : wt.e, m = Math.pow(D.clamp((e - tol * .6) / 16, 0, 1), 1.15), a = (wt === G.near ? .1 : .05) + (wt === G.near ? .9 : .55) * Math.pow(D.clamp(1 - (e - tol) / 24, 0, 1), 1.6);
+    wt.tiles.forEach(tl => { const u = tl.userData; tl.position.copy(u.home).addScaledVector(u.d, u.s * (.15 + m * 1.2)); tl.position.addScaledVector(new THREE.Vector3(Math.sin(t * .7 + u.ph), Math.cos(t * .6 + u.ph), 0).applyQuaternion(u.q), (m + fade * .4) * .9);
+      tl.quaternion.copy(u.q); tl.rotateZ((u.spin + Math.sin(t + u.ph) * .15) * (m + fade * .3)); tl.material.opacity = a; }); });
+  R.render(scene, cam); g.clearRect(0, 0, w, h);
+  /* 가장자리 그늘 */ const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  /* 또렷함 막대 */ if (!G.pause && G.near) { const v = D.clamp(1 - (G.be - tol) / 40, 0, 1), bw = Math.min(260, w * .5), bx = (w - bw) / 2, by = por ? h - 132 : h - 40; g.fillStyle = 'rgba(20,22,34,.8)'; D.rr(g, bx - 8, by - 20, bw + 16, 34, 8); g.fill(); g.fillStyle = '#3a3a4a'; g.fillRect(bx, by, bw, 8); g.fillStyle = v > .97 ? '#f0c860' : G.near.c; g.fillRect(bx, by, bw * v, 8);
+    D.text(g, G.lock > 0 ? '맞춰지는 중… 그대로!' : v > .8 ? `${hard() ? '누군가' : G.near.who}의 기억이 또렷해져요` : '조각이 흩어져 있어요 — 돌려 보세요', w / 2, by - 8, {size: 12.5, weight: 700, color: '#f4ecd8'}); if (G.lock > 0) { g.strokeStyle = '#f0c860'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, 40, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, G.lock / .7)); g.stroke(); } }
+  /* 나침반 */ const cx = w - 44, cy = por ? 80 : 50; g.fillStyle = 'rgba(20,22,34,.8)'; g.beginPath(); g.arc(cx, cy, 30, 0, TAU); g.fill(); g.strokeStyle = '#d8b45a'; g.lineWidth = 2; g.stroke(); [['북', 180], ['동', 90], ['남', 0], ['서', 270]].forEach(([n, a]) => { const r = (a - G.yaw) * RAD; D.text(g, n, cx + Math.sin(r) * 20, cy + Math.cos(r) * 20, {size: 11.5, weight: 800, color: n === '북' ? '#f06a4a' : '#f4ecd8'}); });
+  D.text(g, `높이 ${Math.round(G.pitch)}°`, cx, cy + 42, {size: 11, weight: 700, color: '#f4ecd8', stroke: '#141826', strokeW: 3});
+  if (G.flash > 0) { g.fillStyle = `rgba(255,240,200,${G.flash * .6})`; g.fillRect(0, 0, w, h); G.flash = Math.max(0, G.flash - .04); } };
+app.attract = (g, w, h, t) => { g.fillStyle = '#141826'; g.fillRect(0, 0, w, h); D.glow(g, w * .5, h * .55, Math.min(w, h) * .5, '240,200,96', .18);
+  for (let i = 0; i < 12; i++) { const a = t * .3 + i / 12 * TAU, r = Math.min(w, h) * (.18 + (i % 3) * .08), x = w * .5 + Math.cos(a) * r * 1.4, y = h * .55 + Math.sin(a) * r * .5, s = 34 + (i % 4) * 8; g.save(); g.translate(x, y); g.rotate(Math.sin(t + i) * .4); g.fillStyle = ['#f6eedb', '#e8d8b0', '#d8c8a0'][i % 3]; g.globalAlpha = .55 + .4 * Math.sin(a) ** 2; g.fillRect(-s / 2, -s * .32, s, s * .64); g.strokeStyle = ['#2a5ab0', '#7a2a4a', '#c8302a', '#b08a20'][i % 4]; g.lineWidth = 2; g.strokeRect(-s / 2, -s * .32, s, s * .64); g.restore(); } g.globalAlpha = 1; };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0}; buildSide(); evEl.hidden = true; startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0}; RES = []; newAct(0); G.yaw = 150; G.pitch = 30; G.left = 999; } };
+app.demo = [
+  {say: '1776년 뉴욕의 모형이에요. 둘레에 선 사람들이 <b>증인</b> — 저마다 다른 자리에서 그날을 보았어요.', wait: 2400},
+  {say: '모형을 <b>끌어</b> 돌려요. 왼쪽으로 끌면 모형이 돌아가요.', drag: () => [[S.w * .6, S.h * .5], [S.w * .6 - 56, S.h * .5]], ms: 1200, wait: 600},
+  {say: '<b>또렷함 막대</b>가 차오르면 그 사람의 자리에 가까워진 것. 맞으면 조각이 <b>한 그림</b>으로 이어져요!', drag: () => [[S.w * .55, S.h * .6], [S.w * .55 - 38, S.h * .6 - 92]], ms: 1400, until: () => !evEl.hidden, wait: 1400},
+  {say: '얻은 기억에는 <b>누가 · 언제 · 남긴 것 · 빠진 것</b>이 적혀 있어요. 같은 밤의 다른 이름을 모아요.', wait: 3000}];
+window.__vw = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, errOf, aim: (yaw, pitch) => { G.yaw = yaw; G.pitch = pitch; G.vy = G.vp = 0; }, hintTo,
+  step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

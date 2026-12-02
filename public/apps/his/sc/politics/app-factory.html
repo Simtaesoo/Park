@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 정책 공장</title>
+<meta name="description" content="시민의 요구가 컨베이어를 타고 들어온다. 갈림길을 바꿔 요구를 알맞은 정치 주체(정당 · 이익 집단 · 시민 단체 · 언론)에게, 다시 결정하는 곳(국회 · 정부 · 법원)으로 보내 정책을 만든다. 만들어진 정책은 마을로 나가 평가받고 새 요구로 돌아온다(환류).">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.pf-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.pf-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.pf-hud span{background:#fff8e0;color:#2a2a2a;border:2px solid #2a2a2a;border-radius:4px;padding:2px 9px;font:800 13px var(--f-body)}
+.pf-hud b{font:400 15px var(--f-display);color:#e05a1a}
+.pf-next{position:absolute;right:8px;top:6px;display:flex;flex-direction:column;gap:4px;max-width:min(46%,420px)}
+.pf-next div{background:#2a2a2a;color:#fff8e0;border:2px solid #f4b81a;border-radius:6px;padding:4px 10px;font:700 13px/1.35 var(--f-body)}
+.pf-next div b{color:#f4b81a}
+.pf-next div small{display:block;color:#c8c0a8;font-weight:600;font-size:11.5px}
+.pf-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,20,20,.6);z-index:6;padding:12px;pointer-events:auto}
+.pf-ev[hidden]{display:none}
+.pf-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a2a2a;border:3px solid #2a2a2a;border-radius:6px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff8e0;box-shadow:8px 8px 0 #f4b81a}
+.pf-ev .art svg{width:104px;height:auto}
+.pf-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.pf-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.pf-ev small{color:#6a6050}
+.pf-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pf-ev button{border:2px solid #2a2a2a;border-radius:6px;background:#fff;color:#2a2a2a;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:3px 3px 0 #2a2a2a}
+.pf-ev button.go2{background:#e05a1a;color:#fff}
+#stage .toast{top:auto;bottom:6%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.pf-hud span{font-size:11.5px;padding:1px 6px}.pf-next{left:8px;right:8px;top:62px;max-width:none}.pf-next div{font-size:12px}.pf-ev .c{grid-template-columns:1fr}.pf-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 정책 공장 (사회 일반사회 4단원 2차시 · 9사(일사)04-02 정치 주체와 정치과정) — 컨베이어 갈림길 =====================
+   착안(원리만): 공장 · 철길 게임의 '물건이 저절로 흘러오고, 갈림길을 제때 바꿔 알맞은 곳으로 보내기' + 결과가 다시 들어오는 고리.
+   사회 과목 처음 쓰는 조작: 갈림길 바꾸기(줄 누르기 · 1~4 · Q W E).
+   교과 개념이 곧 규칙(정치과정 = 투입 → 결정 → 산출 → 환류):
+   · 투입: 시민의 요구를 알맞은 정치 주체가 모아 전한다 — 정당(정권을 얻어 정책 실현 · 공약) · 이익 집단(특정 집단의 이익: 직업 · 산업) · 시민 단체(공익: 환경 · 인권 · 소비자 · 안전) · 언론(정보를 알리고 여론을 모으고 권력을 감시).
+   · 결정(2막): 국회(법률을 만든다) · 정부(정책을 세우고 실행한다) · 법원(법을 적용해 판단한다).
+   · 산출 → 환류: 만든 정책이 마을로 나가 평가받고, 새 요구(주황 카드)가 되어 다시 들어온다 — 정책은 한 번 정해지면 끝이 아니다.
+   · 1막 사례: 안전한 통학로(학부모 · 시민의 요구 → 2019 국회 법 개정 → 단속 카메라 · 신호등 · 속도 제한).
+   모형의 한계: 실제로는 한 요구를 여러 주체가 함께 내고, 결정도 국회와 정부가 함께 하는 일이 많다. 게임은 가장 알맞은 하나를 고르게 했다. */
+const D = Draw, TAU = Math.PI * 2;
+const ACT = [{k: 'party', n: '정당', ic: '🏛', d: '정권을 얻어 정책 실현', c: '#3a6ac8'}, {k: 'interest', n: '이익 집단', ic: '💼', d: '특정 집단의 이익', c: '#c8862a'}, {k: 'civic', n: '시민 단체', ic: '🌱', d: '공익(환경 · 인권 · 안전)', c: '#2a9a5a'}, {k: 'press', n: '언론', ic: '📰', d: '알리기 · 여론 · 감시', c: '#8a4ab8'}];
+const DEC = [{k: 'asm', n: '국회', ic: '⚖', d: '법률을 만든다'}, {k: 'gov', n: '정부', ic: '🏢', d: '정책을 세우고 실행'}, {k: 'court', n: '법원', ic: '🔨', d: '법을 적용해 판단'}];
+const ITEMS = [
+  {w: 2, to: 0, t: '학부모 모임: “어린이 보호 구역 법을 고쳐 주세요”', s: '어린이 보호 구역'},
+  {w: 2, to: 1, t: '환경 단체: “강에 폐수를 버린 공장을 단속해 주세요”', s: '폐수 단속'},
+  {w: 2, to: 0, t: '소비자 단체: “거짓 광고를 막는 법을 만들어 주세요”', s: '거짓 광고'},
+  {w: 2, to: 2, t: '시민 단체: “개인 정보를 판 회사에 책임을 물어 주세요”', s: '개인 정보'},
+  {w: 1, to: 1, t: '택시 기사 협회: “택시 요금을 올려 주세요”', s: '택시 요금'},
+  {w: 1, to: 0, t: '농민 단체: “쌀값을 지키는 법을 만들어 주세요”', s: '쌀값'},
+  {w: 1, to: 1, t: '상인 연합회: “전통 시장에 주차장을 지어 주세요”', s: '시장 주차장'},
+  {w: 1, to: 1, t: '어민 단체: “고깃배 기름값 지원 정책을 펴 주세요”', s: '기름값 지원'},
+  {w: 0, to: 0, t: '○○당: “공약 — 청소년 교통비 반값 법!”', s: '교통비 공약'},
+  {w: 0, to: 0, t: '△△당: “선거에서 이겨 기본 소득 법을 실현하겠습니다”', s: '정권 · 공약'},
+  {w: 0, to: 1, t: '□□당: “우리가 집권하면 공공 임대 주택을 늘리겠습니다”', s: '주택 공약'},
+  {w: 3, to: 0, t: '방송: “통학로 사고 잇따라” — 법을 고치자는 여론이 모였다', s: '통학로 여론'},
+  {w: 3, to: 1, t: '신문: “다리 공사 부실” 보도 — 고쳐야 한다는 여론', s: '부실 공사'},
+  {w: 3, to: 2, t: '인터넷 언론: “공무원 뇌물 의혹” 보도(권력 감시)', s: '뇌물 의혹'}];
+const FEED = [
+  {w: 2, to: 1, t: '환류: “학교 앞 카메라 덕분에 사고가 줄었어요 — 다른 학교 앞에도!”', s: '카메라 더'},
+  {w: 1, to: 1, t: '환류: “주차장이 생겼지만 버스 정류장이 사라졌어요” — 상인회', s: '정류장'},
+  {w: 3, to: 0, t: '환류: 신문 “새 법에 빈틈” — 고쳐야 한다는 여론', s: '법의 빈틈'},
+  {w: 0, to: 0, t: '환류: ○○당 “지난 정책 평가 — 다음 공약에 보완”', s: '공약 보완'}];
+const STAGES = [
+  {key: 'one', name: '1막: 안전한 통학로', dur: 80, gap: 4.4, sp: 70, dec: false, goal: 8, pre: '“학교 앞이 너무 위험해요!” 시민의 <b>요구</b>가 컨베이어를 타고 들어와요(<b>투입</b>).<br>요구를 누가 모아 전할까요? 오른쪽 위 <b>다음 요구</b>를 읽고, 그 정치 주체의 <b>줄을 눌러</b> 갈림길을 바꿔요(1~4 키).<br><small>정당 = 정권 · 공약 / 이익 집단 = 특정 직업 · 산업 / 시민 단체 = 공익 / 언론 = 알리기 · 여론 · 감시</small>'},
+  {key: 'two', name: '2막: 결정하는 곳까지', dur: 95, gap: 4.2, sp: 72, dec: true, goal: 10, pre: '이제 <b>결정</b>도 맡아요. 두 번째 갈림길에서 <b>국회</b>(법률을 만든다) · <b>정부</b>(정책을 세우고 실행) · <b>법원</b>(법을 적용해 판단)으로 보내요(Q W E 키).<br>만든 정책은 마을로 나가 평가받고 <b>주황 카드</b>(새 요구)가 되어 돌아와요 — <b>환류</b>!'}];
+const app = AppKit({
+  id: 'sc-factory', theme: 'factory', immersive: true, dark: false, back: '../index.html#u4', players: false,
+  title: '정책 공장', unit: '사회(일반사회) 4단원 2차시 · 정치 주체와 정치과정',
+  lead: '시민의 요구가 컨베이어를 타고 들어와요. <b>갈림길</b>을 바꿔 알맞은 <b>정치 주체</b>(정당 · 이익 집단 · 시민 단체 · 언론)에게, 다시 <b>결정하는 곳</b>(국회 · 정부 · 법원)으로! 만든 정책은 다시 돌아와요(환류).',
+  intro: {art: s => Figure.person({size: s, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'bun', coat: 'tunic', robe: '#e05a1a', trim: '#f4b81a', sash: '#2a2a2a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'happy'}),
+    say: ['요구가 들어온다!\n갈림길을 바꿔요', '누가 모으고,\n어디서 정할까?', '투입 → 결정 →\n산출 → 환류'],
+    symbols: ['투입', '결정', '산출', '환류', '정당', '이익 집단', '시민 단체', '언론']},
+  modes: [{key: 'story', name: '공장 두 교대', desc: '안전한 통학로 → 결정하는 곳까지', icon: '🏭'},
+          {key: 'endless', name: '끝없는 공장', desc: '점점 빨라지는 컨베이어 — 하트 4개가 다 사라지면 끝', icon: '♾️'}],
+  howto: ['오른쪽 위 <b>다음 요구</b>를 읽어요 — 누가 낸 무슨 요구인지.', '그 요구를 모아 전할 <b>정치 주체의 줄</b>을 눌러 갈림길을 바꿔요(1 정당 · 2 이익 집단 · 3 시민 단체 · 4 언론).', '2막: 두 번째 갈림길에서 <b>국회 · 정부 · 법원</b> 줄을 눌러요(Q · W · E).', '맞으면 정책이 만들어져(<b>산출</b>) 마을로 나가고, 틀리면 하트 −1. 주황 카드는 평가 뒤 돌아온 새 요구(<b>환류</b>).'],
+  recap: '<b>정치과정</b>: <b>투입</b>(요구 · 지지) → <b>결정</b>(국회 · 정부) → <b>산출</b>(법률 · 정책 실행) → <b>환류</b>(평가 · 새 요구).<br><b>정치 주체</b>: <b>정당</b>(정권을 얻어 정책 실현 — 후보 추천 · 공약) · <b>이익 집단</b>(특정 집단의 이익 — 직업 · 산업, 정권 획득이 목적은 아님) · <b>시민 단체</b>(공익 — 환경 · 인권 · 소비자) · <b>언론</b>(정보 전달 · 여론 형성 · 권력 감시).<br><b>결정 · 실행</b>: 국회(법률) · 정부(정책을 세우고 실행) · 법원(법을 적용해 판단). 예: 학부모 · 시민의 요구 → 2019 국회가 어린이 보호 구역 법 개정 → 단속 카메라 · 신호등 · 시속 30km.',
+  startLabel: '공장 가동'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'pf-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="pf-hud"></div><div class="pf-next"></div><div class="pf-ev" hidden></div>';
+const hudEl = ui.querySelector('.pf-hud'), nextEl = ui.querySelector('.pf-next'), evEl = ui.querySelector('.pf-ev');
+evEl.addEventListener('pointerdown', x => x.stopPropagation());
+addEventListener('keydown', e => { if (!G || G.over || G.pause || !evEl.hidden) return; const k = e.key.toLowerCase(), i = '1234'.indexOf(k), j = 'qwe'.indexOf(k); if (i >= 0) setSw(1, i); else if (j >= 0 && G.A.dec) setSw(2, j); });
+
+/* ---------- 흐름 좌표(u = 흐름 방향 0..1, v = 가로 0..1) → 화면 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 150 : 44; L = {w, h, por, top, x0: 8, y0: top, fw: w - 16, fh: h - top - 8}; }
+function P(u, v){ return L.por ? [L.x0 + v * L.fw, L.y0 + u * L.fh] : [L.x0 + u * L.fw, L.y0 + v * L.fh]; }
+const LV = [.2, .4, .6, .8], DV = [.28, .52, .76];
+const U = {start: .02, j1: .2, ls: .27, le: .5, mg: .57, j2: .64, ds: .7, de: .86, out: .97};
+
+/* ---------- 상태 ---------- */
+function newAct(A, endless){ G = {A, t: 0, items: [], sw1: 0, sw2: 0, next: 1, made: 0, hearts: 4, wrong: 0, feedQ: [], fed: 0, over: false, pause: false, endless: !!endless, fx: [], deck: [], town: []}; }
+function draw1(){ if (!G.deck.length) G.deck = ITEMS.map((_, i) => i).sort(() => Math.random() - .5); return Object.assign({}, ITEMS[G.deck.pop()]); }
+function spawn(fb){ const it = fb || draw1(); it.pts = [[U.start, .5], [U.j1, .5]]; it.seg = 0; it.f = 0; it.stage = 0; it.id = Math.random(); it.lane = -1; it.dl = -1; G.items.push(it); }
+function setSw(n, i){ if (n === 1) { if (G.sw1 !== i) app.sfx.click(); G.sw1 = i; } else { if (G.sw2 !== i) app.sfx.click(); G.sw2 = i; } }
+function segLen(it){ /* 흐름 방향 길이만 — 줄마다 비스듬한 길이가 달라 앞지르지 않게 */ return Math.abs(it.pts[it.seg + 1][0] - it.pts[it.seg][0]) * (L.por ? L.fh : L.fw) || 1; }
+function itemPos(it){ const a = P(...it.pts[it.seg]), b = P(...it.pts[Math.min(it.seg + 1, it.pts.length - 1)]); return [a[0] + (b[0] - a[0]) * it.f, a[1] + (b[1] - a[1]) * it.f]; }
+function arrive(it){ const A = G.A;
+  if (it.stage === 0) { it.lane = G.sw1; const v = LV[it.lane]; it.pts.push([U.ls, v], [U.le, v], [U.mg, .5], [U.j2, .5]); it.stage = 1; app.sfx.tick(); return; }
+  if (it.stage === 1) { if (!A.dec) { it.pts.push([U.de, .5]); it.stage = 2; return; } it.dl = G.sw2; const v = DV[it.dl]; it.pts.push([U.ds, v], [U.de, v]); it.stage = 2; app.sfx.tick(); return; }
+  if (it.stage === 2) { it.done = true; finish(it); } }
+function finish(it){ const A = G.A, okW = it.lane === it.w, okD = !A.dec || it.dl === it.to;
+  if (okW && okD) { G.made++; app.addScore(it.fb ? 25 : 20); app.sfx.ok(); G.fx.push({k: 'ok', it, t: 0}); G.town.push({t: 0, s: it.s});
+    if (A.dec && Math.random() < .45) G.feedQ.push(Object.assign({}, FEED[Math.floor(Math.random() * FEED.length)], {fb: true, wait: 3 + Math.random() * 2}));
+    app.toast(`🏭 정책이 만들어졌어요(산출): ${it.s} — ${ACT[it.w].n}${A.dec ? ' → ' + DEC[it.to].n : ''}`, 'good'); }
+  else { G.hearts--; G.wrong++; app.sfx.bad(); G.fx.push({k: 'bad', it, t: 0});
+    app.toast(!okW ? `✗ ${it.t.split(':')[0]}의 요구는 ${ACT[it.w].n}(${ACT[it.w].d})이(가) 모아 전해요` : `✗ ${it.s}은(는) ${DEC[it.to].n}(${DEC[it.to].d})에서 다뤄요`, 'bad'); } }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A, sp = A.sp * (G.endless ? Math.min(2.2, 1 + G.t / 150) : 1);
+  G.next -= dt; if (G.next <= 0) { const fb = G.feedQ.find(f => f.wait <= 0); if (fb) { G.feedQ.splice(G.feedQ.indexOf(fb), 1); G.fed++; spawn(fb); } else spawn(); G.next = A.gap * (G.endless ? Math.max(.45, 1 - G.t / 200) : 1); }
+  G.feedQ.forEach(f => f.wait -= dt);
+  G.items.forEach(it => { if (it.done) return; let m = sp * dt * (it.stage === 0 ? .7 : 1); while (m > 0 && !it.done) { const sl = segLen(it), rem = (1 - it.f) * sl; if (m < rem) { it.f += m / sl; m = 0; } else { m -= rem; it.seg++; it.f = 0; if (it.seg >= it.pts.length - 1) { it.seg = it.pts.length - 2; it.f = 1; arrive(it); if (!it.done) { it.seg++; it.f = 0; } } } } });
+  G.items = G.items.filter(it => !it.done);
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.2); G.town.forEach(e => e.t += dt); G.town = G.town.filter(e => e.t < 4);
+  if (G.hearts <= 0) return actEnd(false); if (!G.endless && G.t >= A.dur) return actEnd(G.made >= A.goal); renderHud(); };
+let lastHud = 0, lastNext = '';
+function pending(stage){ return G.items.filter(it => it.stage === stage).sort((a, b) => (b.seg + b.f) - (a.seg + a.f))[0]; }
+function renderHud(){ const n = performance.now(); if (n - lastHud < 150) return; lastHud = n; const A = G.A;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 공장' : A.name}</b></span><span>만든 정책 <b>${G.made}</b>${G.endless ? '' : '/' + A.goal}</span><span>${'❤'.repeat(Math.max(0, G.hearts))}${'♡'.repeat(Math.max(0, 4 - G.hearts))}</span>${G.endless ? '' : `<span>⏳ <b>${Math.max(0, Math.ceil(A.dur - G.t))}초</b></span>`}`;
+  const a = pending(0), b = A.dec ? pending(1) : null; const html = (a ? `<div><b>① 다음 요구</b> ${a.fb ? '🟠 ' : ''}${a.t}<small>누가 모아 전할까? → 정치 주체 줄 누르기(1~4)</small></div>` : '') + (b ? `<div><b>② 결정</b> ${b.t}<small>어디서 정할까? → 국회 · 정부 · 법원 줄 누르기(Q W E)</small></div>` : '');
+  if (html !== lastNext) { lastNext = html; nextEl.innerHTML = html; } }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; const A = G.A;
+  if (G.endless) { RES.push({endless: true, n: G.made}); return setTimeout(finishAll, 500); }
+  if (ok) { const stars = G.hearts >= 4 ? 3 : G.hearts >= 3 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, made: G.made, wrong: G.wrong, fed: G.fed, stars}); app.sfx.win(); app.confetti(70);
+    return setTimeout(() => card(A.key, `${A.name} — 정책 ${G.made}개`, `<p>${A.key === 'one' ? '학부모 · 시민 단체가 요구하고, 언론이 여론을 모으고, 2019년 국회가 어린이 보호 구역 법을 고쳐 단속 카메라 · 신호등 · 시속 30km가 생겼어요. 여러 <b>정치 주체</b>가 함께 정책을 만들어요.' : `요구가 들어오고(투입) → 국회 · 정부 · 법원이 정하고(결정) → 정책이 실행되고(산출) → 평가가 새 요구로 돌아와요(환류 ${G.fed}번). 정책은 한 번 정하면 끝이 아니에요.`}</p><p><small>만든 정책 ${G.made} · 잘못 보냄 ${G.wrong}</small></p>`, [[CAMP.i < STAGES.length - 1 ? '다음 교대로' : '끝', nextAct]]), 600); }
+  RES.push({key: A.key, name: A.name, ok: false}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.key, G.hearts <= 0 ? '공장이 멈췄어요' : `정책 ${G.made}개 — 조금 모자라요`, '<p>오른쪽 위 <b>다음 요구</b>를 먼저 읽고, 요구가 갈림길에 닿기 전에 줄을 눌러 두어요. 정당 = 정권 · 공약 / 이익 집단 = 특정 직업 · 산업 / 시민 단체 = 공익 / 언론 = 보도 · 여론 · 감시.</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person({size: 104, pose: 'wave', hat: 'none', hair: '#2a1a10', hairStyle: 'bun', coat: 'tunic', robe: '#e05a1a', trim: '#f4b81a', sash: '#2a2a2a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'happy'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= STAGES.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ const A = STAGES[i]; layout(); newAct(A); app.setLevel(i, STAGES.length); lastNext = ''; nextEl.innerHTML = ''; card(A.key, A.name, `<p>${A.pre}</p><p><small>목표: ${A.dur}초 동안 정책 ${A.goal}개 · 하트 4개</small></p>`, [['가동', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 40 ? 3 : r.n >= 20 ? 2 : r.n ? 1 : 0, title: `정책 ${r.n}개를 만든 공장`, best: `${r.n}개`, bestValue: r.n, summary: '투입 → 결정 → 산출 → 환류.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < STAGES.length ? (done.size ? 1 : 0) : Math.min(...STAGES.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= STAGES.length ? '정치과정을 돌린 정책 공장' : '공장이 멈췄다…', best: score, bestValue: score, summary: STAGES.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `정책 ${r.made} · 잘못 ${r.wrong}${a.dec ? ' · 환류 ' + r.fed : ''}` : '실패'}` : `${a.name}: 가지 못함`; }).join(' / ')}); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('정치 주체', `<ul class="rules" style="padding-left:18px;margin:0">${ACT.map((a, i) => `<li><b style="color:${a.c}">${i + 1} ${a.n}</b>: ${a.d}</li>`).join('')}${DEC.map((d, i) => `<li><b>${'QWE'[i]} ${d.n}</b>: ${d.d}</li>`).join('')}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제로는 한 요구를 여러 주체가 함께 내고, 국회와 정부가 함께 결정하는 일도 많아요. 게임은 가장 알맞은 하나를 고르게 했어요.</p>'); }
+
+/* ---------- 입력 ---------- */
+function hitLane(x, y){ const u = L.por ? (y - L.y0) / L.fh : (x - L.x0) / L.fw, v = L.por ? (x - L.x0) / L.fw : (y - L.y0) / L.fh;
+  if (u > U.j1 - .04 && u < U.mg) { let b = 0; LV.forEach((lv, i) => { if (Math.abs(v - lv) < Math.abs(v - LV[b])) b = i; }); return [1, b]; }
+  if (G.A.dec && u > U.j2 - .02 && u < U.out) { let b = 0; DV.forEach((dv, i) => { if (Math.abs(v - dv) < Math.abs(v - DV[b])) b = i; }); return [2, b]; } return null; }
+app.pointer({tap(x, y){ if (!G || G.over || G.pause || !evEl.hidden) return; const h = hitLane(x, y); if (h) setSw(...h); }});
+app.onResize = () => { if (G) layout(); };
+
+/* ---------- 그리기 ---------- */
+const INK = '#2a2a2a';
+function belt(g, a, b, t, wd, on){ const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 1) return; g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(dy, dx));
+  g.fillStyle = on === false ? '#8a8478' : '#4a4640'; D.rr(g, -wd / 2, -wd / 2, len + wd, wd, wd / 2); g.fill(); g.strokeStyle = 'rgba(255,248,224,.22)'; g.lineWidth = 3; const off = (t * 60) % 22; for (let x = -off; x < len; x += 22) { g.beginPath(); g.moveTo(x, -wd / 2 + 4); g.lineTo(x + 8, wd / 2 - 4); g.stroke(); } g.restore(); }
+function machine(g, u, v, w2, h2, col, ic, n, d, hot){ const [x, y] = P(u, v), mw = L.por ? L.fw * .2 : w2, mh = L.por ? h2 * .8 : h2; g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 3; D.rr(g, x - mw / 2, y - mh / 2, mw, mh, 8); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x - mw / 2 + 6, y - mh / 2 + 6, mw - 12, mh * .3); if (hot) { g.strokeStyle = '#f4b81a'; g.lineWidth = 5; D.rr(g, x - mw / 2 - 5, y - mh / 2 - 5, mw + 10, mh + 10, 10); g.stroke(); }
+  D.text(g, ic, x, y - mh * .14, {size: Math.min(24, mh * .38)}); D.text(g, n, x, y + mh * .18, {size: L.por ? 11.5 : 14, weight: 900, color: '#fff', stroke: INK, strokeW: 3}); if (!L.por) D.text(g, d, x, y + mh * .38, {size: 10.5, weight: 800, color: '#fff8e0'}); }
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, A = G.A, bw = L.por ? 16 : 20;
+  g.fillStyle = '#e8e0cc'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(42,42,42,.07)'; g.lineWidth = 1; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  /* 마을(투입 · 환류) */ { const [x, y] = P(U.start, .5); g.fillStyle = '#f4b81a'; g.strokeStyle = INK; g.lineWidth = 2; const s = L.por ? 34 : 44; for (let k = 0; k < 3; k++) { const hx = x + (L.por ? (k - 1) * s * .9 : 4), hy = y + (L.por ? -6 : (k - 1) * s * .9); g.fillStyle = ['#f4b81a', '#e05a1a', '#3a6ac8'][k]; g.fillRect(hx - s * .3, hy - s * .2, s * .6, s * .45); g.strokeRect(hx - s * .3, hy - s * .2, s * .6, s * .45); g.beginPath(); g.moveTo(hx - s * .38, hy - s * .2); g.lineTo(hx, hy - s * .5); g.lineTo(hx + s * .38, hy - s * .2); g.fillStyle = '#5a4a3a'; g.fill(); g.stroke(); } const lab = P(U.start, .5); D.text(g, '마을(시민)', lab[0] + (L.por ? 0 : 6), lab[1] + (L.por ? s * .5 : s * 1.55), {size: 11, weight: 900, color: INK}); }
+  /* 컨베이어 */ belt(g, P(U.start + .03, .5), P(U.j1, .5), t, bw);
+  LV.forEach((v, i) => { const on = G.sw1 === i; belt(g, P(U.j1, .5), P(U.ls, v), t, bw * .8, on); belt(g, P(U.ls, v), P(U.le, v), t, bw * .8); belt(g, P(U.le, v), P(U.mg, .5), t, bw * .8); });
+  belt(g, P(U.mg, .5), P(U.j2, .5), t, bw);
+  if (A.dec) DV.forEach((v, i) => { const on = G.sw2 === i; belt(g, P(U.j2, .5), P(U.ds, v), t, bw * .8, on); belt(g, P(U.ds, v), P(U.de, v), t, bw * .8); });
+  else belt(g, P(U.j2, .5), P(U.de, .5), t, bw);
+  /* 갈림길 화살표 */ const arrow = (from, to, col) => { const a = P(...from), b = P(...to), an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.save(); g.translate(a[0], a[1]); g.rotate(an); g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 0); g.lineTo(-6, -12); g.lineTo(-6, 12); g.closePath(); g.fill(); g.stroke(); g.restore(); g.fillStyle = '#fff8e0'; g.beginPath(); g.arc(a[0], a[1], 11, 0, TAU); g.fill(); g.stroke(); };
+  arrow([U.j1, .5], [U.ls, LV[G.sw1]], ACT[G.sw1].c); if (A.dec) arrow([U.j2, .5], [U.ds, DV[G.sw2]], '#e05a1a');
+  /* 기계 */ ACT.forEach((a, i) => machine(g, (U.ls + U.le) / 2, LV[i], L.fw * .14, L.fh * .14, a.c, a.ic, `${i + 1} ${a.n}`, a.d, G.sw1 === i));
+  if (A.dec) DEC.forEach((d, i) => machine(g, (U.ds + U.de) / 2, DV[i], L.fw * .12, L.fh * .17, '#5a5a5a', d.ic, `${'QWE'[i]} ${d.n}`, d.d, G.sw2 === i));
+  else machine(g, (U.j2 + U.de) / 2 + .03, .5, L.fw * .14, L.fh * .2, '#5a5a5a', '⚖', '국회 · 정부', '결정', false);
+  { const [x, y] = P(U.out, .5); D.text(g, L.por ? '산출 ↓' : '산출 →', x, y, {size: 13, weight: 900, color: '#e05a1a'}); }
+  /* 단계 이름 */ if (!L.por) [['투입', U.j1 - .08], ['정치 주체', (U.ls + U.le) / 2], ['결정', (U.ds + U.de) / 2]].forEach(([n, u]) => { const [x] = P(u, 0); D.text(g, n, x, L.y0 + 16, {size: 13, weight: 900, color: '#6a6050'}); });
+  /* 요구 카드 */ const front = pending(0), front2 = A.dec ? pending(1) : null;
+  G.items.forEach(it => { const [x, y] = itemPos(it), cw = L.por ? 64 : 112, ch = L.por ? 30 : 34, col = it.stage >= 1 && it.lane >= 0 ? ACT[it.lane].c : it.fb ? '#e8862a' : '#fff8e0';
+    g.fillStyle = col; g.strokeStyle = it === front || it === front2 ? '#f4b81a' : INK; g.lineWidth = it === front || it === front2 ? 4 : 2; D.rr(g, x - cw / 2, y - ch / 2, cw, ch, 6); g.fill(); g.stroke();
+    D.text(g, it.s, x, y, {size: Math.min(L.por ? 10.5 : 12.5, (cw - 8) / (it.s.length * .95)), weight: 900, color: it.stage >= 1 || it.fb ? '#fff' : INK}); if (it === front || it === front2) D.text(g, it === front ? '①' : '②', x - cw / 2 - 2, y - ch / 2 - 2, {size: 14, weight: 900, color: '#e05a1a', stroke: '#fff', strokeW: 3}); });
+  G.fx.forEach(e => { const [x, y] = P(U.out, .5); g.globalAlpha = 1 - e.t / 1.2; D.text(g, e.k === 'ok' ? '✔ 정책!' : '✗ 반려', x - (L.por ? 0 : 40), y - 30 - e.t * 30, {size: 18, weight: 900, color: e.k === 'ok' ? '#2a9a5a' : '#c82a2a', stroke: '#fff', strokeW: 4}); g.globalAlpha = 1; });
+  G.town.forEach(e => { const [x, y] = P(U.start, .5); g.globalAlpha = Math.min(1, 4 - e.t); D.text(g, `✨ ${e.s}`, x + (L.por ? 60 : 30), y - 40 - e.t * 10, {size: 12, weight: 900, color: '#2a9a5a', stroke: '#fff', strokeW: 3}); g.globalAlpha = 1; }); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#e8e0cc'; g.fillRect(0, 0, w, h); ACT.forEach((a, i) => { g.fillStyle = a.c; D.rr(g, w * (.45 + i * .12), h * .45 + Math.sin(t * 2 + i) * 6, w * .1, h * .14, 8); g.fill(); D.text(g, a.ic, w * (.5 + i * .12), h * .52, {size: 26}); }); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { CAMP.i = 1; layout(); newAct(Object.assign({}, STAGES[1], {key: 'endless', name: '끝없는 공장'}), true); lastNext = ''; card('two', '끝없는 공장', '<p>컨베이어가 점점 빨라져요. 하트 4개가 다 사라지기 전에 정책을 몇 개나 만들까요?</p>', [['가동', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+const laneTap = i => { const [x, y] = P((U.ls + U.le) / 2, LV[i]); return [x, y]; };
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; layout(); newAct(Object.assign({}, STAGES[0], {sp: 210})); G.next = 99; spawn(Object.assign({}, ITEMS[0])); G.sw1 = 1; } };
+app.demo = [
+  {say: '요구가 들어와요: 학부모 모임 “어린이 보호 구역 법을 고쳐 주세요” — 공익을 위한 요구예요.', wait: 1800},
+  {say: '<b>시민 단체</b> 줄을 눌러 갈림길을 바꿔요.', tap: () => laneTap(2), wait: 1},
+  {say: '요구가 시민 단체를 거쳐 결정하는 곳으로…', until: () => G && G.made > 0, wait: 1800},
+  {say: '정책이 만들어졌어요(<b>산출</b>)! 다음 요구도 읽고 미리 줄을 바꿔 두어요.', wait: 1600}];
+window.__pf = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ITEMS, ACT, DEC, setSw, pending, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }};
+</script>
+</body>
+</html>

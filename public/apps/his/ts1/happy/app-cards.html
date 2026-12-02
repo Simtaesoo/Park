@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 행복 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u2">← 통합사회1 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>행복 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"who": {"name": "행복관", "q": "알맞은 사상 · 사례로 보내자.", "bins": [["아리스토텔레스", ""], ["에피쿠로스", ""], ["동양 사상", ""], ["부탄", ""]], "cards": [["최고선", 0], ["탁월한 활동", 0], ["마음의 평온", 1], ["고통 없음", 1], ["배움의 기쁨", 2], ["군자삼락", 2], ["국민 총행복", 3]]}, "cond": {"name": "행복의 조건", "q": "알맞은 조건으로 보내자.", "bins": [["정주 환경", ""], ["경제적 안정", ""], ["민주주의", ""], ["도덕적 실천", ""]], "cards": [["공원 · 도서관", 0], ["깨끗한 공기", 0], ["일자리", 1], ["사회 보장", 1], ["주민 참여 예산", 2], ["표현의 자유", 2], ["성찰", 3], ["배려", 3]]}, "index": {"name": "세계 행복 보고서", "q": "재는 것일까?", "bins": [["잰다", ""], ["재지 않는다", ""]], "cards": [["1인당 GDP", 0], ["사회적 지지", 0], ["건강 기대 수명", 0], ["선택의 자유", 0], ["키", 1], ["좋아하는 색", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

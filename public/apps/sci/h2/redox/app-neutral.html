@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중화 119 출동대 · 중화 반응과 온도·지시약 변화</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:14px;min-width:92px;min-height:54px;padding:2px 10px;border-radius:14px;border:3px solid #2a0e0e;background:#fff4f0;color:#2a0e0e;box-shadow:0 4px 0 #2a0e0e;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.bar button small{display:block;font-size:10.5px;font-weight:700;opacity:.75}
+.bar button.on{transform:translateY(3px);box-shadow:0 1px 0 #2a0e0e;background:#ffd23f}
+.bar button.pour{min-width:170px;background:#7ad06a}
+.bar button.stop{background:#ff8a7a}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:10px;z-index:5;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:14px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #2a0e0e;background:#fff;color:#2a0e0e;box-shadow:0 3px 0 #2a0e0e;cursor:pointer;max-width:560px}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-01-04] 중화 반응 — 4차시 중화 반응과 온도·지시약 변화. 슬라이드 4차시(slides2) 내용만:
+     중화 반응: 산의 H⁺와 염기의 OH⁻가 만나 물이 되는 반응(H⁺ + OH⁻ → H₂O), 열이 발생, H⁺와 OH⁻가 모두 반응한 지점이 중화점, 구경꾼 이온(Na⁺, Cl⁻).
+     BTB: 산성 노란색 · 중성(중화점) 초록색 · 염기성 파란색. 온도는 중화점에서 가장 높다(중화점까지 생성되는 물이 늘어 열 증가, 이후 반응 없이 섞이며 식음).
+     생활 예: 제산제(위산), 벌레 물린 곳에 암모니아수, 산성 토양에 석회, 생선회에 레몬즙. 해설대로 변화는 온도와 지시약 색만 — 이온 수 그래프·몰 농도 계산은 없다.
+     중화 119 출동대(2026-11-06): 사건 현장에 맞는 도구를 골라 출동하는 응급 게임과 붓기 타이밍에서 원리만 얻음(베끼지 않음). 규칙 = 중화 반응.
+     - 현장마다 산성인지 염기성인지 보고 반대 성질의 도구를 고른다. 그다음 '붓기'를 누르고 있으면 도구가 조금씩 들어가 BTB 색과 온도가 바뀐다. 초록색(중화점)에서 멈추면 성공.
+     - 온도(모형): 처음 온도 + 중화된 양에 비례해 오르고, 중화점을 지나면 더 넣은 용액이 섞이며 조금씩 내려간다. 남은 H⁺·OH⁻ 양은 현장마다 다르고 숨겨져 있다.
+     모형 한계: 실제 위·흙·피부에서는 중화가 이렇게 빠르고 고르게 일어나지 않으며, 벌레 독·비린내 물질은 여러 물질이 섞여 있다. BTB 색은 '현장을 대표하는 시료 비커'에 넣어 보는 그림이다. 온도 상승 크기와 붓는 빠르기는 놀이를 위한 값이다. 실제로 몸에 쓰는 약·용액은 전문가 안내를 따른다. -->
+<script>
+const TOOLS = {anti: {n: '💊 제산제', k: 'base'}, lime: {n: '🪨 석회 가루', k: 'base'}, nh3: {n: '🧴 암모니아수', k: 'base'}, lemon: {n: '🍋 레몬즙', k: 'acid'}, vin: {n: '🍶 식초', k: 'acid'}};
+const CALLS = [
+  {n: '위산 과다 환자', ic: '🤢', k: 'acid', ok: 'anti', amt: 42, say: '속이 너무 쓰려요… 위산(염산)이 많이 나왔대요!', who: {outfit: 'tee', color: '#4a8ae8', skin: '#f2c49b', hair: '#3a2410', hairStyle: 'short', face: 'worry'}},
+  {n: '산성 토양 밭', ic: '🌱', k: 'acid', ok: 'lime', amt: 60, say: '배추가 잘 안 자라요. 흙이 산성으로 변했대요!', who: {outfit: 'overall', color: '#4a8a3a', shirt: '#fff4c8', skin: '#a8683e', hair: '#e8e0d0', hairStyle: 'short', hat: 'straw', face: 'worry'}},
+  {n: '벌레 물린 아이', ic: '🐜', k: 'acid', ok: 'nh3', amt: 30, say: '개미에게 물렸어요! 물린 곳의 독은 산성 물질이래요.', who: {outfit: 'uniform', color: '#2a3a6a', shirt: '#fff', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'pony', face: 'worry'}},
+  {n: '생선회 식당', ic: '🐟', k: 'base', ok: 'lemon', amt: 36, say: '생선 비린내가 심해요. 비린내 물질은 염기성이래요!', who: {outfit: 'apron', color: '#f4f4f4', shirt: '#2a6ad8', skin: '#f6d2b0', hair: '#1a1210', hairStyle: 'bun', hat: 'chef', face: 'worry'}},
+  {n: '실험실 염기 엎지름', ic: '🧪', k: 'base', ok: 'vin', amt: 50, say: '수산화 나트륨 수용액을 조금 엎질렀어요! 약한 산으로 중화해 주세요.', who: {outfit: 'lab', color: '#ffffff', shirt: '#9a4ae8', skin: '#f2c49b', hair: '#5a3a1a', hairStyle: 'curly', eyes: 'goggles', face: 'worry'}}];
+const ASK = {q: '산과 염기가 만나 서로의 성질을 없앨 때, 공통으로 생기는 물질은?', o: ['수소', '물', '산소'], a: 1, ex: '산의 H⁺와 염기의 OH⁻가 만나 물이 돼요(H⁺ + OH⁻ → H₂O). 이것이 중화 반응이고, 열이 발생해요.'};
+const app = AppKit({
+  id: 'neutral', title: '중화 119 출동대', unit: '통합과학2 · 화학 변화 · 4차시', back: '../../index.html#hi2', sim: 'sim.html#acid', theme: 'chalk', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#ff6a3a', shirt: '#2a2a3a', skin: '#c8885a', hair: '#1a1210', hairStyle: 'spiky', hat: 'cap', hatColor: '#d83a2a', face: 'happy', prop: 'flask'}, say: ['중화 119 출동대, 출동 준비!', '산성이면 염기로, 염기성이면 산으로 — BTB가 초록색이 될 때 딱 멈춰요!'], symbols: ['🚑', '💊', '🪨', '🍋', '🟩', '🌡']},
+  modes: [{key: 'std', icon: '🚑', name: '하루 출동', desc: '현장 5곳'}, {key: 'quick', icon: '⚡', name: '짧은 출동', desc: '현장 3곳'}],
+  lead: '현장이 <b>산성</b>인지 <b>염기성</b>인지 보고 <b>반대 성질의 도구</b>를 골라요. <b>붓기</b>를 누르고 있으면 BTB가 <b>노랑 → 초록 → 파랑</b>(또는 반대로) 바뀌고 온도가 올라요. <b>초록(중화점)</b>에서 멈춰요 — 그때 온도가 가장 높아요!',
+  howto: ['현장 카드를 읽고 아래 도구 중 하나를 골라요.', '🫗 붓기(스페이스)를 누르고 있으면 조금씩 들어가요. 떼면 멈춰요.', 'BTB가 초록색이 되면 ✅ 완료(Enter). 노랑이면 아직 산성, 파랑이면 염기성!', '온도 그래프가 꼭대기에 이르는 곳이 중화점이에요.'],
+  recap: '<b>중화 반응</b>은 산의 <b>H⁺</b>와 염기의 <b>OH⁻</b>가 만나 <b>물</b>이 되는 반응(H⁺ + OH⁻ → H₂O)이고 <b>열이 발생</b>해요. H⁺와 OH⁻가 모두 반응한 지점이 <b>중화점</b> — BTB 용액은 산성 노랑 → 중성 초록 → 염기성 파랑으로 변하고, 온도는 중화점에서 <b>가장 높아요</b>. 반응에 참여하지 않는 이온은 구경꾼 이온이에요. 제산제(위산), 석회(산성 토양), 암모니아수(벌레 물림), 레몬즙(생선 비린내)이 생활 속 중화의 예예요.',
+  startLabel: '출동!', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'vest', color: '#ff6a3a', shirt: '#2a2a3a', skin: '#c8885a', hair: '#1a1210', hairStyle: 'spiky', hat: 'cap', hatColor: '#d83a2a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'flask' : 'none', size: 130})));
+const VIC = CALLS.map(c => ({worry: Person.img(Person.svg(Object.assign({}, c.who, {pose: 'stand', size: 120}))), happy: Person.img(Person.svg(Object.assign({}, c.who, {face: 'happy', pose: 'wave', size: 120})))}));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], ki = 0, call = null, tool = null, added = 0, hold = 0, hist = [], T0 = 20, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, ok = 0, tot = 0, choiceUI = null, amt = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 출동 ---------- */
+function nextCall(){ ki++; if (ki >= plan.length) return finish(); call = CALLS[plan[ki]]; app.setLevel(ki, plan.length); tool = null; added = 0; hist = []; amt = call.amt * (.85 + ((ki * 37) % 30) / 100); phase = 'tool'; bar.hidden = true;
+  const keys = Object.keys(TOOLS); choose(`${call.ic} ${call.n}: "${call.say}" — 어떤 도구를 가져갈까?`, keys.map(k => TOOLS[k].n), i => pickTool(keys[i])); }
+function pickTool(k){ tot++; const t = TOOLS[k]; if (t.k === call.k) { sfx.bad(); talk(`${t.n}은(는) ${call.k === 'acid' ? '산성' : '염기성'}이라 현장과 같은 성질 — 더 심해져요! 반대 성질로 중화해야 해요. ${TOOLS[call.ok].n}을(를) 가져갈게요.`, 'worry', 5); k = call.ok; }
+  else if (k !== call.ok) { ok++; score += 30; app.addScore(30); sfx.ok(); talk(`반대 성질이라 중화할 수 있어요! (생활에서는 보통 ${TOOLS[call.ok].n}을 써요.) BTB가 ${call.k === 'acid' ? '노랑' : '파랑'}이에요 — 초록이 될 때까지 붓기!`, 'focus', 5); }
+  else { ok++; score += 60; app.addScore(60); sfx.ok(); talk(`딱 맞는 도구! BTB가 ${call.k === 'acid' ? '노란색(산성)' : '파란색(염기성)'}이에요 — 🫗 붓기를 누르고 있다가 초록색에서 멈춰요.`, 'focus', 5); }
+  tool = k; phase = 'pour'; bar.hidden = false; hist = [[0, T0]]; }
+function net(){ return call.k === 'acid' ? amt - added : added - amt; }   /* 양수 = 산이 남음 */
+function temp(){ const n = Math.min(added, amt), over = Math.max(0, added - amt); return T0 + n * .14 - over * .05; }
+function bbt(){ const x = net(); const band = amt * .04; if (x > band) return 'y'; if (x < -band) return 'b'; return 'g'; }
+function finishCall(){ if (phase !== 'pour') return; phase = 'done'; bar.hidden = true; tot++; const c = bbt(); hold = 0;
+  if (c === 'g') { ok++; const pts = 150; score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(30); talk(`중화 성공! BTB 초록색 — H⁺와 OH⁻가 모두 물이 되었어요. 온도도 꼭대기(${temp().toFixed(1)} °C)예요. ${call.n} 해결!`, 'wow', 5.5); call.done = true; }
+  else { sfx.bad(); talk(c === 'y' ? `아직 노란색 — 산(H⁺)이 남았어요. 조금 더 넣었어야 해요. 온도도 아직 오르는 중이었어요.` : `파란색 — 너무 많이 넣어 이번엔 염기성(OH⁻)이에요! 중화점을 지나 온도가 내려가고 있었어요.`, 'worry', 5.5); }
+  setTimeout(nextCall, auto ? 200 : 5200); }
+function finish(){ phase = 'over'; bar.hidden = true; const st = ok >= tot ? 3 : ok >= tot - 2 ? 2 : 1;
+  app.finish({stars: st, title: '출동 끝 🚑', summary: `바른 판단 ${ok}/${tot} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 중화 반응은 H⁺ + OH⁻ → H₂O, 열이 나요. 중화점에서 BTB는 초록색이 되고 온도가 가장 높아요.`, best: score + '점', bestValue: score}); }
+function choose(q, opts, cb){ talk('🔮 ' + q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); bar.innerHTML = '<button type="button" class="pour" data-a="p">🫗 붓기 (누르고 있기)<small>스페이스</small></button><button type="button" class="stop" data-a="d">✅ 완료<small>Enter</small></button>'; app.stage.appendChild(bar);
+const PB = bar.querySelector('[data-a="p"]'); PB.addEventListener('pointerdown', e => { e.stopPropagation(); hold = 1; PB.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => PB.addEventListener(ev, () => { hold = 0; PB.classList.remove('on'); })); bar.querySelector('[data-a="d"]').addEventListener('pointerdown', e => e.stopPropagation()); bar.querySelector('[data-a="d"]').onclick = finishCall;
+addEventListener('keydown', e => { if (phase !== 'pour') return; if (e.code === 'Space') { e.preventDefault(); hold = 1; } if (e.code === 'Enter') { e.preventDefault(); finishCall(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = 0; });
+app.onStart = o => { plan = o.mode === 'quick' ? [0, 1, 3] : [0, 1, 2, 3, 4]; ki = -1; score = 0; pred = 0; ok = 0; tot = 0; call = null; bar.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('중화 반응', '<p>H⁺ + OH⁻ → H₂O (열 발생) · 구경꾼 이온: Na⁺, Cl⁻ 등</p>'); app.panel('BTB와 온도', '<p>산성 노랑 · 중성(중화점) 초록 · 염기성 파랑 · 중화점에서 온도 최고</p>');
+  phase = 'ask'; choose(ASK.q, ASK.o, i => { const k = i === ASK.a; if (k) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ASK.ex}`, k ? 'wow' : 'worry', 5); phase = 'wait'; setTimeout(nextCall, auto ? 50 : 4800); }); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if (choiceUI) { if ((aw += dt) < .5) return; aw = 0; if (phase === 'ask') return choiceUI.querySelector(`[data-i="${ASK.a}"]`).click(); const keys = Object.keys(TOOLS); return choiceUI.querySelector(`[data-i="${keys.indexOf(call.ok)}"]`).click(); }
+  if (phase === 'pour') { hold = bbt() === 'g' ? 0 : 1; if (!hold && (aw += dt) > .3) { aw = 0; finishCall(); } } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt);
+  if (phase === 'pour') { if (hold) added += dt * 7; const last = hist[hist.length - 1]; if (added - last[0] > .5) hist.push([added, temp()]); } };
+app.onDemo = on => { auto = on; aw = 0; if (!on) hold = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function btbCol(){ const x = net() / (amt * .12); const k = Math.max(-1, Math.min(1, x)); /* +1 노랑, 0 초록, -1 파랑 */ if (k >= 0) return `rgb(${Math.round(80 + 160 * k)},${Math.round(190 + 20 * k)},${Math.round(90 - 40 * k)})`; return `rgb(${Math.round(80 - 30 * -k)},${Math.round(190 - 70 * -k)},${Math.round(90 + 150 * -k)})`; }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#1e2a24'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < W; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); } if (!call) return;
+  /* 현장 */ const sx = 16, sy = nar ? 140 : 140, sw = nar ? W - 32 : W * .32; g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, sx, sy, sw, nar ? 120 : 260, 14); g.fill(); g.fillStyle = '#fff'; g.font = `${nar ? 40 : 64}px sans-serif`; g.textAlign = 'center'; g.fillText(call.ic, sx + sw * .3, sy + (nar ? 60 : 110)); const vi = VIC[plan[ki]][call.done ? 'happy' : 'worry']; if (vi.complete) g.drawImage(vi, sx + sw * .55, sy + 6, nar ? 64 : 110, nar ? 104 : 180); g.fillStyle = '#fff'; g.font = `900 ${nar ? 14 : 17}px sans-serif`; g.fillText(call.n, sx + sw * .3, sy + (nar ? 100 : 170)); g.fillStyle = call.k === 'acid' ? '#ffd23f' : '#6aa8ff'; g.font = `800 ${nar ? 11 : 13}px sans-serif`; g.fillText(call.k === 'acid' ? '산성 (H⁺가 많음)' : '염기성 (OH⁻가 많음)', sx + sw * .3, sy + (nar ? 116 : 196));
+  if (phase !== 'pour' && phase !== 'done') return;
+  /* 시료 비커 */ const bx = nar ? W * .1 : W * .42, by = nar ? 320 : 170, bw = nar ? W * .3 : 170, bh = nar ? 170 : 240; g.fillStyle = btbCol(); g.globalAlpha = .85; rr(g, bx + 4, by + bh * .25, bw - 8, bh * .75 - 4, 10); g.fill(); g.globalAlpha = 1; g.strokeStyle = '#e8f4ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by + bh); g.lineTo(bx + bw, by + bh); g.lineTo(bx + bw, by); g.stroke();
+  if (hold) { g.strokeStyle = TOOLS[tool].k === 'acid' ? '#ffe9a0' : '#e8f0ff'; g.lineWidth = 5; g.beginPath(); g.moveTo(bx + bw * .5, by - 40); g.lineTo(bx + bw * .5, by + bh * .3); g.stroke(); } g.fillStyle = '#fff'; g.font = `${nar ? 22 : 30}px sans-serif`; g.textAlign = 'center'; g.fillText(TOOLS[tool].n.split(' ')[0], bx + bw * .5, by - (nar ? 18 : 46));
+  /* 입자 확대(구경꾼 이온) */ const n = Math.max(0, Math.round(Math.abs(net()) / amt * 8)), ion = net() > 0 ? 'H⁺' : 'OH⁻'; g.font = `900 ${nar ? 10 : 12}px sans-serif`; for (let i = 0; i < n; i++) { const x = bx + 20 + (i * 37) % (bw - 40), y = by + bh * .4 + ((i * 53) % Math.max(10, bh * .5)); g.fillStyle = net() > 0 ? '#c8302a' : '#2a4ab8'; g.fillText(ion, x + Math.sin(tt * 3 + i) * 4, y); } const wn = nar ? 3 : 5, w2 = Math.min(wn, Math.round(Math.min(added, amt) / amt * wn)); g.fillStyle = '#e8f8ff'; for (let i = 0; i < w2; i++) g.fillText('H₂O', bx + 22 + i * (bw - 40) / (wn - 1), by + bh - 14);
+  g.fillStyle = '#fff'; g.font = `900 ${nar ? 12 : 14}px sans-serif`; g.fillText(`BTB: ${bbt() === 'y' ? '노란색 (산성)' : bbt() === 'g' ? '초록색 (중성 · 중화점)' : '파란색 (염기성)'}`, bx + bw / 2, by + bh + 22);
+  /* 온도 그래프 */ const gx = nar ? W * .5 : W * .42 + 200, gy = nar ? 320 : 170, gw = nar ? W * .4 : W - (W * .42 + 200) - 20, gh = nar ? 170 : 240; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, gx, gy, gw, gh, 12); g.fill(); g.fillStyle = '#2a0e0e'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(nar ? '🌡 온도 (°C)' : '🌡 온도 (°C) — 넣은 양 →', gx + 10, gy + 18); const px0 = gx + 34, py0 = gy + gh - 20, pw = gw - 46, ph = gh - 48, xm = amt * 1.6, tmax = T0 + amt * .14 + 2; g.strokeStyle = '#aaa'; g.lineWidth = 1; g.beginPath(); g.moveTo(px0, gy + 26); g.lineTo(px0, py0); g.lineTo(px0 + pw, py0); g.stroke(); g.fillStyle = '#666'; g.font = '700 10px sans-serif'; g.fillText(T0, px0 - 22, py0); g.fillText(tmax.toFixed(0), px0 - 22, gy + 30);
+  g.strokeStyle = '#d83a2a'; g.lineWidth = 3; g.beginPath(); hist.forEach(([a, T], i) => { const x = px0 + Math.min(1, a / xm) * pw, y = py0 - (T - T0) / (tmax - T0) * ph; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); if (phase === 'done') { const x = px0 + amt / xm * pw; g.strokeStyle = '#2ab060'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, gy + 26); g.lineTo(x, py0); g.stroke(); g.setLineDash([]); g.fillStyle = '#2ab060'; g.fillText('중화점', x + 4, gy + 40); }
+  g.fillStyle = '#2a0e0e'; g.font = '900 13px sans-serif'; g.fillText(`${temp().toFixed(1)} °C`, gx + gw - (nar ? 60 : 70), gy + 18);
+  if (say) {} };
+app.draw = (draw => (g, W, H) => { draw(g, W, H); const nar = W < 720; if (say) { const fs = nar ? 12 : 13.5, bw2 = nar ? W - 16 : Math.min(W - 40, 760), bx = nar ? 8 : 16, by = nar ? 52 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw2 - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,244,240,.97)'; rr(g, bx, by, bw2, bh, 12); g.fill(); g.strokeStyle = '#2a0e0e'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#2a0e0e'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } })(app.draw);
+app.attract = (g, W, H, tm) => { g.fillStyle = '#1e2a24'; g.fillRect(0, 0, W, H); const x = W * (W > 900 ? .72 : .5), y = H * .55, k = Math.sin(tm) ; const c = k > .3 ? '#f0d040' : k < -.3 ? '#3a7ad8' : '#50be5a'; g.fillStyle = c; rr(g, x - 60, y - 50, 120, 100, 12); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(x - 60, y - 90, 120, 140); };
+app.demo = [
+  {say: '현장이 산성이면 <b>염기성 도구</b>, 염기성이면 <b>산성 도구</b>를 골라요.', wait: 5000},
+  {say: '<b>🫗 붓기</b>를 누르고 있다가 BTB가 <b>초록색</b>이 되면 떼고 ✅ 완료! 온도가 꼭대기인 곳이 중화점이에요.', wait: 6000}];
+</script>
+</body>
+</html>

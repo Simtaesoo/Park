@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 독도 탐사선</title>
+<meta name="description" content="폭풍에 흩어진 증거 상자가 독도 둘레 바다밑(이사부 · 안용복 · 심흥택 해산)에 가라앉았다. 무인 잠수정을 몰아 일본 정부의 부당한 주장을 반박할 사료(세종실록 지리지 · 태정관 지령 · 대한제국 칙령 제41호 · 연합국 최고 사령관 각서 제677호 …)를 골라 건져 올린다. 동북 공정 · 역사 왜곡 편도 있다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.dk-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.dk-claim{position:absolute;left:50%;transform:translateX(-50%);top:6px;width:min(640px,calc(100% - 12px));background:rgba(8,22,44,.92);color:#eaf6ff;border:2px solid #7ad8f0;border-radius:10px;padding:6px 12px 8px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.dk-claim .who{font:800 11.5px var(--f-body);color:#ffcf6a;letter-spacing:.02em}
+.dk-claim .q{font:800 15px/1.4 var(--f-body)}
+.dk-claim .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.dk-claim .bar i{display:block;height:100%;background:#7ad8f0;transition:width .25s linear}
+.dk-claim .bar i.low{background:#ff7a5a}
+.dk-hud{position:absolute;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:calc(100% - 200px)}
+.dk-hud span{background:rgba(8,22,44,.88);color:#eaf6ff;border:2px solid #3a6a9a;border-radius:6px;padding:2px 9px;font:800 12.5px var(--f-body)}
+.dk-hud b{font:400 15px var(--f-display);color:#7ad8f0}.dk-hud .bad b{color:#ff7a5a}
+.dk-drop{position:absolute;right:8px;bottom:42px;pointer-events:auto;border:2px solid #ffcf6a;border-radius:10px;background:rgba(8,22,44,.92);color:#ffcf6a;font:800 13px var(--f-body);padding:6px 12px;min-height:44px}
+.dk-drop[hidden]{display:none}
+.dk-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(2,10,24,.62);z-index:6;padding:12px}
+.dk-ev[hidden]{display:none}
+.dk-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#0a1e36;border:3px solid #0a1e36;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f6fbff;box-shadow:0 7px 0 #2a8ab0}
+.dk-ev .art svg{width:104px;height:auto}
+.dk-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.dk-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.dk-ev blockquote{margin:0 0 8px;padding:6px 10px;border-left:4px solid #b8902a;background:#fff8e4;font-size:14px;line-height:1.6}
+.dk-ev small{color:#4a6070}
+.dk-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.dk-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.dk-ev button{border:2px solid #0a1e36;border-radius:10px;background:#f6fbff;color:#0a1e36;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #0a1e36;text-align:left}
+.dk-ev button.go2{background:#0a6a90;color:#fff;text-align:center}
+#stage .toast{top:auto;bottom:84px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.dk-claim .q{font-size:13px}.dk-hud{max-width:calc(100% - 16px);bottom:62px}.dk-hud span{font-size:11px;padding:1px 6px}.dk-drop{bottom:96px}.dk-ev .c{grid-template-columns:1fr}.dk-ev .art{display:none}.dk-ev .acts.grid{grid-template-columns:1fr}#stage .toast{bottom:130px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:auto;bottom:8px}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 독도 탐사선 (사회 일반사회 11단원 3차시 · 9사(일사)11-03 우리나라가 마주한 국제 문제) — 무인 잠수정 몰기 · 증거 건지기 =====================
+   착안(원리만): 잠수 탐사 게임의 '관성 있는 기체를 몰아 해류 · 바위를 피하고, 전지가 다 되기 전에 배로 돌아오기' + 법정 추리의 '주장에 맞는 증거를 골라 내기'.
+   사회 과목 처음 쓰는 장르: 옆에서 본 바다밑 잠수정 조종(누른 쪽으로 밀기 · 화살표) — 실을 수 있는 것은 하나뿐, 배로 가져가야 판정.
+   교과 개념이 곧 규칙:
+   · 영토 문제: 독도는 역사적 · 지리적 · 국제법적으로 명백한 우리 영토이고, 일본 정부가 부당하게 영유권을 주장한다(독도는 '분쟁 지역'이 아니다).
+     주장마다 그것을 반박하는 사료가 정해져 있다 — 『세종실록』 「지리지」 1454 · 『삼국사기』 512 이사부 · 안용복과 1696 도해 금지 · 1877 태정관 지령 · 1900 대한제국 칙령 제41호 · 1906 심흥택 보고서 · 1946 연합국 최고 사령관 각서 제677호.
+   · 역사 문제(모드 둘): 중국의 동북 공정(고구려 · 발해사), 일본군 '위안부' 문제, 공동 역사 연구.
+   · 대응: 실효적 지배 · 바로 알리기 · 학술 연구 · 국제 연대(끝 카드).
+   · 바다밑 땅이름: 2006년 우리 이름을 붙인 이사부 해산 · 안용복 해산 · 심흥택 해산 · 우산 해곡 · 울릉 분지.
+   모형의 한계: 바다밑 모양 · 해산 위치 · 깊이는 실제와 다르게 줄였다. 실제 사료는 바다에 있지 않다 — '근거를 찾아 맞는 주장에 내놓는다'는 생각을 게임으로 옮겼다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#1a1410', hairStyle: 'short', coat: 'tunic', robe: '#f0a02a', trim: '#fff', sash: '#0a6a90', pants: '#1a2a3a', skin: '#d8a878', boots: '#1a1a1a', face: 'happy'}, o || {}));
+/* 증거 상자 — x: 바다밑 자리(0~1000), where: 그 자리 이름 */
+const CAPS = {
+  dokdo: [
+    {id: 'sejong', y: '1454', n: '『세종실록』 「지리지」', x: 128, q: '“우산(독도) · 무릉(울릉도) 두 섬은 서로 멀지 않아 날씨가 맑으면 바라볼 수 있다.”', why: '조선은 독도를 알고 있었고, 울진현에 속한 섬으로 적었어요. 울릉도에서 맑은 날 독도가 보여요(약 87.4km).'},
+    {id: 'samguk', y: '512', n: '『삼국사기』 — 이사부', x: 878, q: '“지증왕 13년(512), 우산국이 항복하여 해마다 토산물을 바쳤다.”', why: '신라 장군 이사부가 우산국(울릉도 · 독도)을 신라에 복속시켰어요. 이 바다밑 ‘이사부 해산’도 그 이름에서 따왔어요.'},
+    {id: 'ahn', y: '1696', n: '안용복과 도해 금지령', x: 330, q: '1693 · 1696년 안용복이 일본에 건너가 울릉도 · 독도가 조선 땅임을 따졌고, 1696년 에도 막부는 일본인의 울릉도 도해(건너가기)를 금지했어요.', why: '17세기에 일본이 다스린 것이 아니라, 오히려 일본 정부가 건너가지 말라고 했어요. ‘안용복 해산’도 그 이름에서.'},
+    {id: 'dajokan', y: '1877', n: '태정관 지령', x: 952, q: '“울릉도 외 한 섬(독도)은 일본과 관계없음을 명심할 것.”', why: '일본 최고 행정 기관 태정관이 스스로 독도는 일본과 관계없다고 지시했어요.'},
+    {id: 'chik41', y: '1900', n: '대한제국 칙령 제41호', x: 470, q: '1900년 10월 25일, 울릉도를 울도군으로 높이고 군수가 ‘울릉 전도와 죽도 · 석도(독도)’를 다스리게 했어요.', why: '1905년보다 5년 앞서 대한제국이 법령으로 독도를 다스렸으니 ‘주인 없는 땅’이 아니었어요.'},
+    {id: 'shim', y: '1906', n: '심흥택 보고서', x: 722, q: '울도 군수 심흥택이 “본군 소속 독도”를 일본이 편입했다는 말을 듣자마자 정부에 보고했고, 정부는 “독도가 일본 땅이라는 말은 전혀 근거가 없다”고 지령했어요.', why: '대한제국은 편입을 받아들이지 않았어요. 그때는 을사늑약(1905)으로 외교권을 빼앗겨 항의할 길이 막혀 있었어요. ‘심흥택 해산’도 그 이름에서.'},
+    {id: 'scapin', y: '1946', n: '연합국 최고 사령관 각서 제677호', x: 232, q: '1946년 1월, 일본이 다스리는 범위에서 울릉도 · 독도(리앙쿠르 암) · 제주도를 뺐어요.', why: '전쟁이 끝난 뒤 연합국은 독도를 일본의 통치 범위에서 뺐어요.'}],
+  history: [
+    {id: 'yeongnak', y: '414', n: '광개토 대왕릉비', x: 232, q: '고구려는 ‘영락’이라는 자기 연호를 쓰고, 왕을 ‘하늘의 자손’이라 새겼어요.', why: '스스로 연호를 쓴 것은 다른 나라에 딸린 지방 정권이 아니라 독자적인 나라라는 뜻이에요.'},
+    {id: 'salsu', y: '612', n: '살수 대첩 · 안시성 싸움', x: 470, q: '612년 을지문덕이 수나라 대군을 살수에서 물리쳤고, 645년 안시성에서 당나라 군대를 막았어요.', why: '고구려는 중국 왕조와 맞서 싸운 독립된 나라였어요.'},
+    {id: 'balhae', y: '727', n: '발해 무왕의 국서', x: 722, q: '발해 무왕이 일본에 보낸 글 — “고구려의 옛 땅을 되찾고 부여의 풍속을 이었다.”', why: '발해는 스스로 고구려를 이은 나라라고 밝혔어요. 일본에 ‘고려 국왕’이라 쓰기도 했어요.'},
+    {id: 'kim', y: '1991', n: '김학순의 공개 증언', x: 128, q: '1991년 8월 14일, 김학순이 처음으로 자신이 일본군 ‘위안부’ 피해자였다고 공개 증언했어요.', why: '피해자의 증언이 뒤이어 나왔고, 8월 14일은 ‘일본군 위안부 피해자 기림의 날’이 되었어요.'},
+    {id: 'kono', y: '1993', n: '고노 담화', x: 878, q: '1993년 일본 정부는 위안소 설치 · 운영에 일본군이 관여했고, 본인의 뜻에 반해 모집된 경우가 많았다고 인정했어요.', why: '일본 정부 스스로 강제성을 인정한 공식 담화예요.'},
+    {id: 'joint', y: '2005', n: '『미래를 여는 역사』', x: 330, q: '한국 · 중국 · 일본의 학자와 교사가 함께 만든 동아시아 공동 역사 교재(2005).', why: '서로 다른 나라도 함께 연구하고 대화하며 역사를 바로 볼 수 있어요.'}]};
+const CLAIMS = {
+  dokdo: [
+    {ok: ['sejong'], who: '일본 정부의 주장', q: '옛 조선 사람들은 독도를 알지 못했다.'},
+    {ok: ['chik41'], who: '일본 정부의 주장', q: '1905년, 주인 없는 섬을 먼저 차지했을 뿐이다.'},
+    {ok: ['dajokan'], who: '일본 정부의 주장', q: '일본 정부는 처음부터 독도를 일본 땅으로 여겼다.'},
+    {ok: ['samguk'], who: '일본 정부의 주장', q: '독도는 옛 한국의 나라들과 아무 관계가 없었다.'},
+    {ok: ['scapin'], who: '일본 정부의 주장', q: '전쟁이 끝난 뒤에도 독도는 일본이 다스리는 땅이었다.'},
+    {ok: ['ahn'], who: '일본 정부의 주장', q: '17세기에 일본 사람들이 독도 일대를 차지해 다스렸다.'},
+    {ok: ['shim'], who: '일본 정부의 주장', q: '대한제국은 1905년 편입에 아무 말도 하지 않았다.'}],
+  history: [
+    {ok: ['yeongnak', 'salsu'], who: '중국 동북 공정의 주장', q: '고구려는 중국 왕조에 딸린 지방 정권이었다.'},
+    {ok: ['kim', 'kono'], who: '일본 일부 정치인의 주장', q: '일본군 ‘위안부’는 강제로 동원된 적이 없다.'},
+    {ok: ['balhae'], who: '중국 동북 공정의 주장', q: '발해는 당나라의 지방 정권이고 고구려와 관계없다.'},
+    {ok: ['joint'], who: '포기하는 목소리', q: '역사 문제는 나라끼리 함께 연구할 수 없다.'}]};
+const ENDQ = {
+  dokdo: [
+    {q: '독도를 지키는 바른 길은?', a: [['🏝 실효적 지배를 이어 가고, 근거를 국제 사회에 바로 알린다', 1], ['⚖ 독도를 ‘분쟁 지역’으로 보고 국제 재판에 맡긴다', 0]], why: '독도는 분쟁 지역이 아니라 명백한 우리 영토예요. 일본 정부의 주장이 부당한 것이지요.'},
+    {q: '시민으로서 할 수 있는 일은?', a: [['📮 외국 누리집 · 지도의 잘못된 표기를 근거와 함께 고쳐 달라고 알리기', 1], ['😡 상대 나라 사람 모두를 비난하는 글 올리기', 0]], why: '감정적인 비난보다 정확한 근거로 알리는 것이 힘이 있어요(시민 사회의 바로 알리기).'}],
+  history: [
+    {q: '동북 공정에 맞서는 바른 길은?', a: [['📚 학술 연구를 쌓고, 사료로 국제 사회에 알린다', 1], ['🙉 무시하면 저절로 사라진다', 0]], why: '정부 · 학계 · 시민이 연구와 바로 알리기를 함께 해야 해요.'},
+    {q: '역사 갈등을 줄이는 길은?', a: [['🤝 공동 역사 연구 · 청소년 교류처럼 대화를 넓힌다', 1], ['🚫 상대 나라와 모든 교류를 끊는다', 0]], why: '사실에 바탕한 대화와 국제 연대가 갈등을 줄여요.'}]};
+const app = AppKit({
+  id: 'sc-dokdo', theme: 'abyss', immersive: true, dark: true, back: '../index.html#u11', players: false,
+  title: '독도 탐사선', unit: '사회(일반사회) 11단원 3차시 · 우리나라가 마주한 국제 문제',
+  lead: '폭풍에 탐사선의 <b>증거 상자</b>가 독도 둘레 바다밑으로 흩어졌어요! 무인 잠수정 <b>‘누리’</b>를 몰아, 위에 뜬 <b>부당한 주장</b>을 반박할 사료를 골라 배로 건져 올려요.',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['주장이 틀렸다면\n근거로 말해요', '독도는\n분쟁 지역이 아니야', '맑은 날엔 울릉도에서\n독도가 보여'],
+    symbols: ['독도', '세종실록 지리지', '칙령 제41호', '태정관 지령', '안용복', '이사부', '동북 공정', '바로 알리기']},
+  modes: [{key: 'dokdo', name: '독도 바로 알리기', desc: '일곱 가지 주장 · 일곱 가지 사료', icon: '🏝'},
+          {key: 'history', name: '역사 바로 알리기', desc: '동북 공정 · 일본군 ‘위안부’ · 공동 연구', icon: '📜'}],
+  howto: ['위에 뜬 <b>주장</b>을 읽고, 그것을 반박할 <b>사료 상자</b>를 바다밑에서 찾아요(가까이 가면 이름이 보여요).', '<b>누른 쪽으로</b> 잠수정이 나아가요(← ↑ → ↓ · WASD도). 해류에 밀리고 바위에 부딪히면 전지가 닳아요.', '상자는 <b>하나씩만</b> 실어요. 위의 <b>탐사선</b>까지 가져오면 판정 — 맞으면 반박 성공, 틀리면 시간 −8초.', '<b>전지</b>가 다 되면 탐사선이 줄을 감아 올려요. 배 곁에 가면 전지가 다시 차요.'],
+  recap: '<b>영토 문제</b>: 독도는 역사적 · 지리적 · 국제법적으로 명백한 우리 영토이며, 일본 정부가 부당하게 영유권을 주장한다(분쟁 지역이 아니다). 근거 — 512 『삼국사기』 이사부의 우산국 복속, 1454 『세종실록』 「지리지」(맑은 날 보인다), 1696 안용복과 막부의 도해 금지, 1877 태정관 지령(일본과 관계없음), 1900 대한제국 칙령 제41호(석도 관할), 1906 심흥택 보고서, 1946 연합국 최고 사령관 각서 제677호.<br><b>역사 문제</b>: 일본의 침략 · 식민 지배 역사 왜곡, 일본군 ‘위안부’ 문제(1991 김학순 증언 · 1993 고노 담화), 중국의 동북 공정(고구려 · 발해사를 자기 역사로).<br><b>그 밖의 문제</b>: 안보(정전 상태, 북한 핵 · 미사일), 경제(높은 무역 의존도, 자유 무역 협정), 난민(1992 난민 협약 가입, 2018 제주 예멘 난민).<br><b>대응</b>: 정부(외교 · 국제 공조 · 실효적 지배) · 기업(공급망 다변화) · 시민 사회(바로 알리기 · 토론 · 국제 연대) — 근거를 들어 말하고 상대를 존중하기.',
+  startLabel: '잠수 시작'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'dk-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="dk-claim" hidden><div class="who"></div><div class="q"></div><div class="bar"><i></i></div></div><div class="dk-hud"></div>';
+const dropBtn = app.el('button', {type: 'button', class: 'dk-drop', hidden: ''}, '↩ 상자 제자리에 (X)'); app.stage.appendChild(dropBtn);
+const ev = app.el('div', {class: 'dk-ev', hidden: ''}); app.stage.appendChild(ev);
+const claimEl = ui.querySelector('.dk-claim'), hudEl = ui.querySelector('.dk-hud'), barEl = claimEl.querySelector('.bar i');
+[ev, dropBtn].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+dropBtn.onclick = () => drop();
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 바다밑 모양 (세계 좌표: x 0~1000, y 0~600, 물낯 y=60) ---------- */
+const SEA = 60, WW = 1000, WH = 600;
+const BED = [[-40, 0], [40, 6], [78, 52], [110, 240], [160, 470], [232, 540], [290, 470], [330, 330], [372, 470], [430, 520], [470, 470], [505, 250], [530, 90], [541, 16], [553, 46], [560, 84], [567, 50], [578, 24], [592, 86], [618, 270], [665, 470], [722, 330], [775, 500], [830, 540], [878, 300], [920, 470], [952, 548], [1040, 560]];
+function bed(x){ for (let i = 1; i < BED.length; i++) if (x <= BED[i][0]) { const [x0, y0] = BED[i - 1], [x1, y1] = BED[i], f = (x - x0) / (x1 - x0), e = (1 - Math.cos(f * Math.PI)) / 2; return y0 + (y1 - y0) * e; } return 560; }
+const PLACES = [[80, '울릉도', -1], [232, '울릉 분지', 1], [330, '안용복 해산', 1], [560, '독도', -1], [722, '심흥택 해산', 1], [878, '이사부 해산', 1], [952, '오키 섬 쪽 →', 1]];
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h, por: h > w * 1.05}; L.top = 44 + (L.por ? 92 : 74); L.k = Math.max(.3, Math.min((h - L.top) / WH, w / 360)); L.vw = w / L.k; L.oy = L.top - 4 * L.k; }
+const W2S = (x, y) => [(x - G.cam) * L.k, L.oy + y * L.k];
+const S2W = (sx, sy) => [sx / L.k + (G ? G.cam : 0), (sy - L.oy) / L.k];
+
+/* ---------- 판 ---------- */
+function newGame(mode){ const caps = CAPS[mode].map(c => Object.assign({}, c, {cy: bed(c.x) - 12, done: false})), cl = CLAIMS[mode].slice();
+  G = {mode, caps, claims: cl, ci: -1, rov: {x: 300, y: 120, vx: 0, vy: 0, face: 1, bat: 100, hit: 0}, ship: {x: 300}, cam: 0, carry: null, tgt: null, t: 0, ct: 0, cLim: mode === 'dokdo' ? 55 : 60, refuted: 0, wrong: 0, missed: 0, score: 0, pause: true, over: false, winch: false, bub: [], ans: 0, near: null, tip: 0};
+  G.rov.x = G.ship.x = mode === 'dokdo' ? 640 : 600; G.cam = G.rov.x - L.vw / 2; }
+function nextClaim(){ G.ci++; if (G.ci >= G.claims.length) return endQ(0); const C = G.claims[G.ci]; G.ct = G.cLim; app.setLevel(G.ci, G.claims.length);
+  claimEl.hidden = false; claimEl.querySelector('.who').textContent = `📢 ${C.who} — ${G.ci + 1}/${G.claims.length}`; claimEl.querySelector('.q').textContent = `“${C.q}”`; G.pause = false; renderHud(); }
+function renderHud(){ if (!G) return; const b = Math.round(G.rov.bat); hudEl.innerHTML = `<span class="${b < 25 ? 'bad' : ''}">🔋 <b>${b}</b>%</span><span>실은 상자 <b>${G.carry ? G.carry.y : '—'}</b></span><span>반박 <b>${G.refuted}</b>/${G.claims.length}</span><span class="${G.wrong ? 'bad' : ''}">헛짚음 <b>${G.wrong}</b></span>`; dropBtn.hidden = !G.carry || G.pause; }
+function pick(c){ G.carry = c; app.sfx.pop(); app.toast(`📦 ${c.y} ${c.n} — 실었어요! 위의 탐사선으로 가져가요`, 'info'); renderHud(); }
+function drop(){ if (!G || !G.carry) return; G.carry.cool = G.t + 2.5; G.carry = null; app.sfx.click(); app.toast('상자를 제자리에 두었어요', 'info'); renderHud(); }
+function deliver(){ const c = G.carry, C = G.claims[G.ci]; G.carry = null;
+  if (C.ok.includes(c.id)) { c.done = true; G.refuted++; const pts = 40 + Math.round(G.ct); G.score += pts; app.addScore(pts); app.sfx.ok(); app.confetti(30);
+    card(ME({face: 'happy', pose: 'point'}), `반박 성공! — ${c.y} ${c.n}`, `<p><small>주장: “${C.q}”</small></p><blockquote>${c.q}</blockquote><p>${c.why}</p>`, [['다음 주장', nextClaim]]); }
+  else { G.wrong++; G.ct = Math.max(1, G.ct - 8); app.sfx.bad(); app.toast(`✗ ${c.y} ${c.n} — 이 주장을 반박하는 근거가 아니에요 · 시간 −8초`, 'bad'); }
+  renderHud(); }
+function timeUp(){ G.missed++; G.carry = null; app.sfx.bad(); const C = G.claims[G.ci], a = G.caps.find(c => C.ok.includes(c.id));
+  card(ME({face: 'worry'}), '시간이 다 됐어요', `<p><small>주장: “${C.q}”</small></p><p>반박 근거는 <b>${a.y} ${a.n}</b>였어요.</p><blockquote>${a.q}</blockquote>`, [['다음 주장', nextClaim]]); C.ok.forEach(id => { const k = G.caps.find(c => c.id === id); if (k) k.done = true; }); renderHud(); }
+function endQ(i){ claimEl.hidden = true; const Q = ENDQ[G.mode][i]; if (!Q) return finishAll(); G.pause = true;
+  card(ME({face: 'focus'}), `함께 대응하기 ${i + 1}/2`, `<p>${Q.q}</p>`, Q.a.map(([t, ok]) => [t, () => { G.ans += ok; if (ok) { G.score += 30; app.addScore(30); } app.sfx[ok ? 'ok' : 'bad'](); app.toast((ok ? '✔ ' : '✗ ') + Q.why, ok ? 'good' : 'bad'); setTimeout(() => endQ(i + 1), 1700); }]), true); }
+function finishAll(){ G.over = true; const n = G.claims.length, r = G.refuted; app.finish({stars: r >= n ? (G.wrong <= 1 && G.ans >= 2 ? 3 : 2) : r >= Math.ceil(n / 2) ? 1 : 0, title: r >= n ? '근거로 말하는 탐사대' : '근거가 더 필요해요', best: G.score, bestValue: G.score, summary: `반박 ${r}/${n} · 헛짚음 ${G.wrong} · 시간 초과 ${G.missed} · 대응 ${G.ans}/2`}); }
+
+/* ---------- 움직임 ---------- */
+const keys = {}; addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'].includes(k)) { keys[k] = true; if (G && !G.pause) e.preventDefault(); } if (k === 'x') drop(); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+app.step = dt => { if (!G || G.over || G.pause) return; dt = Math.min(dt, .05); G.t += dt; const R = G.rov;
+  G.ct -= dt; if (G.ct <= 0) return timeUp();
+  let ax = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ay = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+  if (G.tgt) { const dx = G.tgt[0] - R.x, dy = G.tgt[1] - R.y, d = Math.hypot(dx, dy); if (d > 8) { ax = dx / d; ay = dy / d; } }
+  const thr = (ax || ay) && !G.winch, ACC = 300;
+  if (G.winch) { const dx = G.ship.x - R.x, dy = SEA + 18 - R.y, d = Math.hypot(dx, dy) || 1; R.vx = dx / d * 130; R.vy = dy / d * 130; if (d < 20) { G.winch = false; app.toast('🔋 탐사선에서 전지를 채웠어요', 'good'); } }
+  else { const m = Math.hypot(ax, ay) || 1; R.vx += ax / m * ACC * dt; R.vy += ay / m * ACC * dt;
+    /* 해류(동한 난류 · 물낯 가까이 동쪽으로) */ if (R.y < 210) R.vx += (26 + 16 * Math.sin(G.t * .45)) * (1 - (R.y - SEA) / 150) * dt * 2.2;
+    R.vx *= 1 - 2.1 * dt; R.vy *= 1 - 2.1 * dt; R.vy += 6 * dt; }
+  const sp = Math.hypot(R.vx, R.vy); if (sp > 170) { R.vx *= 170 / sp; R.vy *= 170 / sp; }
+  if (ax) R.face = ax > 0 ? 1 : -1;
+  R.x = D.clamp(R.x + R.vx * dt, 10, WW - 10); R.y = Math.max(SEA + 10, R.y + R.vy * dt);
+  const by = Math.max(bed(R.x), SEA + 26); /* 섬 곁은 물낯 가까이로 돌아 지나감 */ if (R.y > by - 13) { R.y = by - 13; const imp = Math.abs(R.vy) + Math.abs(R.vx) * .4; if (imp > 70 && G.t - R.hit > .6 && !G.winch) { R.hit = G.t; R.bat = Math.max(0, R.bat - 4); app.sfx.bad(); app.toast('💥 바위에 부딪혔어요 — 전지 −4', 'bad'); } R.vy = -Math.abs(R.vy) * .35; }
+  /* 전지 */ if (!G.winch) { R.bat -= dt * (thr ? 2.3 : .9); if (R.bat <= 0) { R.bat = 0; G.winch = true; G.tgt = null; app.sfx.bad(); app.toast('🪫 전지가 다 됐어요! 탐사선이 줄을 감아 올려요', 'bad'); } }
+  /* 배 */ const sdx = R.x - G.ship.x; G.ship.x += D.clamp(sdx, -90 * dt, 90 * dt);
+  const atShip = R.y < SEA + 46 && Math.abs(R.x - G.ship.x) < 46; if (atShip) { R.bat = Math.min(100, R.bat + dt * 45); if (G.carry) deliver(); }
+  /* 줍기 */ G.near = null; let best = 1e9; G.caps.forEach(c => { if (c.done || c === G.carry) return; const d = Math.hypot(c.x - R.x, c.cy - R.y); if (d < best) { best = d; G.near = d < 95 ? c : null; } if (d < 24 && !G.carry && !(c.cool > G.t)) pick(c); else if (d < 24 && G.carry && G.t - G.tip > 3) { G.tip = G.t; app.toast('상자는 하나씩만! 지금 상자를 배로 가져가거나 ↩ 제자리에 두어요', 'info'); } });
+  /* 카메라 */ const want = D.clamp(R.x - L.vw / 2, -20, WW + 20 - L.vw); G.cam += (want - G.cam) * Math.min(1, dt * 3);
+  if (thr && Math.random() < dt * 14) G.bub.push({x: R.x - R.face * 16, y: R.y + (Math.random() - .5) * 8, t: 0}); G.bub.forEach(b => { b.t += dt; b.y -= dt * 30; }); G.bub = G.bub.filter(b => b.t < 1.6 && b.y > SEA);
+  const pct = G.ct / G.cLim; barEl.style.width = (pct * 100) + '%'; barEl.classList.toggle('low', pct < .25);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) renderHud(); };
+app.pointer({down(x, y){ if (!G || G.pause || G.winch) return; G.tgt = S2W(x, y); }, move(x, y, dn){ if (dn && G && !G.pause && !G.winch) G.tgt = S2W(x, y); }, up(){ if (G) G.tgt = null; }});
+
+/* ---------- 그리기 ---------- */
+function sky(g, w, top){ const gr = g.createLinearGradient(0, 0, 0, top); gr.addColorStop(0, '#7ab8e0'); gr.addColorStop(1, '#cfe8f4'); g.fillStyle = gr; g.fillRect(0, 0, w, top); }
+function scene(g, w, h, t, cam){ const k = L.k, oy = L.oy, X = x => (x - cam) * k, Y = y => oy + y * k, sy = Y(SEA);
+  sky(g, w, sy); /* 바다 */ const gr = g.createLinearGradient(0, sy, 0, Y(WH)); gr.addColorStop(0, '#2a8ab8'); gr.addColorStop(.25, '#14507a'); gr.addColorStop(.7, '#0a2648'); gr.addColorStop(1, '#040e22'); g.fillStyle = gr; g.fillRect(0, sy, w, h - sy);
+  /* 빛줄기 */ g.save(); g.globalAlpha = .07; g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { const bx = ((i * 230 - cam * .3 * k) % (w + 300) + w + 300) % (w + 300) - 150; g.beginPath(); g.moveTo(bx, sy); g.lineTo(bx + 60, sy); g.lineTo(bx + 160 + Math.sin(t + i) * 20, h); g.lineTo(bx + 40, h); g.closePath(); g.fill(); } g.restore();
+  /* 해류 줄 */ g.strokeStyle = 'rgba(170,230,255,.22)'; g.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const yy = SEA + 20 + (i % 5) * 26, xx = ((i * 97 + t * 40) % 1100) - 50; g.beginPath(); g.moveTo(X(xx), Y(yy)); g.lineTo(X(xx + 26), Y(yy)); g.lineTo(X(xx + 20), Y(yy - 4)); g.stroke(); }
+  /* 바다밑 */ const x0 = Math.floor(cam) - 10, x1 = Math.ceil(cam + L.vw) + 10; g.beginPath(); g.moveTo(X(x0), h); for (let x = x0; x <= x1; x += 4) g.lineTo(X(x), Y(bed(x))); g.lineTo(X(x1), h); g.closePath(); const bg = g.createLinearGradient(0, Y(40), 0, h); bg.addColorStop(0, '#5a6a5a'); bg.addColorStop(.3, '#2e3a40'); bg.addColorStop(1, '#141a22'); g.fillStyle = bg; g.fill(); g.strokeStyle = '#7a8a7a'; g.lineWidth = 2; g.stroke();
+  /* 바위 무늬 · 해초 */ const rr = D.rng(7); for (let i = 0; i < 90; i++) { const x = rr() * WW, y = bed(x) + 8 + rr() * 50; if (x < x0 || x > x1) continue; g.fillStyle = `rgba(${20 + rr() * 30},${30 + rr() * 30},${36 + rr() * 30},.6)`; g.beginPath(); g.ellipse(X(x), Y(y), (4 + rr() * 10) * k, (2 + rr() * 5) * k, rr(), 0, TAU); g.fill(); }
+  for (let i = 0; i < 40; i++) { const x = (i * 25.3 + 7) % WW, by = bed(x); if (by < SEA + 20 || by > 420 || x < x0 || x > x1) continue; g.strokeStyle = i % 3 ? '#3a8a5a' : '#8a6a2a'; g.lineWidth = 2.5 * k; g.beginPath(); g.moveTo(X(x), Y(by)); g.quadraticCurveTo(X(x + Math.sin(t * 1.3 + i) * 6), Y(by - 14), X(x + Math.sin(t + i) * 4), Y(by - 26)); g.stroke(); }
+  /* 섬 위 (물 위) */ islands(g, X, Y, t);
+  /* 물낯 */ g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); for (let sx = 0; sx <= w; sx += 6) { const yy = sy + Math.sin(sx * .05 + t * 2) * 2; sx ? g.lineTo(sx, yy) : g.moveTo(sx, yy); } g.stroke();
+  /* 땅이름 */ PLACES.forEach(([x, n, up]) => { if (x < x0 - 60 || x > x1 + 60) return; const yy = up < 0 ? Y(SEA) - (x === 560 ? 62 : 40) * k : Math.min(h - 64, Y(bed(x)) + 22 * k); D.text(g, n, X(x), yy, {size: Math.max(11, 13 * k), weight: 800, color: up < 0 ? '#0a2a3a' : '#a8d8f0', stroke: up < 0 ? '#fff' : '#0a1a2a', strokeW: 3}); }); }
+function islands(g, X, Y, t){ /* 울릉도 · 독도의 물 위 부분: 풀 · 바위 결 */ [[ -40, 78], [530, 592]].forEach(([a, b]) => { g.beginPath(); g.moveTo(X(a), Y(SEA)); for (let x = a; x <= b; x += 2) g.lineTo(X(x), Y(Math.min(SEA, bed(x)))); g.lineTo(X(b), Y(SEA)); g.closePath(); const gr = g.createLinearGradient(0, Y(0), 0, Y(SEA)); gr.addColorStop(0, '#6a8a4a'); gr.addColorStop(.4, '#8a7a5a'); gr.addColorStop(1, '#5a5048'); g.fillStyle = gr; g.fill(); g.strokeStyle = '#3a3028'; g.lineWidth = 1.5; g.stroke(); });
+  /* 독도 이름 · 등대(동도) */ const lx = X(578), ly = Y(bed(578)); g.fillStyle = '#fff'; g.fillRect(lx - 3 * L.k, ly - 16 * L.k, 6 * L.k, 16 * L.k); g.fillStyle = '#c8322a'; g.fillRect(lx - 4 * L.k, ly - 20 * L.k, 8 * L.k, 5 * L.k); D.glow(g, lx, ly - 18 * L.k, 14 * L.k, '255,240,160', .3 + .2 * Math.sin(t * 3));
+  D.text(g, '서도', X(541), Y(bed(541)) - 8 * L.k, {size: Math.max(10, 11 * L.k), weight: 800, color: '#3a2a1a', stroke: '#fff', strokeW: 3}); D.text(g, '동도', X(578) + 16 * L.k, Y(bed(578)) + 2 * L.k, {size: Math.max(10, 11 * L.k), weight: 800, color: '#3a2a1a', stroke: '#fff', strokeW: 3});
+  /* 갈매기 */ g.strokeStyle = '#2a3a4a'; g.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const gx = X(500 + i * 40 + Math.sin(t * .4 + i) * 30), gy = Y(14 + i * 6) + Math.sin(t * 2 + i) * 3; g.beginPath(); g.moveTo(gx - 6, gy); g.quadraticCurveTo(gx - 3, gy - 4, gx, gy); g.quadraticCurveTo(gx + 3, gy - 4, gx + 6, gy); g.stroke(); } }
+function ship(g, sx, sy, t){ const k = L.k * 1.1, bob = Math.sin(t * 1.6) * 2 * k; g.save(); g.translate(sx, sy + bob);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 3 * k, 40 * k, 4 * k, 0, 0, TAU); g.fill();
+  /* 선체 */ g.fillStyle = '#c8322a'; g.beginPath(); g.moveTo(-40 * k, 0); g.lineTo(38 * k, 0); g.lineTo(32 * k, 7 * k); g.lineTo(-34 * k, 7 * k); g.closePath(); g.fill();
+  g.fillStyle = '#f6f8fa'; g.beginPath(); g.moveTo(-42 * k, -12 * k); g.lineTo(46 * k, -14 * k); g.lineTo(38 * k, 0); g.lineTo(-40 * k, 0); g.closePath(); g.fill(); g.strokeStyle = '#1a2a3a'; g.lineWidth = 1.4; g.stroke();
+  g.fillStyle = '#0a6a90'; g.fillRect(-40 * k, -6 * k, 82 * k, 3 * k);
+  /* 선교 */ g.fillStyle = '#f6f8fa'; D.rr(g, -8 * k, -28 * k, 30 * k, 16 * k, 3 * k); g.fill(); g.stroke(); g.fillStyle = '#2a4a6a'; for (let i = 0; i < 4; i++) g.fillRect((-5 + i * 7) * k, -25 * k, 5 * k, 4 * k);
+  g.fillStyle = '#f0a02a'; g.fillRect(4 * k, -36 * k, 3 * k, 8 * k); /* 안테나 */
+  /* 크레인(A자 틀) */ g.strokeStyle = '#f0a02a'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(-34 * k, -12 * k); g.lineTo(-44 * k, -32 * k); g.lineTo(-24 * k, -12 * k); g.stroke();
+  D.text(g, '누리호', 26 * k, -9 * k, {size: Math.max(8, 7 * k), weight: 800, color: '#0a2a3a'}); g.restore(); }
+function rov(g, R, t, carry){ const k = L.k, [sx, sy] = W2S(R.x, R.y), f = R.face; g.save(); g.translate(sx, sy);
+  /* 불빛 */ const lg = g.createRadialGradient(f * 20 * k, 0, 2, f * 70 * k, 0, 80 * k); lg.addColorStop(0, 'rgba(255,250,200,.35)'); lg.addColorStop(1, 'rgba(255,250,200,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(f * 16 * k, 0); g.lineTo(f * 110 * k, -40 * k); g.lineTo(f * 110 * k, 40 * k); g.closePath(); g.fill();
+  g.scale(f, 1);
+  /* 프로펠러 */ g.fillStyle = '#3a3a3a'; g.fillRect(-22 * k, -4 * k, 6 * k, 8 * k); const pa = t * 30; g.fillStyle = 'rgba(200,200,200,.7)'; g.beginPath(); g.ellipse(-24 * k, 0, 2 * k, 9 * k * Math.abs(Math.cos(pa)), 0, 0, TAU); g.fill();
+  /* 몸통 */ const bg = g.createLinearGradient(0, -14 * k, 0, 14 * k); bg.addColorStop(0, '#ffe06a'); bg.addColorStop(.6, '#f0b020'); bg.addColorStop(1, '#b87a10'); g.fillStyle = bg; D.rr(g, -17 * k, -12 * k, 32 * k, 22 * k, 7 * k); g.fill(); g.strokeStyle = '#5a3a0a'; g.lineWidth = 1.6; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)'; D.rr(g, -12 * k, -10 * k, 18 * k, 4 * k, 2 * k); g.fill();
+  g.fillStyle = '#2a2a2a'; g.fillRect(-15 * k, 9 * k, 28 * k, 4 * k); /* 썰매 */
+  /* 눈(유리 돔) */ g.fillStyle = '#d8f4ff'; g.beginPath(); g.arc(10 * k, -2 * k, 8 * k, 0, TAU); g.fill(); g.strokeStyle = '#2a4a6a'; g.lineWidth = 1.6; g.stroke(); const lk = Math.sin(t * .7) * 1.2; g.fillStyle = '#0a1a2a'; g.beginPath(); g.arc(12 * k, (-2 + lk) * k, 3.3 * k, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(13.2 * k, (-3.4 + lk) * k, 1.2 * k, 0, TAU); g.fill();
+  /* 입(웃음) · 볼 */ g.strokeStyle = '#5a3a0a'; g.lineWidth = 1.4; g.beginPath(); g.arc(2 * k, 3 * k, 3 * k, .2, Math.PI - .2); g.stroke(); g.fillStyle = 'rgba(255,120,90,.45)'; g.beginPath(); g.arc(-4 * k, 2 * k, 2.2 * k, 0, TAU); g.fill();
+  /* 집게 팔 */ g.strokeStyle = '#4a4a4a'; g.lineWidth = 2.2 * k; g.beginPath(); g.moveTo(8 * k, 10 * k); g.lineTo(16 * k, 18 * k); g.stroke(); g.beginPath(); g.moveTo(16 * k, 18 * k); g.lineTo(20 * k, 16 * k); g.moveTo(16 * k, 18 * k); g.lineTo(19 * k, 22 * k); g.stroke();
+  g.restore(); if (carry) box(g, sx + f * 14 * k, sy + 24 * k, k * .8, carry, t, true); }
+function box(g, sx, sy, k, c, t, held){ g.save(); g.translate(sx, sy); if (!held) D.glow(g, 0, 0, 26 * k, '255,210,110', .3 + .18 * Math.sin(t * 3 + c.x));
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 9 * k, 14 * k, 3 * k, 0, 0, TAU); g.fill();
+  const bg = g.createLinearGradient(0, -9 * k, 0, 9 * k); bg.addColorStop(0, '#a86a3a'); bg.addColorStop(1, '#5a3418'); g.fillStyle = bg; D.rr(g, -13 * k, -8 * k, 26 * k, 16 * k, 2.5 * k); g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 1.3; g.stroke();
+  g.fillStyle = '#d8b04a'; g.fillRect(-13 * k, -3 * k, 26 * k, 2.2 * k); g.fillRect(-6 * k, -8 * k, 2.2 * k, 16 * k); g.fillRect(4 * k, -8 * k, 2.2 * k, 16 * k); g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(0, 1 * k, 2 * k, 0, TAU); g.fill();
+  g.restore(); D.text(g, c.y, sx, sy - 16 * k, {size: Math.max(11, 13 * k), weight: 800, color: '#ffe9a0', stroke: '#0a1a2a', strokeW: 3}); }
+function minimap(g, w, h){ const mw = Math.min(190, w * .4), mh = 46, mx = 8, my = h - mh - 8; g.fillStyle = 'rgba(8,22,44,.82)'; D.rr(g, mx, my, mw, mh, 6); g.fill(); g.strokeStyle = '#3a6a9a'; g.lineWidth = 1.5; g.stroke();
+  const P = (x, y) => [mx + 4 + x / WW * (mw - 8), my + 4 + y / WH * (mh - 8)]; g.beginPath(); for (let x = 0; x <= WW; x += 10) { const [a, b] = P(x, Math.max(0, bed(x))); x ? g.lineTo(a, b) : g.moveTo(a, b); } g.strokeStyle = '#7a8a7a'; g.lineWidth = 1.2; g.stroke();
+  const [cx0] = P(G.cam, 0), [cx1] = P(G.cam + L.vw, 0); g.strokeStyle = 'rgba(255,255,255,.4)'; g.strokeRect(cx0, my + 2, cx1 - cx0, mh - 4);
+  G.caps.forEach(c => { if (c.done || c === G.carry) return; const [a, b] = P(c.x, c.cy); g.fillStyle = '#ffcf6a'; g.fillRect(a - 2, b - 2, 4, 4); });
+  const [sa, sb] = P(G.ship.x, SEA); g.fillStyle = '#fff'; g.fillRect(sa - 3, sb - 3, 6, 3); const [ra, rb] = P(G.rov.x, G.rov.y); g.fillStyle = '#ffe06a'; g.beginPath(); g.arc(ra, rb, 2.6, 0, TAU); g.fill(); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); const t = performance.now() / 1000; if (!G) { scene(g, w, h, t, 400 - L.vw / 2); return; }
+  scene(g, w, h, t, G.cam); const [shx, shy] = W2S(G.ship.x, SEA), [rx, ry] = W2S(G.rov.x, G.rov.y);
+  /* 줄 */ g.strokeStyle = 'rgba(255,220,120,.75)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(shx - 44 * L.k, shy - 30 * L.k); g.quadraticCurveTo((shx + rx) / 2 - 20, Math.max(shy, ry) + 30, rx, ry); g.stroke();
+  ship(g, shx, shy, t);
+  G.caps.forEach(c => { if (c.done || c === G.carry) return; const [sx, sy] = W2S(c.x, c.cy); if (sx < -60 || sx > w + 60) return; box(g, sx, sy, L.k, c, t); });
+  if (G.near) { const [sx, sy] = W2S(G.near.x, G.near.cy); const tx = D.clamp(sx, 90, w - 90); g.fillStyle = 'rgba(8,22,44,.9)'; const tw = Math.min(w - 20, g.measureText ? 200 : 200); D.rr(g, tx - tw / 2, sy - 52 * L.k - 14, tw, 24, 6); g.fill(); D.text(g, G.near.n, tx, sy - 52 * L.k - 2, {size: 12.5, weight: 800, color: '#ffe9a0'}); }
+  G.bub.forEach(b => { const [sx, sy] = W2S(b.x, b.y); g.strokeStyle = `rgba(220,245,255,${.7 - b.t * .4})`; g.lineWidth = 1; g.beginPath(); g.arc(sx, sy, 2 + b.t * 2, 0, TAU); g.stroke(); });
+  rov(g, G.rov, t, G.carry);
+  if (G.carry) { const a = Math.atan2(shy - ry, shx - rx); if (Math.hypot(shx - rx, shy - ry) > 90) { g.save(); g.translate(rx + Math.cos(a) * 46, ry + Math.sin(a) * 46); g.rotate(a); g.fillStyle = 'rgba(255,207,106,.85)'; g.beginPath(); g.moveTo(10, 0); g.lineTo(-6, -7); g.lineTo(-6, 7); g.closePath(); g.fill(); g.restore(); } }
+  if (G.tgt && !G.winch) { const [tx, ty] = W2S(...G.tgt); g.strokeStyle = 'rgba(122,216,240,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(tx, ty, 10, 0, TAU); g.stroke(); }
+  if (G.winch) D.text(g, '줄 감는 중…', rx, ry - 30 * L.k, {size: 13, weight: 800, color: '#ff9a7a', stroke: '#0a1a2a', strokeW: 3});
+  minimap(g, w, h); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(w, h); scene(g, w, h, t, 560 - L.vw / 2 + Math.sin(t * .2) * 120); };
+app.onStart = o => { CAMP = {mode: o.mode || 'dokdo'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); newGame(CAMP.mode);
+  app.panel('사료 상자', '<ul class="rules" style="padding-left:18px;margin:0">' + CAPS[CAMP.mode].map(c => `<li><b>${c.y}</b> ${c.n}</li>`).join('') + '</ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">바다밑 모양 · 해산 위치 · 깊이는 실제와 다르게 줄였어요. 사료가 바다에 있는 것은 아니에요 — ‘주장에는 근거로 답한다’는 생각을 게임으로 옮겼어요.</p>');
+  card(ME({face: 'focus'}), CAMP.mode === 'dokdo' ? '독도 바다밑으로!' : '역사 바로 알리기', CAMP.mode === 'dokdo' ? '<p>독도는 역사적 · 지리적 · 국제법적으로 <b>명백한 우리 영토</b>예요. 그런데 일본 정부는 부당하게 영유권을 주장해요.</p><p>국제 학술 회의에 내놓을 증거 상자가 바다밑에 흩어졌어요. 주장마다 <b>그것을 반박하는 사료</b>를 건져 와요.</p>' : '<p>중국의 <b>동북 공정</b>은 고구려 · 발해의 역사를 자기 역사로 만들려 하고, 일본 일부에서는 침략과 일본군 ‘위안부’ 피해를 부정해요.</p><p>주장마다 <b>그것을 반박하는 사료</b>를 건져 와요.</p>', [['잠수 시작', nextClaim]]); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'dokdo'}; layout(); newGame('dokdo'); nextClaim(); G.ct = 99; } };
+const capS = id => () => { const c = G.caps.find(k => k.id === id); return W2S(c.x, c.cy); };
+app.demo = [
+  {say: '위의 주장: “옛 조선 사람들은 독도를 알지 못했다.” — 반박할 사료는?', wait: 2600},
+  {say: '누른 쪽으로 잠수정이 나아가요. <b>칙령 제41호(1900)</b> 상자 쪽으로…', drag: () => [W2S(G.rov.x, G.rov.y + 40), capS('chik41')()], ms: 1400, hold: () => G.carry, wait: 400},
+  {say: '1900 상자는 <b>1905 편입</b> 주장의 근거예요. 이 주장엔 맞지 않으니 ↩ 제자리에.', click: '.dk-drop', wait: 1400},
+  {say: '맑은 날 울릉도에서 보인다 — <b>1454 『세종실록』 「지리지」</b>를 찾으러 서쪽으로!', wait: 2200}];
+window.__dk = {get G(){ return G; }, get L(){ return L; }, W2S, CAPS, CLAIMS, evOpen: () => !ev.hidden, deliverNow: () => deliver()};
+</script>
+</body>
+</html>

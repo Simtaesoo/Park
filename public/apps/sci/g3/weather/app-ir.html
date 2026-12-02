@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>적외선 탈출 · 잠입 아케이드</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중3 [9과17-01] 복사 평형의 뜻, 지구의 복사 평형과 온실 효과·지구 온난화 — 2차시(슬라이드 2차시: 복사 평형 = 흡수 = 방출 → 온도 일정, 대기가 없을 때 약 −18 ℃, 실제 약 15 ℃, 온실 기체 = 수증기·이산화 탄소·메테인 등, '온실 효과가 있어도 더 높은 온도에서 복사 평형').
+     적외선 탈출(2026-11-05): 잠입 아케이드 — 아이들이 즐기는 '감시를 피해 빠져나가는' 잠입 게임에서 원리만 얻음. 규칙 = 지구 복사와 온실 기체.
+     - 플레이어는 지표가 내보낸 적외선(지구 복사) 하나. 온실 기체(H₂O·CO₂·CH₄)에 닿으면 흡수되었다가 아무 방향으로나 다시 방출된다(아래로 가면 지표가 다시 흡수). 질소·산소는 적외선을 거의 흡수하지 않아 그냥 지나간다. 햇빛(가시광선)은 대기를 대부분 통과한다.
+     - 기온은 플레이어 실력과 상관없이 아래 모형으로 정해진다: dT/dt ∝ (들어온 에너지 − 우주로 나간 에너지), 나간 에너지 = (1 − g/2)·(T/255 K)⁴. g = 대기가 흡수하는 지구 복사 비율(대기 없음 0, 지금 0.77, 증가 0.84) → 평형 온도 약 −18 ℃ · 15 ℃ · 19 ℃.
+       어느 경우에도 결국 들어온 만큼 나가 복사 평형을 이룬다 — 온실 기체가 많으면 '더 높은 온도에서' 평형(온실 효과 자체가 나쁜 것이 아님, 강해지는 것이 지구 온난화).
+     모형 한계: 대기를 한 겹으로 단순화한 놀이용 모형이다. 반사(약 30 %)·구름·대류로 옮기는 열은 생략했고, 19 ℃는 '온실 기체가 많아지면 더 따뜻해진다'를 보이려는 모형 값이다. 분자 크기와 빛의 속도는 실제와 다르다. -->
+<script>
+const WORLDS = [{n: '대기 없는 지구 (가상)', g: 0, gh: 0, air: 0, T0: 255, sec: 26, eq: '약 −18 ℃'}, {n: '지금의 지구', g: .77, gh: 9, air: 14, T0: 255, sec: 34, eq: '약 15 ℃'}, {n: '온실 기체가 늘어난 지구', g: .84, gh: 14, air: 14, T0: 288, sec: 34, eq: '약 19 ℃(모형 값)'}];
+const GH = [{f: 'H₂O', k: 'h2o'}, {f: 'CO₂', k: 'co2'}, {f: 'CH₄', k: 'ch4'}], AIR = [{f: 'N₂', k: 'n2'}, {f: 'O₂', k: 'o2'}];
+const app = AppKit({
+  id: 'ir', title: '적외선 탈출', unit: '중3 · 02 날씨와 기후변화 · 2차시', back: '../../index.html#g3', sim: 'sim.html#green', theme: 'pit', immersive: true,
+  intro: {person: {outfit: 'lab', shirt: '#ffb08a', skin: '#e8b48a', hair: '#8a3a1a', hairStyle: 'spiky', eyes: 'goggles', face: 'happy', prop: 'tablet'}, symbols: ['☀', '〰', 'CO₂', 'H₂O', 'CH₄', '⚖'],
+    say: ['기후 연구원 루다예요!\n지구는 데워진 만큼 적외선을 내보내요.', '여러분은 지표에서 나온 적외선 하나 —\n온실 기체를 피해 우주로 빠져나가요!', '그동안 오른쪽 그래프를 봐요.\n들어온 만큼 나가면… 기온이 어떻게 될까요?']},
+  modes: [{key: 'std', icon: '〰', name: '세 지구 탐사', desc: '대기 없음 → 지금 → 온실 기체 증가'}, {key: 'pro', icon: '🥷', name: '숨죽인 잠입', desc: '분자가 빠르고 이름표가 없어요'}],
+  lead: '여러분은 지표가 내보낸 <b>적외선(지구 복사)</b>이에요. 손가락(마우스)이나 ← → 로 좌우를 움직여 <b>온실 기체</b>(H₂O·CO₂·CH₄)를 피해 우주로 빠져나가요. 온실 기체에 닿으면 흡수됐다가 아무 방향으로나 다시 나가요. 그동안 지구의 <b>기온 그래프</b>가 어떻게 변하는지 봐요.',
+  howto: ['적외선은 저절로 위로 올라가요. 좌우만 움직여요(끌기 · ← →).', '질소(N₂)·산소(O₂)는 적외선을 거의 흡수하지 않아요 — 지나가도 괜찮아요. 햇빛(노란 빛)은 대기를 대부분 통과해요.', '세 지구를 차례로: 기온이 오르다 일정해지는 때가 복사 평형!'],
+  recap: '<b>복사 평형</b>: 물체가 흡수하는 복사 에너지와 방출하는 복사 에너지가 같아 온도가 일정한 상태예요. 지구는 태양 복사를 흡수한 만큼 지구 복사(적외선)를 우주로 내보내 평균 기온이 일정해요. 대기의 <b>온실 기체</b>(수증기·이산화 탄소·메테인 등)는 지구 복사를 흡수했다가 다시 방출해 지표를 더 데워요(<b>온실 효과</b>) — 대기가 없으면 약 −18 ℃, 실제는 약 15 ℃. 온실 효과가 있어도 지구는 복사 평형을 이루지만 <b>더 높은 온도</b>에서예요. 온실 기체가 늘어 온실 효과가 강해지면 평균 기온이 오르는 것이 <b>지구 온난화</b>예요.',
+  startLabel: '지표에서 출발', options: []
+});
+const {S, sfx, toast} = app;
+const RU = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => RU[f] = Person.img(Person.svg({outfit: 'lab', shirt: '#ffb08a', skin: '#e8b48a', hair: '#8a3a1a', hairStyle: 'spiky', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 160})));
+let phase = 'idle', wi = 0, pro = false, T = 255, hist = [], wt = 0, mol = [], ph = null, tx = null, key = {l: 0, r: 0}, esc = 0, back = 0, totE = 0, score = 0, combo = 0, sun = [], swarm = [], auto = false, say = null, face = 'happy', t = 0, F = {W: 800, H: 600, gy: 500, sy: 80}, pops = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const C = T => T - 273.15, Ein = 1, Eout = T => (1 - WORLDS[wi].g / 2) * (T / 255) ** 4;
+function world(){ const w = WORLDS[wi]; phase = 'play'; wt = 0; T = w.T0; hist = [[0, C(T)]]; esc = 0; back = 0; mol = []; const sp = pro ? 1.8 : 1;
+  for (let i = 0; i < w.gh; i++) mol.push(Object.assign({gh: true, x: Math.random(), y: .18 + Math.random() * .62, vx: (Math.random() < .5 ? -1 : 1) * (.03 + Math.random() * .05) * sp, ph: Math.random() * 6, hot: 0}, GH[i % 3]));
+  for (let i = 0; i < w.air; i++) mol.push(Object.assign({gh: false, x: Math.random(), y: .15 + Math.random() * .7, vx: (Math.random() < .5 ? -1 : 1) * (.02 + Math.random() * .04) * sp, ph: Math.random() * 6, hot: 0}, AIR[i % 5 < 4 ? 0 : 1]));   /* 질소가 산소보다 훨씬 많다(약 78 % : 21 %) */
+  launch(); app.setLevel(wi, WORLDS.length); app.panel('이번 지구', `<p><b>${w.n}</b><br>대기가 흡수하는 지구 복사: ${Math.round(w.g * 100)} %<br>평형 기온: ${w.eq}</p>`);
+  talk(wi === 0 ? '대기 없는 가상의 지구 — 막는 것이 없어요. 그래프를 봐요: 기온이 −18 ℃ 근처에서 일정!' : wi === 1 ? '지금의 지구 — 온실 기체(색 있는 분자)를 피해요! 질소·산소는 그냥 지나가도 돼요.' : '온실 기체가 늘어난 지구 — 기온 그래프가 15 ℃에서 머무를까요?', 'focus', 4); }
+function launch(){ ph = {x: tx !== null ? Math.max(.05, Math.min(.95, tx)) : .3 + Math.random() * .4, y: .97, vy: -1, st: 'up', held: null, hold: 0, trail: []}; }
+app.onStart = () => { pro = app.opts.mode === 'pro'; wi = 0; score = 0; combo = 0; totE = 0; sun = []; swarm = []; app.panel('복사 평형', '<p>흡수하는 에너지 = 방출하는 에너지 → 온도 일정</p>'); world(); };
+/* ---------- 조작 ---------- */
+function setX(e){ const r = app.stage.getBoundingClientRect(); tx = (e.clientX - r.left - F.x0) / F.W; }
+app.stage.addEventListener('pointerdown', e => { if (phase === 'play') setX(e); }); app.stage.addEventListener('pointermove', e => { if (phase === 'play' && (e.buttons || e.pointerType === 'mouse')) setX(e); });
+addEventListener('keydown', e => { const a = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'}[e.code]; if (a && phase === 'play') { e.preventDefault(); key[a] = 1; tx = null; } }); addEventListener('keyup', e => { const a = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'}[e.code]; if (a) key[a] = 0; });
+/* ---------- 진행 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0);
+  if (phase !== 'play') return; const w = WORLDS[wi], ar = F.H / F.W; wt += dt;
+  /* 기온 모형(플레이어와 무관): dT/dt = k·(들어온 − 나간) */ T += 12 * (Ein - Eout(T)) * dt; if (Math.floor(wt * 2) !== Math.floor((wt - dt) * 2)) hist.push([wt, C(T)]);
+  mol.forEach(m => { m.x += m.vx * dt; if (m.x < -.05) m.x = 1.05; if (m.x > 1.05) m.x = -.05; m.ph += dt * (m.hot > 0 ? 30 : 3); m.hot = Math.max(0, m.hot - dt); });
+  /* 햇빛(가시광선)과 다른 적외선들 — 그림용 */ if (Math.random() < dt * 3) sun.push({x: Math.random(), y: 0}); sun.forEach(s => s.y += dt * .9); sun = sun.filter(s => s.y < 1);
+  if (Math.random() < dt * 4 * (T / 255) ** 4) swarm.push({x: Math.random(), y: 1, vy: -.45, bent: false}); swarm.forEach(s => { s.y += s.vy * dt; if (!s.bent && w.g && s.y < .6 && Math.random() < dt * w.g * 1.2) { s.bent = true; if (Math.random() < .5) s.vy = .45; } }); swarm = swarm.filter(s => s.y > -.02 && s.y < 1.02);
+  /* 플레이어 적외선 */ const p = ph, spd = pro ? .3 : .24;
+  if (p.st === 'up') { let goal = tx; if (auto) goal = autoX(); if (key.l || key.r) p.x += (key.r - key.l) * .5 * dt; else if (goal !== null) p.x += Math.max(-.5 * dt, Math.min(.5 * dt, goal - p.x)); p.x = Math.max(.02, Math.min(.98, p.x)); p.y -= spd * dt;
+    for (const m of mol) { if (!m.gh) continue; const dx = (m.x - p.x), dy = (m.y - p.y) * ar; if (Math.hypot(dx, dy) < .038) { p.st = 'held'; p.held = m; p.hold = .55; m.hot = .8; sfx.bad(); combo = 0; break; } }
+    if (p.y <= 0) { esc++; totE++; combo++; const pts = 50 + combo * 10; score += pts; app.addScore(pts); sfx.ok(); pops.push({x: p.x, y: .05, s: `우주로! +${pts}`, life: 1.2}); launch(); } }
+  else if (p.st === 'held') { p.x = p.held.x; p.y = p.held.y; if ((p.hold -= dt) <= 0) { if (Math.random() < .5) { p.st = 'up'; pops.push({x: p.x, y: p.y - .05, s: '위로 재방출', life: 1}); } else { p.st = 'down'; back++; pops.push({x: p.x, y: p.y - .05, s: '아래로 재방출 → 지표가 다시 흡수', life: 1.4}); } } }
+  else if (p.st === 'down') { p.y += .5 * dt; if (p.y >= .97) { sfx.pop(); launch(); } }
+  p.trail.push([p.x, p.y]); if (p.trail.length > 26) p.trail.shift();
+  if (wt >= w.sec) endWorld(); };
+function autoX(){ const p = ph, ar = F.H / F.W; let best = p.x, bs = -1; for (let k = 0; k <= 16; k++) { const x = .04 + k * .92 / 16; let s = 9; for (const m of mol) { if (!m.gh || m.y > p.y + .02 || m.y < p.y - .35) continue; const ahead = (p.y - m.y) / .24, mx = m.x + m.vx * ahead; s = Math.min(s, Math.hypot(mx - x, 0) + (p.y - m.y) * ar * .3); } s -= Math.abs(x - p.x) * .15; if (s > bs) { bs = s; best = x; } } return best; }
+function endWorld(){ const w = WORLDS[wi]; phase = 'pause'; sfx.win(); app.confetti && app.confetti(30); talk(wi === 0 ? `기온이 ${C(T).toFixed(0)} ℃에서 일정 — 들어온 만큼 나가는 복사 평형이에요. 하지만 너무 추워요!` : wi === 1 ? `기온이 올라가다 ${C(T).toFixed(0)} ℃에서 일정 — 온실 효과가 있어도 복사 평형! 다만 더 높은 온도에서요.` : `온실 기체가 늘자 ${C(T).toFixed(0)} ℃의 새 평형으로 — 온실 효과가 강해진 것이 지구 온난화예요.`, 'wow', 5);
+  setTimeout(() => { wi++; if (wi >= WORLDS.length) return finish(); world(); }, auto ? 700 : 4200); }
+function finish(){ phase = 'over'; app.finish({stars: totE >= 14 ? 3 : totE >= 8 ? 2 : 1, title: '세 지구 탐사 끝! 〰', summary: `우주로 나간 적외선 ${totE}번 · 점수 ${score}<br>과학 한 줄: 지구는 흡수한 만큼 지구 복사를 내보내 복사 평형을 이뤄요. 온실 기체가 지구 복사를 흡수·재방출하면 더 높은 온도(대기 없음 약 −18 ℃ → 실제 약 15 ℃)에서 평형을 이루고, 온실 기체가 늘면 평형 기온이 더 올라가요(지구 온난화). 온실 효과 자체는 생물이 살 수 있게 해 줘요.`, best: score + '점', bestValue: score}); }
+app.onDemo = on => { auto = on; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function ball(g, x, y, r, c){ const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, c); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.2; g.stroke(); }
+function molecule(g, m, x, y, s, lab){ const j = m.hot > 0 ? Math.sin(m.ph) * 3 : Math.sin(m.ph) * .8, R = 7 * s; g.save(); g.translate(x, y); g.rotate(Math.sin(m.ph * .3) * .3); if (m.hot > 0) { g.fillStyle = 'rgba(255,90,60,.35)'; g.beginPath(); g.arc(0, 0, R * 3.4, 0, 7); g.fill(); }
+  g.strokeStyle = '#ddd'; g.lineWidth = 2.5 * s; const bond = (a, b) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+  if (m.k === 'co2') { bond([-2.2 * R - j, 0], [2.2 * R + j, 0]); ball(g, -2.2 * R - j, 0, R * .95, '#e04a3a'); ball(g, 2.2 * R + j, 0, R * .95, '#e04a3a'); ball(g, 0, 0, R, '#333'); }
+  else if (m.k === 'h2o') { const a = [-1.7 * R - j, 1.3 * R], b = [1.7 * R + j, 1.3 * R]; bond([0, 0], a); bond([0, 0], b); ball(g, ...a, R * .6, '#f4f4f4'); ball(g, ...b, R * .6, '#f4f4f4'); ball(g, 0, 0, R, '#e04a3a'); }
+  else if (m.k === 'ch4') { const H = [[0, -1.8], [1.7, .7], [-1.7, .7], [0, 1.6]].map(([a, b]) => [a * R + (a ? Math.sign(a) * j : 0), b * R]); H.forEach(h => bond([0, 0], h)); H.forEach(h => ball(g, ...h, R * .55, '#f4f4f4')); ball(g, 0, 0, R, '#333'); }
+  else { const c = m.k === 'n2' ? '#7a9ad8' : '#f08a8a'; g.globalAlpha = .55; bond([-R, 0], [R, 0]); ball(g, -R, 0, R * .85, c); ball(g, R, 0, R * .85, c); g.globalAlpha = 1; }
+  g.restore(); if (lab) { g.fillStyle = m.gh ? '#ffe0a0' : 'rgba(220,230,255,.6)'; g.font = `800 ${Math.round(10 * s + 2)}px sans-serif`; g.textAlign = 'center'; g.fillText(m.f, x, y + R * 3.2); } }
+function wave(g, x0, y0, x1, y1, amp, c, lw){ const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(6, L / 4), ux = (x1 - x0) / L, uy = (y1 - y0) / L; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= n; i++) { const s = i / n, o = Math.sin(s * L / 7 + t * 14) * amp; const x = x0 + ux * L * s - uy * o, y = y0 + uy * L * s + ux * o; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 700; g.fillStyle = '#05060f'; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const top = narrow ? 64 : 70, gw = narrow ? W - 20 : Math.min(W * .62, (H - top - 20) * 1.15), gh = narrow ? H - top - 206 : H - top - 20, x0 = 10, s = Math.max(.8, Math.min(1.4, gw / 600)); F = {x0, W: gw, H: gh, top}; const X = x => x0 + x * gw, Y = y => top + y * gh, w = WORLDS[wi] || WORLDS[2];
+  /* 하늘(대기) — 아래는 대기, 위는 우주 */ g.save(); g.beginPath(); g.rect(x0, Y(0) - 40, gw, gh + 40); g.clip(); const sky = g.createLinearGradient(0, Y(0), 0, Y(1)); sky.addColorStop(0, '#05060f'); sky.addColorStop(.2, w.air ? '#0e1a3a' : '#07081a'); sky.addColorStop(1, w.air ? '#3a6aa8' : '#10142a'); g.fillStyle = sky; g.fillRect(x0, Y(0), gw, gh);
+  g.fillStyle = '#fff'; for (let i = 0; i < 30; i++) { g.globalAlpha = .3 + .4 * Math.abs(Math.sin(tm * .7 + i)); g.fillRect(X(((i * 137) % 100) / 100), Y(((i * 61) % 14) / 100), 1.5, 1.5); } g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(x0, Y(.07)); g.lineTo(x0 + gw, Y(.07)); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText('우주 ↑ 여기까지 가면 탈출', x0 + 8, Y(.07) - 6);
+  /* 지표 */ const Tc = C(T), gc = Tc < -5 ? '#d8e8f4' : Tc < 17 ? '#4a8a3a' : '#8a9a3a'; g.fillStyle = gc; g.fillRect(x0, Y(.97), gw, gh * .03 + 2); g.fillStyle = 'rgba(255,140,60,' + Math.max(0, Math.min(.5, (Tc + 20) / 90)) + ')'; g.fillRect(x0, Y(.955), gw, gh * .02);
+  sun.forEach(q => { wave(g, X(q.x) - 4, Y(q.y) - 30, X(q.x), Y(q.y), 3, 'rgba(255,224,90,.9)', 2.5); g.fillStyle = 'rgba(255,240,150,.9)'; g.beginPath(); g.arc(X(q.x), Y(q.y), 3, 0, 7); g.fill(); });
+  swarm.forEach(q => wave(g, X(q.x), Y(q.y) + (q.vy < 0 ? 14 : -14), X(q.x), Y(q.y), 3, 'rgba(255,90,60,.35)', 1.6));
+  mol.forEach(m => molecule(g, m, X(m.x), Y(m.y), s, !pro));
+  /* 플레이어 */ const p = ph; if (p) { if (p.trail.length > 1) for (let i = 1; i < p.trail.length; i++) { g.globalAlpha = i / p.trail.length; wave(g, X(p.trail[i - 1][0]), Y(p.trail[i - 1][1]), X(p.trail[i][0]), Y(p.trail[i][1]), 0, '#ff5a3a', 3); } g.globalAlpha = 1;
+    const px = X(p.x), py = Y(p.y); if (p.st !== 'held') { const dn = p.st === 'down' ? -1 : 1; wave(g, px, py + 44 * dn, px, py + 12 * dn, 7, '#ff5a3a', 4.5);
+      /* 적외선 캐릭터: 빛나는 공 + 표정 */ const R = 15 * s, hg = g.createRadialGradient(px, py, R * .3, px, py, R * 2.4); hg.addColorStop(0, 'rgba(255,120,70,.55)'); hg.addColorStop(1, 'rgba(255,120,70,0)'); g.fillStyle = hg; g.beginPath(); g.arc(px, py, R * 2.4, 0, 7); g.fill();
+      const bg = g.createRadialGradient(px - R * .35, py - R * .4, R * .15, px, py, R); bg.addColorStop(0, '#fff2d8'); bg.addColorStop(.35, '#ff9a5a'); bg.addColorStop(1, '#d83a2a'); g.fillStyle = bg; g.beginPath(); g.arc(px, py, R, 0, 7); g.fill(); g.strokeStyle = '#6a1a10'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#2a0a06'; [-1, 1].forEach(k => { g.beginPath(); g.ellipse(px + k * R * .33, py - R * .08, R * .13, R * .19, 0, 0, 7); g.fill(); }); g.fillStyle = '#fff'; [-1, 1].forEach(k => { g.beginPath(); g.arc(px + k * R * .33 + R * .05, py - R * .16, R * .06, 0, 7); g.fill(); });
+      g.strokeStyle = '#2a0a06'; g.lineWidth = 2; g.beginPath(); if (p.st === 'down') g.arc(px, py + R * .42, R * .2, Math.PI * 1.15, Math.PI * 1.85); else g.arc(px, py + R * .18, R * .24, .2, Math.PI - .2); g.stroke(); g.fillStyle = 'rgba(255,120,140,.6)'; [-1, 1].forEach(k => { g.beginPath(); g.ellipse(px + k * R * .58, py + R * .2, R * .14, R * .08, 0, 0, 7); g.fill(); }); }
+    else { g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('흡수됨!', px, py - 28); } }
+  pops.forEach(q => { g.globalAlpha = Math.min(1, q.life * 2); g.fillStyle = '#ffe08a'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText(q.s, Math.max(x0 + 110, Math.min(x0 + gw - 110, X(q.x))), Y(q.y) - (1.2 - q.life) * 20); }); g.globalAlpha = 1;
+  g.restore();
+  /* 오른쪽(또는 아래) 계기: 기온 그래프 · 에너지 장부 */ const px0 = narrow ? 10 : x0 + gw + 16, py0 = narrow ? top + gh + 8 : top, pw = narrow ? W - 20 : W - px0 - 12, phh = narrow ? 180 : Math.min(330, gh * .6);
+  g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, px0, py0, pw, phh, 14); g.fill(); g.fillStyle = '#1a1a2a'; g.textAlign = 'left'; g.font = `900 ${narrow ? 13 : 15}px sans-serif`; g.fillText(`${w.n} · 지표 기온 ${Tc.toFixed(1)} ℃`, px0 + 12, py0 + 22);
+  const gx = px0 + 40, gy = py0 + 34, gW = pw - 56, gH = phh - (narrow ? 84 : 96), Tx = s2 => gx + s2 / w.sec * gW, Ty = c => gy + gH - (c + 25) / 50 * gH; g.strokeStyle = '#ccd'; g.lineWidth = 1; g.font = '700 10.5px sans-serif'; g.fillStyle = '#556'; g.textAlign = 'right'; (narrow ? [-20, 0, 15] : [-20, 0, 15, 20]).forEach(c => { g.beginPath(); g.moveTo(gx, Ty(c)); g.lineTo(gx + gW, Ty(c)); g.stroke(); g.fillText(c + '℃', gx - 4, Ty(c) + 4); });
+  g.strokeStyle = '#e04a3a'; g.lineWidth = 3; g.beginPath(); hist.concat([[wt, Tc]]).forEach(([a, c], i) => i ? g.lineTo(Tx(a), Ty(c)) : g.moveTo(Tx(a), Ty(c))); g.stroke(); g.textAlign = 'center'; g.fillStyle = '#556'; g.fillText('시간 →', gx + gW / 2, gy + gH + 13);
+  const out = Eout(T), by = gy + gH + 22, bw2 = pw - 130; g.textAlign = 'left'; g.font = '800 11.5px sans-serif'; g.fillStyle = '#1a1a2a'; g.fillText('들어온 에너지', px0 + 12, by + 10); g.fillText('우주로 나간 에너지', px0 + 12, by + 28); g.fillStyle = '#ffc83a'; g.fillRect(px0 + 118, by + 1, bw2 * .8 * Ein, 11); g.fillStyle = '#ff5a3a'; g.fillRect(px0 + 118, by + 19, bw2 * .8 * Math.min(1.25, out), 11);
+  const bal = Math.abs(Ein - out) < .03; g.fillStyle = bal ? '#2a8a4a' : '#a85a2a'; g.font = '900 12px sans-serif'; g.textAlign = 'right'; g.fillText(bal ? '⚖ 복사 평형!' : out < Ein ? '들어옴 > 나감 → 기온 ↑' : '나감 > 들어옴 → 기온 ↓', px0 + pw - 10, narrow ? py0 + 40 : py0 + phh - 8);
+  if (!narrow) { g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'left'; g.font = '800 13px sans-serif'; const ly = py0 + phh + 22; g.fillText(`우주로 탈출 ${esc} · 아래로 되돌아감 ${back}`, px0, ly); g.fillText(`남은 시간 ${Math.max(0, w.sec - wt).toFixed(0)}초`, px0, ly + 20); g.font = '700 12px sans-serif'; g.fillStyle = '#ffe0a0'; g.fillText('색 있는 분자 = 온실 기체(흡수)', px0, ly + 44); g.fillStyle = 'rgba(200,215,255,.8)'; g.fillText('흐린 분자 = 질소·산소(통과)', px0, ly + 62); g.fillStyle = '#ffd84a'; g.fillText('노란 빛 = 햇빛(가시광선, 대기를 대부분 통과)', px0, ly + 80); }
+  else { g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'right'; g.fillText(`탈출 ${esc} · 남은 ${Math.max(0, w.sec - wt).toFixed(0)}초`, x0 + gw - 8, top + 16); }
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(gw - 70, 520), ms = narrow ? 0 : 54; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 22).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bx = narrow ? 10 : x0 + ms + 8, by = narrow ? top + 22 : top + gh - bh - 40; g.globalAlpha = Math.min(1, say.life * 3); const im = RU[face]; if (ms && im.complete) g.drawImage(im, bx - ms - 2, by + bh - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#1a1a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { t = tm; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#05060f'); sky.addColorStop(1, '#3a6aa8'); g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = '#4a8a3a'; g.fillRect(0, H - 16, W, 16); for (let i = 0; i < 5; i++) { const x = W * (.15 + i * .18), y = H - ((tm * 90 + i * 70) % (H - 20)); wave(g, x, y + 30, x, y, 5, '#ff5a3a', 3); } molecule(g, {k: 'co2', hot: 0, ph: tm}, W * .5, H * .45, 1.6, false); molecule(g, {k: 'h2o', hot: 0, ph: tm}, W * .3, H * .3, 1.4, false); molecule(g, {k: 'ch4', hot: 0, ph: tm}, W * .72, H * .35, 1.4, false); };
+app.demo = [
+  {say: '여러분은 지표가 내보낸 <b>적외선</b>! 좌우로 움직여 <b>온실 기체</b>(색 있는 분자)를 피해 우주로.', wait: 4200},
+  {say: '오른쪽 그래프: 들어온 에너지 = 나간 에너지가 되면 기온이 <b>일정</b> — 복사 평형이에요.', wait: 4500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>반짝 도금 공방 · 전자의 이동과 산화·환원</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pick{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;background:#fbf6ff;border:3px solid #24123a;border-radius:16px;box-shadow:0 5px 0 #24123a;padding:8px 10px;color:#24123a}
+.pick .row{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:3px 0}
+.pick .row b{font-size:13px;min-width:62px}
+.pick button{font:inherit;font-weight:900;font-size:13.5px;min-height:44px;min-width:58px;padding:2px 9px;border-radius:11px;border:2px solid #24123a;background:#fff;color:#24123a;cursor:pointer}
+.pick button[aria-pressed="true"]{background:#ffd23f}
+.pick .acts{display:flex;gap:6px;margin-top:5px}
+.pick .acts button{flex:1;min-height:50px;font-size:16px}
+.pick .dip{background:#7ad06a}.pick .no{background:#ff8a7a}
+.pick button:disabled{opacity:.4}
+.pick button:focus-visible,.ch button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.pick[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:10px;z-index:5;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:15px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #24123a;background:#fff;color:#24123a;box-shadow:0 3px 0 #24123a;cursor:pointer}
+@media (min-width:720px){.pick{left:auto;right:12px;top:64px;bottom:auto;width:380px}}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-01-03] 산화·환원 — 2차시 전자의 이동과 산화·환원. 슬라이드 2차시(slides1) 내용만:
+     산화 = 전자를 잃음(산소를 얻음), 환원 = 전자를 얻음(산소를 잃음), 항상 동시에 — 한 물질이 잃은 전자를 다른 물질이 얻는다.
+     금속의 반응성 K > Ca > Na > Mg > Al > Zn > Fe > … > (H) > Cu > Ag > Au. 반응성이 큰 금속을 작은 금속의 이온 수용액에 넣으면 큰 금속이 산화, 작은 금속 이온이 환원.
+     H보다 반응성이 큰 금속은 산과 반응해 수소 기체. 시뮬 기록: Zn + CuSO₄(구리 석출·푸른색 옅어짐), Cu + AgNO₃(은 석출·용액이 푸르게), Cu + ZnSO₄(변화 없음), Mg + HCl(수소).
+     예제: Cu + 2Ag⁺ → Cu²⁺ + 2Ag (구리 1개당 은 2개), Zn + Cu²⁺ → Zn²⁺ + Cu (1 : 1), 배 바닥 아연(희생 금속, Zn > Fe).
+     해설대로 산화수는 다루지 않는다.
+     반짝 도금 공방(2026-11-06): 주문을 받아 재료를 골라 만드는 공방 게임에서 원리만 얻음(베끼지 않음). 규칙 = 반응성과 전자의 이동.
+     - 주문마다 금속판과 수용액을 골라 담근다(또는 반응성 때문에 불가능한 주문은 거절). 반응하면 확대 창에서 금속판의 원자를 눌러 전자를 내보내고(산화), 이온이 전자를 받아 판에 붙는다(환원).
+     - 금속 원자가 잃는 전자: Mg·Zn·Fe·Cu 2개(Fe는 Fe²⁺로), 이온이 얻는 전자: Cu²⁺ 2개, Ag⁺ 1개, H⁺ 1개(수소 원자 2개가 H₂).
+     모형 한계: 원자와 이온을 크게 그렸고, 실제로는 수많은 원자가 동시에 반응한다. 반응의 빠르기와 판의 색 변화는 그림이다. 물속 음이온(SO₄²⁻, NO₃⁻, Cl⁻)은 반응에 참여하지 않아 그리지 않았다. 철은 조건에 따라 Fe³⁺가 되기도 하지만 여기서는 Fe²⁺만 다룬다. -->
+<script>
+const MET = {Mg: {n: '마그네슘', c: ['#e8eef4', '#9aa8b8'], ch: 2, r: 5}, Zn: {n: '아연', c: ['#d8e0e8', '#7a8a9a'], ch: 2, r: 4}, Fe: {n: '철', c: ['#b8b8c0', '#5a5a64'], ch: 2, r: 3}, Cu: {n: '구리', c: ['#f0a070', '#a8502a'], ch: 2, r: 1}, Ag: {n: '은', c: ['#ffffff', '#a8b0c0'], ch: 1, r: 0}, H: {n: '수소', c: ['#ffffff', '#c8d8e8'], ch: 1, r: 2}};
+const SOL = {CuSO4: {n: '황산 구리(Ⅱ)', ion: 'Cu', col: '#4a9ae8'}, AgNO3: {n: '질산 은', ion: 'Ag', col: '#eef2f8'}, ZnSO4: {n: '황산 아연', ion: 'Zn', col: '#eef2f8'}, HCl: {n: '묽은 염산', ion: 'H', col: '#f4f8ec'}};
+const ORD = [
+  {who: '은빛 열쇠고리 손님', say: '구리 열쇠고리에 은을 입혀 주세요! (은 원자 6개)', m: 'Cu', s: 'AgNO3', need: 6},
+  {who: '체육대회 메달 손님', say: '아연 메달을 구리빛으로! (구리 원자 4개)', m: 'Zn', s: 'CuSO4', need: 4},
+  {who: '목공예 선생님', say: '철 못에 구리를 입혀 녹을 덜 슬게 보이게요. (구리 원자 4개)', m: 'Fe', s: 'CuSO4', need: 4},
+  {who: '반지 손님', say: '구리 반지에 아연을 입혀 은빛으로 만들어 주세요!', imp: true, why: '구리는 아연보다 반응성이 작아 Zn²⁺에게 전자를 주지 못해요(Cu + ZnSO₄ → 변화 없음). 거절이 정답!'},
+  {who: '과학 동아리', say: '풍선에 넣을 수소 기체를 만들어 주세요. (수소 분자 3개)', m: 'Mg', s: 'HCl', need: 6, h2: true},
+  {who: '마술사', say: '구리 그릇을 묽은 염산에 넣어 수소를 만들어 보여 주세요!', imp: true, why: '구리는 수소(H)보다 반응성이 작아 산과 반응해 수소를 내지 못해요. 거절!'},
+  {who: '은 장신구 손님', say: '아연 판에 은을 입혀 주세요. (은 원자 6개)', m: 'Zn', s: 'AgNO3', need: 6}];
+const ASK = {q: '나트륨이 염소와 반응해 Na⁺가 될 때, 나트륨이 잃은 전자는 어디로 갈까?', o: ['사라진다', '염소가 얻어 Cl⁻가 된다', '나트륨에게 다시 돌아온다'], a: 1, ex: '잃는 쪽이 있으면 반드시 얻는 쪽이 있어요. 전자를 잃는 산화와 전자를 얻는 환원은 항상 동시에 일어나요.'};
+const app = AppKit({
+  id: 'plating', title: '반짝 도금 공방', unit: '통합과학2 · 화학 변화 · 2차시', back: '../../index.html#hi2', sim: 'sim.html#redox', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#5a2a8a', shirt: '#fff4e0', skin: '#f2c49b', hair: '#3a2410', hairStyle: 'bun', eyes: 'goggles', face: 'happy', prop: 'flask'}, say: ['반짝 도금 공방에 어서 오세요!', '금속과 수용액을 골라 전자를 옮겨 도금해요. 반응성이 작은 쪽은 전자를 줄 수 없다는 것만 잊지 마요!'], symbols: ['⚗', 'e⁻', '🪙', '💍', '🔑', '🎈']},
+  modes: [{key: 'std', icon: '💍', name: '하루 영업', desc: '주문 7 + 희생 금속'}, {key: 'quick', icon: '⚡', name: '짧은 영업', desc: '주문 4'}],
+  lead: '주문마다 <b>금속판</b>과 <b>수용액</b>을 골라 담가요. 반응성이 <b>큰 금속</b>이 전자를 잃고(<b>산화</b>) 작은 금속의 이온이 그 전자를 얻어 판에 붙어요(<b>환원</b>). 확대 창에서 <b>금속 원자를 눌러</b> 전자를 보내요. 반응성 때문에 안 되는 주문은 <b>거절</b>!',
+  howto: ['오른쪽(아래) 판에서 금속판과 수용액을 고르고 🧪 담그기, 불가능하면 ✋ 거절.', '확대 창에서 판의 금속 원자를 눌러요 — 원자가 전자를 내놓고 이온이 되어 녹아 나가요.', '전자는 용액의 이온에게 가요. 구리 원자 1개(전자 2개) → 은 이온 2개가 은으로!', '반응성: Mg > Zn > Fe > (H) > Cu > Ag'],
+  recap: '<b>산화</b>는 전자를 잃는(산소를 얻는) 반응, <b>환원</b>은 전자를 얻는(산소를 잃는) 반응이고, 한 물질이 잃은 전자를 다른 물질이 얻으므로 <b>항상 동시에</b> 일어나요. 반응성이 <b>큰 금속</b>을 반응성이 작은 금속의 이온 수용액에 넣으면 큰 금속이 산화되어 이온으로 녹고, 작은 금속의 이온이 환원되어 석출돼요(Zn + Cu²⁺ → Zn²⁺ + Cu, Cu + 2Ag⁺ → Cu²⁺ + 2Ag). 잃은 전자 수 = 얻은 전자 수예요. 수소보다 반응성이 큰 금속은 산과 반응해 수소 기체를 내요. 배 바닥의 아연은 철 대신 산화되어 철을 지켜요(희생 금속).',
+  startLabel: '공방 문 열기', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'apron', color: '#5a2a8a', shirt: '#fff4e0', skin: '#f2c49b', hair: '#3a2410', hairStyle: 'bun', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'flask' : 'none', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], oi = 0, ord = null, selM = null, selS = null, rx = null, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, ok = 0, tot = 0, choiceUI = null, left = 60;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 주문 ---------- */
+function nextOrd(){ oi++; if (oi >= plan.length) return shipStage(); ord = ORD[plan[oi]]; selM = null; selS = null; rx = null; left = 60; phase = 'pick'; app.setLevel(oi, plan.length + 1); renderPick(); talk(`${ord.who}: "${ord.say}"`, 'focus', 6); }
+function renderPick(){ pick.hidden = false; pick.innerHTML = `<div class="row"><b>금속판</b>${['Mg', 'Zn', 'Fe', 'Cu'].map(k => `<button type="button" data-m="${k}" aria-pressed="${selM === k}">${MET[k].n} ${k}</button>`).join('')}</div><div class="row"><b>수용액</b>${Object.keys(SOL).map(k => `<button type="button" data-s="${k}" aria-pressed="${selS === k}">${SOL[k].n}</button>`).join('')}</div><div class="acts"><button type="button" class="dip"${selM && selS ? '' : ' disabled'}>🧪 담그기</button><button type="button" class="no">✋ 거절</button></div>`;
+  pick.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { selM = b.dataset.m; sfx.click(); renderPick(); }); pick.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { selS = b.dataset.s; sfx.click(); renderPick(); }); pick.querySelector('.dip').onclick = dip; pick.querySelector('.no').onclick = refuse; }
+function reacts(m, s){ return MET[m].r > MET[SOL[s].ion].r; }
+function refuse(){ if (phase !== 'pick') return; tot++; pick.hidden = true; if (ord.imp) { ok++; score += 100; app.addScore(100); sfx.ok(); talk('✋ 거절 정답! ' + ord.why, 'wow', 5); } else { sfx.bad(); talk(`이 주문은 할 수 있어요 — ${MET[ord.m].n}판을 ${SOL[ord.s].n}에 넣으면 돼요(${MET[ord.m].n}의 반응성이 더 커요).`, 'worry', 5); } phase = 'done'; setTimeout(nextOrd, auto ? 100 : 4200); }
+function dip(){ if (phase !== 'pick' || !selM || !selS) return; const m = selM, s = selS; if (!reacts(m, s)) { sfx.bad(); score -= 15; app.addScore(-15); talk(`반응 없음… ${MET[m].n}은 ${SOL[s].ion === 'H' ? '수소' : MET[SOL[s].ion].n}보다 반응성이 작아(또는 같아) 전자를 줄 수 없어요. ${ord.imp ? '이 주문은 거절해야 해요!' : '다른 조합을 골라요.'}`, 'worry', 5); return; }
+  if (ord.imp || m !== ord.m || s !== ord.s) { sfx.bad(); score -= 10; app.addScore(-10); talk(`반응은 일어나지만 주문과 다른 물건이 돼요(${MET[m].n}판 + ${SOL[s].n}). 주문을 다시 읽어요!`, 'worry', 4.5); return; }
+  tot++; pick.hidden = true; phase = 'rx'; const ion = SOL[s].ion, A = []; for (let i = 0; i < 10; i++) A.push({i, x: .12, y: .12 + i * .085, st: 'on'}); const I = []; for (let i = 0; i < 14; i++) I.push({x: .4 + Math.random() * .5, y: .1 + Math.random() * .8, vx: (Math.random() - .5) * .1, vy: (Math.random() - .5) * .1, e: 0, st: 'ion'});
+  rx = {m, ion, A, I, el: [], lost: 0, got: 0, dep: 0, h2: 0, t: 0, blue: s === 'CuSO4' ? 1 : 0}; talk(`${MET[m].n}판을 넣었어요! 확대 창에서 ${MET[m].n} 원자를 눌러 전자를 보내요. 목표: ${ord.h2 ? `수소 분자 ${ord.need / 2}개` : `${MET[ion].n} 원자 ${ord.need}개`}.`, 'focus', 5); }
+function tapAtom(a){ const r = rx; if (!r || a.st !== 'on' || r.done) return; a.st = 'gone'; a.t = 0; r.lost += MET[r.m].ch; sfx.pop(); for (let k = 0; k < MET[r.m].ch; k++) { const need = MET[r.ion].ch, tgt = r.I.find(q => q.st === 'ion' && (q.claim || 0) > 0 && q.claim < need) || r.I.find(q => q.st === 'ion' && !q.claim); if (!tgt) break; tgt.claim = (tgt.claim || 0) + 1; if (tgt.claim >= need) tgt.claimed = true; r.el.push({x: a.x + .05, y: a.y, tg: tgt, p: 0}); } }
+function rxStep(dt){ const r = rx; r.t += dt; r.A.forEach(a => { if (a.st === 'gone') a.t += dt; }); r.I.forEach(q => { if (q.st !== 'ion') return; q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < .35 || q.x > .95) q.vx *= -1; if (q.y < .08 || q.y > .92) q.vy *= -1; if (q.claimed) { q.x += (.2 - q.x) * dt * 1.2; } });
+  r.el.forEach(e => { e.p += dt * 1.5; if (e.p >= 1 && !e.done) { e.done = true; e.tg.e++; r.got++; if (e.tg.e >= MET[r.ion].ch) { e.tg.st = 'dep'; e.tg.dy = .12 + r.dep * .07; r.dep++; if (r.ion === 'Cu') r.blue = Math.max(0, r.blue - .1); if (r.ion === 'H' && r.dep % 2 === 0) r.h2++; sfx.click(); } } }); r.el = r.el.filter(e => !e.done);
+  if (!r.done && r.dep >= ord.need) { r.done = true; ok++; const pts = 120 + Math.round(left * 2); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(30); const eq = r.ion === 'H' ? `${r.m} + 2H⁺ → ${r.m}²⁺ + H₂` : MET[r.ion].ch === 1 ? `${r.m} + 2Ag⁺ → ${r.m}²⁺ + 2Ag` : `${r.m} + Cu²⁺ → ${r.m}²⁺ + Cu`;
+    talk(`완성! 잃은 전자 ${r.lost}개 = 얻은 전자 ${r.got}개. ${eq} — ${MET[r.m].n}은 산화, ${r.ion === 'H' ? '수소 이온' : MET[r.ion].n + ' 이온'}은 환원.${r.ion === 'Cu' ? ' 푸른색 Cu²⁺가 줄어 용액 색이 옅어졌어요.' : r.m === 'Cu' ? ' 녹아 나온 Cu²⁺ 때문에 용액이 푸르게 변했어요.' : ''}`, 'wow', 6); phase = 'done'; setTimeout(nextOrd, auto ? 150 : 5600); } }
+/* ---------- 희생 금속 ---------- */
+function shipStage(){ app.setLevel(plan.length, plan.length + 1); phase = 'ship'; pick.hidden = true; choose('⚓ 마지막 주문: 철로 만든 배 바닥이 녹슬지 않게 덩어리를 붙여 주세요. 어떤 금속?', ['구리 덩어리', '아연 덩어리', '은 덩어리'], i => { tot++; if (i === 1) { ok++; score += 120; app.addScore(120); sfx.win(); } else sfx.bad(); talk(`${i === 1 ? '정답!' : '아니에요.'} 반응성이 Zn > Fe라서 아연이 철 대신 전자를 잃고 산화돼요 — 철의 부식이 늦춰져요(희생 금속). 아연 덩어리는 닳으면 갈아 줘야 해요.`, i === 1 ? 'wow' : 'worry', 6); setTimeout(finish, auto ? 100 : 5000); }); }
+function finish(){ phase = 'over'; pick.hidden = true; const st = ok >= tot ? 3 : ok >= tot - 2 ? 2 : 1;
+  app.finish({stars: st, title: '공방 문 닫을 시간 💍', summary: `성공한 주문 ${ok}/${tot} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 산화는 전자를 잃는 것, 환원은 전자를 얻는 것 — 잃은 전자를 다른 물질이 얻으므로 항상 동시에 일어나요. 반응성이 큰 금속이 전자를 내주고, 작은 금속의 이온이 받아 석출돼요.`, best: score + '점', bestValue: score}); }
+function choose(q, opts, cb){ talk('🔮 ' + q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+/* ---------- 조작 ---------- */
+const pick = app.el('div', {class: 'pick', hidden: ''}); app.stage.appendChild(pick); pick.addEventListener('pointerdown', e => e.stopPropagation());
+function zoom(W, H){ const nar = W < 720, w = nar ? W - 16 : Math.min(W - 430, 640), h = nar ? H * .36 : H * .58, x = nar ? 8 : 16, y = nar ? 130 : 130; return {x, y, w, h, nar}; }
+app.pointer({down(x, y){ if (phase !== 'rx') return; const Z = zoom(S.w, S.h), r = Math.min(Z.w, Z.h) * .045; const a = rx.A.find(a => a.st === 'on' && Math.hypot(x - (Z.x + a.x * Z.w), y - (Z.y + a.y * Z.h)) < r * 1.8); if (a) tapAtom(a); }});
+app.onStart = o => { plan = o.mode === 'quick' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4, 5, 6]; oi = -1; score = 0; pred = 0; ok = 0; tot = 0; rx = null; pick.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('산화와 환원 (전자)', '<p>산화: 전자를 잃음 · 환원: 전자를 얻음 · 잃은 전자 수 = 얻은 전자 수 · 항상 동시에</p>'); app.panel('금속의 반응성', '<p>K > Ca > Na > Mg > Al > Zn > Fe > … > (H) > Cu > Ag > Au</p>');
+  phase = 'ask'; choose(ASK.q, ASK.o, i => { const k = i === ASK.a; if (k) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ASK.ex}`, k ? 'wow' : 'worry', 5); phase = 'wait'; setTimeout(nextOrd, auto ? 50 : 4800); }); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .4) return; aw = 0; if (choiceUI) { const i = phase === 'ask' ? ASK.a : 1; choiceUI.querySelector(`[data-i="${i}"]`).click(); return; }
+  if (phase === 'pick') { if (ord.imp) return refuse(); if (selM !== ord.m) { selM = ord.m; renderPick(); return; } if (selS !== ord.s) { selS = ord.s; renderPick(); return; } return dip(); }
+  if (phase === 'rx' && !rx.done && !rx.el.length) { const a = rx.A.find(a => a.st === 'on'); if (a) tapAtom(a); } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'pick' || phase === 'rx') left = Math.max(0, left - dt); if (phase === 'rx') rxStep(dt); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function ball(g, x, y, r, k, lab, charge){ const c = MET[k].c, gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#1a1a2a'; g.font = `900 ${r * .8}px sans-serif`; g.textAlign = 'center'; g.fillText(lab || k, x, y + r * .3); if (charge) { g.fillStyle = '#ffd23f'; g.font = `900 ${r * .7}px sans-serif`; g.fillText(charge, x + r * .9, y - r * .6); } }
+app.draw = (g, W, H) => { const nar = W < 720; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a1030'); bg.addColorStop(1, '#3a2050'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  /* 반응성 띠 */ const seq = ['Mg', 'Zn', 'Fe', 'H', 'Cu', 'Ag'], bx0 = nar ? 10 : 16, by0 = nar ? zoom(W, H).y + zoom(W, H).h + 6 : H - 70, bw = nar ? W - 20 : Math.min(W - 440, 640); if (phase !== 'idle' && phase !== 'ask') { g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, bx0, by0, bw, 46, 10); g.fill(); g.fillStyle = '#ffe27a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('반응성 큼 ←', bx0 + 6, by0 + 14); g.textAlign = 'right'; g.fillText('→ 작음', bx0 + bw - 6, by0 + 14); seq.forEach((k, i) => { const x = bx0 + 30 + i * (bw - 60) / 5; ball(g, x, by0 + 30, 11, k, k === 'H' ? '(H)' : k); }); }
+  const Z = zoom(W, H); if (phase === 'rx' || phase === 'done') { if (rx) { const r = Math.min(Z.w, Z.h) * .045, sc = SOL[ord.s]; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, Z.x, Z.y, Z.w, Z.h, 14); g.fill(); const bl = rx.ion === 'Cu' ? rx.blue : rx.m === 'Cu' ? Math.min(1, rx.dep / 8) : 0; g.fillStyle = `rgba(70,150,232,${.08 + .45 * bl})`; rr(g, Z.x + Z.w * .2, Z.y + 4, Z.w * .8 - 4, Z.h - 8, 12); g.fill();
+      g.fillStyle = MET[rx.m].c[1]; g.fillRect(Z.x + 4, Z.y + 4, Z.w * .08, Z.h - 8); g.fillStyle = '#1a1a2a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`${MET[rx.m].n}판`, Z.x + 6, Z.y + Z.h - 10); g.fillText(`${sc.n} 수용액`, Z.x + Z.w * .55, Z.y + Z.h - 10);
+      rx.A.forEach(a => { const x = Z.x + a.x * Z.w, y = Z.y + a.y * Z.h; if (a.st === 'on') { ball(g, x, y, r, rx.m); g.strokeStyle = `rgba(255,210,63,${.5 + .5 * Math.sin(tt * 6)})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.stroke(); } else if (a.t < 2.5) { ball(g, x + a.t * Z.w * .12, y + Math.sin(a.t * 3) * 6, r * .85, rx.m, rx.m, '2+'); } });
+      rx.I.forEach(q => { if (q.st === 'ion') ball(g, Z.x + q.x * Z.w, Z.y + q.y * Z.h, r * (rx.ion === 'H' ? .6 : .85), rx.ion, rx.ion, MET[rx.ion].ch === 2 ? '2+' : '+'); else { const dx = Z.x + Z.w * .12 + r * 2.1 + (rx.ion === 'H' ? Z.w * .05 : 0), dy = Z.y + q.dy * Z.h; if (rx.ion === 'H') { g.fillStyle = 'rgba(220,240,255,.9)'; g.beginPath(); g.arc(dx + 30 + Math.sin(tt + q.dy * 10) * 10, dy - ((tt * 40 + q.dy * 400) % (Z.h * .8)), 7, 0, 7); g.fill(); } else ball(g, dx, dy, r * .85, rx.ion); } });
+      rx.el.forEach(e => { const sx = Z.x + e.x * Z.w, sy = Z.y + e.y * Z.h, tx = Z.x + e.tg.x * Z.w, ty = Z.y + e.tg.y * Z.h, x = sx + (tx - sx) * e.p, y = sy + (ty - sy) * e.p - Math.sin(e.p * Math.PI) * 20; g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = '#5a3a00'; g.font = '900 8px sans-serif'; g.textAlign = 'center'; g.fillText('e⁻', x, y + 3); });
+      g.fillStyle = 'rgba(26,16,48,.88)'; rr(g, Z.x + Z.w - 230, Z.y + 8, 222, 56, 10); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`잃은 전자 ${rx.lost} · 얻은 전자 ${rx.got}`, Z.x + Z.w - 220, Z.y + 28); g.fillStyle = '#ffd23f'; g.fillText(rx.ion === 'H' ? `수소 분자 ${Math.floor(rx.dep / 2)}/${ord.need / 2}` : `${MET[rx.ion].n} 석출 ${rx.dep}/${ord.need}`, Z.x + Z.w - 220, Z.y + 50); } }
+  else if (ord && phase === 'pick') { const x = Z.x, y = Z.y; g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, x, y, Z.w, Z.h * .7, 14); g.fill(); const so = selS ? SOL[selS] : null; g.fillStyle = 'rgba(200,230,255,.25)'; g.strokeStyle = '#e8f0ff'; g.lineWidth = 3; const bx = x + Z.w * .3, bw2 = Z.w * .4, byy = y + Z.h * .12, bh = Z.h * .5; g.beginPath(); g.moveTo(bx, byy); g.lineTo(bx, byy + bh); g.lineTo(bx + bw2, byy + bh); g.lineTo(bx + bw2, byy); g.stroke(); if (so) { g.fillStyle = so.col === '#4a9ae8' ? 'rgba(70,150,232,.6)' : 'rgba(230,240,255,.35)'; g.fillRect(bx + 3, byy + bh * .3, bw2 - 6, bh * .7 - 3); g.fillStyle = '#fff'; g.font = '800 13px sans-serif'; g.textAlign = 'center'; g.fillText(so.n, bx + bw2 / 2, byy + bh + 20); }
+    if (selM) { g.fillStyle = MET[selM].c[1]; g.fillRect(bx + bw2 * .4, byy - 30, bw2 * .2, bh * .8); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(`${MET[selM].n}판`, bx + bw2 / 2, byy - 36); }
+    g.fillStyle = '#ffe27a'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`📋 ${ord.who} · ⏱ ${Math.ceil(left)}초`, x + 10, y + 22); }
+  if (phase === 'ship') { const x = W * (nar ? .5 : .35), y = H * .5; g.fillStyle = '#2a5a8a'; g.fillRect(0, y, W, H - y); g.fillStyle = '#8a4a3a'; g.beginPath(); g.moveTo(x - 160, y - 40); g.lineTo(x + 160, y - 40); g.lineTo(x + 110, y + 40); g.lineTo(x - 110, y + 40); g.closePath(); g.fill(); g.fillStyle = '#c86a3a'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x - 80 + i * 30, y + 20, 5, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('철로 만든 배 (녹: 철이 산화)', x, y - 50); }
+  if (say) { const fs = nar ? 12 : 13.5, bw2 = nar ? W - 16 : Math.min(W - 420, 680), bx = nar ? 8 : 16, by = nar ? 52 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw2 - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(251,246,255,.97)'; rr(g, bx, by, bw2, bh, 12); g.fill(); g.strokeStyle = '#24123a'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#24123a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a1030'); bg.addColorStop(1, '#3a2050'); g.fillStyle = bg; g.fillRect(0, 0, W, H); const x = W * (W > 900 ? .7 : .4), y = H * .5, p = (tm % 2) / 2; ball(g, x, y, 22, 'Cu'); ball(g, x + 160, y - 30, 20, 'Ag', 'Ag', '+'); ball(g, x + 160, y + 30, 20, 'Ag', 'Ag', '+'); for (let i = 0; i < 2; i++) { g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(x + 20 + p * 130, y + (i ? 30 : -30) * p, 6, 0, 7); g.fill(); } };
+app.demo = [
+  {say: '주문을 읽고 <b>금속판</b>과 <b>수용액</b>을 골라 담가요. 반응성이 작은 쪽은 전자를 줄 수 없어요 — 그럴 땐 <b>거절</b>!', wait: 6000},
+  {say: '확대 창에서 <b>금속 원자를 눌러요</b>. 전자(노랑)가 이온에게 가면 이온이 원자가 되어 붙어요 — 잃은 전자 = 얻은 전자!', wait: 6500}];
+</script>
+</body>
+</html>

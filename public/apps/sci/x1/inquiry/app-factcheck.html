@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>항균 광고 팩트체크 뉴스룸 · 협력 탐구</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.fc{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 6px;pointer-events:none}
+.fc[hidden]{display:none!important}
+.fc > *{pointer-events:auto}
+.fc button{font:inherit;font-weight:900;font-size:13.5px;min-height:50px;padding:2px 10px;border-radius:12px;border:2px solid #1a2a3a;background:#fff;color:#1a2a3a;cursor:pointer;line-height:1.15}
+.fc button small{display:block;font-size:10px;font-weight:700}
+.fc button[aria-pressed="true"]{background:#ffd23f}
+.fc button.go{background:#1a2a3a;color:#fff}
+.fc .rl{display:flex;flex-direction:column;align-items:center;background:#fff;border:2px solid #1a2a3a;border-radius:12px;padding:4px 8px}
+.fc .rl b{font-size:11px}
+.fc input[type=range]{width:min(260px,60vw);accent-color:#c0302a}
+.fc button:focus-visible,.fc input:focus-visible{outline:3px solid #ff5ab4;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험1 [12과탐1-02-03] 협력 탐구·주장 평가 — 5차시 게임 '항균 광고 팩트체크 뉴스룸'(2026-11-07).
+     착안: 뉴스룸·탐정 판정 게임(증거를 모아 기사 판정 도장 찍기)에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 5차시): 종이 원판 확산법 — 세균을 고르게 바른 배지에 시료를 적신 원판을 올리고 배양하면, 항균 물질이 퍼진 둘레에 세균이 자라지 못한 '억제 띠'가 생긴다. 지름이 클수록 항균 효과가 크다(같은 조건일 때).
+       대조군: 물만 적신 원판(음성 대조, 원판 지름 6 mm 그대로), 항생제 원판(양성 대조). 같은 조건으로 여러 번 반복해 평균을 낸다. 조작 변인 = 시료, 통제 변인 = 배지·세균·원판 크기·시료 양·온도·시간.
+       주장 평가: 결과가 주장을 지지하는지, 반박하는지, 증거가 부족한지 판단.
+     값: 원판 6 mm, 물 6 mm(억제 없음), 항생제 약 22 mm, 마늘 즙 약 14 mm, 꿀 약 11 mm, 녹차 추출물 약 9 mm(수업용 모의 값 — 실제 값은 세균·농도에 따라 크게 다르다).
+     모형 한계: 억제 띠 지름은 모의 값이고 배양 시간은 줄여 보였다. 실제 실험은 무균 조작·생물 안전 수칙을 지켜 교사 지도 아래에서 한다. 등장 제품은 가상이다. -->
+<script>
+const CASES = [
+  {p: '마늘 즙 "세균을 막아요"', claim: '마늘 즙에는 세균의 생장을 막는 효과가 있다', zone: [14, 13.5, 14.5], ans: 'sup', why: '마늘 즙 억제 띠(약 14 mm)가 물 대조군(6 mm)보다 뚜렷이 커요 → 지지(항생제 22 mm 보다는 약함).'},
+  {p: '기적의 물 "모든 세균 박멸!"', claim: '기적의 물은 모든 세균을 죽인다', zone: [6, 6, 6], ans: 'ref', why: '기적의 물 둘레에 억제 띠가 없어요(원판 6 mm 그대로, 물과 같음) → 반박.'},
+  {p: '녹차 추출물 "항생제만큼 강력!"', claim: '녹차 추출물은 항생제만큼 강하다', zone: [9, 9.5, 8.5], ans: 'ref', why: '녹차(약 9 mm)는 효과는 있지만 항생제(약 22 mm)보다 훨씬 작아요 → "항생제만큼"은 반박.'},
+  {p: '꿀 "세균을 억제해요" (한 번만 실험한 광고)', claim: '꿀은 세균 생장을 억제한다', zone: [11, 11.5, 10.5], ans: 'sup', why: '세 번 반복해도 꿀(약 11 mm) > 물(6 mm) → 지지. 광고처럼 한 번만 실험했다면 판단하기에 증거가 부족했을 거예요.'}];
+const MODES = {std: {tol: 1.0, assist: true}, strict: {tol: .6, assist: true}, blind: {tol: 1.0, assist: false}};
+const app = AppKit({
+  id: 'factcheck', title: '항균 광고 팩트체크 뉴스룸', unit: '고1 · 과학탐구실험1 · 02 과학 탐구의 과정 · 5차시', back: '../../index.html', sim: 'sim.html#disc', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#1a2a3a', shirt: '#fff', skin: '#8a5a3a', hair: '#141010', hairStyle: 'bun', eyes: 'glasses', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['과학 팩트체크 뉴스룸에 온 걸 환영해요! 나는 편집장 하늘.', '요즘 "세균을 막는다"는 광고가 넘쳐 나요. 우리 실험실 모둠과 함께 종이 원판 확산법으로 진짜인지 확인해요.', '대조군을 넣고, 여러 번 반복하고, 억제 띠를 정확히 잰 다음에 — 지지·반박·증거 부족 도장을 찍어요!'], symbols: ['🧫', '📏', '🦠', '✔', '✘', '📰']},
+  modes: [{key: 'std', icon: '📰', name: '팩트체크', desc: '광고 4건'}, {key: 'strict', icon: '🔬', name: '꼼꼼한 편집장', desc: '자 오차 ±0.6 mm'}, {key: 'blind', icon: '🙈', name: '눈금 없는 자', desc: '자 숫자 없이'}],
+  lead: '세균을 바른 배지에 시료 원판을 올려 배양하면, 항균 물질이 퍼진 둘레에 세균이 자라지 못한 <b>억제 띠</b>가 생겨요. <b>물 원판(대조군)</b>과 비교하고 <b>여러 번 반복</b>해야 믿을 수 있는 증거! 억제 띠 지름을 재고 광고 주장에 <b>지지·반박·증거 부족</b> 도장을 찍어요.',
+  howto: ['① 실험 설계: 시료·물(대조군)·항생제 원판과 반복 횟수를 골라요.', '② 배양 뒤 각 원판의 억제 띠를 자로 재요(막대를 끌어 빨간 자를 띠 끝에 맞추기).', '③ 주장 판정 도장: 지지 · 반박 · 증거 부족.', '대조군이나 반복이 빠지면 편집장이 기사를 막아요.'],
+  recap: '<b>종이 원판 확산법</b>: 억제 띠가 클수록 항균 효과가 커요(같은 조건일 때). <b>대조군</b>(물 원판)과 비교해야 효과가 시료 때문인지 알 수 있고, <b>반복</b>해서 평균을 내야 우연을 줄여요. 주장을 평가할 때는 증거가 주장을 <b>지지·반박</b>하는지, <b>증거가 부족</b>한지 따져요. 페니실린처럼 과학은 여러 분야의 <b>협력</b>으로 발전해요.',
+  startLabel: '뉴스룸 출근', options: []
+});
+const {S, sfx} = app;
+const ED = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => ED[f] = Person.img(Person.svg({outfit: 'vest', color: '#1a2a3a', shirt: '#fff', skin: '#8a5a3a', hair: '#141010', hairStyle: 'bun', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 120})));
+const TEAM = [{n: '설계', o: {outfit: 'lab', color: '#fff', shirt: '#2a6a5a', skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'short'}}, {n: '실험', o: {outfit: 'lab', color: '#fff', shirt: '#6a2a5a', skin: '#c98a5c', hair: '#141010', hairStyle: 'pony', eyes: 'goggles'}}, {n: '기록', o: {outfit: 'uniform', color: '#2a3a5a', skin: '#e8b48a', hair: '#d8b070', hairStyle: 'bob', prop: 'clipboard'}}, {n: '발표', o: {outfit: 'tee', color: '#ff7a6a', skin: '#8a5a3a', hair: '#141010', hairStyle: 'curly', prop: 'tablet'}}].map(t => ({n: t.n, im: Person.img(Person.svg(Object.assign({face: 'happy', pose: 'stand', size: 90}, t.o)))}));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ci = -1, C = null, des = {water: false, anti: false, rep: 1}, grow = 0, meas = [], mi = 0, rul = 6, score = 0, okVerd = 0, designOK = 0, aw = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 단추 ---------- */
+const fc = app.el('div', {class: 'fc', hidden: ''}); app.stage.appendChild(fc); fc.addEventListener('pointerdown', e => e.stopPropagation());
+function renderDesign(){ fc.innerHTML = `<button type="button" aria-pressed="true" disabled>🧫 시료 원판<small>조작 변인</small></button><button type="button" data-k="water" aria-pressed="${des.water}">💧 물 원판<small>대조군</small></button><button type="button" data-k="anti" aria-pressed="${des.anti}">💊 항생제 원판<small>비교 기준</small></button><button type="button" data-k="rep">🔁 반복 ${des.rep}번<small>누를 때마다</small></button><button type="button" class="go" id="go">🌡 배양 시작</button>`;
+  fc.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'rep') des.rep = des.rep % 3 + 1; else des[k] = !des[k]; sfx.click(); renderDesign(); }); fc.querySelector('#go').onclick = incubate; }
+function renderMeasure(){ const m = meas[mi]; fc.innerHTML = `<div class="rl"><b>📏 ${m.label} 억제 띠 지름 ${P.assist ? `= ${rul.toFixed(1)} mm` : ''}</b><input type="range" id="rl" min="4" max="26" step=".1" value="${rul}" aria-label="자 길이"></div><button type="button" class="go" id="rec">✍ 기록</button>`; const r = fc.querySelector('#rl'); r.oninput = () => { rul = +r.value; if (P.assist) fc.querySelector('b').textContent = `📏 ${m.label} 억제 띠 지름 = ${rul.toFixed(1)} mm`; }; fc.querySelector('#rec').onclick = record; }
+function renderVerdict(){ fc.innerHTML = [['sup', '✔ 지지', '결과가 주장과 맞음'], ['ref', '✘ 반박', '결과가 주장과 어긋남'], ['lack', '❔ 증거 부족', '판단하기엔 모자람']].map(([k, t, s]) => `<button type="button" data-v="${k}">${t}<small>${s}</small></button>`).join(''); fc.querySelectorAll('[data-v]').forEach(b => b.onclick = () => verdict(b.dataset.v)); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; ci = -1; score = 0; okVerd = 0; designOK = 0; app.panel('실험 노트', '<p>원판 지름 6 mm — 억제 없으면 6 mm 그대로</p><p><b>조작 변인</b>: 시료 / <b>통제 변인</b>: 배지·세균·원판 크기·시료 양·온도·시간</p><p><b>대조군</b>: 물 원판 · 비교 기준: 항생제 원판</p><p><b>반복</b>해서 평균!</p>'); nextCase(); };
+function nextCase(){ ci++; if (ci >= CASES.length) return finish(); C = CASES[ci]; des = {water: false, anti: false, rep: 1}; grow = 0; meas = []; mi = 0; phase = 'design'; fc.hidden = false; renderDesign(); app.setLevel(ci, CASES.length); talk(`📰 제보 ${ci + 1}: ${C.p} — 주장: "${C.claim}". 먼저 실험을 설계해요!`, 'focus', 6); }
+function incubate(){ if (phase !== 'design') return; const needAnti = ci === 2; const miss = []; if (!des.water) miss.push('물 원판(대조군)이 없어 억제 띠가 시료 때문인지 알 수 없어요'); if (des.rep < 3) miss.push('한 번만 하면 우연일 수 있어요 — 3번 반복'); if (needAnti && !des.anti) miss.push('"항생제만큼"을 따지려면 항생제 원판이 있어야 해요');
+  if (miss.length) { sfx.bad(); score = Math.max(0, score - 15); talk(`✋ 편집장: ${miss.join(' / ')}.`, 'worry', 6); return; } designOK++; score += 40; app.addScore(40); phase = 'grow'; fc.hidden = true; sfx.whoosh(); talk('🌡 37 ℃ 배양기에서 하룻밤… (화면은 빨리 돌려요)', 'smile', 3); }
+function setupMeasure(){ meas = [{label: `${C.p.split(' ')[0]} ①`, d: C.zone[0]}, {label: `${C.p.split(' ')[0]} 평균용 ②`, d: C.zone[1]}, {label: '물 원판(대조군)', d: 6}]; if (des.anti) meas.push({label: '항생제 원판', d: 22}); mi = 0; rul = 8; phase = 'measure'; fc.hidden = false; renderMeasure(); talk('📏 자 막대를 끌어 빨간 자의 길이를 맑은 띠(세균이 없는 부분)의 지름에 맞춰요.', 'focus', 4.5); }
+function record(){ if (phase !== 'measure') return; const m = meas[mi], err = Math.abs(rul - m.d); m.got = rul; if (err <= P.tol) { score += 25; app.addScore(25); sfx.ok(); } else { sfx.bad(); talk(`🤏 실제 지름은 약 ${m.d} mm 예요(기록 ${rul.toFixed(1)} mm). 띠의 맑은 가장자리에 맞춰요.`, 'worry', 3.5); m.got = m.d; } mi++; if (mi >= meas.length) { phase = 'verdict'; renderVerdict(); const avg = (C.zone[0] + C.zone[1] + C.zone[2]) / 3; talk(`🧮 기록: 시료 평균 약 ${avg.toFixed(1)} mm · 물 6 mm${des.anti ? ' · 항생제 22 mm' : ''}. 주장 "${C.claim}"에 도장을!`, 'focus', 6); } else { rul = 8; renderMeasure(); } }
+function verdict(v){ if (phase !== 'verdict') return; phase = 'done'; fc.hidden = true; const ok = v === C.ans; if (ok) { okVerd++; score += 80; app.addScore(80); sfx.win(); app.confetti && app.confetti(14); } else sfx.bad(); talk(`${ok ? '🗞 기사 승인!' : '🗞 정정 보도…'} ${C.why}`, ok ? 'wow' : 'worry', 6.5); setTimeout(nextCase, auto ? 1300 : 5600); }
+function finish(){ if (phase === 'over') return; phase = 'over'; fc.hidden = true; const st = okVerd === 4 && designOK >= 4 ? 3 : okVerd >= 3 ? 2 : 1;
+  app.finish({stars: st, title: okVerd === 4 ? '올해의 과학 팩트체커 📰' : '마감 끝', summary: `옳은 판정 ${okVerd}/4 · 바른 설계 ${designOK} · 점수 ${score}<br>과학 한 줄: 억제 띠 지름을 <b>대조군과 비교</b>하고 <b>반복</b>한 평균으로 주장을 평가해요. 효과가 있어도 "항생제만큼"처럼 주장의 크기가 맞는지까지 따져야 해요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'grow') { grow += dt * (auto ? 1.2 : .45); if (grow >= 1) { grow = 1; setupMeasure(); } } if (auto) autoStep(dt); };
+function autoStep(dt){ if ((aw += dt) < .3) return; aw = 0; if (phase === 'design') { if (!des.water) { des.water = true; renderDesign(); return; } if (ci === 2 && !des.anti) { des.anti = true; renderDesign(); return; } if (des.rep < 3) { des.rep = 3; renderDesign(); return; } incubate(); } else if (phase === 'measure') { rul = meas[mi].d; record(); } else if (phase === 'verdict') verdict(C.ans); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({ci, phase, okVerd, designOK});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function dish(g, cx, cy, R, discs, grow, hl){ g.fillStyle = 'rgba(220,240,255,.5)'; g.beginPath(); g.arc(cx, cy, R + 6, 0, 7); g.fill(); g.fillStyle = '#f4e8b8'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); const mm = R / 45;
+  if (grow > 0) { g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = `rgba(200,180,110,${.75 * grow})`; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); for (let k = 0; k < 220; k++) { g.fillStyle = `rgba(150,130,70,${.5 * grow})`; g.fillRect(cx - R + (k * 37 % (2 * R)), cy - R + (k * 53 % (2 * R)), 2, 2); } discs.forEach(d => { g.fillStyle = '#f4e8b8'; g.beginPath(); g.arc(cx + d.x * R, cy + d.y * R, d.d / 2 * mm * Math.min(1, .3 + grow), 0, 7); g.fill(); }); g.restore(); }
+  discs.forEach((d, i) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + d.x * R, cy + d.y * R, 3 * mm, 0, 7); g.fill(); g.strokeStyle = '#aaa'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#1a2a3a'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText(d.t, cx + d.x * R, cy + d.y * R + 3 * mm + 12); if (hl === i) { g.strokeStyle = '#c0302a'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + d.x * R - rul / 2 * mm, cy + d.y * R); g.lineTo(cx + d.x * R + rul / 2 * mm, cy + d.y * R); g.stroke(); [-1, 1].forEach(sn => { g.beginPath(); g.moveTo(cx + d.x * R + sn * rul / 2 * mm, cy + d.y * R - 6); g.lineTo(cx + d.x * R + sn * rul / 2 * mm, cy + d.y * R + 6); g.stroke(); }); } });
+  g.strokeStyle = '#a8c8e0'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#e8f0e8'; g.fillRect(0, 0, W, H); if (!C) return; const top = nar ? 150 : 96;
+  /* 뉴스룸 벽 */ g.fillStyle = '#d0dcd0'; g.fillRect(0, top, W, H); g.fillStyle = '#1a2a3a'; g.font = `900 ${nar ? 16 : 22}px sans-serif`; g.textAlign = 'center'; g.fillText('📰 과학 팩트체크', W / 2, top + 26); g.fillStyle = '#fff'; rr(g, W / 2 - (nar ? 170 : 260), top + 36, nar ? 340 : 520, 34, 8); g.fill(); g.fillStyle = '#c0302a'; g.font = `800 ${nar ? 12 : 14}px sans-serif`; g.fillText(`광고: ${C.p}`, W / 2, top + 58);
+  /* 배양 접시 */ const R = Math.min(nar ? W * .38 : W * .2, (H - top - 230) * .45), cx = nar ? W / 2 : W * .42, cy = top + 90 + R; const discs = [{x: -.45, y: -.25, d: C.zone[0], t: '시료①'}, {x: .15, y: -.45, d: C.zone[1], t: '시료②'}, {x: .45, y: .2, d: C.zone[2], t: '시료③'}].slice(0, des.rep); if (des.water) discs.push({x: -.35, y: .45, d: 6, t: '물'}); if (des.anti) discs.push({x: .05, y: .1, d: 22, t: '항생제'});
+  const hl = phase === 'measure' ? (mi < 2 ? mi : mi === 2 ? discs.findIndex(d => d.t === '물') : discs.findIndex(d => d.t === '항생제')) : -1; if (phase !== 'design') dish(g, cx, cy, R, discs, grow, hl); else { g.fillStyle = 'rgba(26,42,58,.08)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.fillStyle = '#1a2a3a'; g.font = '800 13px sans-serif'; g.fillText('🧫 실험을 설계하면 접시가 준비돼요', cx, cy); }
+  if (phase === 'grow') { g.fillStyle = '#1a2a3a'; g.font = '900 14px sans-serif'; g.fillText(`배양 ${Math.round(grow * 24)}시간`, cx, cy + R + 28); }
+  /* 모둠 */ if (!nar) TEAM.forEach((t, i) => { const x = W * .72 + (i % 2) * 110, y = top + 110 + Math.floor(i / 2) * 150; if (t.im.complete) g.drawImage(t.im, x, y, 90, 104); g.fillStyle = '#1a2a3a'; g.font = '800 12px sans-serif'; g.fillText(`${t.n} 담당`, x + 45, y + 120); const act = (phase === 'design' && i === 0) || (phase === 'grow' && i === 1) || (phase === 'measure' && i === 2) || (phase === 'verdict' && i === 3); if (act) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; rr(g, x - 4, y - 4, 98, 130, 10); g.stroke(); } });
+  /* 기록 표 */ if (meas.some(m => m.got != null)) { const tx = nar ? 8 : 16, ty = nar ? cy + R + 16 : H - 230, tw = nar ? W - 16 : 280; g.fillStyle = '#fff'; rr(g, tx, ty, tw, 22 + meas.length * 18, 8); g.fill(); g.fillStyle = '#1a2a3a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('기록표 (억제 띠 지름)', tx + 8, ty + 15); meas.forEach((m, i) => { if (m.got == null) return; g.fillText(`${m.label}: ${m.got.toFixed(1)} mm`, tx + 8, ty + 33 + i * 18); }); }
+  if (phase === 'done') { g.save(); g.translate(cx, cy); g.rotate(-.2); g.strokeStyle = C.ans === 'sup' ? '#2fae6a' : '#c0302a'; g.lineWidth = 6; rr(g, -90, -30, 180, 60, 10); g.stroke(); g.fillStyle = g.strokeStyle; g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.fillText(C.ans === 'sup' ? '지지' : C.ans === 'ref' ? '반박' : '증거 부족', 0, 10); g.restore(); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#1a2a3a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`📰 제보 ${ci + 1}/4 · 옳은 판정 ${okVerd} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a2a3a'; g.lineWidth = 2; g.stroke(); const fi = ED[face] || ED.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a2a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#e8f0e8'; g.fillRect(0, 0, W, H); dish(g, W / 2, H / 2, Math.min(W, H) * .3, [{x: -.3, y: 0, d: 14, t: '마늘'}, {x: .35, y: .1, d: 6, t: '물'}], (Math.sin(tm) + 1) / 2, -1); };
+app.demo = [
+  {say: '① 설계: <b>물 원판(대조군)</b>을 넣고 <b>3번 반복</b>! 녹차 사건엔 항생제 원판도 필요해요.', until: () => phase !== 'design', wait: 400},
+  {say: '② 배양 뒤 맑은 <b>억제 띠</b>의 지름을 자로 재요. 물 원판은 6 mm 그대로(억제 없음).', until: () => phase === 'verdict', wait: 400},
+  {say: '③ 대조군과 비교해 지지·반박·증거 부족 도장! 이제 직접!', wait: 2500}];
+</script>
+</body>
+</html>

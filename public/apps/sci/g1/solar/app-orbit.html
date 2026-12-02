@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별 보기 여행사 · 지구의 자전과 공전</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:14px;min-width:78px;min-height:52px;padding:2px 8px;border-radius:14px;border:3px solid #120c2a;background:#f4f0ff;color:#120c2a;box-shadow:0 4px 0 #120c2a;cursor:pointer}
+.bar button small{display:block;font-size:10px;font-weight:700;opacity:.7}
+.bar button.ok{background:#8ae07a}
+.bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #120c2a}
+.bar button:disabled{opacity:.4}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:72px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:15px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #120c2a;background:#fff;color:#120c2a;box-shadow:0 3px 0 #120c2a;cursor:pointer}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 중1 [9과07-03] 지구의 자전과 공전 — 3차시. 슬라이드 3차시 내용만:
+     자전: 자전축을 중심으로 서 → 동, 하루에 한 바퀴 → 일주 운동(천체가 동 → 서로 도는 것처럼 보임, 1시간에 15°). 북쪽 하늘은 북극성 중심 시계 반대 방향, 남쪽 하늘은 왼쪽 → 오른쪽(동 → 서).
+     공전: 태양을 중심으로 서 → 동, 1년에 한 바퀴 → 연주 운동(태양이 별자리 사이를 서 → 동으로, 하루 약 1°). 태양이 있는 쪽 별자리는 낮에 떠 있어 볼 수 없고, 반대쪽 별자리가 한밤중 남쪽 하늘에 보인다.
+     슬라이드 표: 3월 태양 물병자리·한밤중 사자자리, 9월 사자자리·물병자리, 12월 전갈자리·황소자리 — 황도 12궁 순서로 한 달에 한 자리씩(4월 물고기, 5월 양 …).
+     해설대로 관측자의 위도에 따른 일주 운동은 다루지 않고 우주에서 바라보는 관점으로 설명한다.
+     별 보기 여행사(2026-11-06): 위에서 내려다보는 궤도 조작 퍼즐과 손님 주문 처리 게임에서 원리만 얻음(베끼지 않음). 규칙 = 자전과 공전.
+     - 📅 달 단추로 지구를 공전 궤도에서 옮기고(서 → 동, 위에서 보면 시계 반대 방향), 🕐 시각 단추로 지구를 자전시킨다(1시간 = 15°). 도시가 태양 쪽이면 낮, 반대쪽이면 한밤중.
+     - 오른쪽 창: 그 도시에서 남쪽 하늘을 본 모습 — 지구가 자전하면 별자리가 동(왼쪽) → 서(오른쪽)로 흘러간다.
+     모형 한계: 별자리는 지구 궤도보다 훨씬 멀리 있지만 화면에서는 가까이 그렸다. 달은 한 달 단위로, 시각은 1시간 단위로 끊었다. 지구 자전축의 기울기와 계절, 별자리의 남북 높이는 다루지 않는다. 황도 12궁은 어림 자리이다. -->
+<script>
+const ZOD = ['물고기', '양', '황소', '쌍둥이', '게', '사자', '처녀', '천칭', '전갈', '궁수', '염소', '물병'];   /* 서 → 동(시계 반대 방향) 순서 */
+const sunSign = m => (11 + (m - 3) + 24) % 12;   /* 3월 물병 · 9월 사자 · 12월 전갈 */
+const ORD = [
+  {t: 'mid', s: 5, who: '사자자리를 좋아하는 연우', say: '한밤중(0시)에 남쪽 하늘 한가운데서 사자자리를 보고 싶어요!'},
+  {t: 'sun', s: 8, who: '12월 생일 지호', say: '내 생일 별자리 전갈자리! 태양이 전갈자리 쪽에 있는 달은 언제예요? (그 달로 맞춰 주세요)'},
+  {t: 'mid', s: 2, who: '겨울 별 사진가', say: '황소자리를 한밤중 남쪽 하늘에서 찍고 싶어요.'},
+  {t: 'q', q: '저녁 8시에 남쪽 하늘에 보이던 별은 밤 11시에 어디로 갔을까?', o: ['동쪽으로 약 45°', '서쪽으로 약 45°', '그 자리 그대로'], a: 1, ex: '3시간 × 15° = 45°. 일주 운동은 동 → 서이므로 서쪽으로 약 45° 옮겨 가요.'},
+  {t: 'hour', h: 6, who: '해돋이 산행 동아리', say: '해 뜰 무렵(새벽 6시)으로 맞춰 주세요. 달은 지금 그대로!'},
+  {t: 'mid', s: 11, who: '가을 캠프 선생님', say: '한밤중 남쪽 하늘에 물병자리가 오는 달, 0시로!'},
+  {t: 'q', q: '북쪽 하늘을 오래 찍으면 별들은 북극성을 중심으로 어느 쪽으로 돈 자취를 남길까?', o: ['시계 방향', '시계 반대 방향', '돌지 않는다'], a: 1, ex: '지구가 서 → 동으로 자전하므로 북쪽 하늘의 별은 북극성을 중심으로 시계 반대 방향으로 도는 것처럼 보여요.'},
+  {t: 'hour', h: 18, who: '해넘이 사진 동호회', say: '해 질 무렵(저녁 6시)으로!'}];
+const ASK = {q: '해가 동쪽에서 떠서 서쪽으로 지는 것처럼 보이는 까닭은?', o: ['태양이 지구 둘레를 돌아서', '지구가 서에서 동으로 자전해서', '지구가 태양 둘레를 돌아서'], a: 1, ex: '지구가 자전축을 중심으로 서 → 동으로 자전하기 때문에, 태양·달·별이 동 → 서로 도는 것처럼 보여요(일주 운동). 달리는 버스 밖 나무가 뒤로 가는 것처럼 보이는 것과 같아요.'};
+const app = AppKit({
+  id: 'orbit', title: '별 보기 여행사', unit: '중1 · 07 태양계 · 3차시', back: '../../index.html#g1', sim: 'sim.html#rot', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'trench', color: '#3a2a6a', shirt: '#ffd23f', skin: '#c8885a', hair: '#1a1210', hairStyle: 'pony', face: 'happy', prop: 'clipboard'}, say: ['어서 오세요, 별 보기 여행사예요!', '지구를 공전시키고 자전시켜서, 손님이 원하는 하늘을 맞춰 드려요.'], symbols: ['🌍', '☀', '♌', '♏', '🕐', '📅']},
+  modes: [{key: 'std', icon: '🌍', name: '여행사 영업', desc: '손님 주문 6 + 퀴즈 2'}, {key: 'free', icon: '🔭', name: '자유 관측', desc: '마음대로 돌려 보기'}],
+  lead: '<b>📅 달</b> 단추로 지구를 공전 궤도에서 옮기고(서 → 동), <b>🕐 시각</b> 단추로 자전시켜요(1시간 = 15°). 도시가 태양 반대쪽이면 한밤중 — 그때 남쪽 하늘에는 <b>태양 반대편 별자리</b>가 보여요. 오른쪽 창에서 남쪽 하늘이 <b>동 → 서</b>로 흘러가는 것도 봐요.',
+  howto: ['손님 주문을 읽고 📅 달(←·→ 키)과 🕐 시각(↑·↓ 키)을 맞춰요.', '노란 화살표 = 도시가 바라보는 쪽(남쪽 하늘). 태양 쪽이면 낮, 반대쪽이면 한밤중.', '✅ 맞춤(Enter)으로 손님에게 보여 줘요. 주문마다 40초.'],
+  recap: '지구는 자전축을 중심으로 <b>서 → 동</b>으로 하루에 한 바퀴 <b>자전</b>해서, 태양·달·별이 <b>동 → 서</b>로 1시간에 15°씩 도는 것처럼 보여요(<b>일주 운동</b>). 북쪽 하늘의 별은 북극성을 중심으로 시계 반대 방향으로 돌아요. 지구는 태양 둘레를 <b>서 → 동</b>으로 1년에 한 바퀴 <b>공전</b>해서, 태양이 별자리 사이를 하루에 약 1°씩 서 → 동으로 옮겨 가는 것처럼 보여요(<b>연주 운동</b>). 태양 쪽 별자리는 낮에 떠 있어 볼 수 없고, <b>반대쪽 별자리</b>가 한밤중 남쪽 하늘에 보여요 — 그래서 계절마다 보이는 별자리가 달라요.',
+  startLabel: '여행사 문 열기', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'trench', color: '#3a2a6a', shirt: '#ffd23f', skin: '#c8885a', hair: '#1a1210', hairStyle: 'pony', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'clipboard' : 'none', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', mode = 'std', oi = 0, ord = null, month = 3, hour = 21, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, ok = 0, tot = 0, left = 40, choiceUI = null, anim = {th: 0, ps: 0}, stars = [];
+for (let i = 0; i < 140; i++) stars.push({x: Math.random(), y: Math.random(), s: Math.random()});
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 각도 ---------- */
+const D = Math.PI / 180, wrap360 = a => ((a % 360) + 360) % 360;
+const signAng = k => k * 30 + 15;                       /* 별자리 띠 위 자리 */
+const earthAng = m => wrap360(signAng(sunSign(m)) - 180);  /* 지구에서 본 태양 쪽 = 그 달의 별자리 */
+const cityAng = (m, h) => wrap360(earthAng(m) + 180 + (h - 12) * 15);   /* 12시 = 태양 쪽, 시계 반대 방향 자전 */
+function southSign(m, h){ const a = cityAng(m, h); return Math.floor(wrap360(a - 0) / 30) % 12; }
+/* ---------- 흐름 ---------- */
+function nextOrder(){ oi++; if (mode === 'std' && oi >= ORD.length) return finish(); ord = mode === 'free' ? null : ORD[oi]; left = 40; if (!ord) { phase = 'play'; bar.hidden = false; talk('자유 관측 — 달과 시각을 바꿔 남쪽 하늘이 어떻게 바뀌는지 봐요.', 'happy', 5); return; }
+  app.setLevel(oi, ORD.length); if (ord.t === 'q') { phase = 'q'; bar.hidden = true; choose(ord.q, ord.o, i => { tot++; const k = i === ord.a; if (k) { ok++; score += 80; app.addScore(80); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ord.ex}`, k ? 'wow' : 'worry', 5); setTimeout(nextOrder, auto ? 50 : 4200); }); return; }
+  if (ord.t === 'hour') ord.m0 = month; phase = 'play'; bar.hidden = false; talk(`${ord.who}: "${ord.say}"`, 'focus', 6); }
+function check(){ if (phase !== 'play' || !ord) return; const o = ord; let good, why; const ss = southSign(month, hour), sun = sunSign(month);
+  if (o.t === 'mid') { good = hour === 0 && ss === o.s; why = good ? `0시, 태양이 ${ZOD[sun]}자리 쪽에 있을 때 반대편 ${ZOD[o.s]}자리가 한밤중 남쪽 하늘에!` : hour !== 0 ? `지금은 ${hour}시예요 — 한밤중(0시)으로 자전시켜요.` : `지금 한밤중 남쪽 하늘엔 ${ZOD[ss]}자리예요. ${ZOD[o.s]}자리는 태양이 그 반대편(${ZOD[(o.s + 6) % 12]}자리)에 있는 달에 보여요.`; }
+  if (o.t === 'sun') { good = sun === o.s; why = good ? `${month}월엔 태양이 ${ZOD[o.s]}자리 쪽에 있어요 — 그래서 생일 무렵엔 그 별자리가 낮에 떠 있어 오히려 보기 어려워요!` : `${month}월엔 태양이 ${ZOD[sun]}자리 쪽이에요.`; }
+  if (o.t === 'hour') { good = hour === o.h && month === o.m0; why = good ? `${o.h === 6 ? '새벽 6시 — 도시가 밤에서 낮 쪽으로 들어서는 곳(해돋이)' : '저녁 6시 — 도시가 낮에서 밤 쪽으로 넘어가는 곳(해넘이)'}이에요.` : month !== o.m0 ? '달은 그대로 두라고 했어요!' : `지금은 ${hour}시예요.`; }
+  tot++; if (good) { ok++; const pts = 100 + Math.round(left * 2); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(24); talk('손님: "와, 딱 이 하늘이에요!" ' + why, 'wow', 5); phase = 'done'; bar.hidden = true; setTimeout(nextOrder, auto ? 100 : 3800); }
+  else { sfx.bad(); score -= 10; app.addScore(-10); talk(why, 'worry', 4); } }
+function finish(){ phase = 'over'; bar.hidden = true; const st = ok >= tot ? 3 : ok >= tot - 2 ? 2 : 1;
+  app.finish({stars: st, title: '오늘 영업 끝 🌍', summary: `맞춘 주문·문제 ${ok}/${tot} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 지구가 서 → 동으로 자전해 천체가 동 → 서로 1시간에 15°씩 도는 것처럼 보이고(일주 운동), 서 → 동으로 공전해 태양이 별자리 사이를 옮겨 가는 것처럼 보여요(연주 운동). 한밤중 남쪽 하늘엔 태양 반대편 별자리가 보여요.`, best: score + '점', bestValue: score}); }
+function choose(q, opts, cb){ talk('🔮 ' + q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); bar.innerHTML = '<button type="button" data-a="m-">📅 −1달<small>←</small></button><button type="button" data-a="m+">📅 +1달<small>공전 →</small></button><button type="button" data-a="h-">🕐 −1시간<small>↓</small></button><button type="button" data-a="h+">🕐 +1시간<small>자전 ↑</small></button><button type="button" class="ok" data-a="ok">✅ 맞춤<small>Enter</small></button>'; app.stage.appendChild(bar);
+bar.addEventListener('pointerdown', e => e.stopPropagation()); bar.querySelectorAll('button').forEach(b => b.onclick = () => act(b.dataset.a));
+function act(a){ if (phase !== 'play') return; if (a === 'm+') month = month % 12 + 1; if (a === 'm-') month = (month + 10) % 12 + 1; if (a === 'h+') hour = (hour + 1) % 24; if (a === 'h-') hour = (hour + 23) % 24; if (a === 'ok') return check(); sfx.click(); }
+addEventListener('keydown', e => { const m = {ArrowRight: 'm+', ArrowLeft: 'm-', ArrowUp: 'h+', ArrowDown: 'h-', Enter: 'ok'}[e.code]; if (!m || phase !== 'play') return; e.preventDefault(); act(m); });
+app.onStart = o => { mode = o.mode === 'free' ? 'free' : 'std'; oi = -1; score = 0; pred = 0; ok = 0; tot = 0; month = 3; hour = 21; ORD.forEach(x => { if (x.t === 'hour') x.m0 = null; }); bar.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('자전 → 일주 운동', '<p>지구: 서 → 동, 하루 한 바퀴 · 천체: 동 → 서로 보임, 1시간에 15°</p>'); app.panel('공전 → 연주 운동', '<p>지구: 서 → 동, 1년 한 바퀴 · 태양이 별자리 사이를 서 → 동으로(하루 약 1°) · 한밤중엔 태양 반대편 별자리</p>');
+  anim.th = earthAng(month); anim.ps = cityAng(month, hour); phase = 'ask'; choose(ASK.q, ASK.o, i => { const k = i === ASK.a; if (k) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ASK.ex}`, k ? 'wow' : 'worry', 5); phase = 'wait'; setTimeout(nextOrder, auto ? 50 : 4800); }); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .25) return; aw = 0; if (choiceUI) { const i = phase === 'ask' ? ASK.a : ord && ord.t === 'q' ? ord.a : 0; choiceUI.querySelector(`[data-i="${i}"]`).click(); return; } if (phase !== 'play' || !ord) return; const o = ord;
+  let tm = month, th = hour; if (o.t === 'mid') { th = 0; for (let m = 1; m <= 12; m++) if (southSign(m, 0) === o.s) tm = m; } if (o.t === 'sun') { for (let m = 1; m <= 12; m++) if (sunSign(m) === o.s) tm = m; } if (o.t === 'hour') { th = o.h; tm = o.m0; }
+  if (month !== tm) return act('m+'); if (hour !== th) return act(((th - hour + 24) % 24) <= 12 ? 'h+' : 'h-'); act('ok'); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt);
+  if (phase === 'play' && ord) { left -= dt; if (left <= 0) { tot++; sfx.bad(); talk('손님이 기다리다 돌아갔어요…', 'worry', 3); phase = 'done'; bar.hidden = true; setTimeout(nextOrder, auto ? 50 : 2600); } }
+  const tth = earthAng(month), tps = cityAng(month, hour); const step = (a, b, k) => { let d = wrap360(b - a + 180) - 180; return a + d * Math.min(1, dt * k); }; anim.th = step(anim.th, tth, 6); anim.ps = step(anim.ps, tps, 8); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const SYM = ['♓', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒'];
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#0a0820'; g.fillRect(0, 0, W, H); stars.forEach(s => { g.fillStyle = `rgba(255,255,255,${.25 + s.s * .6})`; g.fillRect(s.x * W, s.y * H, 1.4, 1.4); }); if (phase === 'idle') return;
+  const Rz = nar ? Math.min(W * .4, H * .2) : Math.min(H * .33, W * .25), cx = nar ? W / 2 : W * .32, cy = nar ? 128 + Rz : Math.max(H * .56, 140 + Rz), Ro = Rz * .62;
+  /* 별자리 띠 */ for (let k = 0; k < 12; k++) { const a = signAng(k) * D, x = cx + Math.cos(a) * Rz, y = cy - Math.sin(a) * Rz; const hi = ord && ord.s === k && ord.t !== 'hour'; g.fillStyle = hi ? 'rgba(255,210,63,.25)' : 'rgba(150,130,255,.12)'; g.beginPath(); g.arc(x, y, Rz * .14, 0, 7); g.fill(); g.fillStyle = hi ? '#ffd23f' : '#c8b8ff'; g.font = `900 ${nar ? 14 : 18}px sans-serif`; g.textAlign = 'center'; g.fillText(SYM[k], x, y + 2); g.font = `800 ${nar ? 9 : 11}px sans-serif`; g.fillText(ZOD[k], x, y + (nar ? 14 : 17)); }
+  /* 궤도·태양 */ g.strokeStyle = 'rgba(200,200,255,.3)'; g.setLineDash([4, 5]); g.beginPath(); g.arc(cx, cy, Ro, 0, 7); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(160,220,255,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, Ro + 12, -.2, -.6, true); g.stroke(); g.fillStyle = '#a0dcff'; g.font = '800 10px sans-serif'; g.fillText('공전 ↺ (서 → 동)', cx + Ro * .55, cy - Ro * .95);
+  Draw.glow(g, cx, cy, Ro * .6, '255,200,80', .7); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx, cy, Ro * .16, 0, 7); g.fill();
+  for (let m = 1; m <= 12; m++) { const a = earthAng(m) * D, x = cx + Math.cos(a) * (Ro - 14), y = cy - Math.sin(a) * (Ro - 14); g.fillStyle = m === month ? '#fff' : 'rgba(255,255,255,.4)'; g.font = `800 ${nar ? 8 : 10}px sans-serif`; g.fillText(m + '월', x, y + 3); }
+  /* 지구 */ const ea = anim.th * D, ex = cx + Math.cos(ea) * Ro, ey = cy - Math.sin(ea) * Ro, er = nar ? 11 : 15; const sa = Math.atan2(-(cy - ey), cx - ex); g.save(); g.translate(ex, ey); g.fillStyle = '#1a3a8a'; g.beginPath(); g.arc(0, 0, er, 0, 7); g.fill(); g.fillStyle = '#4aa0ff'; g.beginPath(); g.arc(0, 0, er, sa - Math.PI / 2, sa + Math.PI / 2); g.fill(); g.restore();
+  /* 도시가 바라보는 쪽 */ const pa = anim.ps * D, px = ex + Math.cos(pa) * er, py = ey - Math.sin(pa) * er; g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(ex + Math.cos(pa) * er * 3.4, ey - Math.sin(pa) * er * 3.4); g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill(); g.fillStyle = '#ff5a4a'; g.beginPath(); const tx = ex + Math.cos(pa) * er * 3.4, ty = ey - Math.sin(pa) * er * 3.4; g.arc(tx, ty, 3, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(160,220,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(ex, ey, er + 6, .3, 1.6); g.stroke(); g.fillStyle = '#a0dcff'; g.font = '800 9px sans-serif'; g.fillText('자전 ↺', ex + er + 18, ey + er + 14);
+  /* 남쪽 하늘 창 */ const sw = nar ? W - 16 : W * .34, sh = nar ? 96 : 170, sx = nar ? 8 : W - sw - 16, sy = nar ? cy + Rz + 26 : 120; const night = hour >= 19 || hour <= 5, dawn = hour === 6 || hour === 18; const sk = g.createLinearGradient(0, sy, 0, sy + sh); sk.addColorStop(0, night ? '#0a0a30' : dawn ? '#4a3a7a' : '#4a9ae8'); sk.addColorStop(1, night ? '#1a1a50' : dawn ? '#f0a060' : '#bfe6ff'); g.fillStyle = sk; rr(g, sx, sy, sw, sh, 12); g.fill();
+  g.save(); rr(g, sx, sy, sw, sh, 12); g.clip(); for (let k = 0; k < 12; k++) { let d = wrap360(signAng(k) - anim.ps + 180) - 180; if (Math.abs(d) > 75) continue; const x = sx + sw / 2 - d / 75 * sw / 2, y = sy + sh * .45 - Math.cos(d * D) * sh * .15; g.globalAlpha = night ? 1 : dawn ? .35 : .08; g.fillStyle = '#fff6c8'; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(x + Math.cos(j * 1.3 + k) * 16, y + Math.sin(j * 2.1 + k) * 10, 1.8, 0, 7); g.fill(); } g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText(SYM[k] + ' ' + ZOD[k], x, y + 26); }
+  let ds = wrap360(signAng(sunSign(month)) - anim.ps + 180) - 180; if (Math.abs(ds) < 90) { g.globalAlpha = 1; const x = sx + sw / 2 - ds / 75 * sw / 2; Draw.glow(g, x, sy + sh * .4, 40, '255,220,120', .9); g.fillStyle = '#fff2a0'; g.beginPath(); g.arc(x, sy + sh * .4, 12, 0, 7); g.fill(); } g.globalAlpha = 1;
+  g.fillStyle = '#1a2a1a'; g.beginPath(); g.moveTo(sx, sy + sh); for (let x = 0; x <= sw; x += 10) g.lineTo(sx + x, sy + sh - 14 - Math.abs(Math.sin(x / 40)) * 10); g.lineTo(sx + sw, sy + sh); g.fill(); g.restore();
+  g.fillStyle = '#fff'; g.font = `900 ${nar ? 11 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`🔭 남쪽 하늘 · ${month}월 ${hour}시${night ? ' (밤)' : dawn ? (hour === 6 ? ' (해돋이)' : ' (해넘이)') : ' (낮 — 별이 안 보여요)'}`, sx + 8, sy + 16); g.fillStyle = '#ffd23f'; g.font = '800 11px sans-serif'; g.fillText('동 E', sx + 6, sy + sh - 4); g.textAlign = 'right'; g.fillText('서 W', sx + sw - 6, sy + sh - 4);
+  if (!nar) { const iy = sy + sh + 14; g.fillStyle = 'rgba(20,14,50,.85)'; rr(g, sx, iy, sw, 120, 12); g.fill(); g.fillStyle = '#ffe27a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(ord && ord.t !== 'q' ? `주문: ${ord.who}` : mode === 'free' ? '자유 관측' : '', sx + 10, iy + 20); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.fillText(`태양이 있는 쪽: ${ZOD[sunSign(month)]}자리 · 한밤중 남쪽: ${ZOD[southSign(month, 0)]}자리`, sx + 10, iy + 42); g.fillText(`지금 남쪽 하늘 한가운데: ${ZOD[southSign(month, hour)]}자리`, sx + 10, iy + 62); if (ord && phase === 'play') { g.fillStyle = left < 10 ? '#ff8a7a' : '#c8b8ff'; g.fillText(`⏱ ${Math.ceil(left)}초`, sx + 10, iy + 84); } g.fillStyle = '#c8b8ff'; g.font = '700 11px sans-serif'; g.fillText('1시간 = 15° 자전 · 1달 = 별자리 한 자리 공전', sx + 10, iy + 106); }
+  if (say) { const fs = nar ? 12 : 13.5, bw = nar ? W - 16 : Math.min(W * .62, 700), bx = nar ? 8 : 16, by = nar ? 52 : 60; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, bw - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(244,240,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#120c2a'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#120c2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0a0820'; g.fillRect(0, 0, W, H); const cx = W * (W > 900 ? .75 : .5), cy = H * .5, R = Math.min(W, H) * .25; for (let k = 0; k < 12; k++) { const a = (signAng(k) + tm * 4) * D; g.fillStyle = '#c8b8ff'; g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.fillText(SYM[k], cx + Math.cos(a) * R, cy - Math.sin(a) * R); } Draw.glow(g, cx, cy, 50, '255,200,80', .8); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); const a = tm * .8, ex = cx + Math.cos(a) * R * .6, ey = cy - Math.sin(a) * R * .6; g.fillStyle = '#4aa0ff'; g.beginPath(); g.arc(ex, ey, 10, 0, 7); g.fill(); };
+app.demo = [
+  {say: '<b>📅 달</b>을 바꾸면 지구가 궤도를 따라 옮겨 가요(공전). 태양 반대편 별자리가 한밤중에 보여요!', wait: 6000},
+  {say: '<b>🕐 시각</b>을 바꾸면 지구가 자전해요. 오른쪽 창에서 남쪽 하늘이 <b>동 → 서</b>로 흘러가요.', wait: 6000}];
+</script>
+</body>
+</html>

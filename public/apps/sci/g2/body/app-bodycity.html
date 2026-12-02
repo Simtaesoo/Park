@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>몸 도시 배달부 · 바쁜 일꾼</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중2 [9과13-05] 세포 호흡, 소화계·순환계·호흡계·배설계의 통합적 작용 — 5차시 세포 호흡과 기관계의 통합.
+     몸 도시 배달부(2026-11-05): '바쁜 일꾼' 협업 운영 — 아이들이 즐기는 '여러 작업대를 뛰어다니며 재료를 날라 주문을 맞추는' 협동 요리 게임에서 원리만 얻음. 규칙 = 기관계의 통합.
+     - 소화계(소장): 영양소(포도당) 흡수. 호흡계(폐): 산소를 받아들이고 이산화 탄소를 내보냄. 순환계: 물질을 온몸으로 운반(배달부 = 혈액이 하는 일).
+     - 세포 호흡: 조직 세포에서 포도당 + 산소 → 이산화 탄소 + 물 + 에너지. 에너지는 생명 활동(근육 운동 등)에 쓰인다.
+     - 단백질이 분해될 때 생긴 암모니아는 간에서 요소로 바뀌고, 요소는 콩팥(배설계)에서 오줌으로 나간다. 이산화 탄소는 폐에서 날숨으로 나간다.
+     - 운동을 하면 근육 세포가 에너지를 더 많이 쓰므로 영양소·산소를 더 많이 공급해야 하고 노폐물도 더 많이 생긴다.
+     모형 한계: 실제로는 혈액이 쉬지 않고 흐르며 물질을 한꺼번에 운반한다(배달부 한 명이 나르는 것은 놀이 장치). 세포 호흡에서 생긴 물은 따로 나르지 않았다. 기관의 배치는 실제 위치가 아니다. -->
+<script>
+let VW = 1000, VH = 640, HX = 470, HY = 320;
+const PORT = {lung: [150, 170], gut: [150, 820], liver: [330, 720], kidney: [480, 860], m1: [470, 150], m2: [480, 560], m3: [470, 350]}, LAND = {};
+const ST = [{k: 'lung', n: '폐 (호흡계)', x: 170, y: 140, give: 'o2', take: ['co2']}, {k: 'gut', n: '소장 (소화계)', x: 170, y: 470, give: 'glu', take: []}, {k: 'liver', n: '간', x: 470, y: 520, give: null, take: ['nh3'], conv: 'urea'}, {k: 'kidney', n: '콩팥 (배설계)', x: 760, y: 540, give: null, take: ['urea']},
+  {k: 'm1', n: '근육 세포 1', x: 800, y: 130, cell: true}, {k: 'm2', n: '근육 세포 2', x: 860, y: 300, cell: true}, {k: 'm3', n: '근육 세포 3', x: 640, y: 250, cell: true}];
+const ITEM = {o2: ['산소', '#5ab8f0'], glu: ['포도당', '#ffc83a'], co2: ['이산화 탄소', '#9a9aa8'], nh3: ['암모니아', '#c8a0ff'], urea: ['요소', '#b8864a']};
+const PH = [{n: '휴식', cells: 1, need: 12, len: 30}, {n: '걷기', cells: 2, need: 10, len: 35}, {n: '달리기', cells: 3, need: 8, len: 40}];
+const app = AppKit({
+  id: 'bodycity', title: '몸 도시 배달부', unit: '중2 · 06 동물과 에너지 · 5차시', back: '../../index.html#g2', sim: 'sim.html#all', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'uniform', shirt: '#c8303a', skin: '#f2c49b', hair: '#1a1210', hairStyle: 'spiky', hat: 'cap', hatColor: '#c8303a', face: 'happy'}, symbols: ['🫁', '🍚', '❤', '💪', '🫘', '⚡'],
+    say: ['몸 도시 배달부 붉은이에요!\n혈액처럼 온몸에 물질을 날라요.', '근육 세포가 포도당과 산소를 받으면\n세포 호흡으로 에너지를 만들어요.', '이산화 탄소는 폐로, 암모니아는 간에서\n요소로 바꿔 콩팥으로! 운동하면 바빠져요.']},
+  modes: [{key: 'day', icon: '🏃', name: '하루 운동', desc: '휴식 → 걷기 → 달리기'}, {key: 'pro', icon: '🧠', name: '주문서 없이', desc: '세포의 필요가 아이콘 없이 — 무엇이 필요한지 판단'}],
+  lead: '기관을 <b>눌러</b> 배달부를 보내요. 소장에서 <b>포도당</b>, 폐에서 <b>산소</b>를 받아 <b>근육 세포</b>에 가져다주면 세포 호흡으로 <b>에너지</b>⚡가 생겨요. 세포에 쌓인 <b>이산화 탄소</b>는 폐로, <b>암모니아</b>는 간에서 <b>요소</b>로 바꿔 콩팥으로!',
+  howto: ['기관(또는 세포)을 누르면 배달부가 그곳으로 가서 저절로 주고받아요. 한 번에 세 개까지 들 수 있어요.', '근육 세포는 포도당과 산소를 모두 받아야 에너지를 만들어요.', '세포에 노폐물(이산화 탄소·암모니아)이 둘 이상 쌓이면 일을 멈춰요 — 치워 주세요.', '암모니아는 간에 가져가면 요소로 바뀌어요. 요소는 콩팥으로.', '휴식 → 걷기 → 달리기로 갈수록 세포가 더 자주 에너지를 필요로 해요.'],
+  recap: '<b>세포 호흡</b>: 조직 세포에서 포도당이 산소와 반응해 이산화 탄소와 물로 분해되며 <b>에너지</b>가 나와요. 이 에너지로 근육 운동 같은 생명 활동을 해요. 필요한 <b>영양소</b>는 소화계가, <b>산소</b>는 호흡계가 받아들이고, <b>순환계</b>가 세포까지 운반해요. 생긴 <b>이산화 탄소</b>는 호흡계(폐)로, 단백질이 분해될 때 생긴 <b>암모니아</b>는 간에서 <b>요소</b>로 바뀌어 배설계(콩팥)로 나가요. 이렇게 기관계들이 함께 일해요.',
+  startLabel: '배달 시작', options: []
+});
+const {S, sfx, toast} = app;
+const CO = {outfit: 'uniform', shirt: '#c8303a', skin: '#f2c49b', hair: '#1a1210', hairStyle: 'spiky', hat: 'cap', hatColor: '#c8303a'};
+const CI = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => CI[f] = Person.img(Person.svg(Object.assign({}, CO, {face: f, pose: f === 'wow' ? 'cheer' : 'stand', size: 140}))));
+let phase = 'idle', pi = 0, t = 0, me = {x: 470, y: 320, tx: 470, ty: 320, bag: [], go: null}, cells = {}, energy = 0, score = 0, miss = 0, auto = false, pro = false, say = null, face = 'happy', pops = [], aw = 0, V = {sc: 1, ox: 0, oy: 0};
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+function layoutFor(W, H){ const port = W < 600 && H > W; if (!Object.keys(LAND).length) ST.forEach(s => LAND[s.k] = [s.x, s.y]); ST.forEach(s => [s.x, s.y] = (port ? PORT : LAND)[s.k]); [VW, VH, HX, HY] = port ? [620, 1000, 310, 470] : [1000, 640, 470, 320]; }
+app.onStart = () => { const r = app.stage.getBoundingClientRect(); layoutFor(r.width, r.height); pro = app.opts.mode === 'pro'; pi = 0; energy = 0; score = 0; miss = 0; me = {x: HX, y: HY, tx: HX, ty: HY, bag: [], go: null}; cells = {}; ST.filter(s => s.cell).forEach(s => cells[s.k] = {on: false, glu: 0, o2: 0, waste: [], need: 0, work: 0, n: 0, tired: 0}); app.panel('세포 호흡', '<p>포도당 + 산소 → 이산화 탄소 + 물 + <b>에너지</b></p>'); app.panel('노폐물', '<p>이산화 탄소 → 폐(날숨)<br>암모니아 → 간에서 요소 → 콩팥(오줌)</p>'); phaseStart(); };
+function phaseStart(){ phase = 'play'; t = 0; const P = PH[pi]; ['m1', 'm2', 'm3'].forEach((k, i) => { const c = cells[k]; c.on = i < P.cells; if (c.on && !c.need) c.need = 1; }); app.setLevel(pi, PH.length); talk(`${P.n}! ${pi === 0 ? '근육 세포 1이 에너지를 원해요.' : pi === 1 ? '걷기 시작 — 근육 세포 2도 일해요.' : '달리기! 세 세포 모두 바빠요.'}`, 'happy', 3); }
+function station(k){ return ST.find(s => s.k === k); }
+function order(k){ if (phase !== 'play') return; const s = station(k); me.go = k; me.tx = s.x; me.ty = s.y + 40; sfx.click(); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(), x = (e.clientX - r.left - V.ox) / V.sc, y = (e.clientY - r.top - V.oy) / V.sc; const s = ST.find(s => Math.hypot(x - s.x, y - s.y) < 80 && (!s.cell || cells[s.k].on)); if (s) order(s.k); });
+function arrive(k){ const s = station(k); let did = [];
+  if (s.take) s.take.forEach(it => { while (me.bag.includes(it)) { me.bag.splice(me.bag.indexOf(it), 1); did.push(`${ITEM[it][0]} 내려놓음`); score += 20; app.addScore(20); if (s.conv) { me.bag.push(s.conv); did.push('→ 요소로 바뀜'); } } });
+  if (s.give && me.bag.length < 3) { me.bag.push(s.give); did.push(`${ITEM[s.give][0]} 받음`); }
+  if (s.cell) { const c = cells[k]; ['glu', 'o2'].forEach(it => { if (c[it] < 1 && me.bag.includes(it)) { me.bag.splice(me.bag.indexOf(it), 1); c[it] = 1; did.push(`${ITEM[it][0]} 전달`); } }); while (c.waste.length && me.bag.length < 3) { const w = c.waste.shift(); me.bag.push(w); did.push(`${ITEM[w][0]} 실음`); } }
+  if (did.length) { sfx.pop(); pops.push({x: s.x, y: s.y - 70, s: did.join(' · '), life: 1.6}); } else talk(s.cell ? '이 세포에 줄 것도, 실을 것도 없어요.' : s.give && me.bag.length >= 3 ? '가방이 가득 찼어요(셋까지)!' : `${s.n}에서 할 일이 없어요.`, 'worry', 2); }
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0); if (phase !== 'play') return; t += dt; const P = PH[pi];
+  const dx = me.tx - me.x, dy = me.ty - me.y, d = Math.hypot(dx, dy), sp = 340 * dt; if (d > sp) { me.x += dx / d * sp; me.y += dy / d * sp; } else if (me.go) { me.x = me.tx; me.y = me.ty; const k = me.go; me.go = null; arrive(k); }
+  Object.entries(cells).forEach(([k, c]) => { if (!c.on) return; if (c.waste.length >= 2) { c.tired += dt; if (c.tired > 1 && Math.random() < dt) talk(`${station(k).n}에 노폐물이 쌓여 일을 못 해요! 치워 주세요.`, 'worry', 2.5); return; } c.tired = 0;
+    if (c.glu && c.o2) { c.work += dt; if (c.work > 1.2) { c.work = 0; c.glu = c.o2 = 0; c.n++; energy++; score += 100; app.addScore(100); sfx.ok(); pops.push({x: station(k).x, y: station(k).y - 60, s: '세포 호흡 ⚡ 에너지!', life: 1.4}); c.waste.push('co2'); if (c.n % 2 === 0) c.waste.push('nh3'); c.wait = 0; } }
+    else { c.wait = (c.wait || 0) + dt; if (c.wait > P.need * 2.4 && !c.warned) { c.warned = true; miss++; sfx.bad(); talk(`${station(k).n}이(가) 에너지가 모자라 지쳤어요… 포도당과 산소를 빨리!`, 'worry', 3); } if (c.wait < 1) c.warned = false; } });
+  if (auto) autoPlay(dt);
+  if (t >= P.len) { pi++; sfx.win(); if (pi >= PH.length) return end(); phase = 'pause'; talk(`${P.n} 끝! 에너지 ${energy}`, 'wow', 2.2); setTimeout(phaseStart, auto ? 800 : 2200); } };
+function autoPlay(dt){ if (me.go) return; const on = Object.entries(cells).filter(([, c]) => c.on), has = k => me.bag.includes(k), room = 3 - me.bag.length;
+  if (has('nh3')) return order('liver'); if (has('urea')) return order('kidney');
+  const needy = on.find(([, c]) => c.waste.length < 2 && ((!c.glu && has('glu')) || (!c.o2 && has('o2')))); if (needy) return order(needy[0]);
+  const nO = on.filter(([, c]) => !c.o2).length, nG = on.filter(([, c]) => !c.glu).length;
+  if (room > 0 && nO && !has('o2')) return order('lung'); if (room > 0 && nG && !has('glu')) return order('gut');
+  const w = on.find(([, c]) => c.waste.length); if (w && room > 0) return order(w[0]); if (has('co2')) return order('lung'); }
+function end(){ phase = 'over'; app.finish({stars: miss === 0 && energy >= 14 ? 3 : miss <= 2 ? 2 : 1, title: '오늘 배달 끝! ⚡', summary: `만든 에너지 <b>${energy}</b> · 지친 세포 ${miss}번 · 점수 ${score}<br>과학 한 줄: 소화계가 받아들인 영양소와 호흡계가 받아들인 산소를 순환계가 세포로 운반하면, 세포 호흡으로 에너지가 생겨요. 이산화 탄소는 폐로, 암모니아는 간에서 요소로 바뀌어 콩팥으로 나가요.`, best: energy + ' 에너지', bestValue: energy}); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function tok(g, k, x, y, r){ g.fillStyle = ITEM[k][1]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#2a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a1a1a'; g.font = `900 ${r}px sans-serif`; g.textAlign = 'center'; g.fillText({o2: 'O₂', glu: 'G', co2: 'CO₂', nh3: 'NH₃', urea: 'U'}[k], x, y + r * .36); }
+function organ(g, s, tm){ const {x, y, k} = s; g.save(); g.translate(x, y);
+  if (k === 'lung') { [-1, 1].forEach(sd => { const gr = g.createRadialGradient(sd * 30, -10, 5, sd * 34, 0, 60); gr.addColorStop(0, '#ffc8d0'); gr.addColorStop(1, '#e8788a'); g.fillStyle = gr; g.beginPath(); g.ellipse(sd * 34, 0, 30 + Math.sin(tm * 2) * 3, 50, 0, 0, 7); g.fill(); }); g.strokeStyle = '#e8e0d0'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, -64); g.lineTo(0, -20); g.stroke(); }
+  else if (k === 'gut') { g.strokeStyle = '#e8a080'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 6, r = 14 + i * .9; g.lineTo(Math.cos(a) * r, Math.sin(a) * r * .7); } g.stroke(); }
+  else if (k === 'liver') { g.fillStyle = '#a8483a'; g.beginPath(); g.moveTo(-70, -10); g.quadraticCurveTo(-40, -50, 40, -36); g.quadraticCurveTo(70, -20, 50, 20); g.quadraticCurveTo(-10, 30, -70, -10); g.fill(); }
+  else if (k === 'kidney') { [-1, 1].forEach(sd => { g.fillStyle = '#b8484a'; g.beginPath(); g.ellipse(sd * 30, 0, 22, 34, sd * .2, 0, 7); g.fill(); g.fillStyle = '#fbeef0'; g.beginPath(); g.ellipse(sd * 18, 0, 6, 12, 0, 0, 7); g.fill(); }); g.strokeStyle = '#e8d870'; g.lineWidth = 4; g.beginPath(); g.moveTo(-18, 20); g.lineTo(-4, 56); g.moveTo(18, 20); g.lineTo(4, 56); g.stroke(); }
+  else { const c = cells[k], on = c && c.on; g.globalAlpha = on ? 1 : .35; g.fillStyle = '#e88a8a'; rr(g, -56, -36, 112, 72, 18); g.fill(); g.strokeStyle = '#a84a4a'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(160,60,60,.5)'; g.lineWidth = 2; for (let i = -44; i < 50; i += 10) { g.beginPath(); g.moveTo(i, -30); g.lineTo(i, 30); g.stroke(); } g.fillStyle = '#7a3a5a'; g.beginPath(); g.ellipse(0, 0, 12, 8, 0, 0, 7); g.fill();
+    if (on && c.work > 0) { g.fillStyle = `rgba(255,220,60,${.4 + .4 * Math.sin(tm * 20)})`; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText('⚡', 0, 12); } g.globalAlpha = 1; }
+  g.restore(); g.fillStyle = '#3a1a2a'; g.font = '800 13px sans-serif'; g.textAlign = 'center'; g.fillText(s.n, x, y + (s.cell ? 54 : 72)); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; g.fillStyle = '#fbeef0'; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const top = narrow ? 70 : 56, bot = narrow ? 90 : 20; V.sc = Math.min(W / VW, (H - top - bot) / VH); V.ox = (W - VW * V.sc) / 2; V.oy = top + ((H - top - bot) - VH * V.sc) / 2;
+  g.save(); g.translate(V.ox, V.oy); g.scale(V.sc, V.sc); g.fillStyle = '#f8dde2'; rr(g, 10, 10, VW - 20, VH - 20, 40); g.fill();
+  /* 혈관 길(동맥 빨강·정맥 파랑)과 가운데 심장 */ const hx = HX, hy = HY; ST.forEach(s => { g.strokeStyle = 'rgba(200,48,58,.45)'; g.lineWidth = 14; g.beginPath(); g.moveTo(hx + 8, hy); g.quadraticCurveTo((hx + s.x) / 2 + 20, (hy + s.y) / 2 - 20, s.x, s.y); g.stroke(); g.strokeStyle = 'rgba(60,90,200,.35)'; g.lineWidth = 10; g.beginPath(); g.moveTo(hx - 8, hy); g.quadraticCurveTo((hx + s.x) / 2 - 20, (hy + s.y) / 2 + 20, s.x, s.y); g.stroke(); });
+  const beat = 1 + Math.abs(Math.sin(tm * 3.5)) * .08; g.save(); g.translate(hx, hy); g.scale(beat, beat); g.fillStyle = '#c8303a'; g.beginPath(); g.moveTo(0, 30); g.bezierCurveTo(-60, -10, -30, -55, 0, -24); g.bezierCurveTo(30, -55, 60, -10, 0, 30); g.fill(); g.restore(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('심장(순환계)', hx, hy + 50);
+  ST.forEach(s => organ(g, s, tm));
+  /* 세포의 필요·노폐물 말풍선 */ ST.filter(s => s.cell && cells[s.k].on).forEach(s => { const c = cells[s.k], need = ['glu', 'o2'].filter(k => !c[k]); let x = s.x - 46; if (!pro) need.forEach(k => { g.globalAlpha = .55 + .45 * Math.sin(tm * 6); tok(g, k, x + 12, s.y - 58, 13); g.globalAlpha = 1; x += 30; }); else if (need.length) { g.fillStyle = '#fff'; rr(g, x, s.y - 72, 34, 26, 8); g.fill(); g.fillStyle = '#3a1a2a'; g.font = '900 16px sans-serif'; g.fillText('?', x + 17, s.y - 53); x += 40; } c.waste.forEach(w => { tok(g, w, x + 12, s.y - 58, 11); x += 26; }); if (c.waste.length >= 2) { g.fillStyle = '#e8413a'; g.font = '900 12px sans-serif'; g.fillText('노폐물!', s.x + 40, s.y - 40); } });
+  /* 배달부 */ const im = CI[me.go ? 'focus' : 'happy'], h = 74, bob = me.go ? Math.abs(Math.sin(tm * 12)) * 4 : 0; if (im.complete) g.drawImage(im, me.x - h / 2.62, me.y - h - bob, h / 1.31, h); me.bag.forEach((b, i) => tok(g, b, me.x - 22 + i * 22, me.y - h - 14 - bob, 10));
+  pops.forEach(p => { g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = '#2a5a2a'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.font = '900 14px sans-serif'; g.strokeText(p.s, p.x, p.y - (1.6 - p.life) * 20); g.fillText(p.s, p.x, p.y - (1.6 - p.life) * 20); g.globalAlpha = 1; }); g.restore();
+  const P = PH[Math.min(pi, 2)]; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, 10, narrow ? 8 : 10, narrow ? W - 20 : 380, 44, 10); g.fill(); g.fillStyle = '#3a1a2a'; g.textAlign = 'left'; g.font = `900 ${narrow ? 12.5 : 15}px sans-serif`; g.fillText(`${['😌', '🚶', '🏃'][Math.min(pi, 2)]} ${P.n} · 남은 ${Math.max(0, Math.ceil(P.len - t))}초 · ⚡ ${energy} · ${score}점`, 22, (narrow ? 8 : 10) + 27);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 440); g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = (W - bw) / 2, by = H - bh - (narrow ? 14 : 14);
+    g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#3a1a2a'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#fbeef0'; g.fillRect(0, 0, W, H); const b = 1 + Math.abs(Math.sin(tm * 3.5)) * .1; g.save(); g.translate(W / 2, H / 2); g.scale(b * 2, b * 2); g.fillStyle = '#c8303a'; g.beginPath(); g.moveTo(0, 30); g.bezierCurveTo(-60, -10, -30, -55, 0, -24); g.bezierCurveTo(30, -55, 60, -10, 0, 30); g.fill(); g.restore(); };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '근육 세포 위 아이콘: <b>포도당(G)</b>과 <b>산소(O₂)</b>가 필요해요. (시범은 자동)', wait: 3500},
+  {say: '<b>소장</b>을 눌러 포도당, <b>폐</b>를 눌러 산소를 받아 세포로! 둘 다 받으면 ⚡ 세포 호흡.', wait: 5000},
+  {say: '생긴 <b>이산화 탄소</b>는 폐로, <b>암모니아</b>는 간 → 요소 → 콩팥으로!', wait: 4500}];
+</script>
+</body>
+</html>

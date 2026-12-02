@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 착한 공장</title>
+<meta name="description" content="장난감 공장의 사장이 되어 공장 바닥을 뛰어다니며 원료를 나르고, 기계 불꽃을 고치고, 불량품을 골라내고, 폐수를 정화하고, 지친 근로자를 쉬게 하고, 새 기술에 투자한다. 분기마다 이윤과 평판을 함께 지켜야 한다 — 이윤 추구와 사회적 책임.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.cf-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.cf-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.cf-hud span{background:rgba(255,250,242,.96);color:#2a1a14;border:2px solid #2a1a14;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.cf-hud b{font:400 15px var(--f-display);color:#2a7a7a}.cf-hud .bad b{color:#c8322a}
+.cf-act{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
+.cf-act[hidden]{display:none}
+.cf-act button,.cf-ev button{border:2px solid #2a1a14;border-radius:10px;background:#fffaf2;color:#2a1a14;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #2a1a14}
+.cf-act button small{display:block;font-weight:600;font-size:11px;color:#6a5a50}
+.cf-act button.go2,.cf-ev button.go2{background:#2a7a7a;color:#fff}.cf-act button.go2 small{color:#d8f0f0}
+.cf-act button.red{background:#c8322a;color:#fff}.cf-act button.red small{color:#ffd8d0}
+.cf-tog{position:absolute;right:8px;top:6px;pointer-events:auto}
+.cf-tog button{border:2px solid #2a1a14;border-radius:10px;background:#fffaf2;color:#2a1a14;font:800 13px var(--f-body);padding:5px 10px;min-height:40px;box-shadow:0 3px 0 #2a1a14}
+.cf-tog button.on{background:#e8a02a}
+.cf-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(30,18,12,.6);z-index:6;padding:12px}
+.cf-ev[hidden]{display:none}
+.cf-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a1a14;border:3px solid #2a1a14;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffaf2;box-shadow:0 7px 0 #2a7a7a}
+.cf-ev .art svg{width:104px;height:auto}
+.cf-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.cf-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.cf-ev small{color:#6a5a50}
+.cf-ev table{border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;width:100%}.cf-ev td{border-bottom:1px dashed #c8b8a8;padding:3px 6px}.cf-ev td:last-child{text-align:right;font-weight:800}
+.cf-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.cf-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.cf-ev button small{display:block;font-weight:600;font-size:11.5px;color:#6a5a50;text-align:left}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.cf-hud{top:52px}.cf-hud span{font-size:11.5px;padding:1px 6px}.cf-tog{top:4px;left:8px;right:auto}.cf-ev .c{grid-template-columns:1fr}.cf-ev .art{display:none}.cf-ev .acts.grid{grid-template-columns:1fr}#stage .toast{top:100px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 착한 공장 (사회 일반사회 8단원 3차시 · 9사(일사)08-03 기업의 역할과 사회적 책임) — 공장 바닥 뛰어다니기 =====================
+   착안(원리만): 협동 요리 · 공장 관리 게임의 '여러 일터가 동시에 손을 부르고, 한 몸으로 뛰어다니며 급한 것부터 처리' + 경영 결산.
+   사회 과목 처음 쓰는 장르: 실시간 일터 돌보기(눌러서 그 일터로 달려가면 일이 됨, 머무르는 동안 진행).
+   교과 개념이 곧 규칙:
+   · 기업의 역할: 생산(라인이 장난감을 만듦) · 고용(근로자 셋에게 임금) · 투자(연구소 — 혁신).
+   · 이윤 추구는 정당한 목적: 분기마다 이윤 목표.
+   · 사회적 책임: 법 · 공정 준수, 소비자 안전(불량품을 출하대에서 골라내지 않으면 리콜), 근로자 안전 · 권리(기계 불꽃 = 사고 위험, 야근하면 생산 ↑ 대신 피로 · 사고 ↑, 휴게실), 환경(폐수 정화 — 몰래 방류하면 돈은 아끼지만 적발되면 벌금 · 불매), 지역 사회 공헌(분기 끝 기부 — 1926 유일한).
+   · 기업가 정신: 연구소의 새 아이디어에 투자하면 이동식 조립 라인(1913 포드)처럼 생산이 빨라짐.
+   · 사례: 2013 방글라데시 의류 공장 붕괴(위험한 일터) — 사고 카드에서 짚음.
+   모형의 한계: 금액은 만 원 단위 어림, 세금 · 주주 · 대출은 뺐다. 평판이 매출에 주는 영향은 단순한 곱으로 줄였다. */
+const D = Draw, TAU = Math.PI * 2;
+const CEO = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'bun', coat: 'tunic', robe: '#2a7a7a', trim: '#fff', sash: '#e8a02a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'happy', glasses: true}, o || {}));
+const CEOSVG = CEO({size: 120}), WORK = [0, 1, 2].map(i => Figure.person({size: 120, pose: 'stand', hat: 'flatcap', hatColor: ['#3a5a8a', '#8a3a3a', '#3a7a4a'][i], hair: ['#2a1a10', '#4a2a14', '#1a1a1a'][i], hairStyle: 'short', coat: 'tunic', robe: '#4a6a8a', trim: '#e8a02a', sash: '#2a2a2a', pants: '#3a3a4a', skin: ['#f2d0b0', '#c89a70', '#e8c0a0'][i], boots: '#2a1e14', face: 'smile'})), WORKT = WORK.map((_, i) => Figure.person({size: 120, pose: 'stand', hat: 'flatcap', hatColor: ['#3a5a8a', '#8a3a3a', '#3a7a4a'][i], hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#4a6a8a', trim: '#e8a02a', sash: '#2a2a2a', pants: '#3a3a4a', skin: ['#f2d0b0', '#c89a70', '#e8c0a0'][i], boots: '#2a1e14', face: 'worry'}));
+/* 일터: 자리(가로 lx,ly / 세로 px,py) */
+const ST = {
+  store: {n: '원료 창고', lx: .1, ly: .3, px: .16, py: .2, c: '#9a6a3a'},
+  line: {n: '조립 라인', lx: .42, ly: .5, px: .5, py: .45, c: '#2a7a7a'},
+  ship: {n: '출하대 · 검사', lx: .78, ly: .3, px: .84, py: .2, c: '#3a6ac8'},
+  waste: {n: '폐수 탱크', lx: .8, ly: .78, px: .84, py: .72, c: '#5a8a3a'},
+  rest: {n: '휴게실', lx: .12, ly: .8, px: .16, py: .72, c: '#e8a02a'},
+  lab: {n: '연구소', lx: .44, ly: .16, px: .5, py: .1, c: '#8a4a9a'}};
+const QUARTERS = [
+  {name: '1분기', goal: 100, dur: 60, idea: null},
+  {name: '2분기', goal: 180, dur: 60, idea: {k: 'fordline', n: '이동식 조립 라인', cost: 120, why: '1913 포드처럼 물건이 움직이고 사람은 제자리 — 생산이 1.5배(혁신 · 기업가 정신)'}},
+  {name: '3분기', goal: 230, dur: 60, idea: {k: 'clean', n: '물을 덜 쓰는 공정', cost: 100, why: '폐수가 절반만 생겨요 — 환경을 지키는 기술 투자'}},
+  {name: '4분기', goal: 330, dur: 65, idea: null}];
+const app = AppKit({
+  id: 'sc-factory2', theme: 'toyworks', immersive: true, dark: false, back: '../index.html#u8', players: false,
+  title: '착한 공장', unit: '사회(일반사회) 8단원 3차시 · 기업의 역할과 사회적 책임',
+  lead: '장난감 공장의 <b>사장</b>! 공장 바닥을 뛰어다니며 원료를 나르고, 기계를 고치고, 불량품을 골라내고, 폐수를 처리하고, 근로자를 쉬게 해요. 분기마다 <b>이윤</b>과 <b>평판</b>을 함께!',
+  intro: {art: s => CEO({size: s, pose: 'wave'}),
+    say: ['이윤도,\n책임도!', '불량품은\n출하 전에', '폐수는\n정화해서'],
+    symbols: ['생산', '고용', '투자', '이윤', '소비자 안전', '근로자 권리', '환경', '기업가 정신']},
+  modes: [{key: 'story', name: '첫 한 해', desc: '네 분기 — 분기마다 이윤 목표 · 평판', icon: '🏭'},
+          {key: 'rush', name: '성수기', desc: '주문이 몰려요 — 모든 일이 1.4배 빨리', icon: '🎄'}],
+  howto: ['일터를 <b>누르면</b> 사장이 달려가요(1~6 키). 그 자리에 머물면 일이 돼요.', '<b>원료 창고</b>에서 원료를 들고 <b>조립 라인</b>에 넣어요. 라인이 장난감을 만들면 돈이 들어와요.', '<b>⚡ 기계 불꽃</b>은 라인에서 고쳐요(사고 예방). <b>⚠ 불량품</b>은 <b>출하대</b>에서 골라내요(리콜 예방).', '<b>폐수 탱크</b>가 차면 정화(비용) 또는 몰래 방류(적발 위험)! 근로자가 지치면 <b>휴게실</b>로.', '오른쪽 위 <b>야근</b>: 생산 ↑, 대신 피로 · 사고 ↑.'],
+  recap: '<b>기업의 역할</b>: 생산(재화 · 서비스) · 고용(일자리 · 임금) · 투자(공장 · 기술 · 연구). 이윤 추구는 정당한 목적.<br><b>사회적 책임</b>: 지킬 것 — 법 · 공정한 경쟁 · <b>소비자 안전</b>, 보호할 것 — <b>근로자의 권리</b> · <b>환경</b>, 나눌 것 — 지역 사회 공헌 · 기부(1926 유일한, 1971 재산을 사회에).<br><b>기업가 정신</b>: 새로운 기술 · 방법으로 혁신하는 태도(1913 포드의 이동식 조립 라인). 2013 방글라데시 의류 공장 붕괴 — 싼 값 뒤의 위험한 일터.',
+  startLabel: '공장 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'cf-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="cf-hud"></div><div class="cf-tog"><button type="button" data-a="ot">🌙 야근 꺼짐</button></div><div class="cf-act" hidden></div>';
+const ev = app.el('div', {class: 'cf-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.cf-hud'), actEl = ui.querySelector('.cf-act'), otBtn = ui.querySelector('[data-a="ot"]');
+[ev, actEl, otBtn].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+otBtn.onclick = () => { if (!G) return; G.ot = !G.ot; otBtn.classList.toggle('on', G.ot); otBtn.textContent = G.ot ? '🌙 야근 켜짐' : '🌙 야근 꺼짐'; app.sfx.click(); if (G.ot) app.toast('야근: 생산 1.4배 — 대신 근로자가 빨리 지치고 사고가 늘어요', 'info'); };
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+const man = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '만 원';
+
+/* ---------- 배치 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; L.top = por ? 96 : 50; L.bot = 70; L.pt = {}; Object.entries(ST).forEach(([k, s]) => { L.pt[k] = [(por ? s.px : s.lx) * w, L.top + (por ? s.py : s.ly) * (h - L.top - L.bot)]; }); L.r = D.clamp(por ? w * .1 : Math.min(w, h) * .075, 30, 56); L.river = por ? h - L.bot + 8 : L.top - 2; }
+/* ---------- 분기 ---------- */
+function startQ(i){ const Q = QUARTERS[i]; app.setLevel(i, QUARTERS.length); const keep = G || {};
+  G = {Q, t: 0, money: keep.money != null ? keep.money : 200, rep: keep.rep != null ? keep.rep : 3, x: L.pt.line[0], y: L.pt.line[1] + L.r * 1.2, tx: null, ty: null, at: null, carry: 0, mat: 6, prod: 0, f: 0, items: [], defects: [], hazards: [], waste: keep.waste || 0, fat: [0, 0, 0], resting: 0, stop: 0, ot: false, pause: true, over: false, up: keep.up || {}, dump: keep.dump || 0, boycott: keep.boycott || 0, idea: Q.idea && !(keep.up || {})[Q.idea.k] ? {prog: 0} : null,
+    fin: {sales: 0, mat: 0, wage: 0, clean: 0, fine: 0, give: 0}, hz: 6, df: 0, log: []};
+  otBtn.classList.remove('on'); otBtn.textContent = '🌙 야근 꺼짐'; renderHud(); renderAct();
+  const pre = ['원료를 날라 <b>조립 라인</b>을 돌리면 장난감이 팔려 돈이 들어와요(생산 · 고용). 동시에 <b>기계 불꽃</b> · <b>불량품</b> · <b>폐수</b> · <b>근로자의 피로</b>도 챙겨요.', `<b>연구소</b>에 새 아이디어가 나왔어요: <b>${Q.idea && Q.idea.n}</b> — 투자하면 ${Q.idea && Q.idea.why}.`, `연구소에 또 아이디어: <b>${Q.idea && Q.idea.n}</b> — ${Q.idea && Q.idea.why}.`, '한 해의 마지막 분기! 주문이 가장 많아요.'][i];
+  card(CEO(), `${Q.name} — 이윤 목표 ${man(Q.goal)}`, `<p>${pre}</p><p><small>${Q.dur}초 · 지금 돈 ${man(G.money)} · 평판 ${'★'.repeat(Math.max(0, Math.round(G.rep)))} — 분기 끝에 이윤 목표와 평판 ★3 이상</small></p>`, [['공장 가동', () => { G.pause = false; }]]); }
+const SPD = () => CAMP.mode === 'rush' ? 1.4 : 1;
+app.step = dt => { if (!G || G.over || G.pause) return; const k = dt * SPD(); G.t += dt; const Q = G.Q;
+  /* 이동 */ if (G.tx != null) { const dx = G.tx - G.x, dy = G.ty - G.y, d = Math.hypot(dx, dy), sp = Math.max(240, Math.max(S.w, S.h) * .42) * dt; if (d <= sp) { G.x = G.tx; G.y = G.ty; G.tx = null; arrive(G.goal); } else { G.x += dx / d * sp; G.y += dy / d * sp; G.at = null; } }
+  /* 일터에서 머무는 일 */ work(dt);
+  /* 생산 */ const tired = G.fat.reduce((s, v) => s + v, 0) / 3, rate = .55 * (G.up.fordline ? 1.5 : 1) * (G.ot ? 1.4 : 1) * (1 - Math.max(0, tired - .6)) * SPD();
+  if (G.stop > 0) G.stop -= dt; else if (G.resting > 0) G.resting -= dt; else if (G.mat > 0) { G.f += rate * dt; while (G.f >= 1 && G.mat > 0) { G.f -= 1; G.mat--; G.prod++; const bad = Math.random() < .1; G.items.push({x: 0, bad}); G.waste += (G.up.clean ? .028 : .055); } }
+  G.items.forEach(it => it.x += dt * .45 * SPD()); G.items = G.items.filter(it => { if (it.x < 1) return true; if (it.bad) G.defects.push({t: 7 / SPD()}); else sell(); return false; });
+  G.defects.forEach(d => d.t -= dt); const shipped = G.defects.filter(d => d.t <= 0); G.defects = G.defects.filter(d => d.t > 0);
+  shipped.forEach(() => { G.money -= 30; G.fin.fine += 30; G.rep -= .5; app.sfx.bad(); app.toast('⚠ 불량품이 팔려 리콜! −30만 원, 평판 ↓ — 소비자 안전은 기업의 책임', 'bad'); });
+  /* 임금 */ const wage = 1.2 * (G.ot ? 1.5 : 1) * dt; G.money -= wage; G.fin.wage += wage;
+  /* 피로 */ if (G.resting <= 0) G.fat = G.fat.map(v => Math.min(1, v + dt * (G.ot ? .022 : .009) * SPD()));
+  /* 기계 불꽃 */ G.hz -= dt * (G.ot ? 2 : 1) * (1 + tired) * SPD(); if (G.hz <= 0) { G.hz = 9 + Math.random() * 6; G.hazards.push({pos: Math.floor(Math.random() * 3), t: 9}); app.sfx.zap(); }
+  G.hazards.forEach(hz => hz.t -= dt); const boom = G.hazards.filter(hz => hz.t <= 0); G.hazards = G.hazards.filter(hz => hz.t > 0);
+  if (boom.length) { G.stop = 5; G.money -= 60; G.fin.fine += 60; G.rep -= 1; app.sfx.bad(); G.log.push('accident'); if (!G.accSeen) { G.accSeen = 1; card(WORKT[0], '공장 사고!', '<p>고치지 못한 기계 불꽃이 사고로 — 라인이 멈추고 근로자가 다쳤어요. 치료비 · 배상 −60만 원, 평판 ↓.</p><p><small>2013년 방글라데시 의류 공장 건물 붕괴 — 싼 값 뒤에 위험한 일터가 있었어요. 안전한 일터는 기업의 책임이에요.</small></p>', [['다시 일터로', () => { G.pause = false; }]]); } else app.toast('💥 사고! 라인이 멈췄어요 — 평판 ↓', 'bad'); }
+  /* 폐수 넘침 */ if (G.waste >= 1) { G.waste = .6; G.money -= 80; G.fin.fine += 80; G.rep -= 1; app.sfx.bad(); app.toast('🌊 폐수가 넘쳐 강으로! 벌금 −80만 원, 평판 ↓', 'bad'); G.river = 1; }
+  if (G.river > 0) G.river -= dt * .05; if (G.boycott > 0) G.boycott -= dt;
+  G.rep = D.clamp(G.rep + dt * .004, 0, 5);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) { renderHud(); renderAct(); }
+  if (G.t >= Q.dur) endQ(); };
+function sell(){ const price = 12 * (.6 + G.rep * .12) * (G.boycott > 0 ? .55 : 1); G.money += price; G.fin.sales += price; G.coin = (G.coin || 0) + 1; }
+function goTo(k){ if (!G || G.over || G.pause) return; const [x, y] = L.pt[k]; G.goal = k; G.tx = x; G.ty = y + L.r * 1.05; G.at = null; app.sfx.click(); }
+function arrive(k){ G.at = k; renderAct();
+  if (k === 'store') { const need = Math.min(10, 14 - G.mat); if (need <= 0) return app.toast('라인에 원료가 넉넉해요', 'info'); G.carry = 10; G.money -= 20; G.fin.mat += 20; app.sfx.pop(); app.toast('📦 원료 한 상자(−20만 원) — 조립 라인으로!', 'info'); }
+  if (k === 'line' && G.carry) { G.mat += G.carry; G.carry = 0; app.sfx.ok(); } }
+function work(dt){ const k = G.at; if (!k || G.tx != null) return;
+  if (k === 'line' && G.hazards.length) { const hz = G.hazards[0]; hz.fix = (hz.fix || 0) + dt; if (hz.fix > .9) { G.hazards.shift(); app.sfx.ok(); app.addScore(5); app.toast('🔧 기계를 고쳤어요 — 사고 예방', 'good'); } }
+  if (k === 'ship' && G.defects.length) { G.dfix = (G.dfix || 0) + dt; if (G.dfix > .5) { G.dfix = 0; G.defects.shift(); G.df++; app.sfx.ok(); app.addScore(4); } }
+  if (k === 'rest' && G.fat.some(v => v > .15)) { if (G.resting <= 0) { G.resting = 3; app.toast('☕ 휴식 — 라인이 3초 쉬고 근로자의 피로가 풀려요(근로자의 권리)', 'good'); } G.fat = G.fat.map(v => Math.max(0, v - dt * .35)); }
+  if (k === 'lab' && G.idea && G.money >= G.Q.idea.cost) { G.idea.prog += dt / 3; if (G.idea.prog >= 1) { const I = G.Q.idea; G.money -= I.cost; G.fin.inv = (G.fin.inv || 0) + I.cost; G.up[I.k] = 1; G.idea = null; app.sfx.win(); app.confetti(30); app.toast(`💡 ${I.n} 완성! ${I.why}`, 'good'); renderAct(); } } }
+function renderAct(){ if (!G || G.over) { actEl.hidden = true; return; } const b = [];
+  if (G.at === 'waste') { b.push(`<button type="button" class="go2" data-a="clean">💧 정화 처리<small>−${G.waste > .05 ? Math.round(G.waste * 40) : 0}만 원 · 깨끗하게</small></button>`); b.push(`<button type="button" class="red" data-a="dump">🤫 몰래 방류<small>돈 아낌 · 적발되면…</small></button>`); }
+  if (G.at === 'lab' && G.idea && G.money < G.Q.idea.cost) b.push(`<button type="button" disabled>💡 ${G.Q.idea.n}<small>${man(G.Q.idea.cost)} 필요</small></button>`);
+  actEl.hidden = !b.length; actEl.innerHTML = b.join('');
+  const c = actEl.querySelector('[data-a="clean"]'), d = actEl.querySelector('[data-a="dump"]');
+  if (c) c.onclick = () => { if (G.waste < .05) return app.toast('탱크가 거의 비었어요', 'info'); const cost = Math.round(G.waste * 40); G.money -= cost; G.fin.clean += cost; G.waste = 0; app.sfx.drip(); app.toast(`💧 정화 처리 −${cost}만 원 — 환경을 지키는 비용`, 'good'); G.rep = Math.min(5, G.rep + .2); renderAct(); };
+  if (d) d.onclick = () => { if (G.waste < .05) return; G.waste = 0; G.dump++; G.river = 1; app.sfx.whoosh(); app.toast('🤫 몰래 흘려보냈어요… 강물이 탁해졌어요', 'bad'); G.log.push('dump'); renderAct(); if (Math.random() < .45) setTimeout(caught, 2500); }; }
+function caught(){ if (!G || G.over) return; G.money -= 150; G.fin.fine += 150; G.rep = Math.max(0, G.rep - 1.5); G.boycott = 25; app.sfx.bad(); card(CEO({face: 'worry'}), '📰 몰래 방류 적발!', '<p>신문 1면: “장난감 공장, 폐수를 강에 몰래 버려” — 벌금 <b>−150만 원</b>, 평판이 크게 떨어지고 소비자들이 <b>불매</b>(25초 동안 매출 절반)해요.</p><p><small>환경 보호는 법이 정한 의무이자 기업의 사회적 책임이에요. 잠깐 아낀 비용이 더 큰 손해로.</small></p>', [['반성하고 일터로', () => { G.pause = false; }]]); }
+function renderHud(){ if (!G) return; const tired = G.fat.reduce((s, v) => s + v, 0) / 3, prof = G.money - (G.startMoney != null ? G.startMoney : 200);
+  hudEl.innerHTML = `<span><b>${G.Q.name}</b> ⏳ ${Math.max(0, Math.ceil(G.Q.dur - G.t))}초</span><span class="${G.money < 0 ? 'bad' : ''}">돈 <b>${man(G.money)}</b></span><span class="${G.rep < 3 ? 'bad' : ''}">평판 <b>${'★'.repeat(Math.max(0, Math.round(G.rep)))}${'☆'.repeat(Math.max(0, 5 - Math.round(G.rep)))}</b></span><span>원료 <b>${G.mat}</b>${G.carry ? ' +📦' : ''}</span><span class="${tired > .6 ? 'bad' : ''}">피로 <b>${Math.round(tired * 100)}%</b></span>${G.boycott > 0 ? '<span class="bad">불매 <b>중</b></span>' : ''}`; }
+function endQ(){ G.over = true; G.pause = true; actEl.hidden = true; const Q = G.Q, F = G.fin, profit = F.sales - F.mat - F.wage - F.clean - F.fine, ok = profit >= Q.goal && G.rep >= 2.5;
+  RES.push({q: Q.name, profit, rep: G.rep, ok, dump: G.log.filter(x => x === 'dump').length, acc: G.log.filter(x => x === 'accident').length}); if (ok) { app.sfx.win(); app.confetti(40); } else app.sfx.bad();
+  const tbl = `<table><tr><td>매출(장난감 판매)</td><td>${man(F.sales)}</td></tr><tr><td>원료</td><td>−${man(F.mat)}</td></tr><tr><td>임금(고용)</td><td>−${man(F.wage)}</td></tr><tr><td>폐수 정화</td><td>−${man(F.clean)}</td></tr><tr><td>사고 · 리콜 · 벌금</td><td>−${man(F.fine)}</td></tr><tr><td><b>이윤</b> (목표 ${man(Q.goal)})</td><td>${man(profit)}</td></tr>${F.inv ? `<tr><td>투자(기술 · 설비 — 앞으로 더 벌게 해 줌)</td><td>${man(F.inv)}</td></tr>` : ''}<tr><td>평판</td><td>${'★'.repeat(Math.max(0, Math.round(G.rep)))}</td></tr></table>`;
+  const nxt = () => { G.startMoney = G.money; const i = QUARTERS.indexOf(Q) + 1; if (i >= QUARTERS.length) return finishAll(); startQ(i); G.startMoney = G.money; };
+  card(CEO({face: ok ? 'happy' : 'worry'}), `${Q.name} 결산 — ${ok ? '목표 달성!' : profit < Q.goal ? '이윤이 모자라요' : '평판이 낮아요'}`, `${tbl}<p><small>${ok ? '이윤을 내면서 책임도 지켰어요.' : profit < Q.goal ? '원료가 끊기지 않게, 사고 · 리콜 · 벌금을 줄여 봐요.' : '평판이 낮으면 장난감이 덜 팔려요 — 안전 · 환경 · 근로자를 챙겨요.'}</small></p><p><b>지역 사회</b>에서 아이들 장학금을 부탁해요. 어떻게 할까요?</p>`, [
+    ['🎁 이윤 일부(40만 원)를 기부<small>평판 ↑ — 이윤을 사회로(유일한)</small>', () => { G.money -= 40; G.rep = Math.min(5, G.rep + .8); RES[RES.length - 1].give = 1; app.toast('🎁 기부 — 지역 사회와 함께 자라는 기업', 'good'); nxt(); }],
+    ['다음엔 할게요<small>돈은 남지만 평판은 그대로</small>', nxt]], true); }
+function finishAll(){ const score = app.player.score, okN = RES.filter(r => r.ok).length, dump = RES.reduce((s, r) => s + r.dump, 0), acc = RES.reduce((s, r) => s + r.acc, 0), give = RES.filter(r => r.give).length;
+  const stars = okN >= 4 ? (dump ? 2 : 3) : okN >= 2 ? 1 : 0;
+  app.finish({stars, title: stars >= 3 ? '이윤도 책임도 지킨 착한 공장' : okN >= 4 ? '이윤은 냈지만…' : '공장이 흔들린 한 해', best: Math.round(G ? G.money : 0) + '만 원', bestValue: Math.round(G ? G.money : 0), summary: `분기 목표 ${okN}/4 · 사고 ${acc} · 몰래 방류 ${dump} · 기부 ${give}번 · 남은 돈 ${man(G ? G.money : 0)}`}); }
+
+/* ---------- 입력 ---------- */
+app.pointer({down(x, y){ if (!G || G.over || G.pause || !ev.hidden) return; let best = null, bd = 1e9; Object.keys(ST).forEach(k => { const [px, py] = L.pt[k], d = Math.hypot(px - x, py - y); if (d < L.r * 1.6 && d < bd) { bd = d; best = k; } }); if (best) goTo(best); }});
+addEventListener('keydown', e => { const i = '123456'.indexOf(e.key); if (i >= 0) goTo(Object.keys(ST)[i]); });
+
+/* ---------- 그리기 ---------- */
+function drawStation(g, k, t){ const [x, y] = L.pt[k], r = L.r, s = ST[k], hot = G && G.at === k;
+  g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(x + 4, y + r * .7, r * 1.15, r * .4, 0, 0, TAU); g.fill();
+  /* 바닥 패드 */ g.fillStyle = hot ? '#fff3c8' : '#efe4d0'; D.rr(g, x - r * 1.15, y - r * .9, r * 2.3, r * 1.8, 12); g.fill(); g.strokeStyle = s.c; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = '#2a1a14'; g.lineWidth = 2;
+  if (k === 'store') { [[-.6, 0], [0, -.15], [.55, .05], [-.3, -.55], [.25, -.6]].forEach(([dx, dy], i) => { g.fillStyle = i % 2 ? '#c89a5a' : '#b8844a'; g.fillRect(x + dx * r - r * .25, y + dy * r - r * .1, r * .5, r * .42); g.strokeRect(x + dx * r - r * .25, y + dy * r - r * .1, r * .5, r * .42); g.beginPath(); g.moveTo(x + dx * r - r * .25, y + dy * r + r * .1); g.lineTo(x + dx * r + r * .25, y + dy * r + r * .1); g.stroke(); }); }
+  else if (k === 'line') { const lw = Math.min(L.w * (L.por ? .6 : .34), r * 5), lx = x - lw / 2, ly = y - r * .25; g.fillStyle = '#3a4a4a'; D.rr(g, lx, ly, lw, r * .5, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < lw; i += 14) { const xx = lx + ((i + (G && G.stop <= 0 && G.resting <= 0 && G.mat > 0 ? t * 40 : 0)) % lw); g.beginPath(); g.moveTo(xx, ly + 3); g.lineTo(xx, ly + r * .5 - 3); g.stroke(); }
+    if (G) { G.items.forEach(it => { const ix = lx + it.x * lw; g.fillStyle = it.bad ? '#e8423a' : ['#f4c42a', '#3a8ac8', '#e8642a'][Math.floor(it.x * 7) % 3]; D.rr(g, ix - 7, ly + r * .25 - 9, 14, 14, 3); g.fill(); g.strokeStyle = '#2a1a14'; g.lineWidth = 1.5; g.stroke(); if (it.bad) D.text(g, '!', ix, ly + r * .25 - 2, {size: 11, weight: 800, color: '#fff'}); });
+      /* 근로자 셋 */ [0, 1, 2].forEach(i => { const im = Figure.img(G.fat[i] > .6 ? WORKT[i] : WORK[i]), wx = lx + lw * (.2 + i * .3), wh = r * 1.15; if (im.complete) g.drawImage(im, wx - wh * .38, ly - wh * .95, wh * .76, wh); const f = G.fat[i]; g.fillStyle = '#e6dcc8'; g.fillRect(wx - 14, ly - wh - 8, 28, 5); g.fillStyle = f > .6 ? '#c8322a' : f > .35 ? '#e8a02a' : '#3a8a5a'; g.fillRect(wx - 14, ly - wh - 8, 28 * (1 - f), 5); });
+      G.hazards.forEach(hz => { const hx = lx + lw * (.2 + hz.pos * .3) + 16, hy = ly + r * .55; D.glow(g, hx, hy, 22 + Math.sin(t * 20) * 5, '255,200,40', .7); D.text(g, '⚡', hx, hy, {size: 20}); g.fillStyle = '#c8322a'; g.fillRect(hx - 14, hy + 14, 28 * hz.t / 9, 4); });
+      D.text(g, `원료 ${G.mat}`, lx + 22, ly + r * .5 + 14, {size: 11, weight: 800, color: '#2a1a14'}); } }
+  else if (k === 'ship') { g.fillStyle = '#6a8ac8'; g.fillRect(x - r * .8, y - r * .35, r * 1.6, r * .7); g.strokeRect(x - r * .8, y - r * .35, r * 1.6, r * .7); D.text(g, '🚚', x - r * .4, y, {size: r * .5}); if (G && G.defects.length) { G.defects.forEach((d, i) => { const dx = x + r * .1 + i * 14, dy = y - r * .55; g.fillStyle = '#e8423a'; D.rr(g, dx, dy, 12, 12, 3); g.fill(); }); D.text(g, `⚠ 불량 ${G.defects.length}`, x, y - r * .78, {size: 12, weight: 800, color: '#c8322a', stroke: '#fff', strokeW: 3}); g.fillStyle = '#c8322a'; g.fillRect(x - r * .6, y + r * .42, r * 1.2 * Math.min(1, G.defects[0].t / 7), 4); } }
+  else if (k === 'waste') { const f = G ? G.waste : .3, tw = r * .9, th = r * 1.2; g.fillStyle = '#e8eef0'; D.rr(g, x - tw / 2, y - th * .7, tw, th, 8); g.fill(); g.stroke(); g.fillStyle = f > .8 ? '#6a5a2a' : '#7a8a4a'; g.fillRect(x - tw / 2 + 3, y - th * .7 + th * (1 - Math.min(1, f)) + 2, tw - 6, th * Math.min(1, f) - 4); D.text(g, Math.round(f * 100) + '%', x, y - th * .1, {size: 12, weight: 800, color: '#fff', stroke: '#2a1a14', strokeW: 3}); if (f > .8) D.glow(g, x, y - th * .2, r, '200,60,40', .25 + .2 * Math.sin(t * 8)); }
+  else if (k === 'rest') { g.fillStyle = '#8a5a3a'; D.rr(g, x - r * .6, y - r * .2, r * 1.2, r * .4, 6); g.fill(); D.text(g, '☕', x - r * .3, y - r * .35, {size: r * .4}); D.text(g, '🛋', x + r * .35, y - r * .35, {size: r * .4}); }
+  else if (k === 'lab') { g.fillStyle = '#e4dcf4'; g.fillRect(x - r * .7, y - r * .45, r * 1.4, r * .75); g.strokeRect(x - r * .7, y - r * .45, r * 1.4, r * .75); D.text(g, '⚗', x - r * .3, y - r * .1, {size: r * .45}); D.text(g, '⚙', x + r * .3, y - r * .1, {size: r * .45}); if (G && G.idea) { D.glow(g, x, y - r * .8, r * .6, '255,230,80', .6 + .3 * Math.sin(t * 5)); D.text(g, '💡', x, y - r * .8, {size: r * .5}); if (G.idea.prog > 0) { g.fillStyle = '#8a4a9a'; g.fillRect(x - r * .6, y + r * .4, r * 1.2 * G.idea.prog, 5); } } }
+  const fs = L.por ? 11 : 13; g.font = `800 ${fs}px 'IBM Plex Sans KR',sans-serif`; const tw2 = g.measureText(s.n).width + 16; g.fillStyle = s.c; D.rr(g, x - tw2 / 2, y + r * .62, tw2, fs + 8, 8); g.fill(); D.text(g, s.n, x, y + r * .62 + (fs + 8) / 2, {size: fs, weight: 800, color: '#fff'});
+  if (!L.por) D.text(g, String(Object.keys(ST).indexOf(k) + 1), x - r * 1.05, y - r * .78, {size: 11, weight: 800, color: s.c}); }
+function bg(g, w, h, t){ g.fillStyle = '#d8ccb8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,100,80,.18)'; g.lineWidth = 1; for (let x = 0; x < w; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  /* 벽 · 창 밖 강 */ const ry = L.river || 40, pol = G && G.river > 0 ? G.river : 0; g.fillStyle = '#9a4a3a'; L.por ? g.fillRect(0, ry, w, h - ry) : g.fillRect(0, 0, w, ry); const rc = pol > 0 ? `rgb(${Math.round(90 + 60 * pol)},${Math.round(160 - 40 * pol)},${Math.round(200 - 140 * pol)})` : '#5aa0c8';
+  for (let x = 20; x < w - 40; x += 120) { g.fillStyle = rc; L.por ? g.fillRect(x, ry + 10, 90, 30) : g.fillRect(x, 8, 90, ry - 16); g.strokeStyle = '#f4ead8'; g.lineWidth = 3; L.por ? g.strokeRect(x, ry + 10, 90, 30) : g.strokeRect(x, 8, 90, ry - 16); }
+  /* 노란 안전선 */ g.strokeStyle = 'rgba(232,160,42,.6)'; g.setLineDash([14, 10]); g.lineWidth = 4; if (L.pt) { const [lx, ly] = L.pt.line; g.strokeRect(lx - L.r * 3.2, ly - L.r * 1.6, L.r * 6.4, L.r * 2.6); } g.setLineDash([]); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; bg(g, w, h, t); Object.keys(ST).forEach(k => drawStation(g, k, t)); if (!G) return;
+  if (G.tx != null) { g.strokeStyle = 'rgba(42,122,122,.5)'; g.setLineDash([6, 6]); g.lineWidth = 3; g.beginPath(); g.moveTo(G.x, G.y); g.lineTo(G.tx, G.ty); g.stroke(); g.setLineDash([]); }
+  const im = Figure.img(CEOSVG), ch = L.r * 1.5; if (im.complete) g.drawImage(im, G.x - ch * .38, G.y - ch * .95 + (G.tx != null ? Math.sin(t * 18) * 2 : 0), ch * .76, ch); if (G.carry) { g.fillStyle = '#c89a5a'; g.fillRect(G.x + 8, G.y - ch * .6, 18, 14); g.strokeStyle = '#2a1a14'; g.strokeRect(G.x + 8, G.y - ch * .6, 18, 14); }
+  if (G.at && G.tx == null) { const busy = (G.at === 'line' && G.hazards.length) || (G.at === 'ship' && G.defects.length) || (G.at === 'rest' && G.resting > 0) || (G.at === 'lab' && G.idea && G.idea.prog > 0); if (busy) D.text(g, '🔧', G.x + 18, G.y - ch, {size: 18}); } };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); bg(g, w, h, t); Object.keys(ST).forEach(k => drawStation(g, k, t)); };
+app.onStart = o => { RES = []; G = null; CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('일터와 책임', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>조립 라인</b>: 생산 — ⚡ 불꽃 고치기(근로자 안전)</li><li><b>출하대</b>: ⚠ 불량품 골라내기(소비자 안전)</li><li><b>폐수 탱크</b>: 정화(환경) — 몰래 방류는 불법</li><li><b>휴게실</b>: 피로 풀기(근로자의 권리)</li><li><b>연구소</b>: 새 기술 투자(기업가 정신)</li><li><b>분기 끝</b>: 지역 사회 기부</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">금액은 만 원 단위 어림이고 세금 · 주주 · 대출은 뺐어요. 평판이 매출에 주는 영향은 단순하게 줄였어요.</p>');
+  startQ(0); G.startMoney = G.money; };
+/* ---------- 시범 ---------- */
+const at = k => () => [L.pt[k][0], L.pt[k][1]];
+app.onDemo = on => { if (on) { ev.hidden = true; RES = []; G = null; CAMP = {mode: 'story'}; layout(); startQ(0); ev.hidden = true; G.pause = false; G.mat = 1; G.hazards.push({pos: 1, t: 30}); G.waste = .7; } };
+app.demo = [
+  {say: '라인의 원료가 떨어져 가요. <b>원료 창고</b>를 눌러 달려가요.', tap: at('store'), until: () => G && G.carry, wait: 600},
+  {say: '원료 상자를 들고 <b>조립 라인</b>으로 — 장난감이 만들어져 팔려요(생산).', tap: at('line'), until: () => G && G.mat > 3, wait: 600},
+  {say: '라인에 <b>⚡ 불꽃</b>! 머물러 있으면 고쳐져요 — 사고 예방.', until: () => G && !G.hazards.length, wait: 1200},
+  {say: '<b>폐수 탱크</b>가 차고 있어요. 달려가서…', tap: at('waste'), until: () => G && G.at === 'waste', wait: 600},
+  {say: '<b>정화 처리</b> — 돈이 들지만 환경을 지켜요. (몰래 방류는 불법!)', click: '.cf-act [data-a="clean"]', wait: 2400}];
+window.__cf = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, get L(){ return L; }, goTo, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

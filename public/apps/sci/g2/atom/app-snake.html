@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>주기율 스네이크 · 휴대용 게임기</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sq{position:absolute;left:0;right:0;bottom:6px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;user-select:none;-webkit-user-select:none}
+.sq button{font-family:inherit;font-weight:900;font-size:13.5px;min-height:48px;min-width:52px;padding:4px 12px;border-radius:12px;border:3px solid #1a2a10;background:#e8f4c8;color:#1a2a10;box-shadow:0 3px 0 #1a2a10;cursor:pointer;line-height:1.15;touch-action:none}
+.sq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.sq .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:4px}
+.sq .pad button{min-height:0;min-width:0;padding:0;font-size:18px}
+.sq[hidden]{display:none!important}
+@media (min-width:900px){.sq .pad{display:none}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과11-03] 원소는 양성자의 수에 따라 주기율표에 배치됨을 알고, 주기율표에서 성질이 유사한 원소를 찾을 수 있다 — 3차시.
+     해설: 동족 원소의 유사성은 1족 원소의 물과의 반응성, 18족 원소의 안정성 등을 탐구로 추론하는 정도, 반응의 구체적 설명·원리와 원소의 주기성은 다루지 않는다.
+     슬라이드 3차시 내용만: 주기율표 = 원자 번호 순서로 배열, 성질이 비슷한 원소가 같은 세로줄(족, 1~18), 가로줄 = 주기(1~7), 1~20번 원소 위치,
+     1족(리튬·나트륨·칼륨) 물에 넣으면 수소 기체를 내며 반응, 18족(헬륨·네온·아르곤) 반응하지 않음(안정), 수소는 1족이지만 비금속,
+     금속 = 왼쪽·가운데(광택, 전기·열이 잘 통함), 비금속 = 오른쪽.
+     주기율 스네이크(2026-11-06): 휴대용 게임기의 고전 '뱀 게임'에서 원리만 얻음. 규칙 = 주기율표.
+     - 1판: 원자 번호 순서대로 1→10번을 먹으면 화면 위 작은 주기율표가 채워진다(번호가 보임). 2판: 11→20번, 기호만 보임 — 빈칸 자리(족·주기)를 보고 찾는다.
+     - 3판: 같은 족 사냥 — 실마리(물과 반응해 수소 기체를 내는 1족 금속 / 반응하지 않는 18족)에 맞는 원소만. 4판: 금속만(붕소·규소는 내지 않음).
+     모형 한계: 원소를 기호 판으로만 나타냈고, 같은 족의 성질은 슬라이드에 나온 1족·18족과 금속·비금속만 다룬다. 원자 번호가 커질수록 성질이 되풀이되는 까닭(주기성)은 다루지 않는다. 수소는 1족 자리에 있지만 비금속이라 1족 금속과 성질이 다르다. -->
+<script>
+const E = [null, ['H', '수소', 1, 1, 'n'], ['He', '헬륨', 18, 1, 'n'], ['Li', '리튬', 1, 2, 'm'], ['Be', '베릴륨', 2, 2, 'm'], ['B', '붕소', 13, 2, 's'], ['C', '탄소', 14, 2, 'n'], ['N', '질소', 15, 2, 'n'], ['O', '산소', 16, 2, 'n'], ['F', '플루오린', 17, 2, 'n'], ['Ne', '네온', 18, 2, 'n'], ['Na', '나트륨', 1, 3, 'm'], ['Mg', '마그네슘', 2, 3, 'm'], ['Al', '알루미늄', 13, 3, 'm'], ['Si', '규소', 14, 3, 's'], ['P', '인', 15, 3, 'n'], ['S', '황', 16, 3, 'n'], ['Cl', '염소', 17, 3, 'n'], ['Ar', '아르곤', 18, 3, 'n'], ['K', '칼륨', 1, 4, 'm'], ['Ca', '칼슘', 2, 4, 'm']];
+const GCOL = {1: 0, 2: 1, 13: 2, 14: 3, 15: 4, 16: 5, 17: 6, 18: 7};
+const ST = [
+  {n: '1판 · 원자 번호 순서 1→10', kind: 'seq', from: 1, to: 10, num: true, speed: .19},
+  {n: '2판 · 원자 번호 순서 11→20 (기호만)', kind: 'seq', from: 11, to: 20, num: false, speed: .17},
+  {n: '3판 · 같은 족 사냥', kind: 'hunt', hunts: [{t: '물에 넣으면 수소 기체를 내며 반응하는 1족 금속', set: [3, 11, 19]}, {t: '물에 넣어도 반응하지 않는, 매우 안정한 18족', set: [2, 10, 18]}], speed: .16},
+  {n: '4판 · 금속만 먹기', kind: 'hunt', hunts: [{t: '금속(주기율표의 왼쪽·가운데) — 광택, 전기·열이 잘 통함', set: [3, 4, 11, 12, 13, 19, 20]}], speed: .15}];
+const ASK = {q: '원자 번호 순서로 늘어놓을 때, 3번 리튬과 성질이 비슷해 같은 세로줄(족)에 오는 원소는?', o: ['4번 베릴륨(바로 다음 번호)', '11번 나트륨', '2번 헬륨'], a: 1, ex: '리튬·나트륨·칼륨은 모두 1족 — 물에 넣으면 수소 기체를 내며 반응하는 비슷한 성질이 있어요. 주기율표는 원자 번호 순서로 놓되 성질이 비슷한 원소가 같은 세로줄에 오게 만들었어요.'};
+const app = AppKit({
+  id: 'snake', title: '주기율 스네이크', unit: '중2 · 04 물질의 구성 · 3차시', back: '../../index.html#g2', sim: 'sim.html#table', theme: 'chalk', immersive: true,
+  intro: {mascot: {shape: 'leaf', color: '#7ac83a', face: 'happy', pose: 'wave', label: 'Li'}, say: ['안녕! 나는 원소를 먹고 자라는 주기 뱀이야.', '원자 번호 순서대로, 같은 족끼리 — 주기율표를 완성해 줘!'], symbols: ['🐍', 'H', 'He', 'Li', '1족', '18족']},
+  modes: [{key: 'std', icon: '🐍', name: '네 판 도전', desc: '순서 1~10 · 11~20 · 같은 족 · 금속'}, {key: 'hunt', icon: '🔎', name: '족 사냥만', desc: '3·4판(같은 족·금속)'}],
+  lead: '방향키(또는 화면 밀기·아래 단추)로 뱀을 움직여 원소 판을 먹어요. <b>원자 번호 순서</b>대로 먹으면 위쪽 작은 <b>주기율표</b>가 채워지고, 뒤 판에서는 <b>같은 족</b>(성질이 비슷한 세로줄)과 <b>금속</b>을 찾아요. 벽과 내 몸에 부딪히거나 틀린 원소를 먹으면 ♥이 줄어요.',
+  howto: ['← ↑ → ↓ / W A S D, 화면을 미는 방향, 또는 아래 십자 단추로 방향을 바꿔요.', '1판은 판에 원자 번호가 보이고, 2판부터는 기호만 — 위쪽 주기율표의 빈칸(몇 주기 몇 족?)과 옆 패널 표를 보고 찾아요.', '3판: 실마리에 맞는 같은 족 원소만! 4판: 금속만.'],
+  recap: '<b>주기율표</b>는 원소를 <b>원자 번호(양성자 수) 순서</b>로 배열하고, 성질이 비슷한 원소가 같은 세로줄에 오도록 만든 표예요. 세로줄은 <b>족</b>(1~18족), 가로줄은 <b>주기</b>(1~7주기). 같은 족 원소는 화학적 성질이 비슷해요 — <b>1족</b>(리튬·나트륨·칼륨)은 물에 넣으면 수소 기체를 내며 반응하고, <b>18족</b>(헬륨·네온·아르곤)은 반응하지 않아 매우 안정해요. 수소는 1족에 있지만 비금속이에요. <b>금속</b>은 주기율표의 왼쪽·가운데, <b>비금속</b>은 오른쪽에 있어요.',
+  startLabel: '게임기 켜기', options: []
+});
+const {S, sfx, toast} = app;
+const BOY = {}; ['happy', 'wow', 'worry'].forEach(f => BOY[f] = Person.img(Mascot.svg({shape: 'leaf', color: '#7ac83a', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 110})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', si = 0, plan = [0, 1, 2, 3], st = null, COLS = 22, ROWS = 13, snake = [], dir = [1, 0], qdir = [], tiles = [], acc = 0, hearts = 3, need = 0, hi = 0, got = new Set(), filled = new Set(), auto = false, aw = 0, say = null, face = 'happy', score = 0, eaten = 0, wrong = 0, pred = 0, flash = 0, tt = 0, bursts = [], crash = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const sq = app.el('div', {class: 'sq', hidden: ''}); app.stage.appendChild(sq); sq.addEventListener('pointerdown', e => e.stopPropagation());
+function pad(){ sq.innerHTML = '<div class="pad"><span></span><button type="button" data-d="0,-1" aria-label="위">▲</button><span></span><button type="button" data-d="-1,0" aria-label="왼쪽">◀</button><button type="button" data-d="0,1" aria-label="아래">▼</button><button type="button" data-d="1,0" aria-label="오른쪽">▶</button></div>'; sq.hidden = false; sq.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', () => turn(b.dataset.d.split(',').map(Number)))); }
+function turn(d){ const last = qdir.length ? qdir[qdir.length - 1] : dir; if (d[0] === -last[0] && d[1] === -last[1]) return; if (d[0] === last[0] && d[1] === last[1]) return; if (qdir.length < 2) qdir.push(d); }
+/* ---------- 판 ---------- */
+function grid(){ const narrow = S.w < 720; COLS = narrow ? 13 : 22; ROWS = narrow ? 15 : 13; }
+function stage(){ st = ST[plan[si]]; app.setLevel(si, plan.length); grid(); const cy = Math.floor(ROWS / 2); snake = [[4, cy], [3, cy], [2, cy]].map(p => ({x: p[0], y: p[1], z: 0})); dir = [1, 0]; qdir = []; tiles = []; acc = 0; got = new Set(); hi = 0;
+  if (st.kind === 'seq') { need = st.from; } fillTiles(); phase = 'ready'; flash = 1.6; talk(st.n + (st.kind === 'hunt' ? ' — 실마리: ' + st.hunts[0].t : ''), 'happy', 4); pad(); }
+function curSet(){ return st.kind === 'hunt' ? st.hunts[hi].set : null; }
+function free(){ const occ = new Set(snake.map(s => s.x + ',' + s.y).concat(tiles.map(t => t.x + ',' + t.y))); const h = snake[0]; for (let k = 0; k < 400; k++) { const x = 1 + Math.floor(Math.random() * (COLS - 2)), y = 1 + Math.floor(Math.random() * (ROWS - 2)); if (!occ.has(x + ',' + y) && Math.abs(x - h.x) + Math.abs(y - h.y) > 3) return [x, y]; } return null; }
+function put(z){ const p = free(); if (p) tiles.push({x: p[0], y: p[1], z, born: tt}); }
+function fillTiles(){ const want = st.kind === 'seq' ? 5 : 7; const pool = st.kind === 'seq' ? [need] : curSet().filter(z => !got.has(z)).slice(0, 2); for (const z of pool) if (z <= 20 && !tiles.some(t => t.z === z)) put(z);
+  let guard = 0; while (tiles.length < want && guard++ < 60) { let z = 1 + Math.floor(Math.random() * 20); if (st.kind === 'seq' && (z === need || got.has(z))) continue; if (st.kind === 'hunt' && (curSet().includes(z) || (plan[si] === 3 && E[z][4] === 's'))) { if (!(curSet().includes(z) && !got.has(z) && Math.random() < .3)) continue; } if (tiles.some(t => t.z === z)) continue; put(z); } }
+function eat(t){ tiles.splice(tiles.indexOf(t), 1); const z = t.z, e = E[z]; let ok;
+  if (st.kind === 'seq') ok = z === need; else ok = curSet().includes(z) && !got.has(z);
+  if (ok) { got.add(z); filled.add(z); eaten++; score += 20; app.addScore(20); sfx.ok(); grow(z); bursts.push({x: t.x, y: t.y, t: 0, ok: true});
+    if (st.kind === 'seq') { if (z === 11) talk('새 가로줄(3주기) 시작! Na는 Li 바로 아래 — 같은 1족이라 성질이 비슷해요.', 'wow', 4); else if (z === 3) talk('Li부터 2주기! H 아래 1족 자리예요.', 'happy', 3); else if (z === 18) talk('Ar — He·Ne와 같은 18족, 반응하지 않는 안정한 기체!', 'wow', 3.4); else if (z === 19) talk('K는 Li·Na 아래 1족 — 물과 가장 격렬하게 반응해요.', 'happy', 3.2); need++; if (need > st.to) return stageClear(); }
+    else { const left = curSet().filter(q => !got.has(q)).length; talk(`${e[1]}(${e[0]}) ✓ ${e[2]}족 ${e[3]}주기${left ? ` — 남은 ${left}개` : ''}`, 'happy', 2.2); if (!left) { hi++; if (hi >= st.hunts.length) return stageClear(); got = new Set(); tiles = []; talk('다음 실마리: ' + st.hunts[hi].t, 'wow', 4.5); } }
+    fillTiles(); return; }
+  wrong++; hearts--; sfx.bad(); crash = .4; bursts.push({x: t.x, y: t.y, t: 0, ok: false});
+  let why; if (st.kind === 'seq') why = `${e[0]}는 원자 번호 ${z} — 지금은 ${need}번 ${st.num ? E[need][0] : `(${E[need][3]}주기 ${E[need][2]}족 자리)`} 차례예요.`;
+  else if (z === 1 && curSet().includes(3)) why = '수소(H)는 1족 자리에 있지만 비금속이라 1족 금속과 성질이 달라요.'; else if (plan[si] === 3) why = `${e[1]}(${e[0]})은(는) 주기율표 오른쪽의 비금속이에요.`; else why = `${e[1]}(${e[0]})은(는) ${e[2]}족이에요.`;
+  talk('앗! ' + why, 'worry', 3.6); if (hearts <= 0) return gameOver(); fillTiles(); }
+function grow(z){ const tl = snake[snake.length - 1]; snake.push({x: tl.x, y: tl.y, z}); }
+function step(){ if (qdir.length) dir = qdir.shift(); const h = snake[0], nx = h.x + dir[0], ny = h.y + dir[1];
+  if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || snake.slice(0, -1).some(s => s.x === nx && s.y === ny)) { hearts--; sfx.bad(); crash = .6; talk(nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS ? '쿵! 벽이에요.' : '앗, 내 꼬리!', 'worry', 1.8); if (hearts <= 0) return gameOver(); const cy = Math.floor(ROWS / 2), keep = snake.slice(3); snake = [[4, cy], [3, cy], [2, cy]].map(p => ({x: p[0], y: p[1], z: 0})).concat(keep.map(s => ({x: 2, y: cy, z: s.z}))); tiles = tiles.filter(t => !(t.y === cy && t.x < 8)); dir = [1, 0]; qdir = []; phase = 'ready'; flash = 1.2; return; }
+  for (let i = snake.length - 1; i > 0; i--) { snake[i].x = snake[i - 1].x; snake[i].y = snake[i - 1].y; } h.x = nx; h.y = ny; const t = tiles.find(t => t.x === nx && t.y === ny); if (t) eat(t); }
+function stageClear(){ phase = 'pause'; const b = hearts * 30 + 60; score += b; app.addScore(b); sfx.win(); app.confetti && app.confetti(40); talk(`${st.n} 완료! ♥ 보너스 +${b}`, 'wow', 3); sq.hidden = true; setTimeout(() => { si++; if (si >= plan.length) return finish(); hearts = Math.min(3, hearts + 1); stage(); }, auto ? 200 : 2600); }
+function gameOver(){ phase = 'pause'; sq.hidden = true; talk('♥이 다 떨어졌어요…', 'worry', 2.4); setTimeout(finish, auto ? 200 : 2200); }
+function finish(){ phase = 'over'; sq.hidden = true; const cleared = si, n = plan.length, stars = cleared >= n ? 3 : cleared >= n - 1 ? 2 : 1;
+  app.finish({stars, title: cleared >= n ? '주기율표 완성! 🐍' : '조금 더 길러 볼까요?', summary: `통과 ${Math.min(cleared, n)}/${n}판 · 먹은 원소 ${eaten} · 틀림 ${wrong} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 주기율표는 원자 번호 순서로 놓되 성질이 비슷한 원소가 같은 세로줄(족)에 오게 만든 표예요. 1족(Li·Na·K)은 물과 반응해 수소 기체를 내고, 18족(He·Ne·Ar)은 반응하지 않아요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+const KEYS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1]};
+addEventListener('keydown', e => { const d = KEYS[e.key] || KEYS[e.key.toLowerCase && e.key.toLowerCase()]; if (!d || !/play|ready/.test(phase)) return; e.preventDefault(); if (phase === 'ready') phase = 'play'; turn(d); });
+let sw = null; app.pointer({down(x, y){ sw = [x, y]; if (phase === 'ready') phase = 'play'; }, move(x, y, d){ if (!d || !sw) return; const dx = x - sw[0], dy = y - sw[1]; if (Math.hypot(dx, dy) > 24) { turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); sw = [x, y]; } }, up(){ sw = null; }});
+sq.addEventListener('pointerdown', () => { if (phase === 'ready') phase = 'play'; });
+app.onStart = o => { plan = o.mode === 'hunt' ? [2, 3] : [0, 1, 2, 3]; si = 0; hearts = 3; score = 0; eaten = 0; wrong = 0; pred = 0; filled = new Set(o.mode === 'hunt' ? Array.from({length: 20}, (_, i) => i + 1) : []);
+  app.panel('주기율표 1~20번', '<table style="border-collapse:collapse;font-size:12px;text-align:center;width:100%">' + [1, 2, 3, 4].map(p => '<tr>' + [1, 2, 13, 14, 15, 16, 17, 18].map(g => { const z = E.findIndex(e => e && e[2] === g && e[3] === p); return `<td style="border:1px solid #9a9;padding:2px">${z > 0 ? `<b>${E[z][0]}</b><br><small>${z}</small>` : ''}</td>`; }).join('') + '</tr>').join('') + '</table><p>세로줄 = 족(1·2·13~18족만 보임) · 가로줄 = 주기</p>');
+  grid(); phase = 'ask'; sq.innerHTML = ASK.o.map((t2, i) => `<button type="button" data-i="${i}">${t2}</button>`).join(''); sq.hidden = false;
+  sq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i === ASK.a) { pred = 1; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + ASK.ex, 'wow', 6); } else { sfx.bad(); talk('땡! ' + ASK.ex, 'worry', 6.5); } stage(); }); talk('먼저 예측해 보세요!', 'happy', 3); };
+/* ---------- 자동(시범·점검): 가장 가까운 정답 판까지 너비 우선 탐색 ---------- */
+function autoDir(){ const h = snake[0], body = new Set(snake.slice(0, -1).map(s => s.x + ',' + s.y)), goal = new Set(tiles.filter(t => st.kind === 'seq' ? t.z === need : curSet().includes(t.z) && !got.has(t.z)).map(t => t.x + ',' + t.y)), bad = new Set(tiles.filter(t => !goal.has(t.x + ',' + t.y)).map(t => t.x + ',' + t.y));
+  const q = [[h.x, h.y, null]], seen = new Set([h.x + ',' + h.y]); while (q.length) { const [x, y, f] = q.shift(); if (f && goal.has(x + ',' + y)) return f; for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + d[0], ny = y + d[1], k = nx + ',' + ny; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || seen.has(k) || body.has(k) || bad.has(k)) continue; seen.add(k); q.push([nx, ny, f || d]); } }
+  for (const d of [dir, [1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = h.x + d[0], ny = h.y + d[1]; if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && !body.has(nx + ',' + ny) && !(d[0] === -dir[0] && d[1] === -dir[1])) return d; } return dir; }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } crash = Math.max(0, crash - dt); bursts = bursts.filter(b => (b.t += dt) < .6);
+  if (auto && phase === 'ask' && (aw += dt) > .8) { aw = 0; sq.querySelector(`[data-i="${ASK.a}"]`).click(); return; }
+  if (phase === 'ready') { flash -= dt; if (auto || flash < -2.5) phase = 'play'; return; }
+  if (phase !== 'play') return; acc += dt; const iv = st.speed * (1 - Math.min(.25, snake.length * .008)); while (acc >= iv && phase === 'play') { acc -= iv; if (auto) { qdir = []; dir = autoDir(); } step(); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기: 휴대용 게임기 LCD ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const LCD = '#c4d89a', INK = '#1e2e12', MID = '#6a8a4a';
+function lay(W, H){ const narrow = W < 720, mc = narrow ? 13 : 20, band = mc * 4 + 30, top = (narrow ? 118 : 122) + band + 14, bot = narrow ? 112 : 64, cs = Math.floor(Math.min((W - (narrow ? 28 : 120)) / COLS, (H - top - bot) / ROWS)); return {narrow, mc, band, cs, gx: Math.round((W - cs * COLS) / 2), gy: top + Math.max(0, Math.floor((H - top - bot - cs * ROWS) / 2))}; }
+function miniTable(g, x, y, c, cur){ [1, 2, 3, 4].forEach(p => [1, 2, 13, 14, 15, 16, 17, 18].forEach((gp, i) => { const z = E.findIndex(e => e && e[2] === gp && e[3] === p); if (z < 0) return; const xx = x + i * c, yy = y + (p - 1) * c; const on = filled.has(z), now = z === cur; g.fillStyle = now ? (Math.floor(tt * 4) % 2 ? '#ffe14a' : '#f4f4c8') : on ? INK : 'rgba(30,46,18,.12)'; g.fillRect(xx + 1, yy + 1, c - 2, c - 2); if (on || now) { g.fillStyle = on && !now ? LCD : INK; g.font = `900 ${Math.round(c * .42)}px sans-serif`; g.textAlign = 'center'; g.fillText(on ? E[z][0] : '?', xx + c / 2, yy + c * .66); } })); g.fillStyle = INK; g.font = '800 9px sans-serif'; g.textAlign = 'left'; g.fillText('1족', x + 2, y - 3); g.fillText('18족', x + 7 * c, y - 3); }
+/* 바탕: 위에서 본 나무 책상(결 · 가장자리 어둡게) — 예전의 민무늬 보라 바탕 대신 */
+function desk(g, W, H){ const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#6a4a32'); bg.addColorStop(1, '#4a3222'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; for (let y = 0; y < H; y += 7) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= W; x += 40) g.lineTo(x, y + Math.sin(x * .013 + y * .7) * 2.2); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; for (let y = 0; y < H; y += 120) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+app.draw = (g, W, H) => { desk(g, W, H); if (phase === 'idle' || !st && phase !== 'ask') return; const L = lay(W, H), {cs, gx, gy, narrow, mc, band} = L, gw = cs * COLS, gh = cs * ROWS;
+  /* 게임기 몸체와 화면(2026-11-15 다시 그림): 책상 위 가로형 휴대 게임기 — 플라스틱 몸체(빛은 왼쪽 위) · 그림자 · 화면 테두리 · 넓은 화면이면 양옆 십자 단추와 A · B 단추, 스피커 구멍 */
+  const ft = gy - band - 30, wing = narrow ? 0 : Math.max(0, Math.min(170, gx - 60)), bx0 = gx - 18 - wing, bw0 = gw + 36 + wing * 2, bh0 = gy + gh + 18 - ft;
+  g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, bx0 + 10, ft + 14, bw0, bh0, 26); g.fill();
+  let pg = g.createLinearGradient(bx0, ft, bx0 + bw0 * .3, ft + bh0); pg.addColorStop(0, '#ece8dc'); pg.addColorStop(1, '#c9c4b5'); g.fillStyle = pg; rr(g, bx0, ft, bw0, bh0, 26); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; rr(g, bx0 + 2, ft + 2, bw0 - 4, bh0 - 4, 24); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1.5; rr(g, bx0, ft, bw0, bh0, 26); g.stroke();
+  pg = g.createLinearGradient(0, ft + 12, 0, gy + gh + 10); pg.addColorStop(0, '#55556a'); pg.addColorStop(1, '#3c3c4c'); g.fillStyle = pg; rr(g, gx - 8, ft + 16, gw + 16, gy + gh + 8 - ft - 16, 10); g.fill();
+  g.fillStyle = '#c82a4a'; g.beginPath(); g.arc(gx + 4, ft + 8, 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(gx + 3.2, ft + 7.2, 1, 0, 7); g.fill(); g.fillStyle = '#7a7a8a'; g.font = '900 italic 10px sans-serif'; g.textAlign = 'right'; g.fillText('PERIODIC BOY', gx + gw, ft + 12);
+  if (wing > 60) { const cy0 = gy + gh * .45, dx = bx0 + wing / 2 + 6, ax = bx0 + bw0 - wing / 2 - 6, k = Math.min(1, wing / 150);
+    /* 십자 단추 */ g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(dx, cy0, 52 * k, 0, 7); g.fill(); g.fillStyle = '#2a2a33'; [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]].forEach(([a2, b2]) => { rr(g, dx - 15 * k + a2 * 28 * k, cy0 - 15 * k + b2 * 28 * k, 30 * k, 30 * k, 4); g.fill(); }); g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, dx - 15 * k, cy0 - 43 * k, 30 * k, 6 * k, 3); g.fill(); g.fillStyle = '#1a1a22'; g.beginPath(); g.arc(dx, cy0, 7 * k, 0, 7); g.fill();
+    /* A · B */ [[-1, 'B'], [1, 'A']].forEach(([sg, t]) => { const x2 = ax + sg * 28 * k, y2 = cy0 - sg * 16 * k; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x2 + 2, y2 + 4, 22 * k, 0, 7); g.fill(); const bg2 = g.createRadialGradient(x2 - 7 * k, y2 - 7 * k, 2, x2, y2, 22 * k); bg2.addColorStop(0, '#d8506a'); bg2.addColorStop(1, '#8a1a32'); g.fillStyle = bg2; g.beginPath(); g.arc(x2, y2, 22 * k, 0, 7); g.fill(); g.fillStyle = '#7a7a8a'; g.font = `900 italic ${Math.round(13 * k)}px sans-serif`; g.textAlign = 'center'; g.fillText(t, x2 + 4 * k, y2 + 38 * k); });
+    /* 스피커 구멍 */ g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const sx = ax - 30 * k + i * 12 * k, sy = gy + gh - 10; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 14 * k, sy - 30 * k); g.stroke(); } g.lineCap = 'butt'; }
+  g.fillStyle = crash > 0 ? '#e8b0a0' : LCD; g.fillRect(gx, gy, gw, gh); g.strokeStyle = 'rgba(30,46,18,.07)'; g.lineWidth = 1; for (let i = 0; i <= COLS; i++) { g.beginPath(); g.moveTo(gx + i * cs, gy); g.lineTo(gx + i * cs, gy + gh); g.stroke(); } for (let j = 0; j <= ROWS; j++) { g.beginPath(); g.moveTo(gx, gy + j * cs); g.lineTo(gx + gw, gy + j * cs); g.stroke(); }
+  /* 화면 유리 반사(아주 옅게) */ { const rg = g.createLinearGradient(gx, gy, gx + gw * .5, gy + gh * .6); rg.addColorStop(0, 'rgba(255,255,255,.1)'); rg.addColorStop(.5, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(gx, gy, gw, gh); }
+  /* 위쪽: 작은 주기율표 + 상태 */ const my = gy - band + 14; g.fillStyle = LCD; g.fillRect(gx, gy - band - 6, gw, band); miniTable(g, gx + 6, my, mc, st && st.kind === 'seq' ? need : 0); g.fillStyle = INK; g.textAlign = 'left'; g.font = `900 ${narrow ? 11 : 13}px sans-serif`; const tx = gx + 8 * mc + 16; if (st) { g.fillText('♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, 3 - hearts)) + `  점수 ${score}`, tx, my + 4); g.font = `800 ${narrow ? 10.5 : 12}px sans-serif`; const goal = st.kind === 'seq' ? (need > 20 ? '완료!' : `다음: ${need}번 ${st.num ? E[need][0] : `→ ${E[need][3]}주기 ${E[need][2]}족 자리`}`) : `찾기: ${(st.hunts[hi] || st.hunts[st.hunts.length - 1]).t}`; wrap(g, goal, gw - (tx - gx) - 8).slice(0, narrow ? 3 : 2).forEach((l, i) => g.fillText(l, tx, my + 22 + i * 15)); }
+  /* 원소 판 */ for (const t of tiles) { const x = gx + t.x * cs, y = gy + t.y * cs, pop = Math.min(1, (tt - t.born) * 4); g.save(); g.translate(x + cs / 2, y + cs / 2); g.scale(pop, pop); g.fillStyle = INK; rr(g, -cs / 2 + 2, -cs / 2 + 2, cs - 4, cs - 4, 4); g.fill(); g.fillStyle = LCD; g.textAlign = 'center'; g.font = `900 ${Math.round(cs * .44)}px sans-serif`; g.fillText(E[t.z][0], 0, cs * (st.num ? .06 : .15)); if (st.num) { g.font = `800 ${Math.round(cs * .26)}px sans-serif`; g.fillText(t.z, 0, cs * .38); } g.restore(); }
+  /* 뱀 */ for (let i = snake.length - 1; i >= 0; i--) { const s = snake[i], x = gx + s.x * cs, y = gy + s.y * cs; if (i === 0) { g.fillStyle = INK; rr(g, x + 1, y + 1, cs - 2, cs - 2, cs * .4); g.fill(); const ex = dir[0], ey = dir[1]; [-1, 1].forEach(sgn => { const px = x + cs / 2 + ex * cs * .15 + (ey ? sgn * cs * .2 : 0), py = y + cs / 2 + ey * cs * .15 + (ex ? sgn * cs * .2 : 0); g.fillStyle = LCD; g.beginPath(); g.arc(px, py, cs * .14, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(px + ex * cs * .04, py + ey * cs * .04, cs * .07, 0, 7); g.fill(); }); if (Math.floor(tt * 3) % 2) { g.strokeStyle = '#c82a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + cs / 2 + ex * cs * .5, y + cs / 2 + ey * cs * .5); g.lineTo(x + cs / 2 + ex * cs * .8, y + cs / 2 + ey * cs * .8); g.stroke(); } }
+    else { g.fillStyle = i % 2 ? MID : '#4a6a2a'; rr(g, x + 2, y + 2, cs - 4, cs - 4, cs * .25); g.fill(); if (s.z) { g.fillStyle = LCD; g.font = `900 ${Math.round(cs * .36)}px sans-serif`; g.textAlign = 'center'; g.fillText(E[s.z][0], x + cs / 2, y + cs * .64); } } }
+  for (const b of bursts) { const x = gx + b.x * cs + cs / 2, y = gy + b.y * cs + cs / 2; g.strokeStyle = b.ok ? INK : '#c82a4a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, cs * (.5 + b.t * 2), 0, 7); g.stroke(); }
+  if (phase === 'ready') { g.fillStyle = 'rgba(196,216,154,.85)'; g.fillRect(gx, gy + gh / 2 - 26, gw, 52); g.fillStyle = INK; g.font = `900 ${narrow ? 14 : 17}px sans-serif`; g.textAlign = 'center'; g.fillText('방향키·밀기·단추로 출발!', gx + gw / 2, gy + gh / 2 + 6); }
+  if (phase === 'ask') { const bw = Math.min(W - 24, 580), bx = (W - bw) / 2, by = H * .32; g.fillStyle = 'rgba(30,46,18,.95)'; rr(g, bx, by, bw, 96, 14); g.fill(); g.fillStyle = '#ffe14a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측', W / 2, by + 22); g.fillStyle = LCD; g.font = `900 ${narrow ? 14 : 17}px sans-serif`; wrap(g, ASK.q, bw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, by + 50 + i * 22)); }
+  if (say) { const fs = narrow ? 12 : 13, bw = narrow ? W - 20 : Math.min(W - 40, 560); g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 66).slice(0, 3), bh = Math.max(52, 12 + ls.length * fs * 1.45), bx = (W - bw) / 2, by = narrow ? 52 : 58; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = '#fffef0'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); const im = BOY[face] || BOY.happy; if (im.complete) g.drawImage(im, bx + 4, by + 3, 46, Math.min(56, bh - 6)); g.fillStyle = INK; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 56, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = LCD; g.fillRect(0, 0, W, H); const cs = 26; for (let i = 0; i < 14; i++) { const a = tm * 1.4 - i * .32, x = W / 2 + Math.cos(a) * W * .3, y = H / 2 + Math.sin(a * 2) * H * .22; g.fillStyle = i ? (i % 2 ? MID : '#4a6a2a') : INK; rr(g, x - cs / 2, y - cs / 2, cs, cs, 7); g.fill(); if (i) { g.fillStyle = LCD; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText(E[i][0], x, y + 4); } } };
+app.demo = [
+  {say: '방향키나 화면 밀기로 뱀을 움직여 <b>원자 번호 순서</b>대로 원소를 먹어요. 위쪽 작은 주기율표가 채워져요!', wait: 5200},
+  {say: '뒤 판에서는 <b>같은 족</b>(성질이 비슷한 세로줄) 원소만 골라 먹어요. 틀리면 ♥이 줄어요.', wait: 5000}];
+</script>
+</body>
+</html>

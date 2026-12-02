@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이온 미니골프 · 전극 코스</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.gq{position:absolute;left:0;right:0;bottom:6px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;user-select:none;-webkit-user-select:none}
+.gq button{font-family:inherit;font-weight:900;font-size:13px;min-height:50px;padding:4px 11px;border-radius:12px;border:3px solid #1a3a1a;background:#f8f4e4;color:#1a3a1a;box-shadow:0 3px 0 #1a3a1a;cursor:pointer;line-height:1.15}
+.gq button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.gq button.on{background:#ffd23f}.gq button.ion{background:#ffd8b0}.gq button.flip{background:#c8e0ff}
+.gq button:disabled{opacity:.45;cursor:default}
+.gq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.gq[hidden]{display:none!important}
+@media (max-width:560px){.gq button{font-size:11.5px;padding:3px 7px;min-height:46px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과11-04] 물질을 이루는 입자는 원자, 분자, 이온 등으로 존재할 수 있음을 알고, 이온은 전하를 띠고 있음을 설명할 수 있다 — 4차시.
+     해설: 원자가 전기적으로 중성임을 토대로 전자를 잃으면 양이온, 얻으면 음이온이 된다는 수준에서 다룬다.
+     탐구 활동: 전기력을 이용한 실험으로 이온의 이동 관찰(질산 칼륨 수용액 거름종이, 파란 Cu²⁺ → (−)극, 보라 MnO₄⁻ → (+)극, 전극을 바꾸어 확인).
+     슬라이드 4차시 내용만: 분자(H₂O 등) = 물질의 성질을 나타내는 가장 작은 입자, 이온 = 원자가 전자를 잃거나 얻어 전하를 띤 입자,
+     Na → Na⁺(1개 잃음), Mg → Mg²⁺(2개 잃음), Cl → Cl⁻(1개 얻음), O → O²⁻(2개 얻음), 양성자 수는 변하지 않고 전자 수만 변한다.
+     이온 미니골프(2026-11-06): 미니골프(퍼팅) 게임에서 원리만 얻음. 규칙 = 이온의 이동.
+     - 공은 원자·분자·이온 가운데 하나. 원자는 슬라이드의 짝대로만 이온으로 바꿀 수 있다(나트륨·마그네슘은 전자 잃기, 염소·산소는 전자 얻기).
+     - 전극판 사이를 지나면 양이온은 (−)극 쪽으로, 음이온은 (+)극 쪽으로 끌려 휜다. 원자·분자는 전하가 없어 곧게 간다.
+     - 5홀은 굴러가는 동안 전극을 바꿔 공을 S자로 몰고, 6홀은 거름종이 실험처럼 파란 이온·보라 이온을 알맞은 전극 구멍에 넣는다.
+     모형 한계: 실제 이온은 물속에서 아주 천천히 이동하고, 하나의 이온을 공처럼 굴릴 수는 없다. 전극판 사이의 힘을 고르게 했고, 전하가 2인 이온이 더 세게 끌리게 한 것은 게임의 단순한 모형이다. 원자·분자도 전기를 띤 물체 가까이에서 아주 약하게 끌릴 수 있지만 게임에서는 무시했다. 과망가니즈산 이온(MnO₄⁻)은 여러 원자로 된 이온이며 그 구조는 다루지 않는다. -->
+<script>
+const PT = {
+  Na: {n: '나트륨 원자', s: 'Na', p: 11, e: 11, q: 0, kind: '원자', ion: 'Na+', c: '#e8e0d0'}, 'Na+': {n: '나트륨 이온', s: 'Na⁺', p: 11, e: 10, q: 1, kind: '양이온', back: 'Na', c: '#ffb04a'},
+  Mg: {n: '마그네슘 원자', s: 'Mg', p: 12, e: 12, q: 0, kind: '원자', ion: 'Mg2+', c: '#e0e0e8'}, 'Mg2+': {n: '마그네슘 이온', s: 'Mg²⁺', p: 12, e: 10, q: 2, kind: '양이온', back: 'Mg', c: '#ff8a3a'},
+  Cl: {n: '염소 원자', s: 'Cl', p: 17, e: 17, q: 0, kind: '원자', ion: 'Cl-', c: '#d8f0b0'}, 'Cl-': {n: '염화 이온', s: 'Cl⁻', p: 17, e: 18, q: -1, kind: '음이온', back: 'Cl', c: '#6ab8ff'},
+  O: {n: '산소 원자', s: 'O', p: 8, e: 8, q: 0, kind: '원자', ion: 'O2-', c: '#f0d8d8'}, 'O2-': {n: '산화 이온', s: 'O²⁻', p: 8, e: 10, q: -2, kind: '음이온', back: 'O', c: '#4a8aff'},
+  H2O: {n: '물 분자', s: 'H₂O', q: 0, kind: '분자', c: '#c8eaff'},
+  'Cu2+': {n: '구리 이온(파란색)', s: 'Cu²⁺', q: 2, kind: '양이온', c: '#2a6ae8'}, 'MnO4-': {n: '과망가니즈산 이온(보라색)', s: 'MnO₄⁻', q: -1, kind: '음이온', c: '#8a3ac8'}};
+/* 코스: 100 × 60. walls [x,y,w,h], zone {x,y,w,h, plus:'top'|'bottom'|'left'|'right'} — 양전하는 (+)판에서 멀어지는 쪽으로 */
+const HOLES = [
+  {n: '1홀 · 첫 이온', tee: [10, 30], hole: [80, 52], walls: [[40, 20, 4, 40]], zone: {x: 50, y: 2, w: 46, h: 56, plus: 'top'}, bag: ['Na'], par: 2, tip: '그냥 원자로 치면 곧게 가요. 전자를 잃게 해 볼까요?'},
+  {n: '2홀 · 위로 끌려요', tee: [10, 30], hole: [80, 8], walls: [[40, 0, 4, 40]], zone: {x: 50, y: 2, w: 46, h: 56, plus: 'top'}, bag: ['Cl'], par: 2, tip: '염소 원자가 전자를 얻으면?'},
+  {n: '3홀 · 곧게 가야 해요', tee: [8, 30], hole: [92, 30], walls: [[74, 0, 4, 26], [74, 34, 4, 26]], zone: {x: 26, y: 2, w: 44, h: 56, plus: 'bottom'}, bag: ['Mg', 'O', 'H2O'], par: 2, tip: '좁은 문을 곧게 지나야 해요. 전극 사이에서 휘지 않는 입자는?'},
+  {n: '4홀 · 골라 쳐요', tee: [8, 30], hole: [64, 50], walls: [[36, 0, 4, 22], [36, 38, 4, 22], [62, 28, 34, 4]], zone: {x: 44, y: 2, w: 52, h: 56, plus: 'bottom'}, bag: ['Mg', 'O', 'H2O'], par: 2, tip: '가운데 문으로 들어가 아래 구멍으로 끌려가야 해요. 어떤 입자를 무엇으로?'},
+  {n: '5홀 · 전극을 바꿔라!', tee: [8, 52], hole: [88, 52], walls: [[46, 14, 4, 46]], zone: {x: 20, y: 2, w: 76, h: 56, plus: 'bottom'}, bag: ['Na'], par: 3, flip: true, tip: '먼저 위로 끌려 벽을 넘고, 굴러가는 동안 🔁 전극 바꾸기(스페이스)로 아래 구멍까지!'},
+  {n: '6홀 · 거름종이 실험', tee: [50, 30], hole: [10, 30], hole2: [90, 30], walls: [], zone: {x: 4, y: 4, w: 92, h: 52, plus: 'left'}, bag: ['Cu2+', 'MnO4-'], par: 2, lab: true, flip: true, tip: '파란 이온과 보라 이온을 각각 끌려가는 전극 쪽 구멍에! (+)극 쪽 구멍, (−)극 쪽 구멍 하나씩.'}];
+const ASK = {q: '전극판 사이로 나트륨 이온(Na⁺)이 지나가면 어느 쪽으로 휠까?', o: ['(+)극 쪽', '(−)극 쪽', '휘지 않는다'], a: 1, ex: '나트륨 원자가 전자 1개를 잃어 (+)전하를 띤 양이온이 되었으니 (−)극 쪽으로 끌려요. 음이온은 (+)극 쪽, 원자·분자는 전하가 없어 곧게 가요.'};
+const app = AppKit({
+  id: 'golf', title: '이온 미니골프', unit: '중2 · 04 물질의 구성 · 4차시', back: '../../index.html#g2', sim: 'sim.html#ion', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#2a8a4a', shirt: '#f8f4e4', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2a8a4a', face: 'happy', prop: 'none'}, say: ['이온 미니골프장에 온 걸 환영해요!', '전자를 잃거나 얻으면 공이 전극 쪽으로 휘어요.'], symbols: ['⛳', 'Na⁺', 'Cl⁻', '⊕', '⊖', 'H₂O']},
+  modes: [{key: 'std', icon: '⛳', name: '6홀 라운드', desc: '이온 만들기 · 전극 바꾸기 · 거름종이 실험'}, {key: 'lab', icon: '🧪', name: '실험 홀만', desc: '5·6홀(전극 바꾸기·이온의 이동)'}],
+  lead: '공은 <b>원자·분자·이온</b> 가운데 하나예요. 원자가 <b>전자를 잃으면 양이온</b>, <b>얻으면 음이온</b>! 전극판 사이에서 <b>양이온은 (−)극 쪽</b>, <b>음이온은 (+)극 쪽</b>으로 휘고, 원자·분자는 곧게 가요. 공을 뒤로 끌었다 놓아 치고, 적은 타수로 넣어요.',
+  howto: ['아래 단추로 칠 공을 고르고, 원자는 ⚡ 단추로 이온으로 바꿀 수 있어요(나트륨·마그네슘은 전자 잃기, 염소·산소는 전자 얻기).', '공을 누른 채 반대쪽으로 끌었다 놓으면 쳐요. 멀리 끌수록 세게. 나무 벽에 부딪히면 벌타 1타.', '5·6홀: 공이 구르는 동안 🔁 전극 바꾸기(스페이스).'],
+  recap: '<b>원자</b>는 양성자 수와 전자 수가 같아 중성이에요. 원자가 <b>전자를 잃으면</b> (+)전하를 띤 <b>양이온</b>(Na⁺, Mg²⁺), <b>전자를 얻으면</b> (−)전하를 띤 <b>음이온</b>(Cl⁻, O²⁻)이 되고, 이때 <b>양성자 수는 변하지 않아요</b>. 기호 오른쪽 위에 잃거나 얻은 전자 수와 전하의 종류를 써요(1은 생략). <b>분자</b>(H₂O 등)는 물질의 성질을 나타내는 가장 작은 입자예요. 거름종이 실험에서 파란색 구리 이온(Cu²⁺)은 (−)극으로, 보라색 과망가니즈산 이온(MnO₄⁻)은 (+)극으로 이동해 — <b>이온은 전하를 띤다</b>는 것을 알 수 있어요.',
+  startLabel: '1번 홀로', options: []
+});
+const {S, sfx, toast} = app;
+const CAD = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => CAD[f] = Person.img(Person.svg({outfit: 'vest', color: '#2a8a4a', shirt: '#f8f4e4', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2a8a4a', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', hi = 0, plan = [0, 1, 2, 3, 4, 5], H = null, ball = null, pick = 0, form = null, strokes = 0, total = 0, parT = 0, flipped = false, aim = null, auto = false, aw = 0, say = null, face = 'happy', score = 0, pred = 0, sunk = [], trail = [], plan2 = null, tt = 0, results = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const gq = app.el('div', {class: 'gq', hidden: ''}); app.stage.appendChild(gq); gq.addEventListener('pointerdown', e => e.stopPropagation());
+function hole(){ H = HOLES[plan[hi]]; app.setLevel(hi, plan.length); strokes = 0; flipped = false; sunk = []; pick = 0; form = H.bag[0]; ball = null; plan2 = null; phase = 'aim'; place(); bar(); talk(`${H.n} (기준 ${H.par}타) — ${H.tip}`, 'focus', 5); }
+function place(){ ball = {x: H.tee[0], y: H.tee[1], vx: 0, vy: 0, k: form, moving: false}; trail = []; }
+function bar(){ if (phase === 'ask') return; const left = H.bag.filter(k => !sunk.includes(k)); let h = left.map(k => `<button type="button" data-p="${k}" class="${PT[form].back === k || form === k ? 'on' : ''}">${PT[k].s}<small>${PT[k].n}</small></button>`).join('');
+  const cur = PT[form]; if (cur.ion || cur.back) h += `<button type="button" class="ion" data-a="ion">${cur.ion ? `⚡ 전자 ${PT[cur.ion].q > 0 ? PT[cur.ion].q + '개 잃기' : -PT[cur.ion].q + '개 얻기'}` : '↺ 원자로 되돌리기'}<small>${cur.ion ? '→ ' + PT[cur.ion].s : '→ ' + PT[cur.back].s}</small></button>`;
+  if (H.flip) h += `<button type="button" class="flip" data-a="flip">🔁 전극 바꾸기<small>스페이스</small></button>`; gq.innerHTML = h; gq.hidden = false;
+  gq.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (phase !== 'aim') return; form = b.dataset.p; ball.k = form; sfx.click(); bar(); });
+  gq.querySelectorAll('[data-a]').forEach(b => b.onclick = () => b.dataset.a === 'flip' ? flip() : ionize()); }
+function ionize(){ if (phase !== 'aim') return; const c = PT[form]; if (c.ion) { form = c.ion; talk(`${c.n}가 전자를 ${PT[form].q > 0 ? PT[form].q + '개 잃어' : -PT[form].q + '개 얻어'} ${PT[form].n}(${PT[form].s})이 되었어요. 양성자 ${c.p}개는 그대로, 전자 ${c.e} → ${PT[form].e}개.`, 'happy', 4); } else if (c.back) form = c.back; ball.k = form; sfx.pop(); bar(); }
+function flip(){ if (!H.flip || !/aim|roll/.test(phase)) return; flipped = !flipped; sfx.zap(); toast(flipped ? '전극이 바뀌었어요!' : '전극을 되돌렸어요'); }
+function plusSide(){ const p = H.zone.plus; return flipped ? {top: 'bottom', bottom: 'top', left: 'right', right: 'left'}[p] : p; }
+function shoot(vx, vy){ if (phase !== 'aim') return; ball.vx = vx; ball.vy = vy; ball.moving = true; ball.rt = 0; ball.sx = ball.x; ball.sy = ball.y; strokes++; phase = 'roll'; sfx.whoosh(); trail = []; }
+/* ---------- 물리 ---------- */
+const BR = 1.7, HR = 2.4, ACC = 30;
+function force(b, ps){ const z = H.zone, q = PT[b.k].q; if (!q || b.x < z.x || b.x > z.x + z.w || b.y < z.y || b.y > z.y + z.h) return [0, 0]; const d = {top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0]}[ps]; return [d[0] * q * ACC, d[1] * q * ACC]; }
+function sim(b, dt, ps){ const [fx, fy] = force(b, ps); b.vx += fx * dt; b.vy += fy * dt; const sp = Math.hypot(b.vx, b.vy); if (sp > 0) { const dec = Math.min(sp, (5 + sp * .3) * dt); b.vx -= b.vx / sp * dec; b.vy -= b.vy / sp * dec; }
+  b.x += b.vx * dt; b.y += b.vy * dt; if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * .35; } if (b.x > 100 - BR) { b.x = 100 - BR; b.vx = -Math.abs(b.vx) * .35; } if (b.y < BR) { b.y = BR; b.vy = Math.abs(b.vy) * .35; } if (b.y > 60 - BR) { b.y = 60 - BR; b.vy = -Math.abs(b.vy) * .35; }
+  for (const [x, y, w, h] of H.walls) { if (b.x > x - BR * .6 && b.x < x + w + BR * .6 && b.y > y - BR * .6 && b.y < y + h + BR * .6) return 'oob'; }
+  for (const hp of [H.hole, H.hole2]) { if (!hp) continue; const d = Math.hypot(b.x - hp[0], b.y - hp[1]), sp2 = Math.hypot(b.vx, b.vy); if (d < HR && sp2 < 46) return hp; if (d < HR + 1.5 && sp2 < 46) { b.vx += (hp[0] - b.x) * 6 * dt; b.vy += (hp[1] - b.y) * 6 * dt; } } return null; }
+function stepBall(dt){ const ps = plusSide(); ball.rt = (ball.rt || 0) + dt; if (ball.rt > 9) { ball.vx = ball.vy = 0; ball.rt = 0; ball.moving = false; phase = 'aim'; talk('공이 전극판에 붙어 멈췄어요 — 그 자리에서 다시 쳐요.', 'worry', 2.4); if (strokes >= H.par + 4) holeEnd(false); return; } for (let k = 0; k < 4; k++) { const hp = sim(ball, dt / 4, ps); if (hp === 'oob') return oob(); if (hp) return sink(hp); } if (Math.floor(tt * 30) % 2 === 0) { trail.push([ball.x, ball.y]); if (trail.length > 120) trail.shift(); } if (Math.hypot(ball.vx, ball.vy) < 1.2 && !force(ball, ps)[0] && !force(ball, ps)[1]) { ball.moving = false; ball.vx = ball.vy = 0; phase = 'aim'; if (strokes >= H.par + 4) { talk('타수가 너무 많아요 — 다음 홀로!', 'worry', 2.4); return holeEnd(false); } } else if (Math.hypot(ball.vx, ball.vy) < 1.2 && strokes) { /* 전극 사이에서 멈추면 계속 끌려간다 */ } }
+function oob(){ strokes++; sfx.bad(); ball.x = ball.sx; ball.y = ball.sy; ball.vx = ball.vy = 0; ball.moving = false; trail = []; phase = 'aim'; talk('쿵! 나무 벽에 부딪혔어요 — 벌타 1, 친 자리에서 다시 쳐요.', 'worry', 2.6); if (strokes >= H.par + 4) holeEnd(false); }
+function sink(hp){ const k = ball.k, P0 = PT[k]; sfx.ok(); ball.moving = false; phase = 'pause';
+  if (H.lab) { const toMinus = hp === (H.zone.plus === 'left' ? (flipped ? H.hole : H.hole2) : (flipped ? H.hole2 : H.hole)), ok = (P0.q > 0) === toMinus; if (!ok) { talk(`어? ${P0.s}가 ${toMinus ? '(−)극' : '(+)극'} 쪽 구멍에… 전극을 바꾸면 이온도 반대로 움직여요.`, 'worry', 3.6); } sunk.push(k); talk(`${P0.n}(${P0.s}) — ${P0.q > 0 ? '양이온이라 (−)극' : '음이온이라 (+)극'} 쪽으로 끌려갔어요!`, 'wow', 3.6); if (sunk.length < H.bag.length) { form = H.bag.find(q => !sunk.includes(q)); setTimeout(() => { phase = 'aim'; place(); bar(); }, auto ? 100 : 1600); return; } return holeEnd(true); }
+  holeEnd(true); }
+function holeEnd(ok){ phase = 'pause'; gq.hidden = true; const d = strokes - H.par, pts = ok ? Math.max(20, 120 - Math.max(0, d) * 25 + (d < 0 ? 40 : 0)) : 0; score += pts; app.addScore(pts); total += strokes; parT += H.par; results.push(ok);
+  if (ok) { app.confetti && app.confetti(30); talk(`${d <= -1 ? '버디! ' : d === 0 ? '파! ' : ''}${strokes}타로 넣었어요 (+${pts})`, 'wow', 3); } setTimeout(() => { hi++; if (hi >= plan.length) return finish(); hole(); }, auto ? 300 : 2800); }
+function finish(){ phase = 'over'; gq.hidden = true; const d = total - parT, stars = d <= 0 ? 3 : d <= 4 ? 2 : 1; app.finish({stars, title: d <= 0 ? '이온 골프 챔피언! ⛳' : '라운드 끝!', summary: `${plan.length}홀 ${total}타 (기준 ${parT}타, ${d > 0 ? '+' + d : d}) · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 원자가 전자를 잃으면 양이온, 얻으면 음이온이 되어 전하를 띠어요(양성자 수는 그대로). 그래서 양이온은 (−)극 쪽으로, 음이온은 (+)극 쪽으로 끌려가요.`, best: score + '점', bestValue: score}); }
+/* ---------- 좌표·조작 ---------- */
+function view(){ const W = S.w, Hh = S.h, narrow = W < 720, top = narrow ? 118 : 120, bot = narrow ? 112 : 70, sc = Math.min((W - 28) / 100, (Hh - top - bot) / 60); return {narrow, sc, ox: (W - 100 * sc) / 2, oy: top + Math.max(0, (Hh - top - bot - 60 * sc) / 2)}; }
+const C2 = (x, y) => { const v = view(); return [v.ox + x * v.sc, v.oy + y * v.sc]; };
+const U2 = (x, y) => { const v = view(); return [(x - v.ox) / v.sc, (y - v.oy) / v.sc]; };
+app.pointer({down(x, y){ if (phase !== 'aim') return; const [u, v] = U2(x, y); aim = {u0: u, v0: v, u, v}; }, move(x, y, d){ if (aim && d) { const [u, v] = U2(x, y); aim.u = u; aim.v = v; } }, up(){ if (!aim) return; const dx = aim.u0 - aim.u, dy = aim.v0 - aim.v, L = Math.hypot(dx, dy); aim = null; if (L < 1.5) return; const p = Math.min(L, 30) / 30 * 85; shoot(dx / L * p, dy / L * p); }});
+addEventListener('keydown', e => { if (e.key === ' ' && /aim|roll/.test(phase)) { e.preventDefault(); flip(); } });
+app.onStart = o => { plan = o.mode === 'lab' ? [4, 5] : [0, 1, 2, 3, 4, 5]; hi = 0; total = 0; parT = 0; score = 0; pred = 0; results = [];
+  app.panel('이온 만들기', '<p>Na → Na⁺ (전자 1개 잃음)<br>Mg → Mg²⁺ (전자 2개 잃음)<br>Cl → Cl⁻ (전자 1개 얻음)<br>O → O²⁻ (전자 2개 얻음)</p><p>양성자 수는 그대로, 전자 수만 바뀌어요.</p>');
+  phase = 'ask'; H = HOLES[plan[0]]; form = H.bag[0]; place(); gq.innerHTML = ASK.o.map((t2, i) => `<button type="button" data-i="${i}">${t2}</button>`).join(''); gq.hidden = false;
+  gq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i === ASK.a) { pred = 1; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + ASK.ex, 'wow', 6); } else { sfx.bad(); talk('땡! ' + ASK.ex, 'worry', 6.5); } hole(); }); talk('먼저 예측해 보세요!', 'focus', 3); };
+/* ---------- 자동(시범·점검): 입자·이온·방향·세기·전극 바꿀 때를 모의로 찾는다 ---------- */
+function solve(){ const forms = []; H.bag.filter(k => !sunk.includes(k)).forEach(k => { forms.push(k); if (PT[k].ion) forms.push(PT[k].ion); }); const flips = H.flip && !H.lab ? [0, .5, .8, 1.1, 1.4, 1.7, 2, 2.4] : [0];
+  for (const f of forms) for (const fl of flips) for (let a = 0; a < 360; a += 2) for (const pw of [20, 30, 40, 50, 60, 70, 85]) { const b = {x: H.tee[0], y: H.tee[1], vx: Math.cos(a * Math.PI / 180) * pw, vy: Math.sin(a * Math.PI / 180) * pw, k: f}; let fd = false; for (let t = 0; t < 7; t += .01) { const ps0 = H.zone.plus, ps = fl && t >= fl ? {top: 'bottom', bottom: 'top', left: 'right', right: 'left'}[ps0] : ps0; const hp = sim(b, .01, ps); if (hp === 'oob') break; if (hp) { if (H.lab) { const toMinus = hp === H.hole2; if ((PT[f].q > 0) !== toMinus) break; } return {f, fl, vx: Math.cos(a * Math.PI / 180) * pw, vy: Math.sin(a * Math.PI / 180) * pw}; } if (Math.hypot(b.vx, b.vy) < 1 && !force(b, ps)[0] && !force(b, ps)[1]) break; } } return null; }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto && phase === 'ask' && (aw += dt) > .8) { aw = 0; gq.querySelector(`[data-i="${ASK.a}"]`).click(); return; }
+  if (auto && phase === 'aim' && (aw += dt) > .6) { aw = 0; if (!plan2) plan2 = solve() || {f: form, fl: 0, vx: 40, vy: 0}; const s2 = plan2; plan2 = null; flipped = false; form = s2.f; ball.k = form; bar(); shoot(s2.vx, s2.vy); ball.fl = s2.fl; ball.t = 0; }
+  if (phase === 'roll') { if (auto && ball.fl) { ball.t += dt; if (ball.t >= ball.fl && !flipped) flip(); } stepBall(dt); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function drawBall(g, x, y, r, k){ const P0 = PT[k]; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + r * .25, y + r * .35, r, r * .8, 0, 0, 7); g.fill(); if (P0.q) { Draw.glow(g, x, y, r * 2.2, P0.q > 0 ? '255,140,40' : '60,140,255', .45); } const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, P0.c); gr.addColorStop(1, Mascot.mix(P0.c, '#1a1a2a', .45)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke(); g.fillStyle = P0.c === '#2a6ae8' || P0.c === '#8a3ac8' ? '#fff' : '#1a1a2a'; g.font = `900 ${Math.round(r * (P0.s.length > 3 ? .62 : .8))}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P0.s, x, y + 1); g.textBaseline = 'alphabetic'; }
+/* 바탕(2026-11-15 다시 그림): 하늘에 뜬 초록 얼룩 → 미니골프장 둘레 정원(하늘 · 먼 나무줄 · 다듬은 둥근 덤불 · 깎은 잔디 줄무늬) */
+function garden(g, W, Hh){ const sk = g.createLinearGradient(0, 0, 0, Hh * .22); sk.addColorStop(0, '#8cc4ec'); sk.addColorStop(1, '#d4ecf6'); g.fillStyle = sk; g.fillRect(0, 0, W, Hh * .22);
+  g.fillStyle = '#4e8a4a'; g.beginPath(); g.moveTo(0, Hh * .22); for (let x = 0; x <= W; x += 30) g.lineTo(x, Hh * .2 - Math.abs(Math.sin(x * .021)) * Hh * .05 - Math.abs(Math.sin(x * .053)) * Hh * .025); g.lineTo(W, Hh * .24); g.lineTo(0, Hh * .24); g.closePath(); g.fill();
+  const gr2 = g.createLinearGradient(0, Hh * .22, 0, Hh); gr2.addColorStop(0, '#6aa85a'); gr2.addColorStop(1, '#4a8a3e'); g.fillStyle = gr2; g.fillRect(0, Hh * .22, W, Hh * .78); g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < W; x += 80) g.fillRect(x, Hh * .22, 40, Hh * .78);
+  for (let i = 0; i < 12; i++) { const x = (i * 157 + 40) % W, y = Hh * (.24 + (i % 2) * .02), r = 22 + (i % 3) * 8; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 6, y + r * .7, r, r * .3, 0, 0, 7); g.fill(); g.fillStyle = '#3e7a3a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#5a9a4e'; g.beginPath(); g.arc(x - r * .25, y - r * .3, r * .6, 0, 7); g.fill(); } }
+app.draw = (g, W, Hh) => { garden(g, W, Hh); if (phase === 'idle' || !H) return;
+  const v = view(), {sc, narrow} = v, [X0, Y0] = C2(0, 0), CW = 100 * sc, CHh = 60 * sc;
+  /* 나무 테두리와 잔디 */ g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, X0 - 6, Y0 - 2, CW + 24, CHh + 24, 14); g.fill(); g.fillStyle = '#7a4a22'; rr(g, X0 - 12, Y0 - 12, CW + 24, CHh + 24, 14); g.fill(); g.fillStyle = '#5a3412'; rr(g, X0 - 6, Y0 - 6, CW + 12, CHh + 12, 8); g.fill(); const gr = g.createLinearGradient(X0, Y0, X0 + CW, Y0 + CHh); gr.addColorStop(0, '#5ab85a'); gr.addColorStop(1, '#3a9a42'); g.fillStyle = gr; g.fillRect(X0, Y0, CW, CHh); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 10; i++) if (i % 2) g.fillRect(X0 + i * CW / 10, Y0, CW / 10, CHh);
+  /* 전극 구역 */ const z = H.zone, ps = plusSide(), [zx, zy] = C2(z.x, z.y), zw = z.w * sc, zh = z.h * sc; g.fillStyle = H.lab ? 'rgba(250,250,240,.75)' : 'rgba(255,255,255,.08)'; g.fillRect(zx, zy, zw, zh); if (H.lab) { g.fillStyle = 'rgba(120,120,100,.25)'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText('질산 칼륨 수용액에 적신 거름종이', zx + zw / 2, zy + zh - 8); }
+  const plate = (side, plus) => { const P = {top: [zx, zy - 6, zw, 6], bottom: [zx, zy + zh, zw, 6], left: [zx - 6, zy, 6, zh], right: [zx + zw, zy, 6, zh]}[side]; const T2 = 5; if (side === 'top') { P[1] -= T2; P[3] += T2; } else if (side === 'bottom') P[3] += T2; else if (side === 'left') { P[0] -= T2; P[2] += T2; } else P[2] += T2;   /* 전극판(2026-11-15): 가는 선 → 두께 있는 금속판(빛 · 그림자 · 둥근 끝) */
+    g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, P[0] + 2, P[1] + 3, P[2], P[3], 4); g.fill(); const gg = g.createLinearGradient(P[0], P[1], P[0] + (P[2] < P[3] ? P[2] : 0), P[1] + (P[2] < P[3] ? 0 : P[3])); gg.addColorStop(0, plus ? '#ffb0a4' : '#a8ccff'); gg.addColorStop(.5, plus ? '#e0483a' : '#3a6ae0'); gg.addColorStop(1, plus ? '#9a1a1a' : '#1a3aa0'); g.fillStyle = gg; rr(g, P[0], P[1], P[2], P[3], 4); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; const cx = P[0] + P[2] / 2, cy = P[1] + P[3] / 2 + 5; for (let k = -1; k <= 1; k++) g.fillText(plus ? '+' : '−', side === 'top' || side === 'bottom' ? cx + k * zw * .3 : cx, side === 'left' || side === 'right' ? cy + k * zh * .3 : cy); };
+  const opp = {top: 'bottom', bottom: 'top', left: 'right', right: 'left'}; plate(ps, true); plate(opp[ps], false); if (H.flip) { g.fillStyle = 'rgba(0,0,0,.55)'; g.font = '800 10.5px sans-serif'; g.textAlign = 'center'; g.fillText(flipped ? '(전극이 바뀌었어요)' : '', zx + zw / 2, zy + 14); }
+  /* 벽: 나무 각목(그림자 · 윗면 밝게 · 나뭇결) */ for (const [x, y, w, h] of H.walls) { const [a, b] = C2(x, y), ww = w * sc, hh = h * sc; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(a + 4, b + 5, ww, hh); const wg = g.createLinearGradient(a, b, a + ww, b); wg.addColorStop(0, '#b07a42'); wg.addColorStop(1, '#7a4a22'); g.fillStyle = wg; g.fillRect(a, b, ww, hh); g.strokeStyle = 'rgba(60,30,10,.35)'; g.lineWidth = 1; for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(a + ww * k / 3, b + 2); g.lineTo(a + ww * k / 3 + 1, b + hh - 2); g.stroke(); } g.fillStyle = '#c8945a'; g.fillRect(a, b, ww, 3); g.strokeStyle = '#4a2a10'; g.lineWidth = 1.5; g.strokeRect(a, b, ww, hh); }
+  /* 구멍과 깃발 */ [H.hole, H.hole2].forEach((hp, i) => { if (!hp) return; const [a, b] = C2(...hp); g.fillStyle = '#1a2a12'; g.beginPath(); g.ellipse(a, b, HR * sc, HR * sc * .85, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, HR * sc, HR * sc * .85, 0, Math.PI * .1, Math.PI * .9); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(a + 2, b); g.lineTo(a + 5 * sc, b + 2); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - 9 * sc); g.stroke(); const lab = H.lab ? ((hp === H.hole) === (ps === 'left') ? '(+)극 쪽' : '(−)극 쪽') : '⛳'; g.fillStyle = H.lab ? ((hp === H.hole) === (ps === 'left') ? '#c82a2a' : '#2a5ad8') : '#ff4a4a'; g.beginPath(); g.moveTo(a, b - 9 * sc); g.lineTo(a + 4.5 * sc, b - 7.5 * sc); g.lineTo(a, b - 6 * sc); g.fill(); if (H.lab) { g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(lab, a + (i ? -6 : 6) * sc * .5, b + HR * sc + 14); } });
+  /* 티 */ const [tx, ty] = C2(...H.tee); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(tx, ty, 3 * sc, 0, 7); g.fill();
+  /* 자취 */ g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.setLineDash([3, 4]); g.beginPath(); trail.forEach(([x, y], i) => { const [a, b] = C2(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); g.setLineDash([]);
+  /* 공 */ if (ball && phase !== 'pause' || ball && H.lab) { const [bx, by] = C2(ball.x, ball.y); drawBall(g, bx, by, Math.max(9, BR * sc * 1.4), ball.k); if (aim) { const dx = aim.u0 - aim.u, dy = aim.v0 - aim.v, L = Math.min(Math.hypot(dx, dy), 30); if (L > 1) { const a = Math.atan2(dy, dx); Draw.arrow(g, bx, by, bx + Math.cos(a) * L * sc * 1.2, by + Math.sin(a) * L * sc * 1.2, '#ffe14a', 4); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.fillText(`세기 ${Math.round(L / 30 * 100)} %`, bx, by - 22); } } }
+  /* HUD: 공 카드 */ const P0 = PT[ball ? ball.k : form], cw = narrow ? W - 20 : 300, cx = narrow ? 10 : W - cw - 14, cy = narrow ? 52 : 58; g.fillStyle = 'rgba(255,252,240,.95)'; rr(g, cx, cy, cw, narrow ? 56 : 56, 12); g.fill(); g.strokeStyle = '#1a3a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a3a1a'; g.textAlign = 'left'; g.font = '900 14px sans-serif'; g.fillText(`${P0.s} · ${P0.n}`, cx + 12, cy + 22); g.font = '800 11.5px sans-serif'; g.fillStyle = P0.q > 0 ? '#c8541a' : P0.q < 0 ? '#2a5ad8' : '#3a5a3a'; g.fillText(`${P0.kind}${P0.p ? ` · 양성자 ${P0.p} · 전자 ${P0.e}` : ''} · 전하 ${P0.q > 0 ? '+' + (P0.q > 1 ? P0.q : '') : P0.q < 0 ? '−' + (P0.q < -1 ? -P0.q : '') : '없음'}`, cx + 12, cy + 42);
+  g.fillStyle = 'rgba(10,30,10,.75)'; rr(g, narrow ? 10 : 14, narrow ? Hh - 108 : 58, narrow ? 150 : 170, 30, 8); g.fill(); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.fillText(`${H.n.split(' · ')[0]} · ${strokes}타 / 기준 ${H.par}`, (narrow ? 10 : 14) + 10, (narrow ? Hh - 108 : 58) + 20);
+  if (phase === 'ask') { const bw = Math.min(W - 24, 580), bx = (W - bw) / 2, by = Hh * .36; g.fillStyle = 'rgba(20,50,20,.94)'; rr(g, bx, by, bw, 92, 14); g.fill(); g.fillStyle = '#ffe14a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측', W / 2, by + 22); g.fillStyle = '#fff'; g.font = `900 ${narrow ? 14 : 17}px sans-serif`; wrap(g, ASK.q, bw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, by + 50 + i * 22)); }
+  if (say) { const fs = narrow ? 12 : 13, bw = narrow ? W - 20 : Math.min(W - 360, 560), bx = narrow ? 10 : 200, by = narrow ? 112 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 64).slice(0, 4), bh = Math.max(54, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#1a3a1a'; g.lineWidth = 2; g.stroke(); const im = CAD[face] || CAD.happy; if (im.complete) g.drawImage(im, bx + 3, by + 2, 46, Math.min(60, bh - 4)); g.fillStyle = '#1a3a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, Hh, tm) => { const gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#9ad0f0'); gr.addColorStop(1, '#3a9a42'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh); g.fillStyle = '#c82a2a'; g.fillRect(W * .2, Hh * .2, W * .6, 8); g.fillStyle = '#2a5ad8'; g.fillRect(W * .2, Hh * .8, W * .6, 8); const t = (tm * .4) % 1, x = W * .1 + t * W * .8; drawBall(g, x, Hh * .5 + Math.pow(Math.max(0, t - .2), 2) * Hh * .6, 18, 'Na+'); drawBall(g, x, Hh * .5 - Math.pow(Math.max(0, t - .2), 2) * Hh * .6, 18, 'Cl-'); };
+app.demo = [
+  {say: '아래 단추에서 공을 고르고, ⚡ 단추로 전자를 잃거나 얻게 해 <b>이온</b>으로 바꿀 수 있어요.', wait: 5000},
+  {say: '공을 누른 채 <b>뒤로 끌었다 놓으면</b> 쳐요. 전극판 사이에서 양이온은 (−)극 쪽, 음이온은 (+)극 쪽으로 휘어요!', wait: 5600}];
+</script>
+</body>
+</html>

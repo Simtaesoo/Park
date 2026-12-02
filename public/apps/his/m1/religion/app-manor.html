@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 장원의 한 해</title>
+<meta name="description" content="중세 장원의 농노 가족이 되어 기도서 달력 그림 속 열두 달을 보내는 일꾼 놓기 게임. 달마다 가족 셋을 영주의 직영지(부역) · 내 밭(삼포제) · 숲 · 교회(축일)에 나눠 보내고, 십일조 · 지대 · 방앗간 사용료를 내며 겨울을 넘긴다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.mn-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.mn-ui > *{pointer-events:auto}
+.mn-hud{position:absolute;left:10px;top:10px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.mn-hud span{background:rgba(246,239,220,.95);color:#1a2350;border:2px solid #1a2350;border-radius:6px;padding:3px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #8a6418}
+.mn-hud span.low{background:#ffd8cc}
+.mn-hud b{font:900 15px var(--f-display)}
+.mn-next{position:absolute;right:10px;bottom:10px;min-height:54px;min-width:128px;border-radius:10px;border:3px solid #1a2350;background:linear-gradient(#f0c858,#c8962a);color:#1a2350;font:900 16px var(--f-display);box-shadow:0 4px 0 #6a4a10;padding:6px 14px}
+.mn-next small{display:block;font:700 11.5px var(--f-body)}
+.mn-say{position:absolute;left:max(540px,calc(50% - 100px));right:160px;bottom:14px;pointer-events:none!important;background:#f6efdc;color:#1a2350;border:2px solid #1a2350;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.mn-say.on{opacity:1}.mn-say.bad{background:#ffd8cc}.mn-say.good{background:#e0f0d0}
+.mn-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,30,.62);z-index:6;padding:14px}
+.mn-ev[hidden]{display:none}
+.mn-ev .c{max-width:580px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#1a2350;border:3px solid #1a2350;border-radius:6px;padding:16px 18px;background:linear-gradient(#fbf4e2,#ebdcb8);box-shadow:0 0 0 5px #e0b63a,0 0 0 8px #c8402a,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.mn-ev .art svg{width:110px;height:auto}
+.mn-ev h3{margin:0 0 6px;font:900 21px var(--f-display);color:#c8402a;letter-spacing:1px}
+.mn-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.mn-ev ul{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.55}
+.mn-ev .chs{display:grid;gap:6px;margin:6px 0}
+.mn-ev .chs button{text-align:left;border:2px solid #1a2350;border-radius:6px;background:#fffaf0;padding:8px 10px;font:700 14px var(--f-body);color:#1a2350;box-shadow:0 3px 0 #8a6418;min-height:44px}
+.mn-ev .chs button small{display:block;font-weight:400;font-size:12.5px;color:#4a4a5a}
+.mn-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:6px;background:#1a2350;color:#f6efdc;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #0a0e22}
+@media (max-width:640px){.mn-hud span{font-size:11.5px;padding:2px 6px}.mn-hud b{font-size:13px}.mn-ev .c{grid-template-columns:1fr}.mn-ev .art{display:none}.mn-next{min-width:110px;min-height:48px;font-size:14px}.mn-say{left:10px;right:10px;top:104px;bottom:auto;font-size:13px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+.side .note-list li{font-size:13px;line-height:1.5;margin:3px 0}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 장원의 한 해 (역사① 3단원 5차시 · 중세 유럽: 교회와 봉건제) — 기도서 달력 속 일꾼 놓기 =====================
+   착안(원리만): 일꾼 놓기 보드게임(달마다 적은 일손을 어디에 보낼지 고르는 '모자란 손'의 긴장)과 생존 관리. 상대는 의무(부역 · 십일조 · 지대 · 사용료)와 겨울 · 굶주림.
+   2-2 문명의 강(복셀 블록 짓기)과 같은 농사 소재지만 조작(일꾼 놓기 · 차례제)과 그림체(기도서 달력)를 바꾸고, 초점을 '누구에게 무엇을 바치나'에 둔다(지시 12).
+   역사 지식이 곧 규칙(지시 14):
+   · 장원 · 농노: 영주의 땅에서 농노가 일했고 장원을 마음대로 떠날 수 없었다. 달마다 영주의 직영지에서 부역(거두는 달은 두 사람 — 수확 부역). 모자라면 벌금 · 영주의 신뢰 ↓.
+   · 봉건제 = 사람과 사람의 약속(보호 ↔ 충성): 3월 마자르 · 바이킹 기병이 오면, 영주의 신뢰가 있으면 기사들이 성으로 피하게 해 준다.
+   · 교회: 축일(부활절 · 성 미카엘 · 성탄)에는 미사, 거둔 곡식의 10분의 1을 십일조로. 성 미카엘 축일(9월 29일)에 지대.
+   · 영주의 방앗간: 곡식은 영주의 방앗간에서 빻고 사용료를 냈다 — 몰래 쓰는 손 맷돌은 빼앗기기도 했다.
+   · 삼포제: 가을밭(밀 · 호밀, 지난 10월에 뿌림) · 봄밭(보리 · 귀리 · 콩) · 쉬는 밭(가축이 풀을 뜯고 거름). 봄밭은 거름 → 봄갈이 → 씨 → 김매기 → 거두기. 무거운 쟁기는 소 여러 마리가 끌어 한 집에 한 사람만.
+   · 1315 모드: 유럽 대기근(1315~1317, 여름 내내 비) — 흉년에도 십일조 · 부역은 그대로.
+   모형의 한계: 숫자(곡식 · 땔감 · 벌금)는 게임용이고 장원마다 의무가 달랐다. 달 그림은 15세기 기도서 달력의 짜임을 본떠 새로 그린 것이고, 그런 그림은 공작 같은 귀족이 주문해 농민이 깔끔하고 평화로워 보인다. */
+const D = Draw;
+const DAD = {hat: 'hood', hatColor: '#7a6a4a', coat: 'tunic', robe: '#8a5a32', trim: '#c8b080', sash: '#4a3a2a', beard: 'short', pants: '#5a4a3a', face: 'smile'};
+const MOM = {hat: 'hood', hatColor: '#d8d0c0', coat: 'po', robe: '#a8402a', trim: '#e8dcc0', sash: '#5a3a2a', face: 'smile'};
+const KID = {hairStyle: 'short', hair: '#8a5a32', coat: 'tunic', robe: '#6a8a4a', trim: '#c8b080', sash: '#4a3a2a', pants: '#5a4a3a', face: 'happy'};
+const LORD = {hat: 'nasal', coat: 'tunic', robe: '#2a4a9a', trim: '#e0b63a', sash: '#8a2a2a', armor: true, beard: 'short', face: 'focus'};
+const PRIEST = {hat: 'hood', hatColor: '#2a2a2a', coat: 'po', robe: '#2a2a2a', trim: '#e8dcc0', sash: '#e8dcc0', face: 'smile', prop: 'scroll'};
+const REEVE = {hat: 'hood', hatColor: '#3a6a3a', coat: 'tunic', robe: '#4a7a4a', trim: '#e0b63a', sash: '#3a2a1a', beard: 'long', face: 'focus', pants: '#4a3a2a'};
+const FAM = [{k: 'dad', n: '아버지', look: DAD, s: 1}, {k: 'mom', n: '어머니', look: MOM, s: 1}, {k: 'kid', n: '아들', look: KID, s: .82}];
+/* 달: 일 · 부역 · 축일 · 추위 · 내 밭 일(자리 수) */
+const MONTHS = [
+  {n: '1월', t: '불 쬐기 · 연장 고치기', task: 'mend', cap: 1, td: '쟁기 · 연장 고치기 (봄갈이 +)', cor: 1, cold: 1},
+  {n: '2월', t: '거름 내기', task: 'manure', cap: 2, td: '봄밭에 거름 (사람마다 +)', cor: 1, cold: 1},
+  {n: '3월', t: '봄갈이', task: 'plough', cap: 1, td: '봄밭 갈기 (무거운 쟁기 — 한 사람만)', cor: 1, ev: 'raid'},
+  {n: '4월', t: '봄 씨 뿌리기 · 부활절', task: 'sow', cap: 2, td: '보리 · 귀리 · 콩 씨', cor: 1, feast: '부활절'},
+  {n: '5월', t: '김매기', task: 'weed', cap: 2, td: '가을밭 · 봄밭 김매기', cor: 1, ev: 'hunt'},
+  {n: '6월', t: '건초 베기', task: 'hay', cap: 2, td: '건초 (겨울에 소 먹이 → 가을갈이)', cor: 1},
+  {n: '7월', t: '가을밭 거두기', task: 'reapW', cap: 2, td: '밀 · 호밀 거두기', cor: 2},
+  {n: '8월', t: '봄밭 거두기', task: 'reapS', cap: 2, td: '보리 · 귀리 · 콩 거두기 → 십일조', cor: 2},
+  {n: '9월', t: '타작 · 성 미카엘 축일', task: 'thresh', cap: 2, td: '타작 (사람마다 곡식 +2)', cor: 1, feast: '성 미카엘 축일', ev: 'mill'},
+  {n: '10월', t: '가을갈이 · 가을 씨', task: 'sowW', cap: 1, td: '내년 가을밭 갈고 밀 씨 (한 사람만)', cor: 1},
+  {n: '11월', t: '돼지 몰고 숲으로', task: null, cap: 0, td: '', cor: 1, cold: 1, pig: 1},
+  {n: '12월', t: '도축 · 성탄', task: 'slaughter', cap: 1, td: '돼지 잡아 소금에 절이기', cor: 0, feast: '성탄', cold: 1}];
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-manor', theme: 'hours', immersive: true, dark: true, back: '../index.html#u3',
+  title: '장원의 한 해', unit: '역사① 3단원 5차시 · 중세 유럽: 교회와 봉건제',
+  lead: '장원의 농노 가족이 되어 기도서 달력 속 열두 달을 보내요. 달마다 가족 셋을 <b>영주의 직영지(부역)</b> · <b>내 밭</b> · <b>숲</b> · <b>교회</b>에 나눠 보내고, 십일조 · 지대를 내며 겨울을 넘기세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, DAD)),
+    say: ['우리 가족은 영주님 장원의 농노. 마음대로 떠날 수 없지.', '영주님 밭 부역, 교회 십일조, 그리고 우리 밭 — 일손은 셋뿐!', '열두 달을 버텨 봅시다. 겨울엔 땔감도 있어야 해요.'],
+    symbols: ['十', '♜', '1/10', '부역', '삼포제', '축일', '장원', '★']},
+  modes: [{key: 'year', name: '농노의 한 해', desc: '1100년 무렵 · 보통 해', icon: '🌾'}, {key: 'famine', name: '1315 비 오는 해', desc: '유럽 대기근 — 수확이 반쯤', icon: '🌧️'}],
+  howto: ['가족(아래)을 눌러 고르고 그림 속 <b>자리</b>를 눌러 보내요(끌어도 돼요). 보낸 사람을 다시 누르면 돌아와요.', '<b>영주의 직영지</b>: 달마다 정해진 부역(빨간 숫자). 모자라면 벌금과 영주의 신뢰 ↓ — 신뢰가 0이면 땅을 빼앗겨요.', '<b>내 밭</b>: 그달의 일(거름 → 봄갈이 → 씨 → 김매기 → 거두기). <b>숲</b>: 땔감(겨울에 달마다 1). <b>교회</b>: 축일에는 미사.', '[한 달 보내기]를 누르면 가족이 일하고 곡식 3을 먹어요. 곡식이 바닥나면 굶주림 — 거두는 7월까지가 가장 힘들어요.'],
+  recap: '<b>봉건제</b>: 바이킹 · 마자르족 등의 침입이 잦아 왕이 나라를 지키기 어렵자, 땅을 주고 충성을 약속받는 관계가 퍼졌다(보호 ↔ 충성).<br><b>장원</b>: 영주의 땅에서 농노가 일했다. 농노는 영주의 직영지에서 부역하고 지대를 냈으며, 장원을 마음대로 떠날 수 없었다. 방앗간 · 화덕도 영주의 것을 쓰고 사용료를 냈다. 마을은 삼포제(가을밭 · 봄밭 · 쉬는 밭)로 땅을 돌려 썼다.<br><b>교회</b>: 사람들은 세례 · 결혼 · 장례를 교회에서 치르고, 수확의 10분의 1을 십일조로 바쳤다. 축일이 한 해의 달력을 이루었다. 성직자들은 사회를 기도하는 사람 · 싸우는 사람 · 일하는 사람으로 나누어 설명했다(그 설명을 만든 것은 ‘기도하는 사람’).<br><b>사료 비판</b>: 기도서 달력 그림은 공작이 주문한 값비싼 책이라 농민이 평화로워 보인다 — 1358년 자크리의 난 같은 농민 봉기도 있었다.',
+  startLabel: '1월을 맞다'
+});
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'mn-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'mn-hud'}); ui.appendChild(hud);
+const say = app.el('div', {class: 'mn-say'}); ui.appendChild(say);
+const nextB = app.el('button', {class: 'mn-next', type: 'button', id: 'mnNext'}); ui.appendChild(nextB);
+const ev = app.el('div', {class: 'mn-ev', hidden: ''}); ui.appendChild(ev);
+[ev, nextB].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+let sayT = 0; function tell(m, k){ say.innerHTML = m; say.className = 'mn-say on ' + (k || ''); sayT = 3.6; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 140}, o))); pimgC.set(key, im); } return im; }
+function newGame(mode){ G = {mode, m: 0, grain: mode === 'famine' ? 24 : 20, wood: 2, pig: mode === 'famine' ? 2 : 1, hay: 0, favor: 3, faith: 3, tools: 0, man: 0, plough: 0, sow: 0, weed: 0, reapW: 0, reapS: 0, sowW: 0, hW: 0, hS: 0, place: {}, sel: null, log: [], over: false, pause: true, fx: [], turn: 0, fines: 0, tithe: 0, rent: 0};
+  buildSide(); renderHud(); card('장원에 새해가 밝았다', `<p>${mode === 'famine' ? '1315년, 봄부터 비가 그치지 않는다. 여름 내내 비가 오면 곡식이 썩는다 — 그래도 십일조와 부역은 그대로다.' : '1100년 무렵, 북프랑스의 어느 장원. 성에는 영주와 기사, 언덕 위에는 교회, 그 아래 마을과 세 개의 큰 밭.'}</p><p>우리 가족은 <b>농노</b> — 일손은 아버지 · 어머니 · 아들 셋. 지난해 남은 곡식 <b>${G.grain}</b>으로 시작해요 — 거두는 7월까지는 모아 둔 것만 먹어야 해요(봄의 배고픈 때). 달마다 셋을 나눠 보내 12월까지 버티세요.</p>`, REEVE); }
+function card(t, html, look, next, chs){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${chs ? `<div class="chs">${chs.map((c, k) => `<button type="button" class="mn-ch" data-k="${k}"><b>${c.n}</b><small>${c.d}</small></button>`).join('')}</div>` : ''}</div>${chs ? '' : '<button type="button" class="ok" id="mnOk">계속</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (chs) ev.querySelectorAll('.mn-ch').forEach(b => b.onclick = () => { chs[+b.dataset.k].f(); go(); }); else { const ok = ev.querySelector('#mnOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* ---------- 자리 ---------- */
+const M = () => MONTHS[G.m];
+function spots(){ const m = M(), S = [{k: 'cor', n: '영주의 직영지', d: m.cor ? `부역 ${m.cor}명` : '성탄 — 부역 쉼', cap: 3, need: m.cor}];
+  if (m.task) S.push({k: 'field', n: '내 밭', d: m.td, cap: m.cap}); S.push({k: 'forest', n: '숲', d: m.pig ? '돼지 도토리 · 땔감' : '땔감 줍기', cap: 2});
+  if (m.feast) S.push({k: 'church', n: '교회', d: `${m.feast} 미사`, cap: 1, need: 1}); return S; }
+const placedAt = k => FAM.filter(f => G.place[f.k] === k);
+function placeTo(f, k){ if (!G || G.pause || G.over) return; const sp = spots().find(s => s.k === k); if (!sp) return; if (G.place[f.k] === k) return; if (placedAt(k).length >= sp.cap) { tell(`${sp.n}: 자리가 다 찼어요(${sp.cap}명)`, 'bad'); return; } G.place[f.k] = k; G.sel = null; app.sfx.pop(); renderHud(); }
+function unplace(f){ delete G.place[f.k]; app.sfx.click(); renderHud(); }
+/* ---------- 한 달 보내기 ---------- */
+const famine = () => G.mode === 'famine';
+function endMonth(){ if (!G || G.pause || G.over) return; const m = M(), n = k => placedAt(k).length, out = [];
+  /* 부역 */ const c = n('cor'); if (c < m.cor) { const miss = m.cor - c; G.favor -= miss; G.grain -= 2 * miss; G.fines += 2 * miss; out.push(`부역이 ${miss}명 모자람 → 벌금 곡식 −${2 * miss}, 영주의 신뢰 −${miss}`); } else if (m.cor) { if (c > m.cor && G.favor < 5) { G.favor++; out.push('부역을 더 해 영주의 신뢰 +1'); } else out.push(`부역 ${m.cor}명 — 영주의 직영지를 갈고 거둠`); }
+  /* 내 밭 */ const f = Math.min(n('field'), m.cap || 0);
+  if (m.task === 'mend') { G.tools += f; if (f) out.push('쟁기 · 연장을 고침 (봄갈이 때 +)'); }
+  if (m.task === 'manure') { G.man += f; if (f) out.push(`봄밭에 거름 ${f}번`); }
+  if (m.task === 'plough') { G.plough = f; if (f) out.push(`봄밭을 갈았다${G.tools ? ' — 고친 쟁기로 깊이!' : ''}`); else out.push('봄밭을 갈지 못함'); }
+  if (m.task === 'sow') { G.sow = f; if (f) out.push(`보리 · 귀리 · 콩 씨 ${f}번`); }
+  if (m.task === 'weed') { G.weed = f; if (f) out.push(`김매기 ${f}번 (두 밭 모두)`); }
+  if (m.task === 'hay') { G.hay += 2 * f; if (f) out.push(`건초 +${2 * f}`); }
+  if (m.task === 'reapW') { const base = 10 + 2 * G.weed, fac = [.3, .75, 1][f], rain = famine() ? .6 : 1; G.hW = Math.round(base * fac * rain); G.grain += G.hW; out.push(`가을밭(밀 · 호밀) 거둠 +${G.hW}${f < 2 ? ' — 일손이 모자라 이삭이 남음' : ''}${famine() ? ' (비에 썩음)' : ''}`); }
+  if (m.task === 'reapS') { const base = 2 + 2 * Math.min(2, G.man) + G.plough * (4 + 2 * Math.min(1, G.tools)) + 2 * G.sow + G.weed, fac = [.3, .75, 1][f], rain = famine() ? .6 : 1; G.hS = Math.round(base * fac * rain); G.grain += G.hS;
+    G.tithe = Math.round((G.hW + G.hS) / 10); G.grain -= G.tithe; out.push(`봄밭(보리 · 귀리 · 콩) 거둠 +${G.hS}`, `교회에 십일조(10분의 1) −${G.tithe}`); }
+  if (m.task === 'thresh') { G.grain += 2 * f; if (f) out.push(`타작 +${2 * f}`); }
+  if (m.task === 'sowW') { G.sowW = f && G.hay >= 2 ? 2 : f ? 1 : 0; out.push(G.sowW === 2 ? '내년 가을밭에 밀 씨 — 건초 먹은 소가 힘차게!' : G.sowW ? '밀 씨를 뿌렸지만 소가 굶어 얕게 갊(건초 모자람)' : '내년 가을밭에 씨를 못 뿌림'); }
+  if (m.task === 'slaughter') { const k = Math.min(f ? G.pig : 0, 3); G.grain += 4 * k; G.pig -= k; if (k) out.push(`돼지 ${k}마리를 잡아 소금에 절임 (먹을거리 +${4 * k})`); }
+  /* 숲 */ const w = n('forest'); if (w) { if (m.pig) { const add = Math.min(w, 2); G.pig += add; G.wood += w; out.push(`숲에서 돼지가 도토리를 먹고 살찜 (+${add}) · 땔감 +${w}`); } else { G.wood += 2 * w; out.push(`땔감 +${2 * w}`); } }
+  /* 교회 */ if (m.feast) { if (n('church')) { G.faith = Math.min(5, G.faith + 1); out.push(`${m.feast} 미사에 갔다`); } else { G.faith -= 2; G.favor -= 1; out.push(`${m.feast} 미사에 빠짐 → 신부님이 영주에게 알림(신뢰 −1)`); } }
+  if (m.n === '9월') { G.rent = 2; G.grain -= 2; out.push('성 미카엘 축일 — 영주에게 지대 곡식 −2'); }
+  if (m.n === '12월') out.push('성탄 — 영주에게 닭을 바침');
+  /* 추위 · 먹기 */ if (m.cold) { if (G.wood > 0) { G.wood--; out.push('땔감 −1 (불 쬐기)'); } else { G.grain -= 2; out.push('땔감이 없어 추위에 앓음 → 곡식 −2'); } }
+  G.grain -= 3; out.push('가족이 곡식 −3을 먹음');
+  G.log.push({m: m.n, out}); renderBook(); G.place = {}; G.sel = null;
+  const after = () => { if (G.grain < 0) return gameOver('굶주림', '곡식이 바닥났어요. 십일조 · 부역 · 지대를 내고 나면 남는 것이 적었어요.'); if (G.favor <= 0) return gameOver('영주가 땅을 거두었다', '부역을 자주 빠져 영주의 신뢰를 잃었어요 — 장원에서는 땅이 곧 영주와의 약속이었어요.');
+    if (G.m >= 11) return finishGame(); G.m++; event(); };
+  card(`${m.n} · ${m.t}`, `<ul>${out.map(x => `<li>${x}</li>`).join('')}</ul><p>곡식 ${G.grain} · 땔감 ${G.wood} · 돼지 ${G.pig} · 영주의 신뢰 ${G.favor} · 신앙 ${G.faith}</p>`, m.feast ? PRIEST : DAD, after); renderHud(); }
+function event(){ const m = M(); renderHud();
+  if (m.ev === 'raid') { const safe = G.favor >= 2; return card('3월 — 기병이 들이닥쳤다!', safe ? '<p>강 건너에서 기병이 몰려온다! 영주의 기사들이 마을 사람들을 <b>성 안으로</b> 피하게 해 주었다. 부역과 충성을 바친 대가 — 이것이 <b>보호와 충성의 약속</b>(봉건제)이다.</p>' : '<p>기병이 몰려왔지만 성문은 우리 가족에게 늦게 열렸다… 영주의 신뢰가 낮았다. 곡식 −5, 돼지 −1.</p>', LORD, () => { if (!safe) { G.grain -= 5; G.pig = Math.max(0, G.pig - 1); renderHud(); if (G.grain < 0) gameOver('굶주림', '약탈로 곡식을 잃었어요.'); } }); }
+  if (m.ev === 'hunt') return card('5월 — 영주의 매사냥', `<p>영주와 기사들이 매사냥을 하며 봄밭을 말발굽으로 밟고 지나갔다. ${G.favor >= 3 ? '집사가 밟힌 밭을 다시 갈게 해 주었다.' : '항의할 수도 없다 — 봄밭 곡식이 조금 줄겠다.'}</p><p>(기도서의 5월 그림에는 꽃 장식을 한 귀족들의 말 나들이가 그려져 있다.)</p>`, LORD, () => { if (G.favor < 3) G.man = Math.max(0, G.man - 1); });
+  if (m.ev === 'mill') return card('9월 — 곡식을 빻아야 한다', '<p>곡식은 <b>영주의 방앗간</b>에서만 빻아야 하고 사용료를 낸다. 집 안에 몰래 숨긴 손 맷돌이 있는데…</p>', REEVE, null,
+    [{n: '영주의 방앗간에 간다', d: '사용료 곡식 −2', f: () => { G.grain -= 2; tell('방앗간 사용료 곡식 −2', ''); renderHud(); }}, {n: '몰래 손 맷돌을 쓴다', d: '들키면 맷돌을 빼앗기고 신뢰 −2 · 벌금 −2 (열에 넷쯤 들킴)', f: () => { if (Math.random() < .4) { G.favor -= 2; G.grain -= 2; tell('집사에게 들켰다! 맷돌을 빼앗기고 신뢰 −2 · 벌금 −2', 'bad'); } else tell('들키지 않았다… 이번에는.', ''); renderHud(); if (G.favor <= 0) gameOver('영주가 땅을 거두었다', '방앗간 규칙을 어겨 영주의 신뢰를 잃었어요.'); }}]);
+  if (famine() && (m.n === '6월' || m.n === '7월')) return card(`${m.n} — 비가 그치지 않는다`, '<p>1315년 여름, 비가 몇 주째 내린다. 밀 이삭이 쓰러지고 썩는다. 그래도 <b>십일조와 부역은 그대로</b>다.</p>', PRIEST);
+  tell(`${m.n} · ${m.t} — 가족을 보내요`, ''); }
+function gameOver(t, why){ G.over = true; app.sfx.bad(); setTimeout(() => app.finish({stars: 0, title: t, summary: `${M().n}에 멈췄어요. ${why}<br>부역 · 십일조 · 지대 · 사용료 — 농노는 영주와 교회에 많은 것을 바쳤어요.`}), 300); }
+function finishGame(){ G.over = true; const next = G.sowW === 2 ? 6 : G.sowW ? 3 : -4, score = G.grain + 3 * G.pig + next + G.hay, stars = score >= (famine() ? 20 : 22) ? 3 : score >= (famine() ? 11 : 13) ? 2 : 1, k = 'm1-manor:best-' + G.mode, prev = app.store.get(k, 0); if (score > prev) app.store.set(k, score);
+  app.finish({stars, best: `${G.mode === 'famine' ? '1315' : '한 해'} ${score}점`, bestValue: score, title: G.mode === 'famine' ? (stars >= 3 ? '비 오는 해를 이겨 냈다' : '비 오는 해를 버텼다') : stars >= 3 ? '넉넉한 겨울' : stars >= 2 ? '한 해를 버텼다' : '겨우 버텼다',
+    summary: `12월까지 버텼어요 — 남은 곡식 ${G.grain} · 돼지 ${G.pig} · 건초 ${G.hay} · 내년 가을밭 ${G.sowW === 2 ? '튼튼히 뿌림' : G.sowW ? '얕게 뿌림' : '못 뿌림'} → ${score}점${prev ? ` (최고 ${Math.max(prev, score)})` : ''}<br>한 해 동안 바친 것: 십일조 ${G.tithe} · 지대 ${G.rent} · 벌금 ${G.fines} · 그리고 부역(달마다).<br>${G.mode === 'famine' ? '1315~1317년 대기근 때 유럽 인구의 1할 남짓이 죽었다고 보는 연구도 있어요.' : '보호와 충성의 약속(봉건제), 교회의 축일과 십일조가 한 해를 이루었어요.'}`}); }
+/* ---------- 화면 글 ---------- */
+let bookBox = null;
+function renderHud(){ if (!G) return; const m = M();
+  hud.innerHTML = `<span><b>${m.n}</b> ${m.t}</span><span class="${G.grain < 6 ? 'low' : ''}">곡식 <b>${G.grain}</b></span><span class="${G.wood < 1 ? 'low' : ''}">땔감 <b>${G.wood}</b></span><span>돼지 <b>${G.pig}</b></span><span>건초 <b>${G.hay}</b></span><span class="${G.favor <= 1 ? 'low' : ''}">영주의 신뢰 <b>${'★'.repeat(Math.max(0, G.favor))}${'☆'.repeat(Math.max(0, 5 - G.favor))}</b></span>`;
+  const left = FAM.filter(f => !G.place[f.k]).length; nextB.innerHTML = `한 달 보내기<small>${left ? `쉬는 사람 ${left}명` : '모두 보냄'}</small>`; nextB.disabled = !!G.over; }
+nextB.onclick = () => endMonth();
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>부역</b>: 영주의 직영지에서 달마다 일함(수확 달은 둘).</li><li><b>보호 ↔ 충성</b>: 침입 때 영주의 기사가 지켜 줌(신뢰가 있을 때).</li><li><b>십일조</b>: 거둔 곡식의 10분의 1은 교회로. <b>축일</b>: 부활절 · 성 미카엘 · 성탄 미사.</li><li><b>지대</b>(성 미카엘 축일) · <b>방앗간 사용료</b>.</li><li><b>삼포제</b>: 가을밭 · 봄밭 · 쉬는 밭. 봄밭은 거름 → 갈기 → 씨 → 김매기 → 거두기.</li><li>무거운 쟁기는 소 여러 마리 — 한 집에 한 사람.</li></ul>');
+  bookBox = app.panel('장부 — 달마다', '<ul class="note-list" style="padding-left:18px;margin:0"><li>아직 없어요</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">곡식 · 땔감 · 벌금 숫자는 게임용이고 장원마다 의무가 달랐어요. 달력 그림은 15세기 기도서의 짜임을 본떠 새로 그렸어요 — 그런 책은 공작 같은 귀족이 주문해 농민이 깔끔하고 평화로워 보여요(1358 자크리의 난 같은 봉기도 있었어요).</p>'); }
+function renderBook(){ if (bookBox) bookBox.innerHTML = `<ul class="note-list" style="padding-left:18px;margin:0">${G.log.slice().reverse().map(l => `<li><b>${l.m}</b> ${l.out.slice(0, 3).join(' · ')}</li>`).join('')}</ul>`; }
+/* ---------- 그리기: 기도서 달력 ---------- */
+let LY = null;
+const SPOT_POS = {cor: [.24, .66], field: [.53, .82], forest: [.84, .6], church: [.7, .3]};
+function layout(w, h){ const por = h > w * 1.05, top = por ? 92 : 50, bot = por ? 150 : 84, side = por ? 8 : Math.max(16, (w - 1100) / 2), pw = w - side * 2, ph = h - top - bot;
+  LY = {por, page: [side, top, pw, ph], arch: por ? 74 : 92, tray: [por ? 10 : side + 10, h - bot + (por ? 6 : 4), por ? w - 140 : 420, por ? bot - 70 : bot - 12]}; }
+function spotRect(k, i, n){ const [px, py, pw, ph] = LY.page, sy = py + LY.arch, sh = ph - LY.arch;
+  if (LY.por) { const cols = 2, rw = (pw - 30) / 2, rh = 88, r = Math.floor(i / cols), c = i % cols, gy = py + ph - (Math.ceil(n / 2)) * (rh + 8) - 6; return [px + 10 + c * (rw + 10), gy + r * (rh + 8), rw, rh]; }
+  const [fx, fy] = SPOT_POS[k], rw = Math.min(220, pw * .2), rh = 100; return [px + fx * pw - rw / 2, sy + fy * sh - rh / 2, rw, rh]; }
+function tokenPos(i){ const [tx, ty, tw, th] = LY.tray; const s = Math.min(th - 8, LY.por ? 66 : 74); return [tx + 10 + i * (s * .8 + 14), ty + 4, s * .78, s]; }
+function castle(g, x, y, s){ const W = '#f2ecdc', R = '#2a4aa8'; [[-1.4, 1.1], [1.4, 1.1], [-.5, 1.6], [.5, 1.4]].forEach(([dx, hh]) => { const tx = x + dx * s * 20, tw = s * 16, th = s * 46 * hh; g.fillStyle = W; g.fillRect(tx - tw / 2, y - th, tw, th); g.strokeStyle = '#8a8070'; g.lineWidth = 1; g.strokeRect(tx - tw / 2, y - th, tw, th); g.fillStyle = R; g.beginPath(); g.moveTo(tx - tw * .62, y - th); g.lineTo(tx, y - th - s * 26); g.lineTo(tx + tw * .62, y - th); g.fill(); g.fillStyle = '#e0b63a'; g.fillRect(tx - .8, y - th - s * 34, 1.6, s * 9); g.fillStyle = '#3a3a4a'; g.fillRect(tx - 2, y - th * .6, 4, 7); });
+  g.fillStyle = W; g.fillRect(x - s * 30, y - s * 30, s * 60, s * 30); g.fillStyle = '#3a3a4a'; g.beginPath(); g.arc(x, y - s * 6, s * 6, Math.PI, 0); g.fill(); g.fillRect(x - s * 6, y - s * 6, s * 12, s * 6); for (let k = -3; k <= 3; k++) { g.fillStyle = W; g.fillRect(x + k * s * 9 - s * 3, y - s * 36, s * 6, s * 7); } }
+function church(g, x, y, s){ g.fillStyle = '#e8dcc0'; g.fillRect(x - s * 30, y - s * 22, s * 46, s * 22); g.fillStyle = '#c8402a'; g.beginPath(); g.moveTo(x - s * 33, y - s * 22); g.lineTo(x - s * 7, y - s * 36); g.lineTo(x + s * 19, y - s * 22); g.fill(); g.fillStyle = '#e8dcc0'; g.fillRect(x + s * 14, y - s * 52, s * 14, s * 52); g.fillStyle = '#2a4aa8'; g.beginPath(); g.moveTo(x + s * 12, y - s * 52); g.lineTo(x + s * 21, y - s * 80); g.lineTo(x + s * 30, y - s * 52); g.fill(); g.strokeStyle = '#e0b63a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + s * 21, y - s * 80); g.lineTo(x + s * 21, y - s * 92); g.moveTo(x + s * 17, y - s * 88); g.lineTo(x + s * 25, y - s * 88); g.stroke(); g.fillStyle = '#3a3a4a'; g.beginPath(); g.arc(x + s * 21, y - s * 40, s * 3.5, Math.PI, 0); g.fill(); }
+function scene(g, x, y, w, h, t){ const m = G.m, season = [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][m]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const sky = g.createLinearGradient(0, y, 0, y + h * .5); sky.addColorStop(0, '#1e3aa0'); sky.addColorStop(1, '#8ab0e8'); g.fillStyle = sky; g.fillRect(x, y, w, h);
+  const hill = ['#7aa05a', '#5a8a3a', '#a89a4a', '#c8d0d8'][season], dk = ['#5a8a3a', '#3a6a2a', '#8a7a3a', '#a8b0b8'][season];
+  g.fillStyle = dk; g.beginPath(); g.moveTo(x, y + h * .5); g.quadraticCurveTo(x + w * .25, y + h * .22, x + w * .48, y + h * .46); g.quadraticCurveTo(x + w * .75, y + h * .3, x + w, y + h * .42); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.fill();
+  castle(g, x + w * .22, y + h * .38, Math.min(w, 900) / 900 * 1.6); church(g, x + w * .66, y + h * .5, Math.min(w, 900) / 900 * 1.3);
+  g.fillStyle = hill; g.beginPath(); g.moveTo(x, y + h * .56); g.quadraticCurveTo(x + w * .5, y + h * .46, x + w, y + h * .56); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.fill();
+  /* 세 밭: 가을밭 · 봄밭 · 쉬는 밭 (긴 띠 모양 지조) */ const fy = y + h * .6, fh = h * .38, fw = w * .64, fx0 = x + w * .06; const cols = {W: [['#6a9a3a', '#7aaa4a', '#8aba5a', '#5a8a3a', '#6a9a3a', '#d8b848', '#c8a038', '#8a6a3a', '#8a6a3a', '#6a5a3a', '#7a8a5a', '#d8dcd8'][m]], S: [['#8a6a3a', '#7a5a32', '#6a4a2a', '#7a8a4a', '#8aba5a', '#9aca6a', '#b8c050', '#d8b848', '#8a6a3a', '#8a6a3a', '#7a6a4a', '#d8dcd8'][m]], F: ['#8aa05a']};
+  [['W', '가을밭'], ['S', '봄밭'], ['F', '쉬는 밭']].forEach(([k, nm], i) => { const bx = fx0 + i * fw / 3, bw = fw / 3 - 8; g.fillStyle = cols[k][0]; g.beginPath(); g.moveTo(bx + 14, fy); g.lineTo(bx + bw + 4, fy); g.lineTo(bx + bw - 6, fy + fh); g.lineTo(bx - 4, fy + fh); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(40,30,10,.25)'; g.lineWidth = 1.5; for (let j = 1; j < 6; j++) { const a = j / 6; g.beginPath(); g.moveTo(bx + 14 + (bw - 10) * a, fy); g.lineTo(bx - 4 + (bw - 2) * a, fy + fh); g.stroke(); }
+    if (k === 'F') for (let q = 0; q < 4; q++) { const sx = bx + 20 + q * bw / 5, sy = fy + 18 + (q % 2) * 24; g.fillStyle = '#f4f0e8'; g.beginPath(); g.ellipse(sx, sy, 9, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(sx + 8, sy - 2, 3, 0, 7); g.fill(); }
+    D.text(g, nm, bx + bw / 2 + 4, fy + fh - 12, {size: 12, weight: 700, color: '#f6efdc', stroke: '#2a2a1a', strokeW: 3}); });
+  /* 숲 */ for (let k = 0; k < 9; k++) { const tx = x + w * (.76 + (k % 3) * .07), ty = y + h * (.5 + Math.floor(k / 3) * .12); g.fillStyle = season === 3 ? '#6a7a6a' : season === 2 ? ['#c87a2a', '#a8602a', '#6a8a3a'][k % 3] : '#2a5a2a'; g.beginPath(); g.arc(tx, ty, 16, 0, 7); g.fill(); g.fillStyle = '#4a3020'; g.fillRect(tx - 2, ty + 12, 4, 12); }
+  if (season === 3) { g.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 40; k++) { const sx = x + ((k * 97 + t * 30) % w), sy = y + ((k * 53 + t * 40) % h); g.fillRect(sx, sy, 2.5, 2.5); } }
+  if (famine() && (m >= 4 && m <= 7)) { g.strokeStyle = 'rgba(200,220,255,.5)'; g.lineWidth = 1.2; for (let k = 0; k < 60; k++) { const sx = x + ((k * 61 + t * 160) % w), sy = y + ((k * 37 + t * 400) % h); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 4, sy + 12); g.stroke(); } }
+  g.restore(); }
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000, [px, py, pw, ph] = LY.page, m = M();
+  g.fillStyle = '#121838'; g.fillRect(0, 0, w, h);
+  /* 양피지 쪽 + 금테 */ g.fillStyle = '#f4ead0'; g.fillRect(px - 6, py - 6, pw + 12, ph + 12); g.strokeStyle = '#e0b63a'; g.lineWidth = 5; g.strokeRect(px - 3, py - 3, pw + 6, ph + 6); g.strokeStyle = '#c8402a'; g.lineWidth = 2; g.strokeRect(px + 3, py + 3, pw - 6, ph - 6);
+  /* 아치(달 이름 · 별 하늘) */ const ah = LY.arch; const ag = g.createLinearGradient(0, py, 0, py + ah); ag.addColorStop(0, '#1a2a8a'); ag.addColorStop(1, '#2a4ac0'); g.fillStyle = ag; g.beginPath(); g.moveTo(px + 8, py + ah); g.quadraticCurveTo(px + pw / 2, py - ah * .35, px + pw - 8, py + ah); g.closePath(); g.fill();
+  for (let k = 0; k < 24; k++) { const sx = px + pw * (.15 + .7 * ((k * 37) % 100) / 100), sy = py + ah * (.45 + .45 * ((k * 53) % 100) / 100); g.fillStyle = '#e0b63a'; g.beginPath(); g.arc(sx, sy, 1.6, 0, 7); g.fill(); }
+  D.text(g, `${m.n} · ${m.t}`, px + pw / 2, py + ah * .62, {size: LY.por ? 17 : 22, weight: 900, color: '#f6efdc', stroke: '#1a2350', strokeW: 4});
+  const yr = [...Array(12)].map((_, i) => i); yr.forEach(i => { const a = Math.PI + (i + .5) / 12 * Math.PI, cx = px + pw / 2 + Math.cos(a) * pw * .44, cy = py + ah + Math.sin(a) * ah * .78; g.fillStyle = i < G.m ? '#e0b63a' : i === G.m ? '#fff4c0' : 'rgba(246,239,220,.35)'; g.beginPath(); g.arc(cx, cy, i === G.m ? 5 : 3.2, 0, 7); g.fill(); });
+  /* 그림 */ const sy0 = py + ah, sh = LY.por ? (ph - ah) - (Math.ceil(spots().length / 2)) * 96 - 14 : ph - ah - 8; scene(g, px + 8, sy0, pw - 16, sh, t);
+  /* 자리 */ const S = spots(); S.forEach((sp, i) => { const [x, y, rw, rh] = spotRect(sp.k, i, S.length), on = placedAt(sp.k), need = sp.need || 0, hi = (G.sel || dragF) && on.length < sp.cap;
+    g.fillStyle = 'rgba(0,0,0,.3)'; D.rr(g, x + 3, y + 4, rw, rh, 8); g.fill(); g.fillStyle = hi ? 'rgba(255,248,220,.97)' : 'rgba(246,239,220,.93)'; D.rr(g, x, y, rw, rh, 8); g.fill(); g.strokeStyle = hi ? '#c8402a' : '#e0b63a'; g.lineWidth = hi ? 3 : 2.5; g.stroke();
+    D.text(g, sp.n, x + 10, y + 16, {size: 15, weight: 900, color: '#1a2350', align: 'left'}); if (need) { const ok = on.length >= need; g.fillStyle = ok ? '#3a7a3a' : '#c8402a'; D.rr(g, x + rw - 44, y + 6, 36, 20, 6); g.fill(); D.text(g, `${on.length}/${need}`, x + rw - 26, y + 16, {size: 12, weight: 900, color: '#fff'}); }
+    D.text(g, sp.d, x + 10, y + 34, {size: 11.5, weight: 500, color: '#4a4a5a', align: 'left'});
+    const TS = LY.por ? 38 : 48, SW = TS * .8 + 8; for (let c = 0; c < sp.cap; c++) { const sx = x + 12 + c * SW; g.strokeStyle = 'rgba(26,35,80,.3)'; g.setLineDash([3, 3]); g.strokeRect(sx, y + rh - TS - 6, TS * .8, TS + 2); g.setLineDash([]); }
+    on.forEach((f, c) => { const im = pimg(f.k, f.look), s = TS * f.s; g.drawImage(im, x + 12 + c * SW + (TS * .8 - s * .76) / 2, y + rh - 4 - s, s * .76, s); }); });
+  /* 쟁반: 남은 가족 */ const [tx, ty, tw, th] = LY.tray; g.fillStyle = 'rgba(246,239,220,.12)'; D.rr(g, tx, ty, tw, th, 10); g.fill(); D.text(g, '가족', tx + 8, ty - 2, {size: 11, color: '#c8c0a8', align: 'left'});
+  FAM.forEach((f, i) => { if (G.place[f.k] || f === dragF) return; const [x, y, fw, fh] = tokenPos(i), s = fh * f.s; if (G.sel === f) D.glow(g, x + fw / 2, y + fh / 2, fh * .8, '255,230,140', .6); g.drawImage(pimg(f.k, f.look), x + (fw - s * .76) / 2, y + fh - s, s * .76, s); D.text(g, f.n, x + fw / 2, y + fh + 8, {size: 11.5, weight: 700, color: '#f6efdc'}); });
+  if (dragF && dragP) { const s = 70 * dragF.s; g.drawImage(pimg(dragF.k, dragF.look), dragP[0] - s * .38, dragP[1] - s * .8, s * .76, s); } };
+/* ---------- 누르기 · 끌기 ---------- */
+let dragF = null, dragP = null, downAt = null;
+function tokenAt(x, y){ for (let i = 0; i < FAM.length; i++) { const f = FAM[i]; if (G.place[f.k]) continue; const [tx, ty, tw, th] = tokenPos(i); if (x >= tx - 4 && x <= tx + tw + 4 && y >= ty - 4 && y <= ty + th + 12) return f; } return null; }
+function spotAt(x, y){ const S = spots(); for (let i = 0; i < S.length; i++) { const [sx, sy, rw, rh] = spotRect(S[i].k, i, S.length); if (x >= sx && x <= sx + rw && y >= sy && y <= sy + rh) return S[i]; } return null; }
+function placedTokenAt(x, y){ const S = spots(); for (let i = 0; i < S.length; i++) { const [sx, sy, rw, rh] = spotRect(S[i].k, i, S.length); const on = placedAt(S[i].k), TS = LY.por ? 38 : 48, SW = TS * .8 + 8; for (let c = 0; c < on.length; c++) { const bx = sx + 12 + c * SW; if (x >= bx && x <= bx + TS * .8 && y >= sy + rh - TS - 6 && y <= sy + rh) return on[c]; } } return null; }
+app.pointer({down(x, y){ if (!G || G.pause || G.over) return; downAt = [x, y]; const f = tokenAt(x, y); if (f) { dragF = f; dragP = [x, y]; return; } const pf = placedTokenAt(x, y); if (pf) { unplace(pf); return; } const sp = spotAt(x, y); if (sp && G.sel) placeTo(G.sel, sp.k); },
+  move(x, y, d){ if (dragF && d) dragP = [x, y]; },
+  up(x, y){ if (!dragF) return; const f = dragF, moved = downAt && Math.hypot(x - downAt[0], y - downAt[1]) > 8; dragF = null; dragP = null; if (moved) { const sp = spotAt(x, y); if (sp) placeTo(f, sp.k); } else { G.sel = G.sel === f ? null : f; app.sfx.click(); if (G.sel) tell(`${f.n} — 보낼 자리를 누르세요`); } }});
+app.onStart = o => newGame(o.mode || 'year');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('year'); ev.hidden = true; G.pause = false; app._ag = 1; } G.m = Math.floor(t / 3) % 12; G.place = {dad: 'cor', mom: spots().some(s => s.k === 'field') ? 'field' : 'forest'}; app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+const tokXY = k => { const i = FAM.findIndex(f => f.k === k), [x, y, fw, fh] = tokenPos(i); return [x + fw / 2, y + fh / 2]; };
+const spXY = k => { const S = spots(), i = S.findIndex(s => s.k === k), [x, y, rw, rh] = spotRect(k, i, S.length); return [x + rw / 2, y + rh / 2]; };
+app.onDemo = on => { if (on) { app._ag = 0; newGame('year'); ev.hidden = true; G.pause = false; } };
+app.demo = [
+  {say: '1월. 아래에 우리 가족 셋 — 그림 속 <b>자리</b>로 보내요. 빨간 숫자는 꼭 채울 <b>부역</b>이에요.', wait: 2600},
+  {say: '아버지를 <b>영주의 직영지</b>로 — 달마다 영주의 밭에서 일하는 부역.', drag: () => [tokXY('dad'), spXY('cor')], ms: 1100, wait: 900},
+  {say: '어머니는 <b>내 밭</b> — 1월엔 쟁기 · 연장 고치기(봄갈이 때 도움).', drag: () => [tokXY('mom'), spXY('field')], ms: 1100, wait: 900},
+  {say: '아들은 <b>숲</b>에서 땔감을 — 겨울엔 달마다 땔감 1이 필요해요.', drag: () => [tokXY('kid'), spXY('forest')], ms: 1100, wait: 900},
+  {say: '[한 달 보내기]를 누르면 가족이 일하고 곡식 3을 먹어요. 축일엔 교회, 8월엔 <b>십일조</b>, 9월엔 지대!', click: '#mnNext', wait: 2600}];
+window.__mn = {get G(){ return G; }, FAM, spots, placeTo, endMonth, step: dt => {}, ok: () => { const b = document.querySelector('#mnOk') || document.querySelector('.mn-ch'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

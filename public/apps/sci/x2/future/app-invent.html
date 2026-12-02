@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>센서 발명 공방 · 센서를 활용한 생활 발명품</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.iv{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none}
+.iv[hidden]{display:none!important}
+.iv > div{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff8ee;border:3px solid #3a2a6a;border-radius:12px;padding:4px 6px;color:#3a2a6a}
+.iv b{font-size:10.5px}
+.iv .row{display:flex;gap:3px;align-items:center}
+.iv button{font:inherit;font-weight:900;font-size:12.5px;min-height:38px;padding:0 8px;border-radius:9px;border:2px solid #3a2a6a;background:#fff;color:#3a2a6a;cursor:pointer}
+.iv .go{min-height:52px;font-size:15px;background:#7a5aff;color:#fff;border-color:#3a2a6a}
+.iv input[type=range]{width:min(170px,40vw);accent-color:#7a5aff}
+.iv button:focus-visible,.iv input:focus-visible{outline:3px solid #ff5ab4;outline-offset:2px}
+@media (max-width:620px){.iv > div{flex:1 1 44%}}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험2 [12과탐2-02-02] 센서를 활용한 생활 속 발명품 — 2차시 게임 '센서 발명 공방'(2026-11-07).
+     착안: 조립·발명 공방 게임(부품 조합 → 시험 → 평가)에서 원리만 얻음 — 인물·그림·과제는 모두 새로 만듦.
+     과학 규칙(슬라이드 2차시): 센서 발명품 = 센서(입력, 상황을 잼) + 규칙(처리, 센서 값을 기준값과 비교) + 작동 장치(출력). 센서 값이 인터넷으로 전해지면 사물인터넷.
+       평가 기준: 효과(목적을 얼마나 이루었나) · 효율(물·전기 낭비) · 안전 · 개선 가능성.
+       기록 예(모의): 스마트 화분 기준값 15 % → 알맞은 수분(30~70 %) 유지 72 %, 30 % → 100 %, 50 % → 81 %(물 준 뒤 70 % 넘음). 자동 독서등 200 lx 82 %, 350 lx 100 %(19.5시간), 500 lx 100 %(23.2시간) → 효과가 같으면 전기를 덜 쓰는 350 lx.
+       게임은 24시간을 0.1시간 단위로 흉내 내 같은 경향이 나오게 만든 모의 모형(흙이 마르는 빠르기·햇빛 곡선·교실 CO₂·밤 기온).
+     모형 한계: 센서 값의 흔들림·반응 지연·고장은 뺐다. 실제 발명품은 센서 위치·보정·전원도 시험해야 한다. -->
+<script>
+const SENS = {soil: '🌱 토양 수분', light: '💡 조도', co2: '🫧 CO₂', temp: '🌡 온도'}, ACTS = {pump: '💧 펌프', lamp: '🔆 전등', fan: '🌬 환기 팬', heat: '🔥 히터'};
+const TASK = [
+  {n: '스마트 화분', who: '여행을 자주 가는 손님', s: 'soil', a: 'pump', dir: '<', unit: '%', lo: 0, hi: 100, def: 15, min: 5, max: 70, step: 5, good: [30, 70], tip: '흙의 수분을 30~70 %로 지켜 주세요. 물은 아껴서!'},
+  {n: '자동 독서등', who: '밤늦게 공부하는 손님', s: 'light', a: 'lamp', dir: '<', unit: 'lx', lo: 0, hi: 1000, def: 200, min: 100, max: 600, step: 50, good: [300, 2000], tip: '공부 시간(7~23시)에 300 lx 이상 밝게. 전기는 아껴서!'},
+  {n: '교실 환기 알림', who: '보건 선생님', s: 'co2', a: 'fan', dir: '>', unit: 'ppm', lo: 400, hi: 2000, def: 1400, min: 600, max: 1600, step: 100, good: [0, 1000], tip: '수업 시간(9~16시) 교실 CO₂ 를 1000 ppm 아래로. 팬은 필요할 때만.'},
+  {n: '수도관 동파 방지', who: '산골 농장 할머니', s: 'temp', a: 'heat', dir: '<', unit: '℃', lo: -12, hi: 12, def: -4, min: -6, max: 8, step: 1, good: [0, 40], tip: '겨울밤 수도관 온도를 0 ℃ 위로. 히터 전기는 아껴서!'}];
+const MODES = {std: {}, iot: {}, eco: {}};
+const app = AppKit({
+  id: 'invent', title: '센서 발명 공방', unit: '고1 · 과학탐구실험2 · 02 미래 사회와 과학 · 2차시', back: '../../index.html', sim: 'sim.html#sensor', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#7a5aff', shirt: '#fff8ee', skin: '#f0c8a0', hair: '#c0302a', hairStyle: 'bun', eyes: 'goggles', face: 'happy', pose: 'wave', prop: 'wrench'}, say: ['발명 공방에 온 걸 환영해! 나는 공방장 새롬.', '센서(입력)로 상황을 재고, 규칙(처리)으로 기준값과 비교하고, 작동 장치(출력)로 움직여 — 이게 센서 발명품의 뼈대야.', '손님 고민마다 알맞게 조립하고, 24시간 시험으로 효과와 효율을 확인해 줘!'], symbols: ['📡', '⚙', '💡', '💧', 'IF', '📶']},
+  modes: [{key: 'std', icon: '🔧', name: '발명 의뢰', desc: '손님 4명'}, {key: 'iot', icon: '📶', name: 'IoT 원격', desc: '알림 기록이 함께'}, {key: 'eco', icon: '🌿', name: '절약 대회', desc: '효율 점수 2배'}],
+  lead: '센서 발명품 = <b>센서(입력)</b> + <b>규칙(처리: 센서 값 &lt; 또는 &gt; 기준값)</b> + <b>작동 장치(출력)</b>. 손님의 고민에 맞게 조립하고 <b>기준값</b>을 정한 뒤 24시간 시험! <b>효과</b>(목적 달성)와 <b>효율</b>(물·전기 아끼기)을 함께 따져요.',
+  howto: ['센서·규칙(< 또는 >)·작동 장치를 누를 때마다 바꿔요.', '기준값 막대로 언제 작동할지 정해요.', '🧪 24시간 시험 — 그래프로 효과(초록 범위 안 시간)와 작동 시간을 확인해요.', '효과 95 % 이상이면 납품! 같은 효과라면 덜 쓰는 기준값이 더 좋아요.'],
+  recap: '<b>센서 발명품</b>: 입력(센서) → 처리(기준값과 비교하는 규칙) → 출력(작동 장치). 기준값이 너무 낮거나 높으면 효과가 떨어지거나(흙이 지나치게 마름·수분 70 % 넘음) 낭비가 생겨요. 평가 기준: <b>효과·효율·안전·개선 가능성</b>. 센서 값을 인터넷으로 보내면 <b>사물인터넷(IoT)</b>.',
+  startLabel: '공방 열기', options: []
+});
+const {S, sfx} = app;
+const SR = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => SR[f] = Person.img(Person.svg({outfit: 'apron', color: '#7a5aff', shirt: '#fff8ee', skin: '#f0c8a0', hair: '#c0302a', hairStyle: 'bun', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 120})));
+const CU = [{outfit: 'trench', color: '#8a6a4a', skin: '#e8b48a', hair: '#141010', hairStyle: 'short', hat: 'fedora', hatColor: '#2a1a12'}, {outfit: 'uniform', color: '#2a3a5a', skin: '#f4d8b8', hair: '#3a2010', hairStyle: 'pony', eyes: 'glasses'}, {outfit: 'lab', color: '#fff', shirt: '#2fae6a', skin: '#c98a5c', hair: '#141010', hairStyle: 'bob'}, {outfit: 'apron', color: '#c0302a', skin: '#e8b48a', hair: '#c8c8c8', hairStyle: 'bun'}].map(o => Person.img(Person.svg(Object.assign({face: 'happy', pose: 'stand', size: 120}, o))));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ti = -1, Tk = null, cfg = {s: 'soil', dir: '<', a: 'pump', th: 15}, res = null, score = 0, okN = 0, aw = 0, prog = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 24시간 모의 ---------- */
+function simulate(T, c){ const pts = []; let x = T.s === 'soil' ? 55 : T.s === 'co2' ? 450 : T.s === 'temp' ? 4 : 0, on = false, onH = 0, good = 0, cnt = 0, acts = 0, unsafe = 0; const correct = c.s === T.s && c.a === T.a && c.dir === T.dir;
+  for (let h = 0; h <= 24; h += .1) { const sv = T.s === 'light' ? null : x; const sensVal = c.s === T.s ? (T.s === 'light' ? amb(h) : x) : 0;   /* 조도 센서는 창가에 두어 바깥 빛만 잰다(전등 빛을 재면 켜졌다 꺼졌다 반복) */ const trig = c.dir === '<' ? sensVal < c.th : sensVal > c.th; const wasOn = on; on = correct ? trig : (c.a === T.a ? trig : false);
+    if (T.s === 'soil') { if (on && !wasOn) { x += 35; acts++; } on = false; x -= (h > 9 && h < 17 ? 1.9 : 1.2) * .1; x = Math.max(0, x); if (x > 100) { x = 100; } if (x > 95) unsafe++; pts.push([h, x]); }
+    else if (T.s === 'light') { const lx = amb(h) + (on ? 400 : 0); if (on) onH += .1; pts.push([h, lx]); x = lx; }
+    else if (T.s === 'co2') { const occ = h >= 9 && h < 16; x += (occ ? 260 : -40) * .1 - (on ? 650 * .1 : 0); x = Math.max(420, x); if (on) onH += .1; pts.push([h, x]); }
+    else { const amb2 = -7 * Math.cos((h - 4) / 24 * Math.PI * 2) - 2; x += ((amb2 - x) * .35 + (on ? 6 : 0)) * .1; if (on) onH += .1; pts.push([h, x]); }
+    const inWin = T.s === 'light' ? (h >= 7 && h <= 23) : T.s === 'co2' ? (h >= 9 && h < 16) : true; if (inWin) { cnt++; const v = pts[pts.length - 1][1]; if (v >= T.good[0] && v <= T.good[1]) good++; } }
+  return {pts, eff: good / cnt, onH, acts, unsafe, correct}; }
+const amb = h => Math.max(0, 900 * Math.sin(Math.PI * (h - 6) / 13)) * (h > 6 && h < 19 ? 1 : 0) + 20;
+/* ---------- 조작 ---------- */
+const iv = app.el('div', {class: 'iv', hidden: ''}); app.stage.appendChild(iv); iv.addEventListener('pointerdown', e => e.stopPropagation());
+function renderIV(){ iv.innerHTML = `<div><b>① 센서 (입력)</b><button type="button" data-k="s">${SENS[cfg.s]}</button></div><div><b>② 규칙 (처리)</b><div class="row"><button type="button" data-k="dir">값 ${cfg.dir} 기준값</button></div><div class="row"><input type="range" id="th" min="${Tk.min}" max="${Tk.max}" step="${Tk.step}" value="${cfg.th}" aria-label="기준값"><span id="thv">${cfg.th} ${Tk.unit}</span></div></div><div><b>③ 작동 장치 (출력)</b><button type="button" data-k="a">${ACTS[cfg.a]}</button></div><div style="justify-content:center"><button type="button" class="go" id="go">🧪 24시간 시험</button>${res && res.pass ? '<button type="button" class="go" id="ship" style="background:#2fae6a">📦 납품</button>' : ''}</div>`;
+  iv.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'dir') cfg.dir = cfg.dir === '<' ? '>' : '<'; else { const L = Object.keys(k === 's' ? SENS : ACTS); cfg[k] = L[(L.indexOf(cfg[k]) + 1) % L.length]; } res = null; sfx.click(); renderIV(); });
+  const th = iv.querySelector('#th'); th.oninput = () => { cfg.th = +th.value; iv.querySelector('#thv').textContent = `${cfg.th} ${Tk.unit}`; res = null; }; iv.querySelector('#go').onclick = test; const sh = iv.querySelector('#ship'); if (sh) sh.onclick = ship; }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; ti = -1; score = 0; okN = 0; app.panel('발명 설계도', '<p>센서(입력) → 규칙(처리) → 작동 장치(출력)</p><p>규칙: 센서 값이 기준값보다 작으면/크면 작동</p><p>평가: 효과 · 효율 · 안전 · 개선 가능성</p><p>스마트 화분 30 % · 독서등 350 lx 가 기록 예의 최선</p>'); nextTask(); };
+function nextTask(){ ti++; if (ti >= TASK.length) return finish(); Tk = TASK[ti]; cfg = {s: 'soil', dir: '<', a: 'pump', th: Tk.def}; if (ti) { const ks = Object.keys(SENS); cfg.s = ks[(ks.indexOf(Tk.s) + 1) % 4]; } res = null; prog = 0; phase = 'build'; iv.hidden = false; renderIV(); app.setLevel(ti, TASK.length); talk(`🛎 ${Tk.who}: "${Tk.n}" — ${Tk.tip}`, 'focus', 5.5); }
+function test(){ if (phase !== 'build') return; const r = simulate(Tk, cfg); r.pass = r.correct && r.eff >= .95 && !r.unsafe; res = r; prog = 0; phase = 'test'; iv.hidden = true; sfx.whoosh(); }
+function afterTest(){ phase = 'build'; iv.hidden = false; renderIV(); const r = res; if (!r.correct) { sfx.bad(); talk(`🤔 조립이 맞지 않아요 — ${Tk.n}에는 ${SENS[Tk.s]} 센서, "값 ${Tk.dir} 기준값" 규칙, ${ACTS[Tk.a]} 이(가) 어울려요.`, 'worry', 6); return; }
+  const use = Tk.s === 'soil' ? `물 준 횟수 ${r.acts}번` : `작동 ${r.onH.toFixed(1)}시간`; if (r.pass) { sfx.ok(); talk(`✅ 효과 ${Math.round(r.eff * 100)} % · ${use}. 납품할 수 있어요! 더 아끼는 기준값도 시험해 볼까요?`, 'wow', 5); } else { sfx.bad(); talk(`❌ 효과 ${Math.round(r.eff * 100)} % · ${use}${r.unsafe ? ' · 물이 넘칠 뻔!' : ''} — 기준값을 바꿔 다시 시험해요.`, 'worry', 5); } }
+function ship(){ if (phase !== 'build' || !res || !res.pass) return; okN++; const best = bestTh(), eff = Math.max(0, 1 - Math.abs(cfg.th - best) / ((Tk.max - Tk.min) / 2)); const pts = 100 + Math.round(eff * 60 * (mode === 'eco' ? 2 : 1)); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(14); phase = 'done'; iv.hidden = true; talk(`📦 납품! ${mode === 'iot' ? '📶 센서 값과 작동 기록이 손님 휴대폰으로 전송돼요(사물인터넷). ' : ''}${cfg.th === best ? '가장 아끼는 기준값이에요!' : `더 아끼는 기준값은 ${best} ${Tk.unit} 였어요.`}`, 'wow', 5); setTimeout(nextTask, auto ? 1000 : 4500); }
+function bestTh(){ let best = null, bu = 1e9; for (let th = Tk.min; th <= Tk.max; th += Tk.step) { const r = simulate(Tk, {s: Tk.s, a: Tk.a, dir: Tk.dir, th}); if (r.eff >= .95 && !r.unsafe) { const u = Tk.s === 'soil' ? r.acts : r.onH; if (u < bu - 1e-9) { bu = u; best = th; } } } return best; }
+function finish(){ if (phase === 'over') return; phase = 'over'; iv.hidden = true; const st = okN === 4 && score >= 560 ? 3 : okN >= 3 ? 2 : 1;
+  app.finish({stars: st, title: okN === 4 ? '올해의 발명왕 💡' : '공방 마감', summary: `납품 ${okN}/4 · 점수 ${score}<br>과학 한 줄: 센서(입력) → 기준값과 비교하는 규칙(처리) → 작동 장치(출력). 기준값에 따라 효과와 낭비가 달라져요 — 효과가 같다면 덜 쓰는 쪽이 좋은 발명!`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'test') { prog += dt * (auto ? 1.5 : .6); if (prog >= 1) { prog = 1; afterTest(); } } if (auto) autoStep(dt); };
+function autoStep(dt){ if ((aw += dt) < .3 || phase !== 'build') return; aw = 0; if (cfg.s !== Tk.s) { cfg.s = Tk.s; return renderIV(); } if (cfg.a !== Tk.a) { cfg.a = Tk.a; return renderIV(); } if (cfg.dir !== Tk.dir) { cfg.dir = Tk.dir; return renderIV(); } const b = bestTh(); if (cfg.th !== b) { cfg.th = b; res = null; return renderIV(); } if (res && res.pass) return ship(); test(); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({ti, phase, okN, best: Tk ? bestTh() : null});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#efe8ff'; g.fillRect(0, 0, W, H); if (!Tk) return; const top = nar ? 150 : 96; g.fillStyle = '#e0d4ff'; for (let x = 0; x < W; x += 30) g.fillRect(x, top, 1, H);
+  /* 손님·발명품 그림 */ if (!nar) { const ci = CU[ti]; if (ci.complete) g.drawImage(ci, 20, top + 20, 120, 140); g.fillStyle = '#fff'; rr(g, 20, top + 170, 150, 40, 10); g.fill(); g.fillStyle = '#3a2a6a'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(Tk.who, 95, top + 195); }
+  /* 블록 흐름도 */ const fx = nar ? 8 : 190, fy = top + (nar ? 26 : 10), fw = nar ? W - 16 : W - 200, bw = (fw - 40) / 3; [['입력', SENS[cfg.s], '#2f8fd8'], ['처리', `값 ${cfg.dir} ${cfg.th} ${Tk.unit}`, '#ff9a3c'], ['출력', ACTS[cfg.a], '#2fae6a']].forEach(([a, b, c], i) => { const x = fx + i * (bw + 20); g.fillStyle = c; rr(g, x, fy, bw, 50, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(a, x + bw / 2, fy + 18); g.font = `900 ${nar ? 12 : 14}px sans-serif`; g.fillText(b, x + bw / 2, fy + 38); if (i < 2) { g.fillStyle = '#3a2a6a'; g.beginPath(); g.moveTo(x + bw + 4, fy + 20); g.lineTo(x + bw + 16, fy + 25); g.lineTo(x + bw + 4, fy + 30); g.fill(); } });
+  /* 24시간 그래프 */ const gx = fx, gy = fy + 64, gw = fw, gh = H - gy - (nar ? 210 : 110); g.fillStyle = '#fff'; rr(g, gx, gy, gw, gh, 12); g.fill(); g.strokeStyle = '#3a2a6a'; g.lineWidth = 2; g.stroke(); const px = gx + 46, pw = gw - 60, pt = gy + 22, ph = gh - 44, X = h => px + h / 24 * pw, Y = v => pt + ph - (Math.max(Tk.lo, Math.min(Tk.hi, v)) - Tk.lo) / (Tk.hi - Tk.lo) * ph;
+  g.fillStyle = 'rgba(47,174,106,.13)'; const g0 = Math.max(Tk.lo, Tk.good[0]), g1 = Math.min(Tk.hi, Tk.good[1]); if (Tk.s === 'light') g.fillRect(X(7), Y(g1), X(23) - X(7), Y(g0) - Y(g1)); else if (Tk.s === 'co2') g.fillRect(X(9), Y(g1), X(16) - X(9), Y(g0) - Y(g1)); else g.fillRect(px, Y(g1), pw, Y(g0) - Y(g1));
+  g.strokeStyle = '#3a2a6a'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, pt); g.lineTo(px, pt + ph); g.lineTo(px + pw, pt + ph); g.stroke(); g.fillStyle = '#3a2a6a'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; [0, 6, 12, 18, 24].forEach(h => g.fillText(`${h}시`, X(h), pt + ph + 13)); g.textAlign = 'right'; [Tk.lo, (Tk.lo + Tk.hi) / 2, Tk.hi].forEach(v => g.fillText(`${Math.round(v)}`, px - 4, Y(v) + 3)); g.textAlign = 'left'; g.fillText(Tk.unit, px - 40, pt - 6);
+  g.strokeStyle = '#ff9a3c'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(px, Y(cfg.th)); g.lineTo(px + pw, Y(cfg.th)); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff9a3c'; g.fillText(`기준값 ${cfg.th}`, px + 4, Y(cfg.th) - 4);
+  if (res && (phase === 'test' || phase === 'build' || phase === 'done')) { const n = Math.floor(res.pts.length * prog); g.strokeStyle = '#7a5aff'; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < n; i++) { const [h, v] = res.pts[i]; i ? g.lineTo(X(h), Y(v)) : g.moveTo(X(h), Y(v)); } g.stroke(); if (phase !== 'test') { g.fillStyle = res.pass ? '#2fae6a' : '#e2543a'; g.font = '900 13px sans-serif'; g.textAlign = 'right'; g.fillText(`효과 ${Math.round(res.eff * 100)} % · ${Tk.s === 'soil' ? `물 ${res.acts}번` : `작동 ${res.onH.toFixed(1)} h`}`, px + pw, pt + 12); } }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(255,248,238,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#3a2a6a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`💡 ${Tk.n} · 납품 ${okN} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,238,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#3a2a6a'; g.lineWidth = 2; g.stroke(); const fi = SR[face] || SR.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#3a2a6a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#efe8ff'; g.fillRect(0, 0, W, H); ['📡', '⚙', '💡'].forEach((e, i) => { g.font = '60px sans-serif'; g.textAlign = 'center'; g.fillText(e, W * (.25 + i * .25), H * .5 + Math.sin(tm * 2 + i) * 10); }); };
+app.demo = [
+  {say: '① 센서 ② 규칙(값 &lt; 기준값) ③ 작동 장치를 손님 고민에 맞게 조립해요.', wait: 4000},
+  {say: '🧪 24시간 시험! 보라 선이 <b>초록 범위</b> 안에 있는 시간이 효과예요. 주황 점선은 기준값.', until: () => okN >= 1, wait: 800},
+  {say: '효과가 같으면 덜 쓰는 기준값이 더 좋은 발명! 이제 직접!', wait: 2000}];
+</script>
+</body>
+</html>

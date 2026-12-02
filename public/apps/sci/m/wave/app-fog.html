@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>안개 건널목 지킴이 · 도플러 효과</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.fb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.fb[hidden]{display:none!important}
+.fb button{font:inherit;font-weight:900;font-size:15px;min-height:58px;min-width:130px;padding:2px 12px;border-radius:16px;border:3px solid #fff;cursor:pointer;color:#fff}
+.fb button.go{background:#2fa86a}.fb button.st{background:#d8402a}.fb button.op{background:#2a3a4a;border-color:#ffd23f;color:#ffe9a0;min-width:110px;font-size:14px}
+.fb button:disabled{opacity:.35;cursor:default}
+.fb button small{display:block;font-size:10.5px;font-weight:700}
+.fb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#eef6f4;border:3px solid #10221e;border-radius:16px;padding:12px;color:#10221e;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #10221e;background:#fff;cursor:pointer}
+@media (max-width:520px){.fb button{min-width:0;flex:1 1 40%;font-size:13px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학03-03] 도플러 효과 — 탄성파와 소리 2차시 게임 '안개 건널목 지킴이'(2026-11-08).
+     착안: 보이지 않는 상대를 소리로 알아채는 잠입·청각 게임과 교통 지킴이 역할 놀이에서 원리만 얻음 — 인물·거리·차 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 2차시): 음속 v = 340 m/s 는 공기가 정하고 음원이 움직여도 변하지 않는다. 다가오는 음원 f′ = f · v/(v − vₛ), 멀어지는 음원 f′ = f · v/(v + vₛ).
+       f′ > f 이면 다가오는 중, f′ < f 이면 멀어지는 중. 음원 자체의 진동수 f 는 변하지 않는다. 속력 구하기: vₛ = v(1 − f/f′) (다가올 때).
+       실제 소리를 Web Audio 로 들려준다(관찰자 쪽으로 향하는 속도 성분으로 f′ 를 계산 — 길에서 조금 떨어져 서 있어 지나가는 순간 소리가 부드럽게 내려간다).
+       슬로 모션 파면 창은 음원 속력과 음속의 비(vₛ/v)를 그대로 두고 둘 다 느리게 그렸다.
+       값: 구급차 사이렌 680 Hz, 버스 경적 440 Hz, 오토바이 경적 500 Hz. 예: 680 Hz 구급차가 34 m/s 로 다가오면 약 756 Hz.
+     모형 한계: 바람·온도에 따른 음속 변화와 소리의 반사(건물 메아리)는 뺐고, 거리에 따른 소리 크기는 단순하게 줄였다. 실제 길에서는 소리만 믿지 말고 눈으로 확인해야 한다. -->
+<script>
+const V = 340, VT = {amb: {n: '구급차 사이렌', f: 680, w: 'triangle', col: '#f2f2f2'}, bus: {n: '버스 경적', f: 440, w: 'sawtooth', col: '#2e8f5a'}, moto: {n: '오토바이 경적', f: 500, w: 'square', col: '#d8402a'}};
+const EV = [{k: 'amb', vs: 22, app: true}, {k: 'bus', vs: 14, app: false}, {k: 'moto', vs: 25, app: true}, {k: 'amb', vs: 18, app: false}, {k: 'bus', vs: 12, app: true}, {k: 'moto', vs: 20, app: false}];
+const SP = [{k: 'bus', fp: 462, opts: [15.4, 16.2, 22.0]}, {k: 'amb', fp: 756, opts: [34, 76, 10]}, {k: 'moto', fp: 530, opts: [19.2, 30, 6.4]}];
+const QE = [
+  {t: '구급차가 지나간 뒤 사이렌 소리가 낮아지는 까닭은?', o: [['멀어지는 음원 뒤쪽은 파면 간격(파장)이 넓어져 진동수가 낮게 들리기 때문', 1], ['구급차가 사이렌 진동수를 낮추기 때문', 0], ['멀어지면 음속이 느려지기 때문', 0]]},
+  {t: '음원이 움직일 때 변하지 않는 것은?', o: [['공기 속 음속과 음원 자체의 진동수', 1], ['관찰자가 듣는 파장', 0], ['관찰자가 듣는 진동수', 0]]},
+  {t: '음원이 음속보다 빠르게 움직이면?', o: [['파면이 겹쳐 충격파(마하 원뿔)가 생긴다', 1], ['소리가 사라진다', 0], ['진동수가 0이 된다', 0]]}];
+const app = AppKit({
+  id: 'fogxing', title: '안개 건널목 지킴이', unit: '고3 · 역학과 에너지 · 탄성파와 소리 · 2차시', back: '../../index.html', sim: 'sim.html#doppler', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#ffd23f', skin: '#8d5a3b', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2e6fe0', face: 'happy', pose: 'wave'}, say: ['안녕, 나는 학교 앞 건널목 지킴이 우진이야. 오늘은 안개가 너무 짙어!', '차가 안 보여도 소리는 들려. 원래 소리보다 높게 들리면 다가오는 중, 낮게 들리면 멀어지는 중이야.', '귀와 진동수 계기로 판단해서 아이들을 안전하게 건너게 해 줘. 꼭 소리를 켜고 해 봐!'], symbols: ['f′', 'v', 'vₛ', '🔊', '〰', '🚑']},
+  modes: [{key: 'std', icon: '🚸', name: '건널목 근무', desc: '판단 6번 + 과속 단속 3번 + 질문'}, {key: 'ear', icon: '👂', name: '귀로만', desc: '계기 숫자 없이 소리로만'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '도플러 3문제'}],
+  lead: '안개 속 차는 안 보여도 소리는 들려요. 음원이 <b>다가오면 파면이 촘촘해져 더 높게</b>(f′ > f), <b>멀어지면 더 낮게</b>(f′ < f) 들려요. 차의 원래 소리 진동수와 비교해 건너도 될지 판단하세요. 과속 단속에서는 f′ = f · v/(v − vₛ)로 속력을 계산해요!',
+  howto: ['소리를 켜세요(오른쪽 위 🔊). 차 종류와 원래 진동수 f 가 표시돼요.', '들리는 진동수 f′ 와 f 를 비교 → 🚸 건너요(멀어지는 중) / ✋ 기다려요(다가오는 중).', '판단하면 안개가 걷히고 슬로 모션 파면 창이 정답을 보여 줘요.', '과속 단속: f′ 로 속력을 계산해 고르기 (음속 340 m/s).'],
+  recap: '<b>도플러 효과</b>: 음원이 다가오면 파장이 짧아져(λ′ = (v − vₛ)/f) 진동수가 높게, 멀어지면 낮게 들린다. f′ = f · v/(v ∓ vₛ). 음속과 음원 자체의 진동수는 변하지 않는다. 음원이 음속보다 빠르면 충격파. 활용: 스피드건, 도플러 초음파(혈류), 별빛의 적색 편이.',
+  startLabel: '건널목으로', options: []
+});
+const {sfx} = app;
+const GK = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => GK[f] = Person.img(Person.svg({outfit: 'vest', color: '#ffd23f', skin: '#8d5a3b', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2e6fe0', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+const KID = [{skin: '#f2c49b', hair: '#3a2416', hairStyle: 'pony', color: '#ff8a5c'}, {skin: '#a8714a', hair: '#151010', hairStyle: 'curly', color: '#5ab0ff'}, {skin: '#e0b48a', hair: '#6a3a1e', hairStyle: 'bob', color: '#ffd23f'}].map(o => Person.img(Person.svg(Object.assign({outfit: 'uniform', pants: '#2a3a5a', face: 'smile', pose: 'stand', size: 90}, o))));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ei = -1, E = null, car = null, rings = [], fp = 0, ok = 0, spOK = 0, score = 0, cq = null, qOK = 0, ac = null, osc = null, gain = null, kidsX = 0, reveal = 0, si = -1;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 소리 ---------- */
+function audioOn(){ try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } }
+function sound(start, wave){ if (!ac) return; if (osc) { try { osc.stop(); } catch (e) {} osc = null; } if (!start) return; const muted = app.store.get('muted', false); if (muted) return; osc = ac.createOscillator(); gain = ac.createGain(); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; osc.type = wave; osc.connect(lp); lp.connect(gain); gain.connect(ac.destination); gain.gain.value = 0; osc.start(); }
+/* ---------- 단추 ---------- */
+const fb = app.el('div', {class: 'fb', hidden: ''}); app.stage.appendChild(fb); fb.addEventListener('pointerdown', e => e.stopPropagation());
+function btnDecide(){ fb.innerHTML = '<button type="button" class="go" id="go" disabled>🚸 건너요<small>멀어지는 중</small></button><button type="button" class="st" id="st" disabled>✋ 기다려요<small>다가오는 중</small></button>'; fb.querySelector('#go').onclick = () => decide(false); fb.querySelector('#st').onclick = () => decide(true); }
+function btnSpeed(S){ fb.innerHTML = S.opts.map(v => `<button type="button" class="op" data-v="${v}">${v} m/s<small>${(v * 3.6).toFixed(0)} km/h</small></button>`).join(''); fb.querySelectorAll('[data-v]').forEach(b => b.onclick = () => speedPick(+b.dataset.v)); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; ei = -1; si = -1; ok = 0; spOK = 0; score = 0; qOK = 0; audioOn(); app.panel('지킴이 수첩', '<p>음속 v = 340 m/s</p><p>다가옴: f′ = f · v/(v − vₛ) → <b>f′ > f</b></p><p>멀어짐: f′ = f · v/(v + vₛ) → <b>f′ < f</b></p><p>속력: vₛ = v(1 − f/f′)</p><p>구급차 680 · 버스 440 · 오토바이 500 Hz</p>'); if (mode === 'quiz') return ask(QE, finish); nextE(); };
+function nextE(){ ei++; if (ei >= EV.length) { sound(false); return mode === 'std' ? nextS() : ask(QE, finish); } E = EV[ei]; const T = VT[E.k], dir = Math.random() < .5 ? 1 : -1; car = {x: E.app ? -dir * (95 + Math.random() * 20) : dir * 12, v: dir * E.vs, k: E.k}; rings = []; reveal = 0; phase = 'listen'; fb.hidden = false; btnDecide(); sound(true, T.w); app.setLevel(ei, EV.length + (mode === 'std' ? 4 : 1));
+  talk(`👂 ${ei + 1}. 안개 속에서 <b>${T.n}</b>(원래 ${T.f} Hz) 소리가 들려요. 다가오는 걸까요, 멀어지는 걸까요?`, 'focus', 5); setTimeout(() => fb.querySelectorAll('button').forEach(b => b.disabled = false), auto ? 300 : 1400); }
+function decide(wait){ if (phase !== 'listen') return; const T = VT[E.k], right = wait === E.app; phase = 'reveal'; fb.hidden = true; if (right) { ok++; score += 80; app.addScore(80); sfx.ok(); } else { sfx.bad(); }
+  talk(`${right ? '✅' : '❌'} ${E.app ? `다가오는 중이었어요 — 들린 소리 ${fp.toFixed(0)} Hz > 원래 ${T.f} Hz. 앞쪽 파면이 촘촘해요!` : `멀어지는 중이었어요 — 들린 소리 ${fp.toFixed(0)} Hz < 원래 ${T.f} Hz. 뒤쪽 파면이 넓어요.`}${E.app ? ' 지나간 뒤에 건너요.' : ' 안전하게 건너요!'}`, right ? 'wow' : 'worry', 6); setTimeout(nextE, auto ? 900 : 6200); }
+function nextS(){ si++; if (si >= SP.length) { sound(false); return ask(QE, finish); } const S = SP[si], T = VT[S.k]; phase = 'speed'; car = null; fb.hidden = false; btnSpeed(S); app.setLevel(EV.length + si, EV.length + 4); sound(true, T.w); talk(`📸 과속 단속 ${si + 1}: ${T.n}(원래 ${T.f} Hz)이 다가오며 <b>${S.fp} Hz</b>로 들려요. 속력은? (제한 60 km/h)`, 'focus', 7); }
+function speedPick(v){ if (phase !== 'speed') return; const S = SP[si], T = VT[S.k], ans = V * (1 - T.f / S.fp), right = Math.abs(v - ans) < .6; phase = 'sdone'; fb.hidden = true; sound(false); if (right) { spOK++; score += 90; app.addScore(90); sfx.win(); } else sfx.bad();
+  talk(`${right ? '✅' : '❌'} vₛ = 340 × (1 − ${T.f}/${S.fp}) ≈ ${ans.toFixed(1)} m/s = ${(ans * 3.6).toFixed(0)} km/h → ${ans * 3.6 > 60 ? '🚨 과속! 단속' : '👍 제한 속도 안'}`, right ? 'wow' : 'worry', 6); setTimeout(nextS, auto ? 900 : 6000); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; fb.hidden = true; sound(false); const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; fb.hidden = true; sound(false); const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : ok >= 6 && (mode !== 'std' || spOK >= 2) ? 3 : ok >= 4 ? 2 : 1;
+  app.finish({stars: st, title: '건널목 근무 끝 🚸', summary: `${mode === 'quiz' ? '' : `판단 ${ok}/6 · `}${mode === 'std' ? `단속 계산 ${spOK}/3 · ` : ''}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 다가오는 음원은 파장이 짧아져 높게, 멀어지는 음원은 낮게 들려요. f′ = f · v/(v ∓ vₛ), 음원 자체의 진동수는 그대로예요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (car && (phase === 'listen' || phase === 'reveal')) { car.x += car.v * dt * (phase === 'reveal' ? 1.6 : 1); const d0 = 4, r = Math.hypot(car.x, d0), vr = -car.v * car.x / r, f0 = VT[car.k].f; fp = f0 * V / (V - vr); reveal = phase === 'reveal' ? Math.min(1, reveal + dt * 1.5) : 0;
+    if (osc) { osc.frequency.setTargetAtTime(fp, ac.currentTime, .03); gain.gain.setTargetAtTime(.18 / (1 + r / 25), ac.currentTime, .05); }
+    if (!rings.length || tt - rings[rings.length - 1].t > .12) rings.push({x: car.x, t: tt}); rings = rings.filter(rg => tt - rg.t < 2.4); kidsX = phase === 'reveal' && !E.app ? Math.min(1, kidsX + dt * .5) : phase === 'listen' ? 0 : kidsX; }
+  if (phase === 'speed' && osc) { const S = SP[si]; fp = S.fp; osc.frequency.setTargetAtTime(fp, ac.currentTime, .03); gain.gain.setTargetAtTime(.12, ac.currentTime, .05); }
+  if (auto && phase === 'listen' && tt % 1 < dt) { const b = fb.querySelector(E.app ? '#st' : '#go'); if (b && !b.disabled) b.click(); } if (auto && phase === 'speed' && tt % 1 < dt) { const S = SP[si], ans = V * (1 - VT[S.k].f / S.fp); speedPick(S.opts.find(v => Math.abs(v - ans) < .6)); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ei, si, phase, ok, spOK, qOK, fp: fp.toFixed(0)});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+addEventListener('pagehide', () => sound(false));
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function vehicle(g, x, y, k, s, dir){ g.save(); g.translate(x, y); g.scale(s * dir, s); const c = VT[k].col; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 2, 34, 4, 0, 0, 7); g.fill();
+  if (k === 'moto') { g.fillStyle = '#222'; [[-14, -6], [14, -6]].forEach(([wx, wy]) => { g.beginPath(); g.arc(wx, wy, 7, 0, 7); g.fill(); }); g.fillStyle = c; g.beginPath(); g.moveTo(-14, -12); g.lineTo(10, -16); g.lineTo(16, -10); g.lineTo(-10, -8); g.closePath(); g.fill(); g.fillStyle = '#2a3a5a'; g.fillRect(-6, -30, 8, 16); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(-2, -34, 6, 0, 7); g.fill(); }
+  else { const L = k === 'bus' ? 70 : 52, h = k === 'bus' ? 34 : 30; g.fillStyle = c; Draw.rr(g, -L / 2, -h - 8, L, h, 5); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#9fd4ff'; for (let i = 0; i < (k === 'bus' ? 5 : 2); i++) g.fillRect(-L / 2 + 6 + i * (L - 12) / (k === 'bus' ? 5 : 2), -h - 4, (L - 20) / (k === 'bus' ? 5 : 2), 10); if (k === 'amb') { g.fillStyle = '#e2341a'; g.fillRect(-6, -h + 6, 12, 4); g.fillRect(-2, -h + 2, 4, 12); g.fillStyle = (tt * 6 | 0) % 2 ? '#3a8aff' : '#ff3a3a'; g.fillRect(-8, -h - 13, 16, 5); Draw.glow(g, 0, -h - 11, 24, (tt * 6 | 0) % 2 ? '80,140,255' : '255,60,60', .7); }
+    g.fillStyle = '#1a1a1e'; [-L / 2 + 12, L / 2 - 12].forEach(wx => { g.beginPath(); g.arc(wx, -8, 7, 0, 7); g.fill(); }); g.fillStyle = '#fff6c0'; g.fillRect(L / 2 - 3, -16, 4, 5); Draw.glow(g, L / 2 + 6, -14, 30, '255,240,180', .35); }
+  g.restore(); }
+/* 안개 낀 밤거리: 높이·지붕이 다른 건물(처마·옥상 물탱크·불 켜진 창 몇 개), 뒤 인도 가로등(안개 속 둥근 빛) */
+function street(g, W, H, ry, ox){ for (let i = 0; i < 12; i++) { const bw = 60 + (i * 37) % 50, bx = (i * 131) % (W + 60) - 30, bh = 90 + (i * 61) % 130, by = ry - 14 - bh; g.fillStyle = i % 2 ? '#1a2224' : '#20292c'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#2a3438'; g.fillRect(bx - 3, by - 5, bw + 6, 6); if (i % 3 === 0) { g.fillStyle = '#2a3438'; g.fillRect(bx + bw * .6, by - 18, 14, 13); } for (let r = 0; r < Math.floor(bh / 26); r++) for (let c = 0; c < Math.floor(bw / 20); c++) { const lit = (i * 7 + r * 3 + c * 5) % 7 === 0; g.fillStyle = lit ? 'rgba(255,214,120,.55)' : 'rgba(80,100,110,.25)'; g.fillRect(bx + 6 + c * 20, by + 10 + r * 26, 10, 12); } }
+  [ox - 260, ox + 230, ox + 520, ox - 540].forEach(lx => { if (lx < -20 || lx > W + 20) return; g.strokeStyle = '#3a4448'; g.lineWidth = 4; g.beginPath(); g.moveTo(lx, ry - 10); g.lineTo(lx, ry - 120); g.quadraticCurveTo(lx, ry - 132, lx + 14, ry - 132); g.stroke(); const lg = g.createRadialGradient(lx + 14, ry - 128, 0, lx + 14, ry - 128, 70); lg.addColorStop(0, 'rgba(255,230,170,.55)'); lg.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = lg; g.beginPath(); g.arc(lx + 14, ry - 128, 70, 0, 7); g.fill(); g.fillStyle = '#ffe9b0'; g.beginPath(); g.ellipse(lx + 14, ry - 129, 7, 3, 0, 0, 7); g.fill(); });
+  }
+app.draw = (g, W, H) => { const nar = W < 720; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0e1a1c'); sky.addColorStop(1, '#2a3a3a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); const ry = nar ? H * .52 : H * .6, sc = nar ? 2.2 : 4, ox = W / 2;
+  street(g, W, H, ry, ox);
+  g.fillStyle = '#2a2e32'; g.fillRect(0, ry - 8, W, 70); g.fillStyle = '#3a3e44'; g.fillRect(0, ry + 62, W, 30); g.fillStyle = '#5a5e64'; g.fillRect(0, ry + 60, W, 4); g.fillRect(0, ry - 12, W, 4); { const fy = ry + 92; g.fillStyle = '#4a4e52'; g.fillRect(0, fy, W, H - fy); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; for (let r = 0, y = fy; y < H; r++, y += 22 + r * 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); for (let x = (r % 2) * 30; x < W; x += 60) { g.moveTo(x, y); g.lineTo(x, y + 22 + (r + 1) * 4); } g.stroke(); } g.fillStyle = '#d8b030'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(ox - 45 + (k % 3) * 18, fy + 14 + Math.floor(k / 3) * 14, 3, 0, 7); g.fill(); } } g.fillStyle = '#e8e8e8'; for (let i = 0; i < 7; i++) g.fillRect(ox - 60 + i * 18, ry - 6, 10, 66); g.fillStyle = '#ffd23f'; for (let x = 0; x < W; x += 50) if (Math.abs(x - ox) > 70) g.fillRect(x, ry + 26, 26, 3);
+  if (car && (phase === 'listen' || phase === 'reveal')) vehicle(g, ox + car.x * sc, ry + 40, car.k, nar ? .8 : 1.1, Math.sign(car.v));
+  const fogA = phase === 'listen' ? .93 : phase === 'reveal' ? .93 * (1 - reveal) : .7; const fg = g.createLinearGradient(0, ry - 160, 0, ry + 100); fg.addColorStop(0, `rgba(190,205,205,${fogA * .6})`); fg.addColorStop(.5, `rgba(200,212,212,${fogA})`); fg.addColorStop(1, `rgba(190,205,205,${fogA * .8})`); g.fillStyle = fg; g.fillRect(0, ry - 160, W, 260);
+  KID.forEach((im, i) => { if (im.complete) g.drawImage(im, ox - 50 + i * 30, (kidsX ? ry + 50 - kidsX * 64 : ry + 66) - 70, 44, 70); }); const gm = GK[phase === 'reveal' ? (car && E && E.app ? 'focus' : 'happy') : 'focus']; if (gm.complete) g.drawImage(gm, ox + 66, ry + 70 - 96, 84, 96);
+  if (phase === 'listen' || phase === 'reveal' || phase === 'speed') { const mw = nar ? W - 24 : 300, mx = nar ? 12 : W - mw - 20, my = nar ? H - 260 : 84, f0 = phase === 'speed' ? VT[SP[si].k].f : VT[E.k].f; g.fillStyle = 'rgba(16,34,30,.92)'; Draw.rr(g, mx, my, mw, 92, 12); g.fill(); g.strokeStyle = '#2fa86a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#9fffd0'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText('🔊 소리 진동수 계기', mx + 12, my + 18);
+    const show = mode !== 'ear' || phase !== 'listen'; g.font = '900 22px ui-monospace,monospace'; g.fillStyle = '#fff'; g.fillText(show ? `f′ = ${fp.toFixed(0)} Hz` : 'f′ = ??? Hz', mx + 12, my + 48); g.font = '700 12px sans-serif'; g.fillStyle = '#ffe9a0'; g.fillText(`원래 f = ${f0} Hz`, mx + 12, my + 70); if (show) { const d = fp - f0, bw = mw - 160, bx = mx + 150; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(bx, my + 60, bw, 12); g.fillStyle = d > 0 ? '#ff8a5c' : '#5ab0ff'; const w = Math.max(-bw / 2, Math.min(bw / 2, d / f0 * bw * 3)); g.fillRect(bx + bw / 2 + Math.min(0, w), my + 60, Math.abs(w), 12); g.fillStyle = '#fff'; g.fillRect(bx + bw / 2 - 1, my + 56, 2, 20); g.font = '700 9.5px sans-serif'; g.textAlign = 'center'; g.fillText('낮음 · f · 높음', bx + bw / 2, my + 86); } }
+  if (phase === 'reveal' && car) { const iw = nar ? W - 24 : 320, ih = 150, ix = nar ? 12 : 20, iy = nar ? H - 420 : 84, k2 = .45; g.fillStyle = 'rgba(238,246,244,.95)'; Draw.rr(g, ix, iy, iw, ih, 12); g.fill(); g.fillStyle = '#10221e'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('🎞 파면 슬로 모션 (vₛ : v 비율 그대로)', ix + 10, iy + 16); g.save(); g.beginPath(); g.rect(ix + 4, iy + 22, iw - 8, ih - 26); g.clip();
+    const cx = ix + iw / 2, cy = iy + ih / 2 + 10, sl = 70 / V, now = tt; rings.forEach(rg => { const age = (now - rg.t), rx = cx + (rg.x - car.x) * sl * 6, rr2 = age * V * sl; g.strokeStyle = 'rgba(16,34,30,.55)'; g.lineWidth = 1.2; g.beginPath(); g.arc(rx, cy, rr2, 0, 7); g.stroke(); }); g.fillStyle = VT[car.k].col === '#f2f2f2' ? '#e2341a' : VT[car.k].col; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); Draw.arrow(g, cx, cy, cx + Math.sign(car.v) * 26, cy, '#10221e', 2); g.restore(); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(238,246,244,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#10221e'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'listen' || phase === 'reveal' ? `🚸 판단 ${ei + 1}/6 · 맞힘 ${ok} · 점수 ${score}` : phase === 'speed' || phase === 'sdone' ? `📸 과속 단속 ${si + 1}/3 · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(238,246,244,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#10221e'; g.lineWidth = 2; g.stroke(); const fi = GK[face] || GK.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#10221e'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; g.fillStyle = '#1a2a2c'; g.fillRect(0, 0, W, H); const cx = W * .5 + ((tm * 40) % (W * .6)) - W * .3, cy = H * .5; for (let i = 0; i < 10; i++) { const age = i * .25, r = age * 120; g.strokeStyle = `rgba(200,230,220,${.6 - i * .05})`; g.beginPath(); g.arc(cx - age * 40, cy, r, 0, 7); g.stroke(); } g.fillStyle = '#e2341a'; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill(); };
+app.demo = [
+  {say: '안개 속 소리! 계기의 <b>f′</b>를 원래 <b>f</b>와 비교해요. 더 높으면 다가오는 중 → ✋ 기다려요.', do: () => { auto = false; }, wait: 4500},
+  {say: '판단하면 안개가 걷히고 슬로 모션 파면 창이 보여요 — 다가오는 쪽 파면이 촘촘하죠?', do: () => { auto = true; }, until: () => ei >= 1, wait: 2500},
+  {say: '이제 직접 지켜 봐요! 소리를 켜면 더 생생해요.', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

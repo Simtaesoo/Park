@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 국경 없는 트럭</title>
+<meta name="description" content="화물 트럭을 몰고 유럽의 국경을 넘는다. 1985년에는 국경마다 여권 검사 · 세관 · 환전, 2015년에는 멈추지 않고 달린다. 솅겐 협정 · 단일 시장 · 유로가 서로 다른 겹이라는 것, 2020년 영국 탈퇴 뒤의 국경을 운전으로 겪는다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.tk-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.tk-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.tk-hud span{background:rgba(255,255,255,.95);color:#10204a;border:2px solid #10204a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.tk-hud b{font:400 15px var(--f-display);color:#1a3a9a}.tk-hud .bad b{color:#c8302a}
+.tk-bar{position:absolute;left:8px;right:8px;top:44px;background:#1a3a9a;color:#fff;border:3px solid #ffd21a;border-radius:10px;padding:6px 10px;font:700 13.5px/1.45 var(--f-body);box-shadow:0 4px 0 #10204a}
+.tk-bar[hidden]{display:none}.tk-bar b{color:#ffd21a}.tk-bar i{font-style:normal;display:inline-block;background:#fff;color:#10204a;border-radius:5px;padding:0 6px;margin:1px 3px 1px 0;font-weight:800}.tk-bar i.no{background:#ffd0c8}
+.tk-ctl{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;padding:6px 8px;pointer-events:auto;background:rgba(16,32,74,.92);border-top:3px solid #ffd21a}
+.tk-ctl button{border:2px solid #10204a;border-radius:10px;background:#fff;color:#10204a;font:800 13px var(--f-body);min-height:56px;box-shadow:0 3px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none}
+.tk-ctl button i{font-style:normal;font-size:19px}
+.tk-ctl button.on{background:#ffd21a;transform:translateY(2px);box-shadow:0 1px 0 #000}
+.tk-ctl button.gas{background:#2a9a5a;color:#fff}.tk-ctl button.brk{background:#c8302a;color:#fff}
+.tk-ctl button:disabled{opacity:.45}
+.tk-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,50,.6);z-index:6;padding:12px}
+.tk-ev[hidden]{display:none}
+.tk-ev .c{max-width:680px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#10204a;border:3px solid #10204a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff;box-shadow:0 7px 0 #ffd21a}
+.tk-ev .art svg{width:104px;height:auto}
+.tk-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.tk-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.tk-ev table{border-collapse:collapse;width:100%;font-size:13.5px;margin:0 0 8px}.tk-ev td,.tk-ev th{border:1.5px solid #10204a;padding:3px 7px;text-align:center}.tk-ev th{background:#e4ebff}
+.tk-ev small{color:#4a5a8a}
+.tk-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tk-ev .acts.grid{display:grid;grid-template-columns:1fr}
+.tk-ev button{border:2px solid #10204a;border-radius:10px;background:#fff;color:#10204a;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #10204a;text-align:left}
+.tk-ev button.go2{background:#1a3a9a;color:#fff;text-align:center}
+#stage .toast{top:118px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.tk-hud span{font-size:11px;padding:1px 6px}.tk-bar{top:58px;font-size:12px}.tk-ev .c{grid-template-columns:1fr}.tk-ev .art{display:none}.tk-ctl button{font-size:11.5px}#stage .toast{top:170px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:auto;bottom:84px}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 국경 없는 트럭 (사회 지리 3단원 4차시 · 9사(지리)03-03 유럽 연합: 통합과 분리) — 옆에서 본 화물 트럭 운전 =====================
+   착안(원리만): 언덕길 운전 게임의 '가속 · 브레이크 둘만으로 — 너무 빠르면 짐이 튄다', 그리고 같은 길을 조건만 바꿔 다시 달려 견주기.
+   사회(지리) 과목 처음 쓰는 장르: 옆에서 본 운전(가속 · 브레이크) + 국경마다 무엇을 준비할지 정하기.
+   교과 개념이 곧 규칙 — 유럽 통합은 세 겹이고 서로 다르다:
+   · 솅겐 협정(1985 서명 · 1995 시행): 두 나라가 모두 가입국이면 국경 검사 없음 → 아니면 여권 검사(3초).
+   · 단일 시장 · 관세 동맹(1993): 두 나라가 모두 안에 있으면 세관 없음 → 아니면 세관 신고(6초).
+   · 유로(2002 지폐 · 동전): 돈이 다르면 환전 수수료.
+   1막 1985(국경마다 다 멈춤) → 2막 2015(같은 길, 멈추지 않음) → 3막 2019(폴란드 = 유럽 연합 · 솅겐이지만 즈워티 / 스위스 = 솅겐이지만 유럽 연합이 아님 → 세관만) → 4막 2021(영국 탈퇴 뒤: 여권 + 세관 + 파운드).
+   필요한 검사를 준비하지 않고 지나가면 붙잡힘(12초 · 벌금), 필요 없는 검사를 고르면 문 닫은 검문소 앞에서 헛되이 멈춤.
+   모형의 한계: 검사 시간 · 수수료는 비교를 위한 값. 솅겐 가입국도 때때로 임시 국경 검사를 한다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'cap', hatColor: '#1a3a9a', hair: '#3a2a1a', hairStyle: 'short', coat: 'tunic', robe: '#1a3a9a', trim: '#ffd21a', sash: '#ffd21a', pants: '#2a2a3a', skin: '#f0c8a0', boots: '#2a1e14', face: 'happy'}, o || {}));
+const NAME = {NL: '네덜란드', DE: '독일', AT: '오스트리아', IT: '이탈리아', PL: '폴란드', CH: '스위스', ES: '에스파냐', FR: '프랑스', UK: '영국'};
+const SKY = {NL: '#cfe6f5', DE: '#d6e8f0', AT: '#dcecf8', IT: '#f8e8c8', PL: '#dde6ee', CH: '#dcecf8', ES: '#fbe2b8', FR: '#e2e8f6', UK: '#cdd6de'}, LAND = {NL: '#8cc46a', DE: '#7ab45e', AT: '#8fbf7a', IT: '#b8b860', PL: '#9cc070', CH: '#8fbf7a', ES: '#d0b060', FR: '#98c070', UK: '#6aa860'};
+const ALP = {AT: 1.8, CH: 1.8};
+const c = (code, sch, mkt, cur) => ({code, sch, mkt, cur});
+const ACTS = [
+  {year: 1985, t: '1985 — 국경마다 멈춰요', from: '로테르담', to: '밀라노', cargo: '치즈', limit: 110, cs: [c('NL', 0, 0, '굴덴'), c('DE', 0, 0, '마르크'), c('AT', 0, 0, '실링'), c('IT', 0, 0, '리라')],
+    intro: '네덜란드 치즈를 이탈리아 밀라노까지! 그런데 1985년에는 <b>국경마다 검문소</b>가 있고 나라마다 <b>돈이 달라요</b>. 솅겐 협정은 막 서명했을 뿐(시행은 1995년), 단일 시장은 1993년, 유로는 2002년에야 와요.', hint: true},
+  {year: 2015, t: '2015 — 하나의 시장', from: '로테르담', to: '밀라노', cargo: '치즈', limit: 62, cs: [c('NL', 1, 1, '유로'), c('DE', 1, 1, '유로'), c('AT', 1, 1, '유로'), c('IT', 1, 1, '유로')],
+    intro: '30년 뒤, <b>같은 길</b>이에요. 네 나라 모두 유럽 연합 회원국 · 솅겐 협정 가입국 · 유로 사용국. 국경 표지판을 읽고 무엇을 준비할지 스스로 정해요. 약속 시간은 훨씬 짧아졌어요!'},
+  {year: 2019, t: '2019 — 통합은 여러 겹', from: '바르샤바', to: '밀라노', cargo: '사과', limit: 88, cs: [c('PL', 1, 1, '즈워티'), c('DE', 1, 1, '유로'), c('CH', 1, 0, '스위스 프랑'), c('IT', 1, 1, '유로')],
+    intro: '폴란드 사과를 스위스를 거쳐 이탈리아로. <b>유럽 연합 회원국 · 솅겐 가입국 · 유로 사용국은 똑같지 않아요.</b> 표지판의 세 가지를 따로따로 읽어요 — 사람(여권)과 물건(세관)과 돈(환전)은 다른 약속이에요.'},
+  {year: 2021, t: '2021 — 연합을 떠난 나라', from: '발렌시아', to: '런던', cargo: '오렌지', limit: 70, cs: [c('ES', 1, 1, '유로'), c('FR', 1, 1, '유로'), c('UK', 0, 0, '파운드')],
+    intro: '에스파냐 오렌지를 영국 런던으로. 영국은 2016년 국민 투표(탈퇴 51.9%)를 거쳐 <b>2020년 유럽 연합을 떠났어요</b>. 탈퇴 전에도 영국은 솅겐 가입국이 아니라 여권 검사는 했지만, 세관 신고는 없었어요. 지금은?'}];
+const app = AppKit({
+  id: 'sg-truck', theme: 'transit', immersive: true, dark: false, back: '../index.html#u3', players: false,
+  title: '국경 없는 트럭', unit: '사회(지리) 3단원 4차시 · 유럽 연합: 통합과 분리',
+  lead: '화물 트럭을 몰고 유럽의 국경을 넘어요! <b>1985년</b>에는 국경마다 여권 검사 · 세관 · 환전, <b>2015년</b>에는 멈추지 않고 달려요. 그런데 <b>솅겐 · 단일 시장 · 유로</b>는 서로 다른 약속이에요.',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['국경이다!\n멈출까, 달릴까?', '솅겐 = 사람\n단일 시장 = 물건', '유로 = 돈'],
+    symbols: ['유럽 연합', '솅겐 협정', '단일 시장', '유로', '브렉시트', '국경 검문소']},
+  modes: [{key: 'story', name: '1985 → 2021', desc: '네 번의 배달', icon: '🚚'},
+          {key: 'express', name: '특급 배송', desc: '약속 시간이 짧아요', icon: '⏱'}],
+  howto: ['<b>가속</b>(화면 오른쪽 · → · 스페이스)과 <b>브레이크</b>(화면 왼쪽 · ←)로 운전해요. 언덕 꼭대기를 너무 빨리 넘으면 화물 상자가 떨어져요.', '국경이 가까워지면 파란 표지판에 다음 나라의 <b>솅겐 · 단일 시장 · 돈</b>이 나와요.', '두 나라가 모두 솅겐이 아니면 <b>여권 검사</b>, 모두 단일 시장이 아니면 <b>세관 신고</b>를 켜고 차단기 앞에 멈춰요.', '필요한 검사를 빼먹으면 붙잡혀요(12초 · 벌금). 필요 없는 검사를 켜면 문 닫은 검문소 앞에서 시간만 버려요.'],
+  recap: '<b>넓어져 온 유럽 연합</b>: 1958년 6개국 → 1973~1986 영국 · 에스파냐 등 → 1995 오스트리아 · 핀란드 · 스웨덴 → 2004~2013 동유럽 등 13개국. 지금 27개국, 가입 후보국도 있다.<br><b>통합의 세 겹</b>: 솅겐 협정(가입국 사이 국경 검사를 없앰 — 이웃 나라로 출퇴근 · 통학 · 장보기), 단일 시장(물건 · 사람 · 돈이 자유롭게 — 큰 시장), 유로(2002년부터 지폐 · 동전, 환전 없이 여행 · 가격 비교). 셋은 똑같지 않다 — 폴란드 · 스웨덴 · 덴마크는 회원국이지만 자기 나라 돈을 쓰고, 스위스 · 노르웨이는 회원국이 아니다.<br><b>분리의 움직임</b>: 영국은 2016년 국민 투표(탈퇴 51.9%) 뒤 2020년 탈퇴 — 쟁점은 주권 · 이민 · 분담금 · 무역. 카탈루냐(2017 독립 주민 투표, 에스파냐 법원은 위헌 판단) · 스코틀랜드(2014 주민 투표, 반대 55.3%).<br><b>주민 생활</b>: 통합하면 자유로운 이동 · 같은 돈 · 큰 시장, 대신 나라가 스스로 정할 수 있는 일이 줄어든다. 분리하면 정체성 · 자치는 커지지만 이동 · 무역이 불편해진다.',
+  startLabel: '시동 걸기'
+});
+const S = app.S;
+let G = null, CAMP = null, V = {z: 1, gy: 0};
+const KEY = {gas: false, brk: false}, PT = {gas: false, brk: false}, BT = {gas: false, brk: false};
+const ui = app.el('div', {class: 'tk-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="tk-hud"></div><div class="tk-bar" hidden></div><div class="tk-ctl"><button type="button" class="brk" data-k="brk"><i>◀</i>브레이크</button><button type="button" data-k="p"><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="#1a3a9a" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="3.6" fill="none" stroke="#ffd21a" stroke-width="1.4"/><path d="M8.4 10h7.2M12 6.4v7.2" stroke="#ffd21a" stroke-width="1"/><path d="M8.5 17h7" stroke="#ffd21a" stroke-width="1.4"/></svg></i>여권 검사</button><button type="button" data-k="c"><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z" fill="#d09438" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 8l9 4 9-4M12 12v9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 6l9 4" stroke="#7a5020" stroke-width="1.5"/></svg></i>세관 신고</button><button type="button" class="gas" data-k="gas"><i>▶</i>가속</button></div>';
+const ev = app.el('div', {class: 'tk-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.tk-hud'), barEl = ui.querySelector('.tk-bar'), ctl = ui.querySelector('.tk-ctl');
+[ev, ctl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+ctl.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k;
+  if (k === 'gas' || k === 'brk') { b.addEventListener('pointerdown', e => { BT[k] = true; e.preventDefault(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => BT[k] = false)); }
+  else b.onclick = () => toggle(k); });
+function toggle(k){ if (!G || G.pause || G.hold > 0) return; const b = G.bs[G.bi]; if (!b || b.x - G.x > 1100) return app.toast('국경 표지판이 보이면 골라요', 'info'); G.sel[k] = !G.sel[k]; app.sfx.click(); syncCtl(); }
+function syncCtl(){ ['p', 'c'].forEach(k => ctl.querySelector(`[data-k="${k}"]`).classList.toggle('on', !!G && G.sel[k])); }
+addEventListener('keydown', e => { if (!G || G.pause) return; if (e.key === 'ArrowRight' || e.key === ' ') { KEY.gas = true; e.preventDefault(); } else if (e.key === 'ArrowLeft') { KEY.brk = true; e.preventDefault(); } else if (e.key === '1') toggle('p'); else if (e.key === '2') toggle('c'); });
+addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === ' ') KEY.gas = false; if (e.key === 'ArrowLeft') KEY.brk = false; });
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 길 ---------- */
+const LC = 2600;
+function amp(x){ const A = G.act, n = A.cs.length, i = Math.max(0, Math.min(n - 1, Math.floor(x / LC))); let d = Math.min(Math.abs(x - 200), Math.abs(x - G.end)); for (let k = 1; k < n; k++) d = Math.min(d, Math.abs(x - k * LC)); const f = Math.max(0, Math.min(1, (d - 330) / 380)); return f * (ALP[A.cs[i].code] || 1) * G.rough; }
+const hgt = x => amp(x) * (Math.sin(x / 260) * 38 + Math.sin(x / 97 + 1) * 12);
+const cIdx = x => Math.max(0, Math.min(G.act.cs.length - 1, Math.floor(x / LC)));
+function need(a, b){ return {p: !(a.sch && b.sch), c: !(a.mkt && b.mkt), x: a.cur !== b.cur}; }
+function newAct(i){ const A = ACTS[i], ex = CAMP.mode === 'express'; G = {i, act: A, x: 200, v: 0, t: 0, limit: Math.round(A.limit * (ex ? .86 : 1)), crates: 6, fees: 0, fines: 0, stopT: 0, waste: 0, xch: 0, caught: 0, sel: {p: false, c: false}, bi: 0, hold: 0, cool: 0, air: 0, pause: true, over: false, fx: [], rough: ex ? 1.15 : 1, end: A.cs.length * LC - 300, holdMsg: ''};
+  G.bs = A.cs.slice(1).map((b, k) => ({x: (k + 1) * LC, a: A.cs[k], b, need: need(A.cs[k], b), done: false, arm: 0})); syncCtl(); }
+function renderHud(){ if (!G) return; const left = Math.ceil(G.limit - G.t), pay = profit(); hudEl.innerHTML = `<span><b>${G.act.year}</b>년 · ${NAME[G.act.cs[cIdx(G.x)].code]}</span><span class="${left < 10 ? 'bad' : ''}">약속까지 <b>${left}</b>초</span><span class="${G.crates < 4 ? 'bad' : ''}">화물 <b>${G.crates}</b>상자</span><span>운임 <b>€${pay}</b></span><span>국경에서 멈춘 시간 <b>${Math.round(G.stopT)}</b>초</span>`; }
+const profit = () => Math.round(200 + G.crates * 15 - G.fees - G.fines - Math.max(0, G.t - G.limit) * 4);
+function renderBar(){ const b = G.bs[G.bi]; if (!b || b.x - G.x > 1100 || G.x > b.x) { if (!barEl.hidden) barEl.hidden = true; return; } const k = G.bi + ':' + (G.act.hint && G.bi === 0); if (barEl.dataset.k === k && !barEl.hidden) return; barEl.dataset.k = k; barEl.hidden = false;
+  const row = q => `<b>${NAME[q.code]}</b> <i class="${q.sch ? '' : 'no'}">솅겐 ${q.sch ? '✔' : '✘'}</i><i class="${q.mkt ? '' : 'no'}">단일 시장 ${q.mkt ? '✔' : '✘'}</i><i>돈: ${q.cur}</i>`;
+  barEl.innerHTML = `다음 국경 — ${row(b.a)}<br>→ ${row(b.b)}` + (G.act.hint && G.bi === 0 ? '<br>솅겐도 단일 시장도 아직이에요 → <b>여권 검사</b>와 <b>세관 신고</b>를 모두 켜고 차단기 앞에 멈춰요.' : ''); }
+function lose(why){ if (G.cool > 0) return; G.crates--; G.cool = 1.2; G.fx.push({x: G.x - 90, y: hgt(G.x - 90) + 60, vy: 160, vx: -G.v * .3, t: 0}); app.sfx.bad(); app.toast(why, 'bad'); if (G.crates <= 0) fail('화물이 모두 떨어졌어요', '언덕 꼭대기 앞에서는 가속에서 손을 떼거나 브레이크를 밟아요.'); }
+function inspect(b){ const s = G.sel, n = b.need; let w = 0; const msg = [];
+  if (s.p) { w += 3; if (n.p) msg.push('여권 검사 3초'); else { G.waste += 3; msg.push('검문소는 문을 닫았어요 — 두 나라 모두 솅겐 가입국(3초 헛됨)'); } }
+  if (s.c) { w += 6; if (n.c) msg.push('세관 신고 6초'); else { G.waste += 6; msg.push('세관이 없어요 — 두 나라 모두 단일 시장 안(6초 헛됨)'); } }
+  if ((n.p && !s.p) || (n.c && !s.c)) { w += 12; G.fines += 40; G.caught++; msg.push(`${n.p && !s.p ? '여권 검사' : '세관 신고'}를 빼먹었어요 — 12초 붙잡힘 · 벌금 €40`); app.sfx.bad(); }
+  if (n.x) { w += 2; G.fees += 12; G.xch++; msg.push(`${b.a.cur} → ${b.b.cur} 환전 2초 · 수수료 €12`); }
+  G.hold = w; G.v = 0; b.busy = true; G.holdMsg = msg.join('<br>'); app.toast(G.holdMsg, w > 11 && G.caught ? 'bad' : 'info'); }
+function pass(b){ b.done = true; b.busy = false; G.bi++; G.sel = {p: false, c: false}; syncCtl(); barEl.hidden = true; }
+function fail(t, tip){ if (G.over) return; G.over = true; app.sfx.bad(); card(ME({face: 'worry', pose: 'stand'}), t, `<p>${tip}</p>`, [['이 배달 다시', () => { const i = G.i; newAct(i); G.pause = false; renderHud(); }]]); G.over = true; }
+app.step = dt => { if (!G || G.pause || G.over) return; dt = Math.min(dt, .05); G.t += dt; G.cool = Math.max(0, G.cool - dt); G.air = Math.max(0, G.air - dt);
+  G.fx.forEach(f => { f.t += dt; f.x += f.vx * dt; f.vy -= 700 * dt; f.y += f.vy * dt; }); G.fx = G.fx.filter(f => f.t < 1.2);
+  const b = G.bs[G.bi]; if (b) b.arm += ((G.sel.p || G.sel.c || b.busy ? 1 : 0) - b.arm) * Math.min(1, dt * 6);
+  if (G.hold > 0) { G.hold -= dt; G.stopT += dt; if (G.hold <= 0) { pass(b); app.sfx.ok(); } }
+  else { const gas = KEY.gas || PT.gas || BT.gas, brk = KEY.brk || PT.brk || BT.brk, sl = (hgt(G.x + 6) - hgt(G.x - 6)) / 12;
+    let a = (gas && !brk ? 190 : 0) - (brk ? 520 : 0) - .44 * G.v - 420 * sl; G.v = Math.max(0, G.v + a * dt); const nx = G.x + G.v * dt;
+    const cv = (hgt(G.x + 10) - 2 * hgt(G.x) + hgt(G.x - 10)) / 100; if (G.v * G.v * -cv > 200) { G.air = .35; lose('언덕을 너무 빨리 넘어 화물 상자가 떨어졌어요!'); }
+    if (b) { const stopX = b.x - 60, sel = G.sel.p || G.sel.c;
+      if (sel) { if (nx >= stopX) { const hit = G.v > 110; G.x = stopX; G.v = 0; if (hit) lose('차단기 앞에서 멈추지 못했어요 — 화물 상자가 떨어졌어요'); if (!G.over) inspect(b); return renderHud(); }
+        if (G.v < 6 && stopX - nx < 200 && !gas) { G.x = nx; inspect(b); return renderHud(); } }
+      else if (nx >= stopX) { const n = b.need; if (n.p || n.c) { G.x = stopX; inspect(b); return renderHud(); } if (n.x) { G.fees += 12; G.xch++; app.toast(`국경 통과 — 멈추지 않아요! ${b.a.cur} → ${b.b.cur} 환전 수수료 €12`, 'info'); } else app.toast(`${NAME[b.a.code]} → ${NAME[b.b.code]} — 표지판만 있는 국경, 멈추지 않아요!`, 'good'); app.sfx.pop(); pass(b); } }
+    G.x = nx; }
+  if (G.t > G.limit + 30) return fail('약속 시간을 너무 넘겼어요', '국경에서 필요한 것만 준비하고, 평지에서는 가속을 끝까지 밟아요.');
+  if (G.x >= G.end) return endAct(); renderBar(); renderHud(); };
+app.pointer({down(x){ if (!G || G.pause || !ev.hidden) return; PT[x < S.w / 2 ? 'brk' : 'gas'] = true; }, up(){ PT.gas = PT.brk = false; }});
+
+/* ---------- 막 끝 ---------- */
+function endAct(){ G.over = true; G.v = 0; app.sfx.win(); const A = G.act, r = {year: A.year, stop: Math.round(G.stopT), fees: G.fees, xch: G.xch, fines: G.fines, waste: G.waste, t: Math.round(G.t), crates: G.crates, pay: profit(), late: G.t > G.limit}; CAMP.res[G.i] = r;
+  const rows = CAMP.res.filter(Boolean).map(q => `<tr><td>${q.year}</td><td>${q.t}초</td><td>${q.stop}초</td><td>${q.xch}번 · €${q.fees}</td><td>${q.crates}</td><td>€${q.pay}</td></tr>`).join('');
+  const say = [G.i === 0 ? '국경 세 곳에서 여권 검사 · 세관 · 환전 — 길 위에서 보낸 시간만큼 값도 비싸져요.' : '', G.i === 1 ? `같은 길인데 1985년에는 국경에서 <b>${CAMP.res[0] ? CAMP.res[0].stop : 33}초</b>, 2015년에는 <b>${r.stop}초</b>. 이것이 통합이 주는 자유로운 이동 · 같은 돈 · 큰 시장이에요.` : '', G.i === 2 ? '폴란드는 유럽 연합 · 솅겐이지만 자기 돈(즈워티)을 써요. 스위스는 솅겐 가입국이라 여권 검사는 없지만 유럽 연합 회원국이 아니라 화물은 세관을 거쳐요.' : '', G.i === 3 ? '에스파냐 → 프랑스는 그대로 달렸지만, 영국 국경에서는 여권 검사 · 세관 신고 · 환전. 분리하면 스스로 정하는 일은 늘지만 이동 · 무역은 불편해져요.' : ''][G.i];
+  card(ME({face: r.late ? 'worry' : 'happy', pose: 'cheer'}), `${A.to} 도착! ${r.late ? '(늦었어요)' : ''}`, `<table><tr><th>해</th><th>걸린 시간</th><th>국경에서 멈춤</th><th>환전</th><th>화물</th><th>운임</th></tr>${rows}</table><p>${say}</p>` + (r.waste ? `<p><small>필요 없는 검사로 ${r.waste}초를 버렸어요.</small></p>` : '') + (r.fines ? `<p><small>빼먹은 검사 벌금 €${r.fines}.</small></p>` : ''),
+    [[G.i < ACTS.length - 1 ? '다음 배달' : '운전 일지 쓰기', () => G.i < ACTS.length - 1 ? startAct(G.i + 1) : think()]]); G.over = true; }
+function startAct(i){ newAct(i); const A = ACTS[i]; renderHud(); card(ME({face: 'focus'}), A.t, `<p>${A.intro}</p><p><b>${A.from} → ${A.to}</b> · ${A.cargo} 6상자 · 약속 ${G.limit}초 · ${A.cs.map(q => NAME[q.code]).join(' → ')}</p>`, [['출발', () => renderHud()]]); }
+function think(){ card(ME({face: 'focus'}), '내가 유럽의 시민이라면', '<p>유럽 연합에 대한 내 생각에 가까운 것을 골라요(정답은 없어요).</p>', [['남는다 — 자유로운 이동 · 같은 돈 · 큰 시장이 더 중요해요', 'in'], ['떠난다 — 우리 일을 스스로 정하는 것이 더 중요해요', 'out'], ['남되, 지역의 자치와 정체성을 더 넓혀야 해요', 'mid']].map(([t, k]) => [t, () => { CAMP.pick = k; finishAll(); }]), true); }
+function finishAll(){ const rs = CAMP.res, pay = rs.reduce((s, q) => s + q.pay, 0), bad = rs.reduce((s, q) => s + q.fines / 40 + (q.waste ? 1 : 0) + (q.late ? 1 : 0), 0), lost = rs.reduce((s, q) => s + 6 - q.crates, 0);
+  app.finish({stars: bad <= 1 && lost <= 3 ? 3 : bad <= 3 && lost <= 8 ? 2 : 1, title: bad > 1 ? '국경 표지판을 다시 읽어요' : lost <= 3 ? '유럽 길을 꿰뚫는 기사' : lost <= 8 ? '표지판은 척척, 운전은 조금 더' : '표지판은 척척, 언덕에서는 천천히', best: pay, bestValue: pay, summary: `운임 모두 €${pay} · 빼먹은 검사 ${rs.reduce((s, q) => s + q.fines / 40, 0)}번 · 헛된 검사 ${rs.reduce((s, q) => s + q.waste, 0)}초 · 떨어뜨린 상자 ${lost} · 국경에서 멈춘 시간 1985년 ${rs[0].stop}초 → 2015년 ${rs[1].stop}초`}); }
+
+/* ---------- 그리기 ---------- */
+function mark(g, code, x, y, s){ g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(40,60,110,.42)'; g.strokeStyle = 'rgba(40,60,110,.42)'; g.lineWidth = 6;
+  if (code === 'NL') { g.beginPath(); g.moveTo(-22, 0); g.lineTo(-14, -90); g.lineTo(14, -90); g.lineTo(22, 0); g.fill(); g.save(); g.translate(0, -92); g.rotate(performance.now() / 1400); for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); g.fillRect(-5, -78, 10, 78); } g.restore(); }
+  else if (code === 'DE') { for (let i = 0; i < 6; i++) g.fillRect(-80 + i * 30, -80, 12, 80); g.fillRect(-90, -100, 180, 22); g.fillRect(-30, -122, 60, 22); }
+  else if (code === 'IT') { g.fillRect(-70, -70, 140, 70); g.beginPath(); g.arc(0, -70, 46, Math.PI, 0); g.fill(); g.fillRect(-4, -140, 8, 28); for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-70 + i * 35 - 6, -70); g.lineTo(-70 + i * 35, -100); g.lineTo(-70 + i * 35 + 6, -70); g.fill(); } }
+  else if (code === 'PL') { g.fillRect(-50, -60, 100, 60); g.fillRect(-26, -130, 52, 70); g.fillRect(-10, -170, 20, 40); g.beginPath(); g.moveTo(-5, -170); g.lineTo(0, -215); g.lineTo(5, -170); g.fill(); }
+  else if (code === 'ES') { [-45, -15, 15, 45].forEach((dx, i) => { const hh = i % 3 ? 150 : 120; g.beginPath(); g.moveTo(dx - 11, 0); g.lineTo(dx - 8, -hh + 30); g.lineTo(dx, -hh); g.lineTo(dx + 8, -hh + 30); g.lineTo(dx + 11, 0); g.fill(); }); g.fillRect(-60, -40, 120, 40); }
+  else if (code === 'FR') { g.beginPath(); g.moveTo(-50, 0); g.quadraticCurveTo(-12, -60, -6, -190); g.lineTo(6, -190); g.quadraticCurveTo(12, -60, 50, 0); g.lineTo(30, 0); g.quadraticCurveTo(0, -50, -30, 0); g.fill(); g.fillRect(-26, -62, 52, 8); g.fillRect(-14, -118, 28, 6); }
+  else if (code === 'UK') { g.fillRect(-16, -150, 32, 150); g.beginPath(); g.moveTo(-18, -150); g.lineTo(0, -190); g.lineTo(18, -150); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(0, -125, 11, 0, TAU); g.fill(); g.fillStyle = 'rgba(40,60,110,.42)'; g.fillRect(-110, -50, 94, 50); }
+  g.restore(); }
+function truck(g, x, y, ang, v, crates, t){ g.save(); g.translate(x, y); g.rotate(ang); const wr = 13;
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(-40, 0, 105, 6, 0, 0, TAU); g.fill();
+  g.fillStyle = '#3a3a44'; g.fillRect(-140, -24, 150, 8);                                           /* 짐칸 바닥 */
+  for (let i = 0; i < crates; i++) { const cx = -134 + (i % 3) * 44, cy = -24 - 30 - Math.floor(i / 3) * 31, wob = Math.sin(t * 9 + i) * Math.min(2.5, v / 160); g.fillStyle = i % 2 ? '#e0a850' : '#d09438'; g.fillRect(cx, cy + wob, 40, 29); g.strokeStyle = '#7a5020'; g.lineWidth = 2; g.strokeRect(cx, cy + wob, 40, 29); g.beginPath(); g.moveTo(cx, cy + wob); g.lineTo(cx + 40, cy + 29 + wob); g.stroke(); }
+  g.fillStyle = '#1a3a9a'; D.rr(g, 12, -78, 62, 62, 8); g.fill(); g.fillStyle = '#ffd21a'; g.fillRect(12, -30, 62, 6);   /* 운전석 */
+  g.fillStyle = '#bfe2f8'; D.rr(g, 38, -70, 30, 26, 5); g.fill();
+  g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(50, -54, 8, 0, TAU); g.fill(); g.fillStyle = '#1a3a9a'; g.beginPath(); g.arc(50, -58, 8.5, Math.PI, 0); g.fill(); g.fillRect(50, -59, 12, 3);   /* 기사: 모자 */
+  g.fillStyle = '#2b2a26'; g.beginPath(); g.arc(54, -54, 1.3, 0, TAU); g.fill(); g.strokeStyle = '#2b2a26'; g.lineWidth = 1.2; g.beginPath(); g.arc(53, -51, 3, .2, 1.6); g.stroke();
+  g.fillStyle = '#ffd21a'; for (let i = 0; i < 6; i++) { const a = i * TAU / 6; g.beginPath(); g.arc(25 + Math.cos(a) * 7, -50 + Math.sin(a) * 7, 1.6, 0, TAU); g.fill(); }   /* 별 고리 */
+  g.fillStyle = '#ffe9a0'; g.fillRect(72, -34, 5, 8);
+  [-110, -70, 44].forEach(wx => { g.fillStyle = '#22222a'; g.beginPath(); g.arc(wx, -wr + 2, wr, 0, TAU); g.fill(); g.fillStyle = '#c8c8d0'; g.beginPath(); g.arc(wx, -wr + 2, 5.5, 0, TAU); g.fill(); g.strokeStyle = '#22222a'; g.lineWidth = 2; g.beginPath(); const ra = G.x / wr; g.moveTo(wx, -wr + 2); g.lineTo(wx + Math.cos(ra) * 5.5, -wr + 2 + Math.sin(ra) * 5.5); g.stroke(); });
+  g.restore(); }
+function booth(g, b, sx, sy){ g.fillStyle = '#e8e4d8'; g.fillRect(sx + 20, sy - 86, 74, 86); g.fillStyle = '#7a8aa8'; g.fillRect(sx + 28, sy - 70, 30, 30); g.fillStyle = '#8a3a2a'; g.fillRect(sx + 12, sy - 98, 90, 14);
+  const open = !(b.need.p || b.need.c); if (open) { g.fillStyle = 'rgba(60,60,60,.35)'; g.fillRect(sx + 28, sy - 70, 30, 30); g.strokeStyle = '#8a8a8a'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx + 28, sy - 70); g.lineTo(sx + 58, sy - 40); g.moveTo(sx + 58, sy - 70); g.lineTo(sx + 28, sy - 40); g.stroke(); }   /* 문 닫은 검문소 */
+  g.fillStyle = '#c8302a'; g.fillRect(sx - 6, sy - 54, 10, 54); g.save(); g.translate(sx - 1, sy - 50); g.rotate(-Math.PI / 2 * (1 - b.arm)); g.fillStyle = '#fff'; g.fillRect(-92, -4, 92, 8); g.fillStyle = '#c8302a'; for (let i = 0; i < 4; i++) g.fillRect(-88 + i * 24, -4, 12, 8); g.restore();
+  g.fillStyle = '#5a5a66'; g.fillRect(sx + 118, sy - 150, 6, 150); g.fillStyle = '#1a3a9a'; D.rr(g, sx + 76, sy - 196, 92, 60, 6); g.fill(); g.strokeStyle = '#ffd21a'; g.lineWidth = 2; g.beginPath(); g.setLineDash([3, 6]); g.arc(sx + 122, sy - 172, 15, 0, TAU); g.stroke(); g.setLineDash([]);
+  D.text(g, NAME[b.b.code], sx + 122, sy - 146, {size: 14, weight: 800, color: '#fff'}); }
+function scene(g, w, h, camX, tm){ const z = V.z, gy = V.gy, vw = w / z, x0 = camX, x1 = camX + vw, sX = x => (x - camX) * z, sY = y => gy - y * z;
+  const ci = cIdx(camX + vw * .35), code = G.act.cs[ci].code; g.fillStyle = SKY[code]; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const cx = ((i * 420 - camX * .15) % (vw + 300) + vw + 300) % (vw + 300) - 150; g.beginPath(); g.ellipse(cx * z, h * (.14 + (i % 3) * .06), 60 * z, 16 * z, 0, 0, TAU); g.fill(); }
+  /* 먼 산(알프스 나라) · 랜드마크 */
+  G.act.cs.forEach((q, i) => { const mid = (i + .5) * LC, px = (mid - camX - vw * .3) * .55 + vw * .3; if (ALP[q.code]) { g.fillStyle = 'rgba(120,140,170,.55)'; g.beginPath(); for (let k = -6; k <= 6; k++) { const bx = (px + k * 190) * z; g.moveTo(bx - 150 * z, gy); g.lineTo(bx, gy - (210 + (k * k * 37) % 90) * z); g.lineTo(bx + 150 * z, gy); } g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; for (let k = -6; k <= 6; k++) { const bx = (px + k * 190) * z, hh = (210 + (k * k * 37) % 90) * z; g.beginPath(); g.moveTo(bx - 34 * z, gy - hh + 48 * z); g.lineTo(bx, gy - hh); g.lineTo(bx + 34 * z, gy - hh + 48 * z); g.fill(); } } else [-520, 0, 520].forEach((dx, k) => k === 1 ? mark(g, q.code, (px + dx) * z, gy - 20 * z, z * 1.25) : (g.fillStyle = 'rgba(60,110,70,.4)', g.beginPath(), g.arc((px + dx) * z, gy - 40 * z, 46 * z, 0, TAU), g.arc((px + dx + 60) * z, gy - 30 * z, 36 * z, 0, TAU), g.fill())); });
+  /* 땅 */
+  for (let i = cIdx(x0); i <= cIdx(x1); i++) { const a = Math.max(x0, i ? i * LC : -1e5), b = Math.min(x1, i < G.act.cs.length - 1 ? (i + 1) * LC : 1e6); g.fillStyle = LAND[G.act.cs[i].code]; g.beginPath(); g.moveTo(sX(a), h); for (let x = a; x <= b + 12; x += 12) g.lineTo(sX(Math.min(x, b)), sY(hgt(Math.min(x, b)))); g.lineTo(sX(b), h); g.fill(); }
+  g.strokeStyle = '#4a4a54'; g.lineWidth = 12 * z; g.lineCap = 'round'; g.beginPath(); for (let x = x0 - 20; x <= x1 + 20; x += 12) { const X = sX(x), Y = sY(hgt(x)) + 3 * z; x === x0 - 20 ? g.moveTo(X, Y) : g.lineTo(X, Y); } g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 2 * z; g.setLineDash([16 * z, 20 * z]); g.lineDashOffset = camX * z; g.beginPath(); for (let x = x0 - 20; x <= x1 + 20; x += 12) { const X = sX(x), Y = sY(hgt(x)) + 3 * z; x === x0 - 20 ? g.moveTo(X, Y) : g.lineTo(X, Y); } g.stroke(); g.setLineDash([]);
+  g.save(); g.scale(z, z); const wy = y => (gy - y * z) / z;
+  /* 출발 · 도착 */
+  [[200, G.act.from], [G.end + 80, G.act.to]].forEach(([x, n], k) => { if (x < x0 - 200 || x > x1 + 200) return; const X = x - camX - (k ? 0 : 150), Y = wy(hgt(x)); g.fillStyle = '#5a5a66'; g.fillRect(X - 3, Y - 120, 6, 120); g.fillStyle = k ? '#2a9a5a' : '#fff'; D.rr(g, X - 62, Y - 160, 124, 46, 6); g.fill(); g.strokeStyle = '#10204a'; g.lineWidth = 3; g.stroke(); D.text(g, (k ? '도착 ' : '') + n, X, Y - 137, {size: 20, weight: 800, color: k ? '#fff' : '#10204a'}); });
+  G.bs.forEach(b => { if (b.x > x0 - 300 && b.x < x1 + 300) booth(g, b, b.x - camX, wy(0)); });
+  const sl = (hgt(G.x + 6) - hgt(G.x - 6)) / 12; truck(g, G.x - camX, wy(hgt(G.x)) - (G.air > 0 ? Math.sin(G.air / .35 * Math.PI) * 14 : 0), -Math.atan(sl), G.v, G.crates, tm);
+  G.fx.forEach(f => { g.save(); g.translate(f.x - camX, wy(f.y)); g.rotate(f.t * 6); g.fillStyle = '#d09438'; g.fillRect(-18, -13, 36, 26); g.strokeStyle = '#7a5020'; g.lineWidth = 2; g.strokeRect(-18, -13, 36, 26); g.restore(); });
+  g.restore();
+  if (G.hold > 0) { const X = sX(G.x), Y = sY(0) - 150 * z; g.fillStyle = '#fff'; D.rr(g, X - 60, Y - 20, 120, 34, 8); g.fill(); g.strokeStyle = '#10204a'; g.lineWidth = 2; g.stroke(); D.text(g, `검사 중 ${Math.ceil(G.hold)}초`, X, Y - 3, {size: 15, weight: 800, color: '#c8302a'}); }
+  /* 속도계 */
+  const kx = w - 54, ky = (S.w < 640 ? 252 : 228); g.fillStyle = 'rgba(16,32,74,.85)'; g.beginPath(); g.arc(kx, ky, 34, 0, TAU); g.fill(); g.strokeStyle = '#ffd21a'; g.lineWidth = 3; g.beginPath(); g.arc(kx, ky, 28, Math.PI * .8, Math.PI * (.8 + 1.4 * Math.min(1, G.v / 430))); g.stroke(); D.text(g, String(Math.round(G.v / 4.3)), kx, ky - 2, {size: 17, weight: 800, color: '#fff'}); D.text(g, 'km/h', kx, ky + 14, {size: 9, weight: 700, color: '#cfd8ff'}); }
+function layout(w, h){ V.z = Math.min(h / 640, w / 760); V.gy = Math.round(h * (h > w ? .62 : .7)); }
+app.onResize = () => layout(S.w, S.h);
+app.draw = (g, w, h) => { layout(w, h); if (!G) { g.fillStyle = '#cfe6f5'; g.fillRect(0, 0, w, h); return; } const vw = w / V.z; scene(g, w, h, G.x - vw * .3, performance.now() / 1000); };
+app.attract = (g, w, h, t) => { layout(w, h); const keep = G; G = {act: ACTS[1], x: 400 + (t * 260) % 9400, v: 300, crates: 6, rough: 1, end: 10100, bs: [1, 2, 3].map(k => ({x: k * LC, a: ACTS[1].cs[k - 1], b: ACTS[1].cs[k], need: {}, arm: 0})), fx: [], air: 0, hold: 0}; scene(g, w, h, G.x - w / V.z * .3, t); G = keep; };
+app.onStart = o => { CAMP = {mode: o.mode || 'story', res: []}; layout(S.w, S.h); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('국경에서 읽을 것', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>솅겐 ✘</b>(둘 중 하나라도) → 여권 검사 3초</li><li><b>단일 시장 ✘</b>(둘 중 하나라도) → 세관 신고 6초</li><li><b>돈이 다르면</b> → 환전 수수료 €12(저절로)</li><li>빼먹으면 12초 붙잡힘 · 벌금 €40</li><li>필요 없는 검사 = 문 닫은 검문소 앞에서 헛되이 멈춤</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">검사 시간 · 수수료 · 거리는 견주기 위한 값이에요. 솅겐 가입국도 때때로 임시 국경 검사를 해요. 1985년의 독일은 서독이에요.</p>');
+  startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { PT.gas = PT.brk = false; if (on) { ev.hidden = true; CAMP = {mode: 'story', res: []}; layout(S.w, S.h); newAct(0); G.pause = false; renderHud(); } };
+const P = f => () => { const p = [S.w * f, S.h * .45]; return [p, p]; };
+app.demo = [
+  {say: '화면 <b>오른쪽</b>을 누르고 있으면 가속! 언덕 꼭대기 앞에서는 손을 떼요.', drag: P(.8), ms: 300, hold: () => !G || G.x > 1150, wait: 300},
+  {say: '국경 표지판: 솅겐 ✘ · 단일 시장 ✘ → <b>여권 검사</b>…', click: '.tk-ctl [data-k="p"]', wait: 700},
+  {say: '…와 <b>세관 신고</b>를 켜요.', click: '.tk-ctl [data-k="c"]', wait: 700},
+  {say: '다시 달리다가…', drag: P(.8), ms: 300, hold: () => !G || G.x > 2150, wait: 100},
+  {say: '화면 <b>왼쪽</b>(브레이크)으로 차단기 앞에 멈춰요. 검사가 끝나면 차단기가 올라가요.', drag: P(.2), ms: 300, hold: () => !G || G.hold > 0 || G.bi > 0, wait: 2600}];
+window.__tk = {get G(){ return G; }, get CAMP(){ return CAMP; }, KEY, toggle, evOpen: () => !ev.hidden, ACTS, LC};
+</script>
+</body>
+</html>

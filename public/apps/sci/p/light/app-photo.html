@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>광전 효과 사격장 · 빛의 입자성</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ph{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none}
+.ph[hidden]{display:none!important}
+.ph > *{pointer-events:auto}
+.ph button{font:inherit;font-weight:900;font-size:12.5px;min-height:52px;min-width:62px;padding:2px 6px;border-radius:12px;border:3px solid #0a0a1a;color:#0a0a1a;cursor:pointer;line-height:1.15;box-shadow:0 3px 0 #0a0a1a}
+.ph button small{display:block;font-size:9.5px;font-weight:700}
+.ph button[aria-pressed="true"]{outline:4px solid #fff;outline-offset:-1px;transform:translateY(-3px)}
+.ph .pw{display:flex;flex-direction:column;align-items:center;background:rgba(10,10,26,.9);border:2px solid #9a7aff;border-radius:12px;padding:3px 6px;color:#e8e0ff}
+.ph .pw b{font-size:10.5px}
+.ph .pw div{display:flex;gap:3px}
+.ph .pw button{min-width:34px;min-height:36px;background:#e8e0ff;font-size:13px}
+.ph button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (max-width:520px){.ph button{min-width:48px;font-size:11px;padding:2px 3px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리03-03] 빛의 입자성(광전 효과) — 빛과 물질 4차시 게임 '광전 효과 사격장'(2026-11-07).
+     착안: 사격장·과녁 맞히기 아케이드(무기 고르기 + 빠른 판단)에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦(겨냥하는 대상은 금속판뿐).
+     과학 규칙(슬라이드 4차시): 광자 하나의 에너지 E = hf = 1240 ÷ λ(nm) eV. 금속의 일함수 W 보다 광자 에너지가 커야 광전자가 나온다(문턱 진동수).
+       광전자의 최대 운동 에너지 Eₖ = hf − W. 판 앞의 '장벽 전압' V 를 넘으려면 Eₖ ≥ eV.
+       빛의 세기(광자 수)를 늘리면 나오는 전자의 수만 늘고, 전자 하나의 에너지는 그대로 — 아무리 센 빨간빛도 문턱보다 작으면 전자가 안 나온다.
+       예: 나트륨(W = 2.3 eV)에 초록 530 nm(2.34 eV) → Eₖ = 0.04 eV(장벽 0 V 만 통과), 파랑 450 nm(2.76 eV) → 0.46 eV.
+     값: 일함수 세슘 2.1 · 나트륨 2.3 · 칼슘 2.9 · 아연 4.3 · 구리 4.7 · 백금 5.6 eV(교과서 범위 값). 레이저 650·590·530·450·405·254 nm.
+     모형 한계: 광자 하나가 전자 하나를 반드시 떼어 낸다고 보았고(실제 양자 효율은 훨씬 낮음), 튀어나온 전자는 모두 최대 운동 에너지라고 단순화했다. 쏘는 비용(광자 에너지 합)은 게임 점수용. -->
+<script>
+const LZ = [{nm: 650, c: '#ff3a3a', n: '빨강'}, {nm: 590, c: '#ffc23a', n: '노랑'}, {nm: 530, c: '#3aff6a', n: '초록'}, {nm: 450, c: '#3a8aff', n: '파랑'}, {nm: 405, c: '#9a5aff', n: '보라'}, {nm: 254, c: '#e0c8ff', n: '자외선'}];
+const MET = [{n: '세슘', s: 'Cs', W: 2.1, c: '#e8d8a0'}, {n: '나트륨', s: 'Na', W: 2.3, c: '#d8dce4'}, {n: '칼슘', s: 'Ca', W: 2.9, c: '#c8c8c0'}, {n: '아연', s: 'Zn', W: 4.3, c: '#b0b8c8'}, {n: '구리', s: 'Cu', W: 4.7, c: '#d88a4a'}, {n: '백금', s: 'Pt', W: 5.6, c: '#e8e8f4'}];
+const eV = nm => 1240 / nm;
+const MODES = {std: {time: 70, show: true, max: 3}, calc: {time: 70, show: false, max: 3}, rush: {time: 60, show: true, max: 4}};
+const app = AppKit({
+  id: 'photo', title: '광전 효과 사격장', unit: '고2 · 물리학 · 빛과 물질 · 4차시', back: '../../index.html', sim: 'sim.html#photo', theme: 'cosmos', immersive: true, dark: true,
+  intro: {person: {outfit: 'lab', color: '#ffffff', shirt: '#3a2a6a', skin: '#c98a5c', hair: '#141010', hairStyle: 'curly', eyes: 'goggles', face: 'happy', pose: 'wave'}, say: ['어서 와! 광전 효과 사격장 사범 아인이야.', '레이저로 금속판을 쏘면 광자 하나가 전자 하나를 떼어 내. 단, 광자 에너지 hf 가 금속의 일함수 W 보다 커야 해!', '빛을 세게 해도 전자 수만 늘 뿐 — 색(진동수)을 잘 골라야 장벽을 넘는 전자가 나와!'], symbols: ['hf', 'W', 'Eₖ', '⚡', 'e⁻', '🎯']},
+  modes: [{key: 'std', icon: '🎯', name: '사격 연습', desc: '70초 · Eₖ 미리 보기'}, {key: 'calc', icon: '🧮', name: '계산 사격', desc: 'hf − W 를 직접 계산'}, {key: 'rush', icon: '⚡', name: '빠른 과녁', desc: '판이 빨리, 많이'}],
+  lead: '광자 하나의 에너지 <b>E = hf</b>(파장이 짧을수록 큼). 금속의 <b>일함수 W</b>보다 커야 전자가 튀어나오고, 그 전자의 최대 운동 에너지는 <b>Eₖ = hf − W</b>. 판마다 붙은 <b>장벽 전압</b>을 넘으려면 Eₖ 가 충분해야 해요. <b>세기</b>(한 번에 쏘는 광자 수)는 전자 <b>수</b>만 늘려요!',
+  howto: ['아래에서 레이저 색(1~6 키)과 세기(광자 수)를 골라요.', '나타난 금속판을 눌러 쏴요. 전자 5개가 장벽을 넘으면 판 격파!', '백금(W 5.6 eV)은 우리 레이저로 안 돼요 — [패스]로 넘기면 점수.', '높은 진동수 레이저는 비용이 커요. 되는 것 중 가장 낮은 진동수를 고르면 보너스.'],
+  recap: '<b>광전 효과</b>: 금속에 빛을 비추면 전자가 튀어나와요. 빛이 <b>광자</b>(E = hf)로 에너지를 한 덩어리씩 전하기 때문 — 광자 에너지가 <b>일함수 W</b>보다 작으면 아무리 센 빛도 전자가 안 나와요(문턱 진동수). 광전자의 최대 운동 에너지 <b>Eₖ = hf − W</b> 는 세기와 무관, 세기는 <b>전자 수</b>에만 영향. 빛의 <b>입자성</b>의 증거!',
+  startLabel: '사격장 입장', options: []
+});
+const {S, sfx} = app;
+const AIN = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => AIN[f] = Person.img(Person.svg({outfit: 'lab', color: '#ffffff', shirt: '#3a2a6a', skin: '#c98a5c', hair: '#141010', hairStyle: 'curly', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', lz = 3, pw = 3, plates = [], beams = [], elec = [], left = 0, spawnT = 0, score = 0, cleared = 0, missed = 0, cost = 0, wrongRed = 0, aw = 0, msgCool = 0, pid = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 단추 ---------- */
+const ph = app.el('div', {class: 'ph', hidden: ''}); app.stage.appendChild(ph); ph.addEventListener('pointerdown', e => e.stopPropagation());
+function renderPH(){ ph.innerHTML = LZ.map((l, i) => `<button type="button" data-i="${i}" style="background:${l.c}" aria-pressed="${lz === i}">${l.nm} nm<small>${P.show ? eV(l.nm).toFixed(2) + ' eV' : l.n}</small></button>`).join('') + `<div class="pw"><b>세기(광자 수)</b><div>${[1, 3, 5].map(k => `<button type="button" data-p="${k}" aria-pressed="${pw === k}">${k}</button>`).join('')}</div></div><button type="button" id="ps" style="background:#888">패스<small>P</small></button>`;
+  ph.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { lz = +b.dataset.i; sfx.click(); renderPH(); }); ph.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pw = +b.dataset.p; sfx.click(); renderPH(); }); ph.querySelector('#ps').onclick = pass; }
+addEventListener('keydown', e => { if (phase !== 'play') return; const i = '123456'.indexOf(e.key); if (i >= 0) { lz = i; renderPH(); } if (e.key === 'p' || e.key === 'P') pass(); if (e.code === 'Space') { e.preventDefault(); const t = plates.find(q => !q.done); if (t) fire(t); } });
+function lay(W, H){ const nar = W < 720; return {nar, gx: nar ? 40 : 90, gy: H - (nar ? 200 : 120), top: nar ? 150 : 110}; }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const t = plates.find(q => !q.done && Math.abs(x - q.sx) < q.sw / 2 + 10 && Math.abs(y - q.sy) < q.sh / 2 + 10); if (t) fire(t); });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; plates = []; beams = []; elec = []; left = P.time; spawnT = .5; score = cleared = missed = cost = wrongRed = 0; lz = 3; pw = 3; phase = 'play'; ph.hidden = false; renderPH(); app.setLevel(0, 1);
+  app.panel('광전 효과 수첩', '<p>광자 에너지 E = hf = 1240 ÷ λ(nm) eV</p><p>전자가 나오려면 <b>hf > W</b></p><p>최대 운동 에너지 <b>Eₖ = hf − W</b></p><p>장벽 V 를 넘으려면 Eₖ ≥ V(eV)</p>' + MET.map(m => `<p>${m.n}(${m.s}) W = ${m.W} eV</p>`).join('')); talk('판이 나타나면 색을 고르고 판을 눌러 쏴요! 판의 W 와 장벽 V 를 봐요.', 'focus', 4); };
+function spawn(){ const m = MET[Math.floor(Math.random() * MET.length)], V = [0, 0, .5, 1, 1.5][Math.floor(Math.random() * 5)]; const L = lay(S.w, S.h), slots = [0, 1, 2, 3].filter(k => !plates.some(q => !q.done && q.slot === k)); if (!slots.length) return; const k = slots[Math.floor(Math.random() * slots.length)];
+  plates.push({id: pid++, m, V: m.W > 5 ? 0 : V, slot: k, life: mode === 'rush' ? 7 : 9.5, got: 0, done: false, sx: 0, sy: 0, sw: 0, sh: 0, shake: 0}); }
+function bestLaser(q){ for (let i = 0; i < LZ.length; i++) if (eV(LZ[i].nm) - q.m.W >= q.V - 1e-9 && eV(LZ[i].nm) > q.m.W) return i; return -1; }
+function fire(q){ if (phase !== 'play' || q.done) return; const E = eV(LZ[lz].nm), Ek = E - q.m.W; cost += E * pw; beams.push({q, c: LZ[lz].c, life: .25}); sfx.zap();
+  if (Ek <= 0) { q.shake = .4; if (lz === 0 && pw === 5) wrongRed++; if (msgCool <= 0) { msgCool = 2.5; talk(`🚫 ${LZ[lz].n} 광자 ${E.toFixed(2)} eV < ${q.m.n} 일함수 ${q.m.W} eV — 광자를 ${pw}개 쏴도 전자가 하나도 안 나와요!${pw === 5 ? ' (세기를 키워도 소용없어요)' : ''}`, 'worry', 4); } return; }
+  for (let k = 0; k < pw; k++) elec.push({q, x: 0, y: 0, vx: 0, vy: 0, Ek, t: 0, k, pass: Ek >= q.V - 1e-9});
+  if (Ek < q.V - 1e-9 && msgCool <= 0) { msgCool = 2.5; talk(`↩ 전자는 나왔지만 Eₖ = ${E.toFixed(2)} − ${q.m.W} = ${Ek.toFixed(2)} eV < 장벽 ${q.V} V — 되돌아가요. 진동수를 더 높여요!`, 'focus', 4); } }
+function pass(){ const q = plates.find(p => !p.done); if (!q) return; q.done = true; if (bestLaser(q) < 0) { score += 40; app.addScore(40); sfx.ok(); talk(4.88 > q.m.W ? `👍 맞아요! ${q.m.n}(W ${q.m.W} eV)는 자외선(4.88 eV)으로도 Eₖ = ${(4.88 - q.m.W).toFixed(2)} eV 뿐이라 장벽 ${q.V} V 를 못 넘어요.` : `👍 맞아요! ${q.m.n}(W ${q.m.W} eV)는 가장 센 자외선(4.88 eV)으로도 문턱을 못 넘어요.`, 'wow', 4); } else { score = Math.max(0, score - 20); sfx.bad(); talk(`🙅 ${q.m.n}은(는) ${LZ[bestLaser(q)].n} 레이저면 되는데 넘겼어요!`, 'worry', 3.5); missed++; } }
+function finish(){ if (phase === 'over') return; phase = 'over'; ph.hidden = true; const st = cleared >= 14 && missed <= 2 ? 3 : cleared >= 8 ? 2 : 1;
+  app.finish({stars: st, title: st === 3 ? '광전 효과 명사수 🎯' : '사격 연습 끝', summary: `격파 ${cleared} · 놓침 ${missed} · 쓴 광자 에너지 ${cost.toFixed(0)} eV · 점수 ${score}<br>과학 한 줄: 전자가 나오려면 <b>hf > W</b>(문턱 진동수), 튀어나온 전자의 최대 운동 에너지는 <b>Eₖ = hf − W</b>. 빛의 세기는 전자 <b>수</b>만 바꿔요 — 빛은 광자라는 알갱이로 에너지를 전해요.`, best: score + '점', bestValue: score}); }
+/* ---------- 진행 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } msgCool -= dt; beams.forEach(b => b.life -= dt); beams = beams.filter(b => b.life > 0); if (phase !== 'play') return; if (auto) autoStep(dt);
+  left -= dt; if (left <= 0) return finish(); spawnT -= dt; if (spawnT <= 0 && plates.filter(q => !q.done).length < P.max) { spawn(); spawnT = mode === 'rush' ? 1.2 : 2.2; }
+  plates.forEach(q => { if (q.done) return; q.life -= dt; q.shake = Math.max(0, q.shake - dt); if (q.life <= 0) { q.done = true; if (bestLaser(q) >= 0) { missed++; talk(`⌛ ${q.m.n} 판이 사라졌어요.`, 'worry', 2); } } });
+  elec.forEach(e => { e.t += dt; }); elec = elec.filter(e => { if (e.t > (e.pass ? .9 : .7)) { if (e.pass && !e.q.done) { e.q.got++; if (e.q.got >= 5) { e.q.done = true; cleared++; const best = bestLaser(e.q), bonus = best === lz ? 20 : 0; const pts = 40 + bonus; score += pts; app.addScore(pts); sfx.win(); if (bonus && msgCool <= 0) { msgCool = 2; talk(`✨ ${e.q.m.n} 격파! 되는 것 중 가장 낮은 진동수(${LZ[lz].n}) — 알뜰 보너스!`, 'wow', 3); } } else sfx.pop(); } return false; } return true; });
+  plates = plates.filter(q => !q.done); };
+function autoStep(dt){ if ((aw += dt) < .35) return; aw = 0; const q = plates.find(p => !p.done); if (!q) return; const b = bestLaser(q); if (b < 0) return pass(); if (lz !== b) { lz = b; renderPH(); return; } if (pw !== 5) { pw = 5; renderPH(); return; } fire(q); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({left: Math.round(left), cleared, missed, score, phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const L = lay(W, H), nar = L.nar; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0a24'); bg.addColorStop(1, '#1a0e34'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.strokeStyle = 'rgba(154,122,255,.12)'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(W / 2, H * .5); g.lineTo(i * W / 11, 0); g.stroke(); } g.fillStyle = '#2a1e4a'; g.fillRect(0, L.gy + 30, W, H - L.gy - 30); g.strokeStyle = 'rgba(255,210,63,.25)'; g.lineWidth = 2; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(W / 2 + k * 40, L.gy + 30); g.lineTo(W / 2 + k * 160, H); g.stroke(); } g.fillStyle = '#5a3a9a'; rr(g, W / 2 - 120, L.gy + 36, 240, 30, 10); g.fill(); g.fillStyle = '#ffd23f'; g.font = `900 ${nar ? 14 : 16}px sans-serif`; g.textAlign = 'center'; g.fillText('⚡ 광전 효과 사격장 ⚡', W / 2, L.gy + 57);
+  /* 레이저 총 */ const gx = L.gx, gy = L.gy; g.fillStyle = '#3a3a5a'; rr(g, gx - 30, gy - 14, 70, 28, 8); g.fill(); g.fillStyle = LZ[lz].c; g.beginPath(); g.arc(gx + 40, gy, 7, 0, 7); g.fill(); g.fillStyle = '#e8e0ff'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText(`${LZ[lz].nm} nm × ${pw}`, gx + 4, gy + 30);
+  /* 판 */ const slotX = k => W * (nar ? [.3, .7, .3, .7][k] : [.35, .55, .75, .9][k] * .95), slotY = k => L.top + (nar ? [.12, .12, .5, .5][k] : [.2, .55, .2, .55][k]) * (L.gy - L.top - 60) + 40;
+  plates.forEach(q => { if (q.done && q.got < 5) return; const sw = nar ? 100 : 130, sh = nar ? 60 : 74, x = slotX(q.slot) + (q.shake > 0 ? Math.sin(tt * 80) * 4 : 0), y = slotY(q.slot); q.sx = x; q.sy = y; q.sw = sw; q.sh = sh; if (q.done) { g.globalAlpha = .4; }
+    const pg = g.createLinearGradient(x - sw / 2, y - sh / 2, x + sw / 2, y + sh / 2); pg.addColorStop(0, '#fff'); pg.addColorStop(.4, q.m.c); pg.addColorStop(1, '#5a5a6a'); g.fillStyle = pg; rr(g, x - sw / 2, y - sh / 2, sw, sh, 8); g.fill(); g.strokeStyle = '#0a0a1a'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#0a0a1a'; g.font = `900 ${nar ? 13 : 15}px sans-serif`; g.textAlign = 'center'; g.fillText(`${q.m.s} ${q.m.n}`, x, y - sh / 2 + 18); g.font = `800 ${nar ? 10.5 : 12}px sans-serif`; g.fillText(`W ${q.m.W} eV · 장벽 ${q.V} V`, x, y - sh / 2 + 36); for (let k = 0; k < 5; k++) { g.fillStyle = k < q.got ? '#ffd23f' : 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x - 24 + k * 12, y + sh / 2 - 12, 4.5, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x - sw / 2, y + sh / 2 + 4, sw, 4); g.fillStyle = q.life < 3 ? '#ff5a5a' : '#9a7aff'; g.fillRect(x - sw / 2, y + sh / 2 + 4, sw * Math.max(0, q.life / 9.5), 4);
+    /* 장벽 그물 */ if (q.V > 0) { g.strokeStyle = `rgba(255,120,120,${.3 + q.V * .3})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, sh * .95, -Math.PI * .9, -Math.PI * .1); g.stroke(); }
+    if (P.show && !q.done) { const Ek = eV(LZ[lz].nm) - q.m.W; g.fillStyle = Ek <= 0 ? '#ff7a7a' : Ek >= q.V ? '#7aff9a' : '#ffd23f'; g.font = '800 10.5px sans-serif'; g.fillText(Ek <= 0 ? '전자 안 나옴' : `Eₖ = ${Ek.toFixed(2)} eV`, x, y + sh / 2 + 22); } g.globalAlpha = 1; });
+  /* 빔 */ beams.forEach(b => { g.strokeStyle = b.c; g.globalAlpha = b.life * 4; g.lineWidth = 4; g.beginPath(); g.moveTo(gx + 40, gy); g.lineTo(b.q.sx, b.q.sy); g.stroke(); for (let k = 0; k < 6; k++) { const t = ((tt * 4 + k / 6) % 1); g.fillStyle = b.c; g.beginPath(); g.arc(gx + 40 + (b.q.sx - gx - 40) * t, gy + (b.q.sy - gy) * t + Math.sin(t * 40) * 3, 3, 0, 7); g.fill(); } g.globalAlpha = 1; });
+  /* 전자 */ elec.forEach(e => { const q = e.q, a = (e.k / 5) * Math.PI - Math.PI, sp = 20 + Math.sqrt(e.Ek) * 70, r = e.pass ? e.t * sp : (e.t < .35 ? e.t * sp : (0.7 - e.t) * sp); const x = q.sx + Math.cos(a) * r, y = q.sy - q.sh * .2 + Math.sin(a) * r; g.fillStyle = e.pass ? '#ffd23f' : '#ff9a9a'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = '#0a0a1a'; g.font = '900 8px sans-serif'; g.textAlign = 'center'; g.fillText('−', x, y + 3); });
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(232,224,255,.95)'; rr(g, 8, 8, bw, nar ? 52 : 60, 12); g.fill(); g.fillStyle = '#0a0a1a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`🎯 ⏱ ${Math.ceil(left)}초 · 격파 ${cleared} · 놓침 ${missed} · 점수 ${score}`, 18, 28); const E = eV(LZ[lz].nm); g.fillText(P.show ? `광자 ${LZ[lz].n} E = 1240 ÷ ${LZ[lz].nm} = ${E.toFixed(2)} eV` : `광자 ${LZ[lz].n} ${LZ[lz].nm} nm → E = ? eV`, 18, nar ? 46 : 50);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 66 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(240,236,255,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#0a0a1a'; g.lineWidth = 2; g.stroke(); const fi = AIN[face] || AIN.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#0a0a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0a0a24'; g.fillRect(0, 0, W, H); const x = W * .7, y = H * .45; g.fillStyle = '#d8dce4'; g.fillRect(x - 60, y - 40, 120, 80); g.strokeStyle = LZ[Math.floor(tm) % 6].c; g.lineWidth = 4; g.beginPath(); g.moveTo(40, H * .8); g.lineTo(x, y); g.stroke(); for (let k = 0; k < 5; k++) { const a = -Math.PI + k / 4 * Math.PI, r = (tm * 80 + k * 20) % 120; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 5, 0, 7); g.fill(); } };
+app.demo = [
+  {say: '판에 적힌 <b>일함수 W</b>와 <b>장벽 V</b>를 봐요. 레이저 색을 고르면 Eₖ = hf − W 가 미리 보여요.', wait: 4500},
+  {say: '판을 눌러 쏴요! 노란 전자 5개가 장벽을 넘으면 격파. 빨간 전자는 에너지가 모자라 되돌아간 거예요.', until: () => cleared >= 2, wait: 1000},
+  {say: '빨간빛을 아무리 세게(광자 5개) 쏴도 문턱을 못 넘으면 전자가 0개! 이제 직접!', wait: 2500}];
+</script>
+</body>
+</html>

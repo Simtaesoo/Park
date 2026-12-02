@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>태양 관제소 당번 · 태양 활동과 지구</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:14px;min-width:96px;min-height:52px;padding:2px 10px;border-radius:14px;border:3px solid #1a0e05;background:#fff3e0;color:#1a0e05;box-shadow:0 4px 0 #1a0e05;cursor:pointer}
+.bar button small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.bar button[aria-pressed="true"]{background:#ffd23f;transform:translateY(3px);box-shadow:0 1px 0 #1a0e05}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:72px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:15px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #1a0e05;background:#fff;color:#1a0e05;box-shadow:0 3px 0 #1a0e05;cursor:pointer}
+.ch button.warn{background:#ff6a4a;color:#fff}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 중1 [9과07-02] 태양 활동과 지구 — 2차시. 슬라이드 2차시 내용만:
+     광구(눈에 보이는 표면, 쌀알 무늬)·흑점(주변보다 온도가 낮아 어둡게 보임, 구멍이 아님 — 광구 약 5500 °C보다 1000 °C 이상 낮음),
+     대기: 채층(얇은 붉은 층)·코로나(진주색 가장 바깥층)·홍염(채층에서 솟는 불꽃 모양 기체)·플레어(흑점 부근의 폭발). 채층·코로나는 평소 광구가 밝아 개기 일식 때 잘 보임.
+     흑점이 동쪽 → 서쪽으로 이동 = 태양 자전(약 한 달에 한 바퀴), 흑점 수 약 11년 주기(약 2014·2025년 극대 → 2036년 무렵 다음 극대, 2030년 무렵 극소).
+     태양 활동이 활발하면: 오로라(더 자주, 더 낮은 위도), 자기 폭풍, 무선 통신 장애, 인공위성 고장, GPS 오류, 대규모 정전. 태양은 맨눈·일반 망원경으로 직접 보면 안 됨(필터·투영판).
+     태양 관제소 당번(2026-11-06): 여러 화면을 지켜보다 경보를 내리는 관제 게임에서 원리만 얻음(베끼지 않음). 규칙 = 태양 활동과 지구.
+     - 망원경 필터 세 가지: ☀ 백색광(광구·흑점이 보임) · 🔴 수소 알파(채층·홍염·플레어가 잘 보임) · ⚫ 코로나그래프(밝은 광구를 가려 코로나가 보임 — 개기 일식처럼).
+     - 플레어가 번쩍이면 눌러 찾고, 원판 가운데 쪽(지구를 향함)이면 경보, 가장자리 너머면 경보 없음. 입자가 지구에 닿으면 경보를 낸 곳은 피해를 막는다.
+     - 홍염은 수소 알파 필터로 가장자리를 보며 찾는다. 하루마다 흑점은 동 → 서로 이동(자전).
+     모형 한계: 하루를 몇 초로 줄였고 입자가 지구에 오는 시간(실제 하루~며칠)도 줄였다. '원판 가운데면 지구로 온다'는 단순한 규칙이며 실제 예보는 훨씬 복잡하다. 흑점 크기·수는 그림이다. -->
+<script>
+const DAYS = [
+  {n: '1일차 · 2030년 무렵 (흑점 적은 해)', len: 55, spots: 2, ev: [[8, 'flare', 20], [22, 'prom'], [34, 'flare', 70], [44, 'track']]},
+  {n: '2일차 · 2036년 무렵 (흑점 많은 해)', len: 75, spots: 9, ev: [[6, 'flare', -10], [16, 'flare', 15], [24, 'prom'], [32, 'corona'], [40, 'flare', -75], [50, 'flare', 30], [60, 'flare', 5]]}];
+const FX = ['📡 무선 통신', '🛰 인공위성', '📍 GPS', '⚡ 전력망'];
+const ASK = {q: '흑점 관측을 하려고 해요. 가장 안전한 방법은?', o: ['선글라스를 끼고 맨눈으로', '망원경으로 태양 상을 흰 종이(투영판)에 비추어', '검은 비닐을 겹쳐서 망원경으로'], a: 1, ex: '태양을 맨눈이나 일반 망원경으로 직접 보면 망막이 손상돼요. 선글라스·검은 비닐로는 막을 수 없어요. 투영판이나 태양 필터를 써요!'};
+const app = AppKit({
+  id: 'sunwatch', title: '태양 관제소 당번', unit: '중1 · 07 태양계 · 2차시', back: '../../index.html#g1', sim: 'sim.html#sun', theme: 'pit', immersive: true,
+  intro: {person: {outfit: 'lab', color: '#ffffff', shirt: '#e86a2a', skin: '#f2c49b', hair: '#5a3a1a', hairStyle: 'long', eyes: 'glasses', face: 'happy', prop: 'tablet'}, say: ['오늘은 우주 기상 관제소 당번이에요!', '망원경 필터를 바꿔 태양을 지켜보고, 플레어가 지구 쪽에서 터지면 경보를 울려요.'], symbols: ['☀', '🔴', '⚫', '🌌', '📡', '🛰']},
+  modes: [{key: 'std', icon: '☀', name: '이틀 근무', desc: '흑점 적은 해 · 흑점 많은 해'}, {key: 'max', icon: '🔥', name: '극대기만', desc: '2036년 무렵 바쁜 하루'}],
+  lead: '망원경 필터를 바꿔 태양을 봐요 — <b>☀ 백색광</b>은 광구·흑점, <b>🔴 수소 알파</b>는 채층·홍염·플레어, <b>⚫ 코로나그래프</b>는 코로나. <b>플레어</b>가 번쩍이면 눌러 찾고, 지구 쪽이면 <b>경보</b>! 경보를 낸 통신·위성·GPS·전력망은 피해를 막아요.',
+  howto: ['아래 단추로 필터를 바꿔요(1·2·3 키).', '플레어(번쩍임)를 6초 안에 눌러요 → 원판 가운데 쪽이면 🚨 경보, 가장자리 너머면 경보 없음.', '홍염은 🔴 필터로 태양 가장자리를 보며 눌러요.', '흑점은 날마다 동(왼쪽) → 서(오른쪽)로 움직여요 — 태양이 자전하니까요.'],
+  recap: '태양의 표면 <b>광구</b>에는 쌀알 무늬와, 주변보다 <b>온도가 낮아 어둡게 보이는 흑점</b>이 있어요. 대기에는 붉은 <b>채층</b>, 진주색 <b>코로나</b>, 채층에서 솟는 <b>홍염</b>, 흑점 부근의 폭발 <b>플레어</b>가 있어요(채층·코로나는 개기 일식 때 잘 보여요). 흑점이 <b>동쪽에서 서쪽</b>으로 움직이는 것은 태양이 <b>자전</b>하기 때문이고, 흑점 수는 약 <b>11년 주기</b>로 변해요. 태양 활동이 활발하면 <b>오로라</b>가 자주 보이고 자기 폭풍·통신 장애·인공위성 고장·GPS 오류·정전이 일어날 수 있어요.',
+  startLabel: '관제소 출근', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'lab', color: '#ffffff', shirt: '#e86a2a', skin: '#f2c49b', hair: '#5a3a1a', hairStyle: 'long', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'tablet' : 'none', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], di = 0, day = null, t = 0, filt = 'white', spots = [], evQ = [], live = null, waves = [], hits = {}, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, ok = 0, tot = 0, choiceUI = null, aurora = 0, gran = [];
+for (let i = 0; i < 260; i++) gran.push({a: Math.random() * 6.283, r: Math.sqrt(Math.random()), s: Math.random()});
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const DEGPS = 360 / 27 / 2.2;   /* 하루 = 2.2초, 약 27일에 한 바퀴 */
+/* ---------- 하루 ---------- */
+function dayStart(){ day = DAYS[plan[di]]; app.setLevel(di, plan.length); t = 0; filt = 'white'; syncBar(); spots = []; for (let i = 0; i < day.spots; i++) spots.push({lat: (i % 2 ? 1 : -1) * (8 + (i * 7) % 22), lon: -80 + i * 160 / Math.max(1, day.spots - 1) + (i % 3) * 6, size: .04 + (i % 3) * .015, id: i});
+  evQ = day.ev.map(e => ({at: e[0], k: e[1], lon: e[2]})); live = null; waves = []; hits = {}; aurora = 0; phase = 'play'; bar.hidden = false; talk(`${day.n} — ${day.spots > 4 ? '흑점이 많아요! 태양 활동이 활발한 해예요.' : '흑점이 적은 조용한 해예요.'}`, 'focus', 4); }
+function spawn(e){ if (e.k === 'flare') { let s = spots.reduce((b, p) => Math.abs(p.lon - e.lon) < Math.abs(b.lon - e.lon) ? p : b, spots[0]); const lon = e.lon, lat = s ? s.lat : 10; live = {k: 'flare', lon, lat, t: 0, found: false}; sfx.tick(); talk('⚡ 번쩍! 플레어를 찾아 눌러요(🔴 수소 알파 필터에서 더 잘 보여요).', 'wow', 3); }
+  if (e.k === 'prom') { live = {k: 'prom', side: Math.random() < .5 ? -1 : 1, lat: 20, t: 0}; talk('채층에서 무언가 솟아오른대요 — 알맞은 필터로 태양 가장자리를 보고 눌러요!', 'focus', 4); }
+  if (e.k === 'corona') { live = {k: 'corona', t: 0}; choose('🌑 오늘 개기 일식 중계! 달이 광구를 가리면 보이는 진주색 가장 바깥 대기층은?', ['채층', '코로나', '흑점'], i => { tot++; if (i === 1) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); filt = 'corona'; syncBar(); talk(`${i === 1 ? '정답!' : '땡!'} 코로나예요. 평소엔 광구가 너무 밝아 안 보이고, 개기 일식 때나 코로나그래프로 봐요.`, i === 1 ? 'wow' : 'worry', 4.5); live = null; }); }
+  if (e.k === 'track') { live = {k: 'track'}; const s = spots[0]; choose(`흑점 무리 A(지금 ${s.lon < -20 ? '동쪽' : s.lon > 20 ? '서쪽' : '가운데'})는 며칠 뒤 어느 쪽으로 옮겨 갈까?`, ['동쪽(왼쪽)으로', '서쪽(오른쪽)으로', '그 자리에'], i => { tot++; if (i === 1) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${i === 1 ? '정답!' : '땡!'} 흑점은 동쪽에서 서쪽으로 움직여요 — 태양이 자전하기 때문이에요(약 한 달에 한 바퀴).`, i === 1 ? 'wow' : 'worry', 4.5); live = null; }); } }
+function choose(q, opts, cb, cls){ talk(q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}"${cls && cls[i] ? ` class="${cls[i]}"` : ''}>${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+function foundFlare(){ const f = live; f.found = true; sfx.pop(); const toEarth = Math.abs(f.lon) < 50;
+  choose(`플레어 발견! ${f.lon < -50 ? '동쪽 가장자리' : f.lon > 50 ? '서쪽 가장자리' : '원판 가운데 쪽'}이에요. 입자가 지구 쪽으로 올까?`, ['🚨 경보 발령', '경보 없음'], i => { tot++; const warn = i === 0, right = warn === toEarth; if (right) { ok++; score += 80; app.addScore(80); sfx.ok(); } else sfx.bad();
+    if (toEarth) { waves.push({p: 0, warned: warn}); talk(warn ? '경보 발령! 입자가 지구로 날아가요 — 통신·위성·GPS·전력망이 대비해요.' : '앗, 지구 쪽인데 경보를 안 냈어요… 입자가 날아가요!', warn ? 'focus' : 'worry', 4); }
+    else talk(warn ? '헛경보예요 — 가장자리 너머의 폭발은 지구를 향하지 않아요(단순한 규칙).' : '맞아요, 지구를 향하지 않는 폭발이에요.', warn ? 'worry' : 'happy', 4); live = null; }, ['warn', '']); }
+function dayEnd(){ phase = 'pause'; bar.hidden = true; talk(`${day.n.split(' · ')[0]} 근무 끝!`, 'happy', 2.6); setTimeout(() => { di++; if (di >= plan.length) return finish(); dayStart(); }, auto ? 150 : 2800); }
+function finish(){ phase = 'over'; bar.hidden = true; const st = ok >= tot ? 3 : ok >= tot - 2 ? 2 : 1;
+  app.finish({stars: st, title: '근무 끝 ☀', summary: `바른 판단 ${ok}/${tot} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 흑점은 주변보다 온도가 낮아 어둡게 보이고, 동쪽에서 서쪽으로 움직여 태양의 자전을 알려 줘요. 흑점이 많은 해에는 태양 활동이 활발해 플레어·홍염이 잦고, 지구에는 오로라·통신 장애·위성 고장·GPS 오류·정전이 일어날 수 있어요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); bar.innerHTML = '<button type="button" data-f="white">☀ 백색광<small>광구·흑점 (1)</small></button><button type="button" data-f="ha">🔴 수소 알파<small>채층·홍염·플레어 (2)</small></button><button type="button" data-f="corona">⚫ 코로나그래프<small>코로나 (3)</small></button>'; app.stage.appendChild(bar);
+function syncBar(){ bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filt))); }
+bar.addEventListener('pointerdown', e => e.stopPropagation()); bar.querySelectorAll('button').forEach(b => b.onclick = () => { filt = b.dataset.f; sfx.click(); syncBar(); });
+addEventListener('keydown', e => { if (phase !== 'play') return; const m = {Digit1: 'white', Digit2: 'ha', Digit3: 'corona'}[e.code]; if (m) { filt = m; syncBar(); } });
+function geo(W, H){ const nar = W < 720, R = nar ? Math.min(W * .38, H * .2) : Math.min(H * .33, W * .22), cx = nar ? W / 2 : W * .33, cy = nar ? 130 + R + 24 : H * .5 + 10; return {nar, R, cx, cy}; }
+function spotXY(s, K){ const lo = s.lon * Math.PI / 180, la = s.lat * Math.PI / 180; return [K.cx + K.R * Math.sin(lo) * Math.cos(la), K.cy - K.R * Math.sin(la)]; }
+function tapAt(x, y){ if (phase !== 'play' || !live || choiceUI) return; const K = geo(S.w, S.h);
+  if (live.k === 'flare' && !live.found) { const [fx, fy] = spotXY(live, K); if (Math.abs(live.lon) > 90 || Math.hypot(x - fx, y - fy) < K.R * .18) foundFlare(); else toast('번쩍이는 곳을 눌러요'); }
+  if (live.k === 'prom') { const px = K.cx + live.side * K.R * 1.02, py = K.cy - K.R * .35; if (Math.hypot(x - px, y - py) < K.R * .3) { tot++; if (filt === 'ha') { ok++; score += 70; app.addScore(70); sfx.ok(); talk('홍염 발견! 채층에서 솟아오른 불꽃 모양의 기체예요. 수소 알파 필터로 보면 붉은 채층과 함께 잘 보여요.', 'wow', 4.5); } else { sfx.bad(); talk('그 필터로는 홍염이 잘 안 보여요 — 🔴 수소 알파로!', 'worry', 3); tot--; return; } live = null; } } }
+app.pointer({down: tapAt});
+app.onStart = o => { plan = o.mode === 'max' ? [1] : [0, 1]; di = 0; score = 0; pred = 0; ok = 0; tot = 0; bar.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('태양의 표면과 대기', '<p>광구(쌀알 무늬) · 흑점(온도가 낮아 어두움) · 채층(붉은) · 코로나(진주색) · 홍염(불꽃 모양) · 플레어(폭발)</p>'); app.panel('지구에 미치는 영향', '<p>오로라 · 자기 폭풍 · 무선 통신 장애 · 인공위성 고장 · GPS 오류 · 정전</p>');
+  phase = 'ask'; choose('🔮 ' + ASK.q, ASK.o, i => { const k = i === ASK.a; if (k) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${ASK.ex}`, k ? 'wow' : 'worry', 5); phase = 'wait'; setTimeout(dayStart, auto ? 50 : 4800); }); };
+/* ---------- 진행 ---------- */
+function step(dt){ if (choiceUI) return; t += dt; spots.forEach(s => { s.lon += DEGPS * dt; if (s.lon > 95) s.lon -= 190; }); if (live && live.k === 'flare') { live.lon += DEGPS * dt; live.t += dt; if (!live.found && live.t > 6) { tot++; const toE = Math.abs(live.lon) < 50; sfx.bad(); if (toE) { waves.push({p: 0, warned: false}); talk('플레어를 놓쳤어요! 지구 쪽이었는데 경보가 없었어요…', 'worry', 3.5); } else { ok++; talk('놓쳤지만 가장자리 너머라 지구를 향하지 않았어요.', 'happy', 3); } live = null; } }
+  if (live && live.k === 'prom') { live.t += dt; if (live.t > 12) { tot++; sfx.bad(); talk('홍염을 놓쳤어요 — 🔴 수소 알파 필터로 가장자리를 봐야 해요.', 'worry', 3.5); live = null; } }
+  while (evQ.length && t >= evQ[0].at && !live) spawn(evQ.shift());
+  waves.forEach(w => { w.p += dt / 5; if (w.p >= 1 && !w.done) { w.done = true; aurora = 5; if (w.warned) { score += 60; app.addScore(60); FX.forEach(k => hits[k] = 'safe'); sfx.win(); talk('입자 도착! 하늘엔 오로라 — 경보 덕분에 통신·위성·GPS·전력망은 안전 모드로 피해를 막았어요.', 'wow', 4.5); } else { FX.forEach(k => hits[k] = 'bad'); talk('입자 도착! 오로라와 함께 무선 통신 끊김·위성 고장·GPS 오류·정전이 일어났어요.', 'worry', 4.5); } setTimeout(() => { hits = {}; }, auto ? 300 : 4000); } }); waves = waves.filter(w => !w.done || w.p < 1.2); aurora = Math.max(0, aurora - dt);
+  if (t >= day.len && !live && !evQ.length && !waves.length) dayEnd(); }
+function autoStep(dt){ if ((aw += dt) < .7) return; aw = 0; if (choiceUI) { const b = choiceUI.querySelectorAll('button'); let i = 0; const q = say ? say.t : ''; if (phase === 'ask') i = ASK.a; else if (q.includes('플레어 발견')) i = q.includes('가장자리') ? 1 : 0; else if (q.includes('코로나') || q.includes('개기')) i = 1; else if (q.includes('흑점 무리')) i = 1; b[i].click(); return; }
+  if (phase !== 'play' || !live) return; const K = geo(S.w, S.h); if (live.k === 'flare' && !live.found) { filt = 'ha'; syncBar(); const [x, y] = spotXY(live, K); tapAt(x, y); } if (live.k === 'prom') { filt = 'ha'; syncBar(); tapAt(K.cx + live.side * K.R * 1.02, K.cy - K.R * .35); } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'play') step(dt); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function sun(g, K){ const {cx, cy, R} = K;
+  if (filt === 'corona') { const cg = g.createRadialGradient(cx, cy, R, cx, cy, R * 2.6); cg.addColorStop(0, 'rgba(250,245,235,.9)'); cg.addColorStop(.4, 'rgba(230,225,215,.35)'); cg.addColorStop(1, 'rgba(200,200,200,0)'); g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, R * 2.6, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,250,240,.35)'; g.lineWidth = 1.5; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283 + Math.sin(i) * .1, L = R * (1.6 + .6 * Math.abs(Math.sin(i * 1.7))); g.beginPath(); g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.quadraticCurveTo(cx + Math.cos(a + .08) * L * .8, cy + Math.sin(a + .08) * L * .8, cx + Math.cos(a) * L, cy + Math.sin(a) * L); g.stroke(); } g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cy, R * 1.02, 0, 7); g.fill(); g.fillStyle = '#c8c0b0'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('가림판(광구를 가림)', cx, cy + 4); return; }
+  const ha = filt === 'ha'; Draw.glow(g, cx, cy, R * 1.5, ha ? '255,80,40' : '255,200,80', .35); const gr = g.createRadialGradient(cx, cy, R * .1, cx, cy, R); gr.addColorStop(0, ha ? '#ff8a5a' : '#fff4c0'); gr.addColorStop(.85, ha ? '#e8401a' : '#ffb020'); gr.addColorStop(1, ha ? '#a8200a' : '#e87a10'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.fillStyle = ha ? 'rgba(120,10,0,.18)' : 'rgba(200,110,0,.22)'; gran.forEach(p => { const x = cx + Math.cos(p.a) * p.r * R * .97, y = cy + Math.sin(p.a) * p.r * R * .97; g.beginPath(); g.arc(x, y, R * (.012 + p.s * .012), 0, 7); g.fill(); });
+  if (ha) { g.strokeStyle = 'rgba(255,120,80,.9)'; g.lineWidth = R * .035; g.beginPath(); g.arc(cx, cy, R * 1.01, 0, 7); g.stroke(); g.strokeStyle = 'rgba(120,20,0,.35)'; g.lineWidth = 2; for (let i = 0; i < 14; i++) { g.beginPath(); const a = i * .45; g.arc(cx + Math.cos(a) * R * .5, cy + Math.sin(a * 1.3) * R * .4, R * .12, a, a + 2); g.stroke(); } }
+  spots.forEach(s => { if (Math.abs(s.lon) > 88) return; const [x, y] = spotXY(s, K), sq = Math.cos(s.lon * Math.PI / 180), r = R * s.size; g.fillStyle = ha ? 'rgba(90,10,0,.5)' : 'rgba(150,80,20,.55)'; g.beginPath(); g.ellipse(x, y, r * 1.6 * sq + 1, r * 1.6, 0, 0, 7); g.fill(); g.fillStyle = ha ? 'rgba(60,0,0,.7)' : '#3a1a08'; g.beginPath(); g.ellipse(x, y, r * sq + .5, r, 0, 0, 7); g.fill(); if (!ha && s.id === 0) { g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('A', x, y - r * 1.8); } });
+  if (live && live.k === 'flare' && Math.abs(live.lon) < 92) { const [x, y] = spotXY(live, K), k = .5 + .5 * Math.sin(tt * 18); Draw.glow(g, x, y, R * (ha ? .3 : .16), '255,255,230', ha ? .95 : .45 * k); g.fillStyle = `rgba(255,255,255,${ha ? .95 : .4 + .3 * k})`; g.beginPath(); g.arc(x, y, R * .03, 0, 7); g.fill(); }
+  if (live && live.k === 'flare' && Math.abs(live.lon) >= 92) { const x = cx + Math.sign(live.lon) * R * 1.02, y = cy - R * Math.sin(live.lat * Math.PI / 180); Draw.glow(g, x, y, R * .25, '255,240,200', .8); }
+  if (live && live.k === 'prom') { const x = cx + live.side * R * 1.0, y = cy - R * .35, h = Math.min(1, live.t / 2); g.strokeStyle = ha ? 'rgba(255,90,50,.95)' : 'rgba(255,160,80,.12)'; g.lineWidth = R * .05; g.beginPath(); g.moveTo(x, y + R * .12); g.bezierCurveTo(x + live.side * R * .35 * h, y - R * .1, x + live.side * R * .35 * h, y - R * .45 * h, x - live.side * R * .02, y - R * .18); g.stroke(); }
+  g.fillStyle = '#ffe0a0'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('동 E', cx - R - 26, cy + 4); g.fillText('서 W', cx + R + 26, cy + 4); }
+function earth(g, W, H, K){ const nar = K.nar, ex = nar ? W - 60 : W * .74, ey = nar ? K.cy + K.R + 60 : H * .42, er = nar ? 26 : 46; g.strokeStyle = 'rgba(120,180,255,.35)'; g.lineWidth = 1.5; for (let i = 1; i <= 3; i++) { g.beginPath(); g.ellipse(ex - er * i * .9, ey, er * i * 1.1, er * i * .7, 0, -1.2, 1.2); g.stroke(); g.beginPath(); g.ellipse(ex + er * i * .9, ey, er * i * 1.1, er * i * .7, 0, Math.PI - 1.2, Math.PI + 1.2); g.stroke(); }
+  const gr = g.createRadialGradient(ex - er * .3, ey - er * .3, er * .1, ex, ey, er); gr.addColorStop(0, '#7ac8ff'); gr.addColorStop(1, '#1a4a9a'); g.fillStyle = gr; g.beginPath(); g.arc(ex, ey, er, 0, 7); g.fill(); g.fillStyle = '#4aa84a'; g.beginPath(); g.ellipse(ex - er * .2, ey - er * .1, er * .35, er * .25, .4, 0, 7); g.fill(); g.beginPath(); g.ellipse(ex + er * .3, ey + er * .3, er * .2, er * .3, -.3, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey - er * .9, er * .4, er * .12, 0, 0, 7); g.fill();
+  if (aurora > 0) { const a = Math.min(1, aurora); ['#4aff8a', '#9a6aff'].forEach((c, k) => { g.strokeStyle = c; g.globalAlpha = a * (.7 - k * .2); g.lineWidth = 5 - k; g.beginPath(); g.ellipse(ex, ey - er * (.75 - k * .1), er * (.55 + k * .15), er * .14, 0, Math.PI, 0); g.stroke(); g.beginPath(); g.ellipse(ex, ey + er * (.75 - k * .1), er * (.55 + k * .15), er * .14, 0, 0, Math.PI); g.stroke(); }); g.globalAlpha = 1; }
+  waves.forEach(w => { const x = K.cx + K.R + (ex - er - K.cx - K.R) * w.p, y = K.cy + (ey - K.cy) * w.p; for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(255,220,120,.85)'; g.beginPath(); g.arc(x - i * 6 + Math.sin(tt * 9 + i) * 4, y + Math.cos(i * 1.7) * 14, 2.5, 0, 7); g.fill(); } });
+  if (!nar) { FX.forEach((k, i) => { const x = ex - 110 + (i % 2) * 120, y = ey + er + 36 + Math.floor(i / 2) * 34, st = hits[k]; g.fillStyle = st === 'bad' ? 'rgba(255,80,60,.9)' : st === 'safe' ? 'rgba(80,200,110,.9)' : 'rgba(255,255,255,.12)'; rr(g, x, y, 112, 28, 8); g.fill(); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(k + (st === 'bad' ? ' ✕' : st === 'safe' ? ' ✓' : ''), x + 56, y + 18); }); }
+  g.fillStyle = '#c8d8ff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(nar ? '지구' : '지구 (실제 거리 약 1억 5천만 km)', ex, ey - er - 14); }
+app.draw = (g, W, H) => { g.fillStyle = '#07040a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(255,255,255,${.2 + (i % 5) * .1})`; g.fillRect((i * 137) % W, (i * 89) % H, 1.5, 1.5); } const K = geo(W, H); if (phase === 'idle') return; sun(g, K); earth(g, W, H, K);
+  const nar = K.nar, px = nar ? 8 : W - 270, py = nar ? H - 150 : H - 200; if (day) { g.fillStyle = 'rgba(20,12,6,.85)'; rr(g, px, py, nar ? W - 16 : 260, nar ? 64 : 110, 12); g.fill(); g.fillStyle = '#ffe27a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(day.n, px + 10, py + 20); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.fillText(`필터: ${filt === 'white' ? '☀ 백색광 — 광구·흑점' : filt === 'ha' ? '🔴 수소 알파 — 채층·홍염·플레어' : '⚫ 코로나그래프 — 코로나'}`, px + 10, py + 40); g.fillText(`근무 ${Math.min(day.len, Math.round(t))}/${day.len}초 · 흑점 ${spots.filter(s => Math.abs(s.lon) < 90).length}개 보임`, px + 10, py + 58); if (!nar) { g.fillStyle = '#c8b8a0'; g.font = '700 11px sans-serif'; g.fillText('흑점: 주변보다 온도가 낮아 어둡게 보여요', px + 10, py + 80); g.fillText('(광구 약 5500 °C, 흑점은 1000 °C 이상 낮음)', px + 10, py + 96); } }
+  if (live && live.k === 'flare' && !live.found) { g.fillStyle = '#ffeb7a'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText(`⚡ 플레어! ${Math.max(0, Math.ceil(6 - live.t))}초 안에 눌러요`, K.cx, nar ? K.cy - K.R - 20 : K.cy + K.R + 26); }
+  if (say) { const fs = nar ? 12 : 13.5, bw = nar ? W - 16 : Math.min(W - 40, 640), bx = nar ? 8 : 16, by = nar ? 52 : 60; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,236,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#1a0e05'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#1a0e05'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; g.fillStyle = '#07040a'; g.fillRect(0, 0, W, H); const K = {cx: W * (W > 900 ? .74 : .5), cy: H * .48, R: Math.min(W, H) * .22, nar: false}; filt = ['white', 'ha', 'corona'][Math.floor(tm / 3) % 3]; if (!spots.length) for (let i = 0; i < 6; i++) spots.push({lat: (i % 2 ? 1 : -1) * 12, lon: -70 + i * 28, size: .045, id: i}); spots.forEach(s => { s.lon = ((-70 + s.id * 28 + tm * 6 + 90) % 180) - 90; }); sun(g, K); };
+app.demo = [
+  {say: '아래 단추로 <b>망원경 필터</b>를 바꿔요. ☀ 백색광은 흑점, 🔴 수소 알파는 홍염·플레어, ⚫ 코로나그래프는 코로나!', wait: 6500},
+  {say: '<b>플레어</b>가 번쩍이면 눌러요. 원판 가운데 쪽이면 <b>🚨 경보</b> — 통신·위성·GPS·전력망을 지켜요.', wait: 6000}];
+</script>
+</body>
+</html>

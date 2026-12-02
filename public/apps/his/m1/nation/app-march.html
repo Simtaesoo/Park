@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 행진! 멈춰!</title>
+<meta name="description" content="1881 카이로(아라비 파샤) · 1891 테헤란(담배 불매) · 1905 콜카타(벵골 분할 반대 · 스와데시) · 1908 살로니카(청년 튀르크 혁명)의 거리를 무리와 함께 걷는다. 지켜보는 통치자 · 외국 감독관이 고개를 들면 멈추고, 여러 사람을 함께 모아 헌법과 자치를 요구하는 행진 게임.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ms-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ms-ui > *{pointer-events:auto}
+.ms-hud{position:absolute;left:8px;top:6px;max-width:300px;pointer-events:none!important;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.ms-hud span{background:rgba(15,42,44,.9);color:#f6ecd4;border:1.5px solid #c9a14a;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body)}
+.ms-hud b{font:900 15px var(--f-display);color:#f4b942}
+.ms-hud .ok{border-color:#8fd8c0}.ms-hud .ok b{color:#8fd8c0}
+.ms-hud .bad{border-color:#e0563a}.ms-hud .bad b{color:#ff9a7a}
+.ms-hud .row{display:flex;flex-wrap:wrap;gap:4px;background:none;border:0;padding:0}
+.ms-go{position:absolute;right:10px;bottom:12px;width:86px;height:86px;border-radius:50%;border:3px solid #1a1210;background:radial-gradient(circle at 35% 30%,#ffe2a0,#f4b942 55%,#b8761a);color:#1a1210;font:900 17px var(--f-display);box-shadow:0 5px 0 #6a3a10,0 0 0 4px rgba(246,236,212,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+.ms-go.on{transform:translateY(3px);box-shadow:0 2px 0 #6a3a10,0 0 0 6px rgba(244,185,66,.55)}
+.ms-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,16,18,.72);z-index:6;padding:12px}
+.ms-ev[hidden]{display:none}
+.ms-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:112px 1fr;gap:12px;color:#1c1612;border:3px solid #1c1612;border-radius:4px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;
+  background:radial-gradient(circle at 1px 1px,rgba(120,60,20,.10) 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(#fbf3de,#f1e2bc);box-shadow:0 0 0 4px #c9a14a,0 0 0 7px #9a1e1a,0 0 0 10px #0f2a2c,0 14px 30px rgba(0,0,0,.6)}
+.ms-ev .art svg{width:112px;height:auto}
+.ms-ev h3{margin:0 0 4px;font:900 21px var(--f-display);color:#9a1e1a}
+.ms-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.ms-ev small{color:#4a3a2a}
+.ms-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ms-ev button{border:2px solid #1c1612;border-radius:4px;background:linear-gradient(#fffaf0,#ecd8a8);color:#1c1612;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1c1612;text-align:left}
+.ms-ev button small{display:block;font-weight:500;font-size:12px}
+.ms-ev button.go2{background:linear-gradient(#c8302a,#8a1414);color:#fbf3de}
+.ms-ev table{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 8px}.ms-ev td,.ms-ev th{border:1px solid #b8a070;padding:3px 6px;text-align:left}.ms-ev th{background:#ecd8a8}
+#stage .toast{top:auto;bottom:34%;font-size:16px;max-width:min(92%,540px);white-space:normal;text-align:center}
+@media (max-width:640px){.ms-hud{max-width:none;right:8px;flex-direction:row;flex-wrap:wrap}.ms-hud span{font-size:11.5px;padding:1px 6px}.ms-hud b{font-size:13px}.ms-go{width:74px;height:74px;font-size:15px}.ms-ev .c{grid-template-columns:1fr}.ms-ev .art{display:none}.ms-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 행진! 멈춰! (역사① 5단원 6차시 · 9역05-03 인도 · 서아시아의 국민 국가 건설 운동) — 뒤따라 보는 거리 행진 =====================
+   착안(원리만): 아이들이 아는 술래 놀이 '무궁화 꽃이 피었습니다'의 긴장(보지 않을 때만 움직인다, 돌아보는 몸짓이 신호) + 러너 게임의 '길가에서 모으며 앞으로'.
+   역사① 처음 쓰는 시점(무리 뒤에서 거리 끝을 바라봄) · 조작(누르고 있으면 걷고 떼면 멈춤 + 누른 채 좌우로 끌어 무리 옮기기).
+   역사 지식이 곧 규칙:
+   · 지켜보는 이 = 그 나라를 누르던 힘. 장부 · 계약서 · 지도 · 보고서를 보다가 고개를 들면 멈춰야 한다(움직이다 들키면 맨 뒤 사람들이 잡혀감).
+   · 1막 1881 카이로(아라비 파샤, ‘이집트인의 이집트’): 헤디브와 그 뒤의 영국 · 프랑스 재정 감독관(1876 이중 관리) 둘이 따로 지켜본다 — 안의 통치와 밖의 압력.
+   · 2막 1891 테헤란(담배 불매): 물담배를 피우는 백성은 파트와를 받기 전에는 따라오지 않는다. 샤는 고개를 드는 척(속임)도 한다.
+   · 3막 1905 콜카타(벵골 분할령 반대 · 스와데시): 길 가운데 붉은 분할선, 힌두교도(왼쪽)와 무슬림(오른쪽)을 모두 모아야 한다. 길의 영국 옷감은 밟고 지나가 불태운다(불매).
+   · 4막 1908 살로니카(청년 튀르크 혁명): 밀정이 섞여 있다(신문으로 얼굴을 가림) — 모으면 술탄이 곧바로 돌아본다. 장교 · 학생과 여러 민족을 함께(오스만주의).
+   · 도착하면 결과 카드: 1882 영국의 이집트 점령, 1906 이란 입헌 혁명 · 1907 영 · 러 분할, 1906 콜카타 대회 4대 강령 · 1911 분할 철회, 1908 헌법 부활 뒤 튀르크 민족주의.
+   모형의 한계: 운동은 행진 한 번으로 정해지지 않았다. '고개를 돌리면 멈춘다'는 비유 — 실제로는 검열 · 체포 · 군대 · 외교가 얽혔다. 1891 담배 불매는 행진보다 불매 · 바자르 닫기였다. 사람 수는 크게 줄였다. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  urabi: {hat: 'fez', hairStyle: 'short', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#1e2a52', trim: '#d8a040', sash: '#d8a040', pants: '#1e2a52', skin: '#c08a60', boots: '#1a1410', face: 'focus'},
+  tawfiq: {hat: 'fez', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#1a1a24', trim: '#d8a040', sash: '#2a2a3a', skin: '#d8b090', boots: '#1a1410', face: 'smile'},
+  control: {hat: 'tophat', hair: '#8a6a4a', beard: 'short', coat: 'tunic', robe: '#2a2a30', trim: '#e8e4dc', sash: '#3a3a40', pants: '#3a3a40', skin: '#f2d0b0', boots: '#1a1410', face: 'smile'},
+  soldierEg: {hat: 'fez', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#22305a', trim: '#e8e0c8', sash: '#e8e0c8', pants: '#e8e0c8', skin: '#b88050', boots: '#1a1410', face: 'focus', prop: 'rifle'},
+  fellah: {hat: 'amama', hatColor: '#ece4d0', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#2a4a7a', trim: '#2a4a7a', sash: '#d8c8a0', skin: '#a87048', boots: '#6a4a2a', face: 'happy'},
+  efendi: {hat: 'fez', hair: '#1a1210', beard: 'mustache', coat: 'caftan', robe: '#2a2a32', trim: '#e8e4dc', sash: '#3a3a40', skin: '#c89a70', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  shah: {hat: 'kolah', jewel: true, hair: '#1a1210', beard: 'mustache', coat: 'caftan', robe: '#2a2048', trim: '#e0b24a', sash: '#e0b24a', skin: '#e0b890', boots: '#1a1410', face: 'smile'},
+  bazaari: {hat: 'kolah', hatColor: '#3a2a20', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#7a4a24', trim: '#d8b070', sash: '#3a5a4a', skin: '#d0a078', boots: '#3a2416', face: 'smile', prop: 'scale'},
+  mullah: {hat: 'amama', hatColor: '#f4f0e6', hair: '#4a4038', beard: 'long', coat: 'caftan', robe: '#4a3a28', trim: '#2a2018', sash: '#e8e0cc', skin: '#d8a880', boots: '#3a2416', face: 'smile', prop: 'scroll'},
+  sayyid: {hat: 'amama', hatColor: '#1e1c1e', hair: '#2a2420', beard: 'long', coat: 'caftan', robe: '#3a3230', trim: '#1e1c1e', sash: '#e8e0cc', skin: '#d0a078', boots: '#3a2416', face: 'focus'},
+  smoker: {hat: 'kolah', hatColor: '#4a3a30', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#4a5a6a', trim: '#c8b890', sash: '#8a3a2a', skin: '#d0a078', boots: '#3a2416', face: 'happy'},
+  police: {hat: 'pith', hair: '#8a5a3a', beard: 'mustache', coat: 'tunic', robe: '#b8a070', trim: '#6a5a3a', sash: '#5a3a1a', pants: '#b8a070', skin: '#f2d0b0', boots: '#2a1a12', face: 'smile'},
+  hindu: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'caftan', robe: '#f4f0e4', trim: '#e08a2a', sash: '#e08a2a', skin: '#a87048', boots: '#6a4a2a', face: 'happy'},
+  hinduB: {hat: 'none', hair: '#1a1210', hairStyle: 'short', beard: 'mustache', coat: 'caftan', robe: '#ece0c0', trim: '#c84a2a', sash: '#c84a2a', skin: '#b07a50', boots: '#6a4a2a', face: 'smile'},
+  muslimB: {hat: 'topi', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#e8eef0', trim: '#2a8a5a', sash: '#2a8a5a', skin: '#a87048', boots: '#4a3a2a', face: 'happy'},
+  muslimB2: {hat: 'fez', hatColor: '#6a1a2a', hair: '#1a1210', beard: 'long', coat: 'caftan', robe: '#3a4a3a', trim: '#e8eef0', sash: '#e8eef0', skin: '#b07a50', boots: '#4a3a2a', face: 'smile'},
+  tagore: {hat: 'none', hair: '#d8d0c4', hairStyle: 'short', beard: 'long', coat: 'caftan', robe: '#5a3a2a', trim: '#e8d8b0', sash: '#e8d8b0', skin: '#c08a60', boots: '#3a2416', face: 'smile', prop: 'scroll'},
+  abdul: {hat: 'fez', hair: '#2a1a12', beard: 'short', coat: 'caftan', robe: '#16161e', trim: '#d8a040', sash: '#2a2a3a', skin: '#e0b890', boots: '#1a1410', face: 'smile'},
+  officer: {hat: 'kalpak', hatColor: '#2a2420', band: '#3a3028', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#2a3448', trim: '#d8a040', sash: '#d8a040', pants: '#2a3448', skin: '#d8a880', boots: '#1a1410', face: 'focus', prop: 'rifle'},
+  student: {hat: 'fez', hair: '#1a1210', coat: 'tunic', robe: '#26263a', trim: '#e8e4dc', sash: '#9a2a2a', pants: '#26263a', skin: '#e0b890', boots: '#1a1410', face: 'happy', prop: 'scroll'},
+  turk: {hat: 'fez', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#5a3a24', trim: '#d8c8a0', sash: '#8a2a2a', skin: '#d8a880', boots: '#3a2416', face: 'smile'},
+  greek: {hat: 'flatcap', hatColor: '#2a3a5a', hair: '#2a1a12', beard: 'mustache', coat: 'tunic', robe: '#3a5a8a', trim: '#f4f0e4', sash: '#f4f0e4', pants: '#2a2a3a', skin: '#e8c098', boots: '#2a1a12', face: 'happy'},
+  armenian: {hat: 'kalpak', hatColor: '#4a2a2a', band: '#7a3a3a', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#6a2a2a', trim: '#e0c890', sash: '#2a2a2a', skin: '#e0b090', boots: '#2a1a12', face: 'smile'},
+  jew: {hat: 'tophat', hatColor: '#2a2420', hair: '#3a2a1a', beard: 'short', coat: 'caftan', robe: '#2a3a3a', trim: '#e8e4dc', sash: '#5a4a3a', skin: '#e8c098', boots: '#1a1410', face: 'smile'},
+  arab: {hat: 'amama', hatColor: '#f0e6d0', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#d8c8a0', trim: '#8a6a3a', sash: '#8a6a3a', skin: '#b88050', boots: '#5a3a22', face: 'happy'},
+  bulgar: {hat: 'kalpak', hatColor: '#1e1a18', band: '#2a2420', hair: '#2a1a12', beard: 'mustache', coat: 'tunic', robe: '#7a6a5a', trim: '#c84a2a', sash: '#c84a2a', pants: '#3a3028', skin: '#e8c098', boots: '#2a1a12', face: 'smile'},
+  spy: {hat: 'fez', hair: '#1a1210', beard: 'short', coat: 'caftan', robe: '#4a4a52', trim: '#2a2a30', sash: '#2a2a30', skin: '#d8a880', boots: '#1a1410', face: 'focus'},
+  core: {hat: 'none', hair: '#1a1210', coat: 'caftan', robe: '#8a2a24', trim: '#f4b942', sash: '#f4b942', skin: '#c08a60', boots: '#3a2416', face: 'happy'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose, face) => imgC[k + pose + (face || '')] || (imgC[k + pose + (face || '')] = Figure.img(Figure.person(Object.assign({size: 150}, P[k], {pose}, face ? {face} : {}))));
+
+/* 무리 갈래: 이름 · 칩 색 · 그림 */
+const GR = {
+  soldier: {n: '이집트 군인', c: '#2a4a8a', f: ['soldierEg']}, fellah: {n: '농민(펠라)', c: '#4a7a2a', f: ['fellah']}, efendi: {n: '지식인 · 관리', c: '#6a3a7a', f: ['efendi']},
+  bazaari: {n: '바자르 상인', c: '#9a5a1a', f: ['bazaari']}, ulama: {n: '울라마', c: '#1a6a5a', f: ['mullah', 'sayyid']}, smoker: {n: '백성', c: '#5a5a6a', f: ['smoker']},
+  hindu: {n: '힌두교도', c: '#c8681a', f: ['hindu', 'hinduB']}, muslim: {n: '무슬림', c: '#1a7a4a', f: ['muslimB', 'muslimB2']},
+  officer: {n: '장교 · 군인', c: '#2a3a6a', f: ['officer']}, student: {n: '학생', c: '#8a2a2a', f: ['student']},
+  millet: {n: '여러 민족', c: '#8a6a1a', f: ['turk', 'greek', 'armenian', 'jew', 'arab', 'bulgar'], sub: {turk: '튀르크', greek: '그리스', armenian: '아르메니아', jew: '유대', arab: '아랍', bulgar: '불가리아'}},
+  core: {n: '함께 온 사람', c: '#8a2a24', f: ['core']}};
+
+const ACTS = [
+  {key: 'egypt', city: '카이로', year: '1881', name: '1881 카이로', title: '이집트인의 이집트', len: 130, time: 118, banner: '이집트인의 이집트!', dest: '압딘 궁', lead: 'urabi', start: ['soldier', 'soldier', 'soldier', 'efendi', 'fellah'],
+    watchers: [{k: 'tawfiq', n: '헤디브 타우피크', paper: '빚 장부', read: [2.6, 4.6], watch: [1.3, 2.1], tell: .9, feint: 0}, {k: 'control', n: '영국 · 프랑스 감독관', paper: '이중 관리', read: [3.2, 5.8], watch: [1.2, 2], tell: .9, feint: 0}],
+    req: {soldier: 7, fellah: 4, efendi: 3}, mix: {soldier: 12, fellah: 8, efendi: 6},
+    pre: ['urabi', '빚과 감독관', '1869년 <b>수에즈 운하</b>가 열렸다. 철도 · 운하 · 궁전을 짓는 근대화의 돈은 외국에서 빌린 <b>빚</b>이었다. 1875년 이집트는 운하 주식을 영국에 팔았고, 1876년부터 <b>영국 · 프랑스 감독관</b>이 나라 살림을 맡았다(이중 관리). 군대에서는 튀르크 · 체르케스 출신만 높이 올라갔다.<br>1881년 9월 9일, 이집트인 장교 <b>아라비 파샤</b>가 군인들을 이끌고 <b>압딘 궁</b> 앞으로 갔다 — ‘<b>이집트인의 이집트</b>’.<br>지켜보는 이가 <b>둘</b>: 헤디브(이집트의 통치자)와 그 뒤의 외국 감독관. <b>둘 중 하나라도</b> 고개를 들면 멈춰!'],
+    post: ['urabi', '1882 — 포성이 울리다', '헤디브는 요구를 받아들였다 — 내각이 바뀌고 의회가 열렸고, 의회는 나라 예산을 스스로 정하려 했다. 그러자 <b>영국</b>은 1882년 7월 알렉산드리아를 포격하고 9월 텔엘케비르 전투에서 이겨 <b>이집트를 점령</b>했다. 아라비는 실론(스리랑카)으로 유배되었다.<br><small>안의 개혁은 밖의 압력(빚 · 군대)에 꺾였다. 수에즈 운하는 영국의 ‘인도로 가는 길’이 되었다.</small>']},
+  {key: 'iran', city: '테헤란', year: '1891', name: '1891 테헤란', title: '담배를 끊자', len: 140, time: 108, banner: '이권을 거두어라!', dest: '골레스탄 궁', lead: 'mullah', start: ['bazaari', 'bazaari', 'bazaari', 'ulama', 'bazaari'],
+    watchers: [{k: 'shah', n: '나세르 앗딘 샤', paper: '담배 이권 계약서', read: [2.2, 4.2], watch: [1.5, 2.5], tell: .78, feint: .22}],
+    req: {bazaari: 5, ulama: 3, smoker: 7}, mix: {bazaari: 9, ulama: 4, smoker: 16}, fatwaAt: .3,
+    pre: ['bazaari', '50년 동안 담배를 넘긴다고?', '1890년 카자르 왕조의 샤는 영국인 탤벗에게 이란의 <b>담배를 사고팔 권리(이권)</b>를 50년 동안 넘겼다. 이란 사람이 기른 담배도 영국 회사에만 팔아야 했다. 바자르 <b>상인</b>과 <b>울라마</b>(이슬람 학자)가 먼저 일어났다 — <b>담배 불매 운동</b>.<br>길가에서 물담배를 즐기는 <b>백성</b>은 처음엔 따라오지 않는다. 길 가운데의 울라마에게서 <b>파트와</b>(종교 판결)를 받아 오면 그때부터 담배를 끊고 함께 걷는다.<br>샤는 가끔 <b>고개를 드는 척</b>만 한다 — 속지 마!'],
+    post: ['mullah', '1892 — 그리고 1906', '1892년 1월 샤는 담배 이권을 거두었다(대신 영국 회사에 배상금 — 또 빚). 상인 · 울라마 · 지식인의 연대는 이어졌다. 1906년 사람들이 테헤란의 영국 공사관 뜰에서 버티자(1만 명 넘게) 샤는 <b>헌법과 의회(마즐리스)</b>를 받아들였다 — <b>이란 입헌 혁명</b>.<br>그러나 1907년 <b>영국과 러시아</b>가 이란을 나누어 세력권으로 삼았고, 1908년 새 샤가 의회를 포격했다.<br><small>상인 · 성직자 · 지식인이 뽑은 첫 의회 — 헌법은 살아났다 꺾였다를 되풀이했다.</small>']},
+  {key: 'india', city: '콜카타', year: '1905', name: '1905 콜카타', title: '벵골을 나누지 마라', len: 150, time: 110, banner: '반데 마타람 · 스와데시', dest: '타운 홀', lead: 'tagore', start: ['hindu', 'hindu', 'muslim', 'muslim', 'hindu'],
+    watchers: [{k: 'police', n: '영국 경찰 감독관', paper: '벵골 분할 지도', read: [2, 3.8], watch: [1.6, 2.7], tell: .72, feint: .25}],
+    req: {hindu: 6, muslim: 6}, bales: 4, mix: {hindu: 11, muslim: 11},
+    pre: ['hinduB', '벵골을 둘로', '1857년 <b>세포이</b>(동인도 회사의 인도인 병사)가 들고일어났다 — 반란일까, 첫 독립 전쟁일까? 이듬해부터 영국 정부가 인도를 직접 다스렸다. 1885년 만들어진 <b>인도 국민 회의</b>는 처음엔 영국 안에서 인도인의 몫을 요구했다.<br>1905년 총독 커즌의 <b>벵골 분할령</b> — 힌두교도가 많은 서쪽과 무슬림이 많은 동쪽으로 나누어 민족 운동의 중심 벵골을 갈라 놓으려 했다.<br>길 가운데 <b>붉은 선</b>이 분할선. <b>힌두교도(왼쪽)와 무슬림(오른쪽)을 모두</b> 모으고, 길에 놓인 <b>영국 옷감</b>은 밟고 지나가 불태우자(불매)!'],
+    post: ['tagore', '라키를 매다', '분할령이 시행된 1905년 10월 16일, 시인 <b>타고르</b>는 힌두교도와 무슬림이 서로 손목에 실(라키)을 매어 주자고 했다. 1906년 콜카타 국민 회의 대회는 네 가지를 내걸었다 — <b>영국 상품 배척 · 스와데시(국산품 애용) · 스와라지(자치) · 민족 교육</b>.<br>같은 해 영국은 <b>전인도 무슬림 연맹</b>이 만들어지도록 도왔다(나누어 다스리기). 1911년 분할령은 거두어졌지만 수도는 델리로 옮겼다.<br><small>힌두교 그림을 쓴 구호 · 노래에 거리를 둔 무슬림도 있었다. 인도의 독립은 1947년 — 6단원의 간디로 이어진다.</small>']},
+  {key: 'ottoman', city: '살로니카', year: '1908', name: '1908 살로니카', title: '헌법을 되살려라', len: 160, time: 118, banner: '자유 · 평등 · 박애 · 정의', dest: '자유 광장', lead: 'officer', start: ['officer', 'officer', 'student', 'millet', 'officer'],
+    watchers: [{k: 'abdul', n: '술탄 압뒬하미트 2세', paper: '밀정 보고서', read: [1.9, 3.5], watch: [1.6, 2.7], tell: .68, feint: .3}],
+    req: {officer: 6, student: 3, millet: 7}, kinds: 4, spies: 6, mix: {officer: 10, student: 6, millet: 14},
+    pre: ['officer', '멈춘 헌법 30년', '오스만 제국은 1839년부터 <b>탄지마트</b> 개혁을 했다 — 종교와 상관없이 법 앞에 평등, 서양식 학교 · 군대 · 법. 1876년 <b>오스만 헌법</b>(미드하트 헌법)이 나왔지만 1878년 술탄 <b>압뒬하미트 2세</b>가 러시아와의 전쟁을 핑계로 헌법과 의회를 멈추고 30년을 다스렸다.<br>군의학교 학생들이 만든 비밀 결사 <b>청년 튀르크</b>(통일과 진보 위원회)는 마케도니아의 장교들과 함께 헌법을 되살리려 했다.<br>술탄의 <b>밀정</b>이 섞여 있다 — <b>신문으로 얼굴을 가린 사람</b>은 피해! 장교 · 학생, 그리고 <b>여러 민족(4가지 이상)</b>을 함께 모아 광장으로.'],
+    post: ['officer', '1908 — 그 뒤', '1908년 7월 마케도니아의 군대가 들고일어나자 술탄은 <b>헌법을 되살렸다</b> — <b>청년 튀르크 혁명</b>. 살로니카 거리에서 이맘 · 정교회 사제 · 랍비가 함께 ‘자유 · 평등 · 박애 · 정의’를 외쳤다.<br>그러나 1909년 반혁명 뒤 청년 튀르크 정부는 중앙 집권과 <b>튀르크 민족주의</b>로 기울었고, 아랍 · 아르메니아 사람들은 등을 돌렸다. 발칸 전쟁(1912~1913) · 제1차 세계 대전을 거쳐 1923년 <b>터키 공화국</b>이 세워졌다(6단원).<br><small>‘모두의 오스만’이라는 꿈은 이루지 못했다.</small>']}];
+const UPG = [{k: 'paper', n: '신문', d: '고개 드는 신호가 0.25초 더 길어져요 — 알아프가니의 신문 · 「반데 마타람」 신문처럼 소식이 먼저 퍼진다'}, {k: 'wire', n: '전신', d: '길가에 사람이 더 많이 나와요 — 1891 파트와는 전신을 타고 여러 도시로 퍼졌다'},
+  {k: 'drum', n: '노래와 북', d: '걸음이 12% 빨라져요 — 함께 부르는 노래가 발을 맞춘다'}, {k: 'orator', n: '연설가', d: '조금 더 먼 길가 사람도 모여요'}];
+const ZC = 3, VMAX = 3.1;
+
+const app = AppKit({
+  id: 'm1-march', theme: 'chromo', immersive: true, dark: true, back: '../index.html#u5', players: false,
+  title: '행진! 멈춰!', unit: '역사① 5단원 6차시 · 인도 · 서아시아의 국민 국가 건설 운동',
+  lead: '누르고 있으면 <b>걷고</b>, 떼면 <b>멈춘다</b>. 거리 끝에서 지켜보는 이가 고개를 들면 멈춰! 길가의 여러 사람을 모아 <b>헌법과 자치</b>를 요구하러 가자 — 1881 카이로 · 1891 테헤란 · 1905 콜카타 · 1908 살로니카.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.urabi, {face: 'happy'})),
+    say: ['인도와 서아시아,\n나라 밖에서는 열강이, 안에서는 통치자가 지켜본다.', '고개를 들면 — 멈춰!\n장부를 보면 — 걸어!', '여러 사람을 모아\n헌법과 자치를 요구하자!'],
+    symbols: ['헌법', '불매', '스와데시', '스와라지', '탄지마트', '1881', '1906', '1908']},
+  modes: [{key: 'story', name: '네 도시의 행진', desc: '1881 카이로 → 1891 테헤란 → 1905 콜카타 → 1908 살로니카', icon: '🚩'},
+          {key: 'endless', name: '끝없는 행진', desc: '네 도시를 이어 끝없이 — 다음 도시에 닿으면 시간 +30초. 지켜보는 이가 점점 빨라져요. 체포 5번이면 끝', icon: '♾️'}],
+  howto: ['화면을 <b>누르고 있으면</b> 무리가 걷고, <b>떼면</b> 멈춰요(스페이스 · ↑ 도 돼요).', '누른 채 <b>좌우로 끌면</b> 무리가 옆으로 옮겨요(← → 도 돼요). 길가 사람 곁을 지나면 <b>함께 걸어요</b>.', '위의 <b>지켜보는 이</b>가 종이를 내리기 시작하면(노란 !) 곧 멈추고, <b>붉게 보고 있을 때</b> 움직이면 맨 뒤 사람들이 잡혀가요.', '목표 칸의 사람들을 모두 모아 시간 안에 도착하면 성공. 무리가 셋 아래가 되면 실패.'],
+  recap: '<b>인도</b>: 1857 세포이의 항쟁 → 1858 영국 정부가 직접 통치 → 1885 <b>인도 국민 회의</b> → 1905 <b>벵골 분할령</b>(힌두교도 · 무슬림을 나눔) → 1906 콜카타 대회 4대 강령: <b>영국 상품 배척 · 스와데시 · 스와라지 · 민족 교육</b> → 1911 분할령 철회(영국은 무슬림 연맹을 도와 나누어 다스림).<br><b>오스만 제국</b>: 1839~1876 <b>탄지마트</b>(법 앞의 평등) → 1876 오스만 헌법 → 1878 술탄이 멈춤 → 1908 <b>청년 튀르크 혁명</b>(헌법 부활) → 튀르크 민족주의 → 1923 터키 공화국.<br><b>이란</b>: 1891 <b>담배 불매 운동</b>(영국 회사의 담배 이권) → 1906 <b>입헌 혁명</b>(헌법 · 의회) → 1907 영국 · 러시아의 분할.<br><b>이집트</b>: 1869 <b>수에즈 운하</b> → 외국 빚 · 이중 관리 → 1881 <b>아라비 파샤</b> ‘이집트인의 이집트’ → 1882 영국의 점령.<br><b>아라비아</b>: <b>와하브 운동</b>(이슬람 처음의 가르침으로 — 종교 운동, 아랍 민족 의식).<br><b>세 갈래 길</b>: 개혁 · 헌법 / 저항 · 불매 / 종교 운동. 안의 개혁은 밖의 압력(빚 · 군대 · 분할)에 자주 꺾였지만, 꿈은 터키 공화국(1923) · 인도 독립(1947)으로 이어졌다.',
+  startLabel: '행진 시작'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'ms-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="ms-hud"></div><button class="ms-go" type="button" aria-label="누르고 있으면 걷기">걷기</button><div class="ms-ev" hidden></div>';
+const hudEl = ui.querySelector('.ms-hud'), evEl = ui.querySelector('.ms-ev'), goBtn = ui.querySelector('.ms-go');
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- 판 짜기 ---------- */
+function newWatcher(cfg){ return {cfg, st: 'read', t: rnd(2.4, 3.4), T0: 3, p: 0}; }
+function addPerson(objs, g, d, side, extra){ const gr = GR[g], f = pick(gr.f); objs.push(Object.assign({t: 'p', g, f, sub: gr.sub ? gr.sub[f] : '', x: side * rnd(1.1, 1.2), d}, extra || {})); }
+function buildObjs(A, d0, d1, up){ const objs = [], pool = []; const mul = up.wire ? 1.25 : 1;
+  Object.entries(A.mix).forEach(([g, n]) => { for (let i = 0; i < Math.round(n * mul * (d1 - d0) / (A.len - 18)); i++) pool.push(g); }); pool.sort(() => Math.random() - .5);
+  const step = (d1 - d0) / Math.max(1, pool.length);
+  pool.forEach((g, i) => { const d = d0 + step * (i + .5) + rnd(-.3, .3) * step, side = A.key === 'india' ? (g === 'hindu' ? -1 : 1) : (Math.random() < .5 ? -1 : 1); addPerson(objs, g, d, side); });
+  if (A.key === 'india') for (let i = 0; i < Math.round(7 * (d1 - d0) / (A.len - 18)); i++) objs.push({t: 'bale', x: rnd(-.7, .7), d: d0 + (d1 - d0) * (i + .5) / 7 + rnd(-3, 3)});
+  if (A.key === 'ottoman') for (let i = 0; i < Math.round(A.spies * (d1 - d0) / (A.len - 18)); i++) { const g = Math.random() < .6 ? 'millet' : 'student'; addPerson(objs, g, d0 + (d1 - d0) * (i + .6) / A.spies + rnd(-2, 2), Math.random() < .5 ? -1 : 1, {spy: true, f: 'spy'}); }
+  if (A.key === 'iran' && A.fatwaAt && d0 < A.len * A.fatwaAt && d1 > A.len * A.fatwaAt) objs.push({t: 'fatwa', x: 0, d: A.len * A.fatwaAt, f: 'mullah'});
+  return objs.sort((a, b) => a.d - b.d); }
+function newAct(A, up, endless){ up = up || {};
+  G = {A, up, endless, t: 0, d: 0, x: 0, tx: 0, v: 0, steer: 0, hold: false, keyHold: false, time: A.time, crowd: [], objs: [], w: A.watchers.map(newWatcher), caught: 0, cool: 0, watchMove: 0,
+    fatwa: !!endless, bales: 0, fx: [], over: false, pause: false, spyAlert: 0, joinedAll: 0, built: 0};
+  A.start.forEach(g => { const gr = GR[g], f = pick(gr.f); G.crowd.push({g, f, sub: gr.sub ? gr.sub[f] : '', raise: Math.random() < .35}); });
+  if (endless) { G.built = 0; extendEndless(); } else G.objs = buildObjs(A, 8, A.len - 10, up); }
+function extendEndless(){ while (G.built < G.d + 90) { const k = Math.floor(G.built / 80) % 4, A = ACTS[k], a = G.built + 6, b = G.built + 80; const o = buildObjs(Object.assign({}, A, {len: 98, fatwaAt: 0}), a, b, G.up); G.objs.push(...o); G.built += 80; } }
+const cityOf = d => G.endless ? ACTS[Math.floor(Math.max(0, d) / 80) % 4] : G.A;
+
+/* ---------- 지켜보는 이 ---------- */
+function stepW(w, dt, speed){ w.t -= dt; w.p += dt; if (w.t > 0) return; const c = w.cfg; w.p = 0;
+  if (w.st === 'read') { if (Math.random() < c.feint) { w.st = 'feint'; w.t = .55; } else { w.st = 'turn'; w.t = c.tell * (G.endless ? Math.max(.6, 1 - G.d / 700) : 1) + (G.up.paper ? .25 : 0); app.sfx.drip(); } }
+  else if (w.st === 'feint') { w.st = 'read'; w.t = rnd(1.2, 2.2) * speed; }
+  else if (w.st === 'turn') { w.st = 'watch'; w.t = rnd(...c.watch) + (G.spyAlert > 0 ? 1 : 0); app.sfx.zap(); }
+  else if (w.st === 'watch') { w.st = 'back'; w.t = .35; }
+  else { w.st = 'read'; w.t = rnd(...c.read) * speed; }
+  w.T0 = w.t; }
+const paperUp = w => { const f = w.T0 ? 1 - w.t / w.T0 : 1; return w.st === 'read' ? 1 : w.st === 'turn' ? 1 - f : w.st === 'feint' ? 1 - Math.sin(f * Math.PI) * .45 : w.st === 'back' ? f : 0; };
+const watching = () => G.w.some(w => w.st === 'watch');
+function alarm(){ G.spyAlert = 6; G.w.forEach(w => { if (w.st === 'read' || w.st === 'feint') { w.st = 'turn'; w.t = w.T0 = .55 + (G.up.paper ? .25 : 0); w.p = 0; } }); }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt;
+  G.time -= dt; if (G.time <= 0) return actEnd('time');
+  if (G.endless && G.caught >= 5) return actEnd('few');
+  const speed = G.endless ? Math.max(.42, 1 - G.d / 700) : 1;
+  if (G.endless) { const A2 = cityOf(G.d); if (A2.key !== G.wKey) { if (G.wKey) { G.time += 30; app.toast(`${A2.city}에 닿았다 — 해가 30초 더 남았다`, 'good'); } G.wKey = A2.key; G.w = [newWatcher(A2.watchers[0].k === 'tawfiq' ? A2.watchers[1] : A2.watchers[0])]; G.w[0].t = 2.5; if (G.d > 230) { G.w.push(newWatcher({k: 'control', n: '열강의 감독관', paper: '이권 계약서', read: [3, 5.5], watch: [1.2, 2], tell: .85, feint: .1})); app.toast('열강도 지켜보기 시작했다 — 둘 중 하나라도 보면 멈춰!', 'info'); } } extendEndless(); G.fatwa = true; }
+  G.w.forEach(w => stepW(w, dt, speed)); if (G.spyAlert > 0) G.spyAlert -= dt;
+  const holding = G.hold || G.keyHold, vmax = VMAX * (G.up.drum ? 1.12 : 1);
+  G.v = holding ? Math.min(vmax, G.v + vmax * dt / .22) : Math.max(0, G.v - vmax * dt / .16);
+  G.tx = D.clamp(G.tx + G.steer * 1.8 * dt, -.95, .95); G.x += D.clamp(G.tx - G.x, -2.2 * dt, 2.2 * dt);
+  G.d += G.v * dt; G.cool -= dt;
+  /* 들킴 */ if (watching() && G.v > .35) { G.watchMove += dt; if (G.watchMove > .12 && G.cool <= 0) caught(); } else G.watchMove = 0;
+  /* 모으기 */ const reach = .3 + Math.min(.16, G.crowd.length * .004) + (G.up.orator ? .12 : 0);
+  for (const o of G.objs) { if (o.done) continue; const rel = o.d - G.d; if (rel > .45) break; if (rel < -.4) { o.done = 'miss'; continue; }
+    if (Math.abs(o.x - G.x) < reach + (o.t === 'bale' ? -.1 : 0)) collect(o); }
+  if (G.endless) G.objs = G.objs.filter(o => o.d > G.d - 6);
+  if (G.crowd.length < 3) return actEnd('few');
+  if (!G.endless && G.d >= G.A.len) return actEnd('arrive');
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < (e.life || 1.4)); renderHud(); };
+function collect(o){ o.done = 'got'; const A = cityOf(o.d);
+  if (o.t === 'bale') { G.bales++; G.fx.push({k: 'fire', x: o.x, d: o.d, t: 0, life: 2.2}); app.sfx.whoosh(); app.toast(`영국 옷감을 불태웠다 — 불매 ${G.bales}`, 'good'); return; }
+  if (o.t === 'fatwa') { G.fatwa = true; G.crowd.push({g: 'ulama', f: 'mullah', raise: true}); G.joinedAll++; app.sfx.win();
+    return card('mullah', '1891.12 파트와', '<p>이름 높은 울라마 시라지의 이름으로 파트와가 <b>전신</b>을 타고 여러 도시에 퍼졌다: ‘오늘 담배를 피우는 것은 숨은 이맘에게 맞서는 것과 같다.’ 바자르가 문을 닫고, 사람들은 물담배를 깨뜨렸다 — 샤의 궁 안에서도 담배를 끊었다고 전한다.</p><p><small>이제 길가의 백성이 함께 걸어요. (파트와가 정말 시라지의 것이었는지는 지금도 논쟁이 있다.)</small></p>', [['함께 걷자', () => {}]]); }
+  if (o.spy) { G.fx.push({k: 'spy', x: o.x, d: o.d, t: 0, life: 1.8}); app.sfx.bad(); alarm(); if (G.crowd.length > 3) { const lost = G.crowd.splice(G.crowd.length - 1, 1); G.fx.push({k: 'arrest', t: 0, life: 1.2, n: 1}); } G.caught++; app.toast('밀정이었다! 한 사람이 고발당하고, 술탄이 곧바로 돌아본다 — 멈춰!', 'bad'); G.spies = (G.spies || 0) + 1; return; }
+  if (o.g === 'smoker' && !G.fatwa) { o.done = 'refused'; G.fx.push({k: 'no', x: o.x, d: o.d, t: 0, n: '담배는 못 끊어!'}); app.sfx.click(); return; }
+  G.crowd.push({g: o.g, f: o.f, sub: o.sub, raise: Math.random() < .35}); G.joinedAll++; app.sfx.pop();
+  G.fx.push({k: 'join', x: o.x, d: o.d, t: 0, n: `+1 ${o.sub || GR[o.g].n}`, c: GR[o.g].c});
+  if (A.key === 'india' && G.crowd.filter(c => c.g === 'hindu').length >= 2 && G.crowd.filter(c => c.g === 'muslim').length >= 2 && !G.rakhi) { G.rakhi = true; app.toast('힌두교도와 무슬림이 서로 손목에 실(라키)을 매었다', 'good'); } }
+function caught(){ const n = G.crowd.length < 8 ? 1 : Math.round(G.crowd.length * .2); G.caught++; G.cool = 1.3; G.watchMove = 0; G.v = 0; G.d = Math.max(0, G.d - 2.2);
+  const lost = G.crowd.splice(Math.max(0, G.crowd.length - n), n); G.fx.push({k: 'arrest', t: 0, life: 1.6, n: lost.length}); G.shake = .5; app.sfx.bad(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  const A = cityOf(G.d), msg = {egypt: '헌병이 맨 뒤 사람들을 끌고 갔다', iran: '샤의 군인이 맨 뒤 사람들을 잡아갔다', india: '경찰이 곤봉을 들고 맨 뒤 사람들을 잡아갔다', ottoman: '밀정의 보고로 맨 뒤 사람들이 잡혀갔다'}[A.key];
+  app.toast(`${msg} (−${lost.length})`, 'bad'); }
+
+/* ---------- 목표 ---------- */
+function reqState(){ const A = G.A, out = []; if (G.endless) return out; const cnt = g => G.crowd.filter(c => c.g === g).length;
+  Object.entries(A.req).forEach(([g, n]) => out.push({k: g, n: GR[g].n, have: cnt(g), need: n}));
+  if (A.bales) out.push({k: 'bale', n: '영국 옷감 불매', have: G.bales, need: A.bales});
+  if (A.kinds) { const kinds = new Set(G.crowd.filter(c => c.g === 'millet').map(c => c.sub)).size; out.push({k: 'kinds', n: '민족 가짓수', have: kinds, need: A.kinds}); }
+  return out; }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 150) return; lastHud = n; const A = cityOf(G.d);
+  if (G.endless) { hudEl.innerHTML = `<span><b>끝없는 행진</b> · ${A.city}</span><span>걸은 길 <b>${Math.floor(G.d * 10)}</b>m</span><span>무리 <b>${G.crowd.length}</b></span><span>모은 사람 <b>${G.joinedAll}</b></span><span class="${G.time < 15 ? 'bad' : ''}">⏱ <b>${Math.ceil(G.time)}</b></span><span class="${G.caught ? 'bad' : ''}">체포 <b>${G.caught}</b>/5</span>`; return; }
+  const rs = reqState(); hudEl.innerHTML = `<span><b>${A.name}</b> · ${A.title}</span><div class="row"><span class="${G.time < 20 ? 'bad' : ''}">⏱ <b>${Math.ceil(G.time)}</b></span><span>${A.dest}까지 <b>${Math.max(0, Math.ceil((A.len - G.d) * 10))}</b>m</span></div><div class="row"><span>무리 <b>${G.crowd.length}</b></span><span class="${G.caught ? 'bad' : ''}">체포 <b>${G.caught}</b></span></div><div class="row">${rs.map(r => `<span class="${r.have >= r.need ? 'ok' : ''}">${r.have >= r.need ? '✔ ' : ''}${r.n} <b>${Math.min(r.have, 99)}</b>/${r.need}</span>`).join('')}</div>`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(why){ if (G.over) return; G.over = true; G.hold = G.keyHold = false; const A = G.A;
+  if (G.endless) { const score = Math.floor(G.d * 10) + G.joinedAll * 20; RES.push({endless: true, d: Math.floor(G.d * 10), n: G.joinedAll, caught: G.caught, score}); app.addScore(score); return setTimeout(finishAll, 900); }
+  const rs = reqState(), miss = rs.filter(r => r.have < r.need), ok = why === 'arrive' && !miss.length;
+  const rec = {name: A.name, key: A.key, ok, n: G.crowd.length, caught: G.caught, time: Math.ceil(G.time), stars: 0};
+  if (ok) { const need = Object.values(A.req).reduce((a, b) => a + b, 0); rec.stars = 1 + (G.caught <= 1 ? 1 : 0) + (G.crowd.length >= need * 1.3 && G.time > A.time * .15 ? 1 : 0); RES.push(rec); app.addScore(G.crowd.length * 10 + Math.max(0, Math.round(G.time)) - G.caught * 5); app.sfx.win(); app.confetti(90);
+    setTimeout(() => card(A.post[0], `${A.dest}에 닿았다 — ${A.post[1]}`, `<p>${A.post[2]}</p><p><small>무리 ${G.crowd.length}명 · 체포 ${G.caught}번 · 남은 시간 ${Math.ceil(G.time)}초</small></p>`, [['계속', () => nextAct()]]), 900); return; }
+  rec.why = why === 'time' ? '해가 졌다(시간 끝)' : why === 'few' ? '무리가 흩어졌다' : `${miss.map(r => `${r.n} ${r.have}/${r.need}`).join(', ')} — 모자람`; RES.push(rec); app.sfx.bad(); CAMP.fails++;
+  const hint = why === 'arrive' ? `<p>${A.dest} 앞에 닿았지만 <b>${miss.map(r => r.n).join(' · ')}</b>이(가) 모자라 요구가 힘을 얻지 못했다 — 운동은 여러 사람이 함께해야 했다.</p><p>누른 채 <b>좌우로 끌어</b> 길가 사람 쪽으로 무리를 옮겨요.${A.key === 'india' ? ' 힌두교도는 왼쪽, 무슬림은 오른쪽 — 분할선을 넘나들어요.' : ''}${A.key === 'iran' ? ' 파트와를 받기 전의 백성은 따라오지 않아요.' : ''}</p>`
+    : why === 'time' ? '<p>해가 졌다. 지켜보는 이가 종이를 보고 있을 때는 <b>망설이지 말고</b> 걸어요.</p>' : '<p>무리가 셋 아래로 줄었다. <b>노란 !</b>가 보이면 곧바로 손을 떼요 — 붉게 보고 있을 때 걸으면 맨 뒤 사람들이 잡혀가요.</p>';
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.watchers[0].k, '행진이 멈췄다', hint, [['다시', () => startAct(CAMP.i)]]); }, 900); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); CAMP.fails = 0;
+  const picks = UPG.filter(u => !CAMP.up[u.k]).slice(0, 3);
+  card(ACTS[CAMP.i].lead, `다음 도시: ${ACTS[CAMP.i].name}`, '<p>다음 행진에 무엇을 더할까요? 하나를 고르세요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); const req = Object.entries(A.req).map(([g, n]) => `${GR[g].n} ${n}`).join(' · ') + (A.bales ? ` · 영국 옷감 ${A.bales}` : '') + (A.kinds ? ` (민족 ${A.kinds}가지 이상)` : '');
+  card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p><p><small>모을 사람: ${req} · ⏱ ${A.time}초</small></p>`, [['행진!', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.d >= 1500 ? 3 : r.d >= 700 ? 2 : 1, title: `${r.d}m를 걸었다`, best: `${r.d}m · ${r.n}명`, bestValue: r.score, summary: `모은 사람 ${r.n}명 · 체포 ${r.caught}번 · 점수 ${r.score}<br>네 도시의 꿈 — 헌법, 불매, 자치, 평등. 지켜보는 힘이 빨라질수록 멈출 때를 아는 것이 어려워졌다.`}); }
+  const ok = RES.filter(r => r.ok), score = app.player.score, done = new Set(ok.map(r => r.key)), stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  const row = (k, a, b, c) => `<tr><td style="padding:3px 8px;border:1px solid #888">${k}</td><td style="padding:3px 8px;border:1px solid #888">${a}</td><td style="padding:3px 8px;border:1px solid #888">${b}</td><td style="padding:3px 8px;border:1px solid #888">${c}</td></tr>`;
+  const cmp = `<table style="border-collapse:collapse;margin:8px auto;font-size:13.5px;text-align:left">${row('<b>어디</b>', '<b>무엇을 요구</b>', '<b>누가 함께</b>', '<b>그 뒤</b>')}${row('이집트 1881', '이집트인의 이집트 · 의회', '군인 · 농민 · 지식인', '1882 영국 점령')}${row('이란 1891 · 1906', '이권 철회 · 헌법', '상인 · 울라마 · 백성', '1907 영 · 러 분할')}${row('인도 1905', '분할 반대 · 스와데시 · 스와라지', '힌두교도 · 무슬림', '1911 철회 · 나누어 다스리기')}${row('오스만 1908', '헌법 부활', '장교 · 학생 · 여러 민족', '튀르크 민족주의 · 1923 공화국')}</table>`;
+  app.finish({stars, title: done.size >= ACTS.length ? '네 도시의 행진' : '행진이 멈췄다…', best: score, bestValue: score,
+    summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `도착 · 무리 ${r.n} · 체포 ${r.caught}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}${cmp}같은 점: 모두 <b>여러 사람이 함께</b> 헌법 · 자치를 요구했다. 그리고 모두 <b>밖의 압력</b>(빚 · 군대 · 분할)에 부딪혔다.`}); }
+function card(who, t, html, acts){ if (G) { G.pause = true; G.hold = G.keyHold = false; } evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who, {pose: 'point'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>지켜보는 이</b> = 그 나라를 누르던 힘. 1881 카이로는 헤디브와 <b>외국 재정 감독관</b> 둘(안의 통치 + 밖의 압력).</li><li><b>여러 사람이 함께</b>: 이집트는 군인 · 농민 · 지식인, 이란은 상인 · 울라마 · 백성, 벵골은 힌두교도와 무슬림, 오스만은 장교 · 학생 · 여러 민족.</li><li><b>파트와</b>(1891): 받기 전에는 백성이 따라오지 않음.</li><li><b>분할선</b>(1905): 길 가운데 붉은 선 — 양쪽을 모두 모아요. 영국 옷감은 밟아 불태우기(불매).</li><li><b>밀정</b>(1908): 신문으로 얼굴을 가린 사람 — 모으면 술탄이 곧바로 돌아봐요.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">운동은 행진 한 번으로 정해지지 않았어요. ‘고개를 들면 멈춘다’는 비유 — 실제로는 검열 · 체포 · 군대 · 외교가 얽혔어요. 1881 압딘 궁 행진과 1908 살로니카 광장은 실제로 있었고, 1891 담배 불매는 행진보다 <b>불매와 바자르 닫기</b>였어요. 사람 수 · 시간은 크게 줄였어요. 거리 그림은 그 도시의 느낌만 살렸어요.</p>'); }
+
+/* ---------- 입력: 누르고 있으면 걷기, 누른 채 좌우로 끌면 옮기기 ---------- */
+const stageEl = app.stage; const ptr = {}; let lastX = null;
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function press(on){ if (!G || G.over || G.pause) { if (G) G.hold = false; return; } G.hold = on; goBtn.classList.toggle('on', on); }
+function steerBy(dx){ if (!G || G.pause) return; G.tx = D.clamp(G.tx + dx / (L.HW * 1.05), -.95, .95); }
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.ms-ev, .demo-ov button')) return; ptr[e.pointerId] = rel(e)[0]; press(true); });
+stageEl.addEventListener('pointermove', e => { if (ptr[e.pointerId] == null) return; const x = rel(e)[0]; steerBy(x - ptr[e.pointerId]); ptr[e.pointerId] = x; });
+const upP = e => { delete ptr[e.pointerId]; if (!Object.keys(ptr).length) press(false); }; stageEl.addEventListener('pointerup', upP); stageEl.addEventListener('pointercancel', upP); addEventListener('blur', () => { Object.keys(ptr).forEach(k => delete ptr[k]); press(false); if (G) { G.keyHold = false; G.steer = 0; } });
+stageEl.style.touchAction = 'none';
+const keys = {};
+addEventListener('keydown', e => { if (!G || app.S.cv.offsetParent === null) return; const k = e.key; if ([' ', 'ArrowUp', 'w', 'W', 'ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(k)) { if (evEl.hidden) e.preventDefault(); else return; }
+  keys[k.toLowerCase()] = true; upd(); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; upd(); });
+function upd(){ if (!G) return; G.keyHold = !G.pause && !G.over && !!(keys[' '] || keys.arrowup || keys.w); G.steer = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); goBtn.classList.toggle('on', G.keyHold || G.hold); }
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) { lastX = x; press(true); } }, move(x, y, dn, e){ if (e && e.pointerId == null && dn && lastX != null) { steerBy(x - lastX); lastX = x; } }, up(x, y, a){ if (!(a && a.pointerId != null)) { lastX = null; press(false); } }});   /* 시범의 유령 손 */
+
+/* ---------- 그리기 ---------- */
+const INK = '#1a1210';
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, hz = h * (por ? .44 : .38), HW = por ? w * .37 : Math.min(w * .36, h * .62);
+  L = {w, h, por, hz, HW, HS: por ? HW * 1.3 : HW * 1.02, yb: h * (por ? .86 : .9), cx: w / 2}; }
+const pr = (x, z) => { const s = ZC / z; return [L.cx + x * s * L.HW, L.hz + (L.yb - L.hz) * s, s]; };
+const fig = (g, key, x, y, h, pose, face) => { const im = pimg(key, pose || 'stand', face); if (im.complete && im.naturalWidth) g.drawImage(im, x - h * .38, y - h, h * .76, h); };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/* 도시마다 색 · 하늘 · 집 */
+const STY = {
+  egypt: {sky: ['#f2c27a', '#f6e2b0'], ground: '#d8b47a', road: '#c8a068', walk: '#b8925a', walls: ['#e8d0a0', '#d8b888', '#f0dcb4', '#c8a070'], trim: '#7a4a24', win: '#3a2414'},
+  iran: {sky: ['#8ab8d8', '#e8eef0'], ground: '#c8a888', road: '#b89878', walk: '#a8886a', walls: ['#c8946a', '#b8845a', '#d8a47a', '#a87450'], trim: '#2a8aa0', win: '#2a1a14'},
+  india: {sky: ['#a8b8a8', '#e8e4d0'], ground: '#9a8a6a', road: '#8a7a64', walk: '#a8987a', walls: ['#e8c87a', '#d89a7a', '#f0e0b8', '#c8a8a0'], trim: '#2a6a4a', win: '#2a3a2a'},
+  ottoman: {sky: ['#6aa0c8', '#e0ecf0'], ground: '#a8a090', road: '#8a8a88', walk: '#b0a898', walls: ['#f0e8d8', '#e0c8b0', '#c8d8e0', '#e8d0c8'], trim: '#8a3a2a', win: '#2a2a30'}};
+function sky(g, A, w, h){ const s = STY[A.key], gr = g.createLinearGradient(0, 0, 0, L.hz); gr.addColorStop(0, s.sky[0]); gr.addColorStop(1, s.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, w, L.hz + 2);
+  /* 석판 인쇄의 망점 */ g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 6; y < L.hz; y += 7) for (let x = (y % 14 ? 3 : 0); x < w; x += 7) g.fillRect(x, y, 1.4, 1.4);
+  const hz = L.hz, cx = L.cx; g.fillStyle = 'rgba(60,40,40,.28)';
+  if (A.key === 'egypt') { /* 시타델 무함마드 알리 모스크 */ const bx = cx + L.HW * .9; g.beginPath(); g.arc(bx, hz - 18, 22, Math.PI, 0); g.fill(); g.fillRect(bx - 34, hz - 18, 68, 18); [-40, 40].forEach(d => g.fillRect(bx + d - 2, hz - 70, 4, 70)); [-40, 40].forEach(d => { g.beginPath(); g.moveTo(bx + d - 3, hz - 70); g.lineTo(bx + d, hz - 82); g.lineTo(bx + d + 3, hz - 70); g.fill(); }); g.fillRect(0, hz - 8, w, 8); }
+  else if (A.key === 'iran') { /* 알보르즈 산맥과 다마반드 */ g.fillStyle = 'rgba(120,120,150,.5)'; g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= w; x += 40) g.lineTo(x, hz - 30 - Math.abs(Math.sin(x * .013)) * 40); g.lineTo(w, hz); g.fill(); const mx = cx - L.HW * .8; g.beginPath(); g.moveTo(mx - 120, hz); g.lineTo(mx, hz - 110); g.lineTo(mx + 120, hz); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(mx - 30, hz - 82); g.lineTo(mx, hz - 110); g.lineTo(mx + 30, hz - 82); g.lineTo(mx + 10, hz - 88); g.lineTo(mx - 8, hz - 80); g.fill(); }
+  else if (A.key === 'india') { /* 야자수 · 구름 */ g.fillStyle = 'rgba(255,255,255,.55)'; [[.2, .35], [.7, .2], [.9, .4]].forEach(([fx, fy]) => { g.beginPath(); g.ellipse(w * fx, hz * fy, 60, 16, 0, 0, TAU); g.fill(); }); g.fillStyle = 'rgba(40,70,50,.4)'; for (let i = 0; i < 9; i++) { const x = (i + .5) * w / 9 + (i % 2) * 20; g.fillRect(x - 2, hz - 50, 4, 50); for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.3) * 12, hz - 52 + Math.sin(k * 1.3) * 4, 16, 4, k * 1.3, 0, TAU); g.fill(); } } }
+  else { /* 바다와 화이트 타워 */ g.fillStyle = 'rgba(40,90,140,.45)'; g.fillRect(0, hz - 14, w, 14); const tx = cx + L.HW * .95; g.fillStyle = 'rgba(240,236,226,.9)'; g.fillRect(tx - 14, hz - 64, 28, 52); g.fillRect(tx - 9, hz - 76, 18, 12); g.strokeStyle = 'rgba(60,50,40,.5)'; g.lineWidth = 1.5; g.strokeRect(tx - 14, hz - 64, 28, 52); for (let k = 0; k < 4; k++) g.fillRect(tx - 14 + k * 8, hz - 68, 5, 4); } }
+function landmark(g, A, z){ const [x, y, s] = pr(0, z), u = s * L.HS, ink = INK; g.lineWidth = Math.max(1, 2 * s); g.strokeStyle = ink;
+  if (A.key === 'egypt') { /* 압딘 궁: 흰 신고전 양식, 가운데 현관 */ const W = 3.4 * u, H = .9 * u; g.fillStyle = '#f2ece0'; g.fillRect(x - W / 2, y - H, W, H); g.strokeRect(x - W / 2, y - H, W, H); g.fillStyle = '#e4dccc'; g.fillRect(x - W * .14, y - H * 1.35, W * .28, H * 1.35); g.strokeRect(x - W * .14, y - H * 1.35, W * .28, H * 1.35);
+    g.beginPath(); g.moveTo(x - W * .16, y - H * 1.35); g.lineTo(x, y - H * 1.65); g.lineTo(x + W * .16, y - H * 1.35); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#5a4a3a'; for (let k = 0; k < 12; k++) { const wx = x - W / 2 + W * (k + .5) / 12; if (Math.abs(wx - x) < W * .15) continue; g.fillRect(wx - u * .05, y - H * .75, u * .1, H * .35); }
+    for (let k = 0; k < 4; k++) g.fillRect(x - W * .1 + k * W * .066, y - H * 1.2, u * .04, H * 1.2); g.fillStyle = '#c8302a'; g.fillRect(x, y - H * 1.65 - u * .5, u * .3, u * .2); g.fillRect(x - 1, y - H * 1.65 - u * .5, Math.max(1, u * .02), u * .5); }
+  else if (A.key === 'iran') { /* 골레스탄 궁: 타일 이완 + 탑 */ const W = 2.6 * u, H = 1.1 * u; g.fillStyle = '#d8b088'; g.fillRect(x - W / 2, y - H, W, H); g.strokeRect(x - W / 2, y - H, W, H); g.fillStyle = '#2a8aa0'; g.fillRect(x - W / 2, y - H, W, H * .14); g.fillStyle = '#1e4a6a'; g.beginPath(); g.moveTo(x - W * .18, y); g.lineTo(x - W * .18, y - H * .7); g.quadraticCurveTo(x, y - H * 1.05, x + W * .18, y - H * .7); g.lineTo(x + W * .18, y); g.fill(); g.stroke();
+    [-1, 1].forEach(sd => { const tx = x + sd * W * .38; g.fillStyle = '#e8c8a0'; g.fillRect(tx - u * .12, y - H * 1.7, u * .24, H * .7); g.strokeRect(tx - u * .12, y - H * 1.7, u * .24, H * .7); g.fillStyle = '#2a8aa0'; g.beginPath(); g.moveTo(tx - u * .16, y - H * 1.7); g.lineTo(tx, y - H * 1.95); g.lineTo(tx + u * .16, y - H * 1.7); g.fill(); g.stroke(); }); }
+  else if (A.key === 'india') { /* 콜카타 타운 홀: 도리스식 기둥 현관 */ const W = 3 * u, H = 1 * u; g.fillStyle = '#efe2c0'; g.fillRect(x - W / 2, y - H, W, H); g.strokeRect(x - W / 2, y - H, W, H); g.fillStyle = '#e6d6b0'; g.beginPath(); g.moveTo(x - W * .3, y - H); g.lineTo(x, y - H * 1.4); g.lineTo(x + W * .3, y - H); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fbf4e0'; for (let k = 0; k < 8; k++) { const cx2 = x - W * .27 + k * W * .077; g.fillRect(cx2 - u * .035, y - H * .95, u * .07, H * .95); g.strokeRect(cx2 - u * .035, y - H * .95, u * .07, H * .95); } g.fillStyle = '#c8b890'; g.fillRect(x - W * .32, y - u * .08, W * .64, u * .08); }
+  else { /* 살로니카 자유 광장: 깃발 든 연단 · 전신국 */ const W = 3 * u, H = .9 * u; g.fillStyle = '#e8d8c0'; g.fillRect(x - W / 2, y - H, W, H); g.strokeRect(x - W / 2, y - H, W, H); g.fillStyle = '#8a3a2a'; g.beginPath(); g.moveTo(x - W / 2 - u * .1, y - H); g.lineTo(x, y - H * 1.35); g.lineTo(x + W / 2 + u * .1, y - H); g.fill(); g.stroke(); g.fillStyle = '#3a3a40'; for (let k = 0; k < 7; k++) g.fillRect(x - W / 2 + W * (k + .5) / 7 - u * .06, y - H * .7, u * .12, H * .4); D.text(g, '전신국', x, y - H * .15, {size: Math.max(6, u * .14), weight: 800, color: '#3a2a20'});
+    for (let k = -2; k <= 2; k++) { if (!k) continue; g.fillStyle = '#c8302a'; g.fillRect(x + k * W * .2, y - H * 1.7, u * .25, u * .16); g.fillRect(x + k * W * .2 - 1, y - H * 1.7, Math.max(1, u * .02), H * .7); } } }
+function building(g, A, side, z1, z2, seed){ const s = STY[A.key], X = side * 1.42, hh = .85 + hash(seed) * .75, col = s.walls[Math.floor(hash(seed + 1) * 4)];
+  const [ax, ay, as] = pr(X, z1), [bx, by, bs] = pr(X, z2), at = ay - hh * as * L.HS, bt = by - hh * bs * L.HS;
+  g.fillStyle = col; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(bx, bt); g.lineTo(ax, at); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(.8, 1.8 * as); g.stroke();
+  /* 모퉁이 그늘 */ g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (bx - ax) * .08, ay + (by - ay) * .08); g.lineTo(ax + (bx - ax) * .08, at + (bt - at) * .08); g.lineTo(ax, at); g.fill();
+  const P2 = (u, v) => [ax + (bx - ax) * u, ay + (by - ay) * u - (ay - at + ((by - bt) - (ay - at)) * u) * v];   /* u: 앞→뒤, v: 아래→위 */
+  const floors = hh > 1.3 ? 3 : 2, cols = 3;
+  /* 띠(지붕 · 타일) */ if (A.key === 'iran' || A.key === 'ottoman') { const q = [P2(0, .9), P2(1, .9), P2(1, 1), P2(0, 1)]; g.fillStyle = s.trim; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.fill(); }
+  for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) { const u0 = (c + .25) / cols, u1 = (c + .7) / cols, v0 = (f + .25) / (floors + .4), v1 = (f + .78) / (floors + .4); const q = [P2(u0, v0), P2(u1, v0), P2(u1, v1), P2(u0, v1)];
+    const lit = hash(seed * 3 + f * 7 + c) > .78; g.fillStyle = lit ? '#f4c86a' : s.win; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill();
+    if (A.key === 'egypt' && f === floors - 1 && c === 1) { /* 마슈라비야(나무 격자 내닫이창) */ g.fillStyle = '#6a3a1a'; const m = [P2(u0 - .06, v0 - .05), P2(u1 + .06, v0 - .05), P2(u1 + .06, v1 + .04), P2(u0 - .06, v1 + .04)]; g.beginPath(); m.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); g.strokeStyle = '#c89a5a'; g.lineWidth = Math.max(.5, as); for (let k = 1; k < 4; k++) { const a = P2(u0 - .06 + (u1 - u0 + .12) * k / 4, v0 - .05), b = P2(u0 - .06 + (u1 - u0 + .12) * k / 4, v1 + .04); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
+    else if (A.key === 'india') { /* 초록 덧문 */ g.strokeStyle = s.trim; g.lineWidth = Math.max(.6, 1.6 * as); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); }
+    else if (A.key === 'iran') { /* 뾰족 아치 */ const top = P2((u0 + u1) / 2, v1 + .08); g.fillStyle = s.win; g.beginPath(); g.moveTo(...q[3]); g.lineTo(...top); g.lineTo(...q[2]); g.fill(); } }
+  if (A.key === 'india') { /* 1층 베란다 기둥 */ g.strokeStyle = '#fbf4e0'; g.lineWidth = Math.max(1, 3 * as); for (let k = 0; k <= 4; k++) { const a = P2(k / 4, 0), b = P2(k / 4, .3); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
+  if (A.key === 'egypt' && hash(seed + 9) > .8) { /* 미나레트 */ const [mx, my] = P2(.5, 1); const ww = Math.max(2, .1 * as * L.HS); g.fillStyle = '#e8d8b0'; g.fillRect(mx - ww / 2, my - ww * 9, ww, ww * 9); g.strokeRect(mx - ww / 2, my - ww * 9, ww, ww * 9); g.beginPath(); g.moveTo(mx - ww * .7, my - ww * 9); g.lineTo(mx, my - ww * 12); g.lineTo(mx + ww * .7, my - ww * 9); g.closePath(); g.fill(); g.stroke(); }
+  if (A.key === 'ottoman') { /* 내닫이(줌바) */ const q = [P2(.3, .5), P2(.7, .5), P2(.7, .85), P2(.3, .85)]; g.fillStyle = 'rgba(120,70,40,.35)'; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); g.stroke(); } }
+function road(g, A, w, h){ const s = STY[A.key], far = 70, near = 1.2;
+  const [l1x, l1y] = pr(-2.4, far), [r1x] = pr(2.4, far), [l0x, l0y] = pr(-2.4, near), [r0x] = pr(2.4, near); g.fillStyle = s.walk; g.fillRect(0, L.hz, w, h - L.hz);
+  const quad = (x0, x1, col) => { const [a, ay] = pr(x0, far), [b] = pr(x1, far), [c, cy] = pr(x1, near), [d] = pr(x0, near); g.fillStyle = col; g.beginPath(); g.moveTo(a, ay); g.lineTo(b, ay); g.lineTo(c, cy); g.lineTo(d, cy); g.closePath(); g.fill(); };
+  quad(-1, 1, s.road); quad(-1.04, -1, 'rgba(0,0,0,.25)'); quad(1, 1.04, 'rgba(0,0,0,.25)');
+  /* 가로 줄(포석 · 바퀴 자국) — 걸으면 다가온다 */ g.strokeStyle = 'rgba(0,0,0,.12)'; for (let k = 0; k < 40; k++) { const z = (Math.ceil(G.d / 1.2) * 1.2 + k * 1.2) - G.d + ZC - 1.6; if (z < 1.3 || z > far) continue; const [a, y] = pr(-1, z), [b] = pr(1, z); g.lineWidth = Math.max(.5, 2 * ZC / z); g.beginPath(); g.moveTo(a, y); g.lineTo(b, y); g.stroke(); }
+  if (A.key === 'india') { /* 분할선 */ g.strokeStyle = '#d8281e'; for (let k = 0; k < 40; k++) { const z = (Math.ceil(G.d / 1.6) * 1.6 + k * 1.6) - G.d + ZC - 1.6; if (z < 1.3 || z > far) continue; const [a, y0] = pr(0, z), [, y1] = pr(0, z + .8); g.lineWidth = Math.max(1, 6 * ZC / z); g.beginPath(); g.moveTo(a, y0); g.lineTo(a, y1); g.stroke(); } const [lx, ly] = pr(0, 6); D.text(g, '1905 분할선', lx, ly - 8, {size: 12, weight: 800, color: '#fff2e0', stroke: '#8a1414', strokeW: 3}); } }
+/* 뒤에서 본 사람(무리) — 갈래마다 모자 · 옷 색 */
+const backC = {};
+function backImg(k, raise, ph){ const id = k + raise + ph; if (backC[id]) return backC[id]; const o = P[k], c = document.createElement('canvas'); c.width = 120; c.height = 170; const g = c.getContext('2d'), cx = 60, by = 162;
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 4;
+  /* 다리 */ const lg = ph ? [-8, 10] : [-12, 6]; g.fillStyle = o.pants || '#3a2a1d'; lg.forEach((d, i) => { g.beginPath(); g.rect(cx + d - 6 + (i ? 4 : 0), by - 40, 12, 36); g.fill(); g.stroke(); g.fillStyle = o.boots || '#2a1a12'; g.beginPath(); g.ellipse(cx + d + (i ? 4 : 0), by - 4, 9, 5, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = o.pants || '#3a2a1d'; });
+  /* 몸(옷) */ const long = o.coat === 'caftan', hem = long ? by - 14 : by - 38; const gr = g.createLinearGradient(cx - 34, 0, cx + 34, 0); gr.addColorStop(0, o.robe); gr.addColorStop(1, shade(o.robe, -.3)); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(cx - 24, by - 108); g.quadraticCurveTo(cx, by - 116, cx + 24, by - 108); g.lineTo(cx + (long ? 32 : 28), hem); g.quadraticCurveTo(cx, hem + 5, cx - (long ? 32 : 28), hem); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, by - 104); g.lineTo(cx, hem - 2); g.stroke(); g.strokeStyle = INK; g.lineWidth = 4;
+  g.fillStyle = o.sash || '#8a2a24'; g.fillRect(cx - 27, by - 70, 54, 8); g.strokeRect(cx - 27, by - 70, 54, 8);
+  /* 팔 */ g.fillStyle = o.robe; [-1, 1].forEach(sd => { g.beginPath(); if (raise && sd > 0) { g.moveTo(cx + 20, by - 104); g.lineTo(cx + 40, by - 150); g.lineTo(cx + 50, by - 146); g.lineTo(cx + 32, by - 100); } else { g.moveTo(cx + sd * 22, by - 106); g.lineTo(cx + sd * 34, by - 62); g.lineTo(cx + sd * 26, by - 58); g.lineTo(cx + sd * 16, by - 96); } g.closePath(); g.fill(); g.stroke(); });
+  g.fillStyle = o.skin; if (raise) { g.beginPath(); g.arc(cx + 46, by - 152, 7, 0, TAU); g.fill(); g.stroke(); } else { g.beginPath(); g.arc(cx + 31, by - 58, 6, 0, TAU); g.fill(); g.stroke(); } g.beginPath(); g.arc(cx - 31, by - 58, 6, 0, TAU); g.fill(); g.stroke();
+  /* 목 · 머리(뒤통수) */ g.fillStyle = o.skin; g.fillRect(cx - 7, by - 120, 14, 12); [-1, 1].forEach(sd => { g.beginPath(); g.ellipse(cx + sd * 21, by - 134, 5, 7, 0, 0, TAU); g.fill(); g.stroke(); });
+  g.fillStyle = o.hair || '#1a1210'; g.beginPath(); g.arc(cx, by - 136, 21, 0, TAU); g.fill(); g.stroke();
+  const hc = o.hatColor, ht = o.hat; g.lineWidth = 3.5;
+  if (ht === 'fez') { g.fillStyle = hc || '#b8221e'; g.beginPath(); g.moveTo(cx - 17, by - 146); g.lineTo(cx - 13, by - 170 + 4); g.lineTo(cx + 13, by - 166); g.lineTo(cx + 17, by - 146); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#1a1210'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, by - 166); g.quadraticCurveTo(cx - 10, by - 160, cx - 8, by - 148); g.stroke(); }
+  else if (ht === 'kolah') { g.fillStyle = hc || '#1e1a18'; g.beginPath(); g.moveTo(cx - 19, by - 144); g.lineTo(cx - 14, by - 168); g.lineTo(cx + 12, by - 168); g.lineTo(cx + 19, by - 144); g.closePath(); g.fill(); g.stroke(); }
+  else if (ht === 'amama' || ht === 'turban') { g.fillStyle = hc || '#f4f0e6'; g.beginPath(); g.ellipse(cx, by - 148, 24, 15, 0, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 2; [0, 1].forEach(k => { g.beginPath(); g.arc(cx, by - 140 - k * 8, 22 - k * 4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }); }
+  else if (ht === 'topi') { g.fillStyle = hc || '#f4f0e4'; g.beginPath(); g.ellipse(cx, by - 152, 17, 9, 0, Math.PI, 0); g.lineTo(cx + 17, by - 150); g.lineTo(cx - 17, by - 150); g.fill(); g.stroke(); }
+  else if (ht === 'kalpak') { g.fillStyle = hc || '#2a2420'; g.beginPath(); g.moveTo(cx - 20, by - 144); g.lineTo(cx - 17, by - 164); g.quadraticCurveTo(cx, by - 170, cx + 17, by - 164); g.lineTo(cx + 20, by - 144); g.closePath(); g.fill(); g.stroke(); }
+  else if (ht === 'flatcap') { g.fillStyle = hc || '#5a5048'; g.beginPath(); g.ellipse(cx, by - 150, 22, 11, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); }
+  else if (ht === 'tophat') { g.fillStyle = hc || '#1a1816'; g.fillRect(cx - 14, by - 176, 28, 30); g.strokeRect(cx - 14, by - 176, 28, 30); g.beginPath(); g.ellipse(cx, by - 146, 24, 5, 0, 0, TAU); g.fill(); g.stroke(); }
+  else { g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(cx - 6, by - 144, 8, 0, TAU); g.fill(); }
+  backC[id] = c; return c; }
+function shade(hex, f){ const n = parseInt(hex.slice(1), 16), r = n >> 16, gg = n >> 8 & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); return `rgb(${m(r)},${m(gg)},${m(b)})`; }
+function crowdDraw(g, t){ const n = G.crowd.length, show = Math.min(n, 34), walk = G.v > .2; const slots = [];
+  for (let i = 0; i < show; i++) { const row = Math.floor(i / 6), col = i % 6, cnt = Math.min(6, show - row * 6); slots.push({i, z: ZC + .28 - row * .2 - (col % 2) * .05, x: G.x + (col - (cnt - 1) / 2) * .15 + Math.sin(i * 2.3) * .03}); }
+  slots.sort((a, b) => b.z - a.z);
+  /* 맨 앞 깃발(구호) — 앞줄 두 사람이 듦 */ const A = cityOf(G.d), [fx, fy, fs] = pr(G.x, ZC + .34), bw = Math.min(L.w * .56, .5 * fs * L.HW * 1.4), bh = Math.max(20, .1 * fs * L.HS), by = fy - .56 * fs * L.HS - (walk ? Math.abs(Math.sin(t * 7)) * 3 : 0);
+  g.strokeStyle = '#3a2414'; g.lineWidth = 3; [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(fx + sd * bw / 2, by - 6); g.lineTo(fx + sd * bw / 2, fy - .15 * fs * L.HS); g.stroke(); });
+  g.globalAlpha = .9; g.fillStyle = '#f6ecd4'; g.beginPath(); g.moveTo(fx - bw / 2, by); g.quadraticCurveTo(fx, by + 6 + Math.sin(t * 3) * 3, fx + bw / 2, by); g.lineTo(fx + bw / 2, by + bh); g.quadraticCurveTo(fx, by + bh + 6 + Math.sin(t * 3) * 3, fx - bw / 2, by + bh); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#9a1e1a'; g.fillRect(fx - bw / 2, by + 3, bw, 3); D.text(g, A.banner, fx, by + bh / 2 + 3, {size: Math.max(11, Math.min(bh * .55, 19, bw / A.banner.length * 1.5)), weight: 900, color: '#9a1e1a', display: true}); g.globalAlpha = 1;
+  slots.forEach(s => drawMember(g, s, t, walk));
+  if (n > show) D.text(g, `+${n - show}`, L.cx + G.x * L.HW + L.HW * .5, L.yb - 10, {size: 15, weight: 900, color: '#f6ecd4', stroke: INK, strokeW: 4}); }
+function drawMember(g, s, t, walk){ const m = G.crowd[s.i], [x, y, sc] = pr(s.x, s.z), h = .34 * sc * L.HS, ph = walk ? Math.floor(t * 6 + s.i) % 2 : 0, bob = walk ? Math.abs(Math.sin(t * 6 + s.i)) * h * .03 : 0;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, h * .22, h * .05, 0, 0, TAU); g.fill();
+  const im = backImg(m.f, m.raise ? 1 : 0, ph); g.drawImage(im, x - h * .36, y - h - bob, h * .72, h * 1.02);
+  if (s.z > ZC) { const c = GR[m.g].c; g.fillStyle = c; g.beginPath(); g.arc(x, y - h * 1.02 - bob - 5, Math.max(3, h * .035), 0, TAU); g.fill(); } }
+function objDraw(g, o, t){ const z = o.d - G.d + ZC; if (z < 1.5 || z > 60) return; const [x, y, s] = pr(o.x, z), A = cityOf(o.d), h = .4 * s * L.HS;
+  if (o.t === 'bale') { const w = .3 * s * L.HS, hh = .16 * s * L.HS; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, w * .6, hh * .25, 0, 0, TAU); g.fill(); g.fillStyle = o.done ? '#3a2a20' : '#e8e0f0'; D.rr(g, x - w / 2, y - hh, w, hh, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1, 2 * s); g.stroke();
+    if (!o.done) { g.strokeStyle = '#c8302a'; g.beginPath(); g.moveTo(x - w * .2, y - hh); g.lineTo(x - w * .2, y); g.moveTo(x + w * .2, y - hh); g.lineTo(x + w * .2, y); g.stroke(); if (z < 18) D.text(g, '맨체스터 옷감', x, y - hh - 8, {size: Math.max(9, Math.min(13, 4 * s * 3)), weight: 800, color: '#fff', stroke: INK, strokeW: 3}); } return; }
+  if (o.done === 'got') return;
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, h * .22, h * .05, 0, 0, TAU); g.fill();
+  const refuse = o.g === 'smoker' && !G.fatwa;
+  if (refuse) { /* 물담배(칼리안) */ const hw = h * .18; g.fillStyle = '#2a8aa0'; g.beginPath(); g.ellipse(x + h * .3, y - hw * .6, hw * .5, hw * .6, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1, 1.5 * s); g.stroke(); g.fillStyle = '#c8a040'; g.fillRect(x + h * .3 - 1.5, y - hw * 1.9, 3, hw); g.strokeStyle = 'rgba(240,240,240,.6)'; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.moveTo(x + h * .3, y - hw * 2); g.quadraticCurveTo(x + h * .3 + Math.sin(t * 2) * 6, y - hw * 3, x + h * .25, y - hw * 4); g.stroke(); }
+  fig(g, o.f, x, y, h, o.t === 'fatwa' ? 'point' : o.g === 'smoker' && G.fatwa ? 'cheer' : 'stand');
+  if (o.spy) { /* 얼굴을 가린 신문 */ const pw = h * .42, ph = h * .26; g.save(); g.translate(x, y - h * .68); g.rotate(Math.sin(t * .8 + o.d) * .05); g.fillStyle = '#efe8d8'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.strokeStyle = INK; g.lineWidth = Math.max(1, 1.5 * s); g.strokeRect(-pw / 2, -ph / 2, pw, ph); g.fillStyle = 'rgba(40,30,20,.55)'; for (let k = 0; k < 4; k++) g.fillRect(-pw * .4, -ph * .3 + k * ph * .17, pw * (k ? .8 : .5), Math.max(1, ph * .06)); g.restore();
+    /* 신문 위로 엿보는 눈 */ g.fillStyle = INK; const ex = Math.sin(t * 2 + o.d) * h * .03; [-1, 1].forEach(sd => { g.beginPath(); g.arc(x + sd * h * .07 + ex, y - h * .82, Math.max(1, h * .02), 0, TAU); g.fill(); }); }
+  if (o.t === 'fatwa') { const sw = h * .5; g.fillStyle = '#f6ecd4'; g.fillRect(x - sw / 2, y - h * 1.18, sw, h * .16); g.strokeStyle = '#9a1e1a'; g.lineWidth = 2; g.strokeRect(x - sw / 2, y - h * 1.18, sw, h * .16); D.text(g, '파트와', x, y - h * 1.1, {size: Math.max(9, h * .1), weight: 900, color: '#9a1e1a'}); }
+  if (z < 22) { const lab = o.t === 'fatwa' ? '울라마 · 파트와' : refuse ? '물담배 백성' : o.sub ? `${o.sub}` : GR[o.g].n, fs = Math.max(10, Math.min(13, h * .12)); g.font = `800 ${fs}px 'IBM Plex Sans KR',sans-serif`; const tw = g.measureText(lab).width + 10, ty = y - h - fs - 4;
+    g.fillStyle = o.t === 'fatwa' ? '#9a1e1a' : refuse ? '#5a5a6a' : GR[o.g].c; D.rr(g, x - tw / 2, ty - fs * .7, tw, fs * 1.4, 4); g.fill(); g.strokeStyle = 'rgba(246,236,212,.8)'; g.lineWidth = 1.2; g.stroke(); D.text(g, lab, x, ty, {size: fs, weight: 800, color: '#fbf3de'}); } }
+/* 지켜보는 이: 위 가운데 발코니 창 */
+function watcherDraw(g, t){ const n = G.w.length, IW = L.por ? 104 : 136, IH = IW * 1.22, gap = 12, tot = n * IW + (n - 1) * gap, y0 = L.por ? Math.max(8, hudEl.offsetHeight + 12) : 10;
+  G.w.forEach((w, i) => { const x0 = L.cx - tot / 2 + i * (IW + gap), st = w.st, pu = paperUp(w);
+    /* 틀(금박) */ g.fillStyle = st === 'watch' ? '#9a1e1a' : st === 'turn' ? '#c8861a' : '#0f2a2c'; D.rr(g, x0 - 5, y0 - 5, IW + 10, IH + 10, 8); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 3; D.rr(g, x0 - 2, y0 - 2, IW + 4, IH + 4, 6); g.stroke();
+    g.save(); D.rr(g, x0, y0, IW, IH, 5); g.clip(); const bg = g.createLinearGradient(0, y0, 0, y0 + IH); bg.addColorStop(0, '#f2e2b8'); bg.addColorStop(1, '#d8b878'); g.fillStyle = bg; g.fillRect(x0, y0, IW, IH);
+    /* 아치 */ g.fillStyle = 'rgba(90,40,20,.2)'; g.beginPath(); g.moveTo(x0 + IW * .12, y0 + IH); g.lineTo(x0 + IW * .12, y0 + IH * .35); g.quadraticCurveTo(x0 + IW / 2, y0 - IH * .05, x0 + IW * .88, y0 + IH * .35); g.lineTo(x0 + IW * .88, y0 + IH); g.fill();
+    const fh = IH * 1.02; fig(g, w.cfg.k, x0 + IW / 2, y0 + IH * 1.08, fh, 'stand', st === 'watch' ? 'focus' : st === 'turn' ? 'wow' : 'smile');
+    /* 종이(장부 · 계약서 · 지도 · 보고서) */ const pw = IW * .78, ph = IH * .5, faceY = y0 + IH * .2, py = faceY + (1 - pu) * IH * .62;
+    g.fillStyle = '#fbf6e8'; g.fillRect(x0 + (IW - pw) / 2, py, pw, ph); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x0 + (IW - pw) / 2, py, pw, ph);
+    g.fillStyle = 'rgba(40,30,20,.45)'; for (let k = 0; k < 5; k++) g.fillRect(x0 + (IW - pw) / 2 + pw * .1, py + ph * (.32 + k * .13), pw * (k % 2 ? .6 : .8), 2);
+    D.text(g, w.cfg.paper, x0 + IW / 2, py + ph * .16, {size: Math.max(9, IW * .085), weight: 900, color: '#9a1e1a'});
+    if (G.w.length && w.cfg.k === 'police' && pu > .5) { g.strokeStyle = '#d8281e'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + IW / 2, py + ph * .3); g.lineTo(x0 + IW / 2 + 4, py + ph * .95); g.stroke(); }
+    g.restore();
+    if (st === 'watch') { g.strokeStyle = `rgba(255,80,60,${.6 + Math.sin(t * 14) * .3})`; g.lineWidth = 4; D.rr(g, x0 - 7, y0 - 7, IW + 14, IH + 14, 9); g.stroke(); }
+    const lab = st === 'watch' ? '보고 있다! 멈춰!' : st === 'turn' ? '! 고개를 든다' : st === 'feint' ? '…?' : `${w.cfg.paper}를 보는 중`;
+    D.text(g, w.cfg.n, x0 + IW / 2, y0 + IH + 16, {size: L.por ? 11 : 12.5, weight: 800, color: '#fbf3de', stroke: INK, strokeW: 3});
+    D.text(g, lab, x0 + IW / 2, y0 + IH + 33, {size: L.por ? 12 : 14, weight: 900, color: st === 'watch' ? '#ff8a6a' : st === 'turn' ? '#f4b942' : '#cfe8d8', stroke: INK, strokeW: 3.5});
+    if (st === 'turn') D.text(g, '!', x0 + IW - 10, y0 + 14, {size: 28 + Math.sin(t * 20) * 3, weight: 900, color: '#f4b942', stroke: INK, strokeW: 4, display: true}); }); }
+function fxDraw(g, t){ G.fx.forEach(e => { const life = e.life || 1.4, a = Math.max(0, 1 - e.t / life); g.globalAlpha = a;
+  if (e.k === 'join' || e.k === 'no') { const z = Math.max(1.6, e.d - G.d + ZC), [x, y, s] = pr(e.x, z); D.text(g, e.n, x, y - .55 * s * L.HS - e.t * 30, {size: 15, weight: 900, color: e.k === 'no' ? '#e8e0f0' : '#fff2c0', stroke: e.k === 'no' ? '#3a3a4a' : (e.c || INK), strokeW: 4}); }
+  else if (e.k === 'fire') { const z = Math.max(1.6, e.d - G.d + ZC), [x, y, s] = pr(e.x, z), r = .25 * s * L.HS; for (let k = 0; k < 6; k++) { const fx = x + Math.sin(k * 2.1 + t * 9) * r * .4, fy = y - r * (.3 + ((t * 2 + k * .17) % 1) * 1.4); D.glow(g, fx, fy, r * .6, k % 2 ? '255,170,40' : '230,70,30', .8); } D.text(g, '불매!', x, y - r * 2 - e.t * 20, {size: 16, weight: 900, color: '#ffd36a', stroke: '#8a1414', strokeW: 4}); }
+  else if (e.k === 'spy') { const z = Math.max(1.6, e.d - G.d + ZC), [x, y, s] = pr(e.x + Math.sign(e.x) * e.t * 1.5, z); fig(g, 'spy', x, y, .4 * s * L.HS, 'point', 'wow'); D.text(g, '밀정!', x, y - .5 * s * L.HS, {size: 16, weight: 900, color: '#ff9a7a', stroke: INK, strokeW: 4}); }
+  else if (e.k === 'arrest') { g.fillStyle = `rgba(160,20,20,${.35 * a})`; g.fillRect(0, 0, L.w, L.h); D.text(g, `체포! −${e.n}`, L.cx, L.h * .62, {size: 30, weight: 900, color: '#fff2e0', stroke: '#8a1414', strokeW: 6, display: true}); }
+  g.globalAlpha = 1; }); }
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.HW || L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, A = cityOf(G.d);
+  g.save(); if (G.shake > 0) { G.shake -= 1 / 60; g.translate((Math.random() - .5) * 10 * G.shake, (Math.random() - .5) * 6 * G.shake); }
+  sky(g, A, w, h); road(g, A, w, h);
+  if (!G.endless) landmark(g, A, D.clamp(A.len - G.d + ZC + 1.5, ZC + 1.2, 62));
+  /* 집: 먼 것부터 */ const seg = 4, k0 = Math.floor((G.d - 2) / seg), list = []; for (let k = k0; k < k0 + 16; k++) { const d1 = k * seg, z1 = d1 - G.d + ZC, z2 = z1 + seg; if (z2 < 1.3) continue; if (!G.endless && d1 > A.len - 2) continue; [-1, 1].forEach(sd => list.push({z: z2, f: () => building(g, cityOf(d1), sd, Math.max(1.3, z1), z2, k * 2 + (sd > 0 ? 1 : 0))})); }
+  list.sort((a, b) => b.z - a.z).forEach(o => o.f());
+  /* 길의 사람 · 물건: 먼 것부터, 무리보다 앞(먼 쪽)인 것 → 무리 → 가까운 것 */ const objs = G.objs.filter(o => o.d - G.d + ZC > 1.5 && o.d - G.d + ZC < 60).sort((a, b) => b.d - a.d);
+  objs.filter(o => o.d - G.d > .4).forEach(o => objDraw(g, o, t));
+  /* 지켜보는 눈길 */ const wt = watching(), tr = G.w.some(x => x.st === 'turn');
+  if (wt) { const [bx, by] = pr(G.x, ZC); const gr = g.createLinearGradient(0, L.hz, 0, by); gr.addColorStop(0, 'rgba(255,60,40,.0)'); gr.addColorStop(1, 'rgba(255,60,40,.28)'); g.fillStyle = gr; g.beginPath(); g.moveTo(L.cx - 6, L.hz); g.lineTo(L.cx + 6, L.hz); g.lineTo(bx + L.HW * .6, by + 10); g.lineTo(bx - L.HW * .6, by + 10); g.closePath(); g.fill(); }
+  crowdDraw(g, t); objs.filter(o => o.d - G.d <= .4).forEach(o => objDraw(g, o, t));
+  if (wt || tr) { const vg = g.createRadialGradient(L.cx, h * .55, Math.min(w, h) * .3, L.cx, h * .55, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, wt ? 'rgba(150,10,10,.55)' : 'rgba(200,130,20,.3)'); g.fillStyle = vg; g.fillRect(0, 0, w, h); }
+  if (wt && G.v > .2) D.text(g, '멈춰!', L.cx, h * .52, {size: 46, weight: 900, color: '#fff2e0', stroke: '#9a1e1a', strokeW: 7, display: true});
+  watcherDraw(g, t); fxDraw(g, t); g.restore();
+  if (G.v < .05 && !G.pause && !G.over && G.t < 4 && !app.demoOn) D.text(g, '누르고 있으면 걸어요 · 누른 채 좌우로 끌면 옆으로', L.cx, L.hz + 26, {size: L.por ? 13 : 16, weight: 800, color: '#fbf3de', stroke: INK, strokeW: 4});
+  /* 무리 위치 표시(진행) */ if (!G.endless) { const bw = L.por ? w - 170 : Math.min(w * .5, 320), bx = L.por ? 14 : L.cx - bw / 2, byy = h - 12; g.fillStyle = 'rgba(15,42,44,.75)'; D.rr(g, bx - 4, byy - 7, bw + 8, 14, 7); g.fill(); g.fillStyle = '#c9a14a'; D.rr(g, bx, byy - 3, bw * Math.min(1, G.d / A.len), 6, 3); g.fill(); D.text(g, '🚩', bx + bw * Math.min(1, G.d / A.len), byy - 12, {size: 14}); D.text(g, A.dest, bx + bw + 6, byy, {size: 11, weight: 800, color: '#fbf3de', align: 'left', stroke: INK, strokeW: 3}); } };
+app.attract = (g, w, h, t) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#163638'); bg.addColorStop(1, '#0a1e20'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const hz = h * .5; g.fillStyle = '#2a4a48'; g.beginPath(); g.moveTo(w * .5 - 10, hz); g.lineTo(w * .5 + 10, hz); g.lineTo(w * .9, h); g.lineTo(w * .1, h); g.fill();
+  for (let i = 0; i < 9; i++) { const ph = ((t * .12 + i / 9) % 1), z = 1 - ph, s = .15 + ph * 1.2, x = w * .5 + Math.sin(i * 2.1) * w * .2 * s, y = hz + (h - hz) * ph * .9, hh = 70 * s; const im = backImg(['urabi', 'mullah', 'hindu', 'officer', 'muslimB', 'bazaari', 'student', 'fellah', 'greek'][i], i % 3 ? 0 : 1, Math.floor(t * 5 + i) % 2); g.globalAlpha = Math.min(1, ph * 3); g.drawImage(im, x - hh * .36, y - hh, hh * .72, hh * 1.02); }
+  g.globalAlpha = 1; const look = Math.sin(t * .9) > .55; D.glow(g, w * .5, hz - 20, 60, look ? '255,80,60' : '244,185,66', .4); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true; layout();
+  if (CAMP.mode === 'endless') { newAct(Object.assign({}, ACTS[0], {time: 60}), {}, true); G.wKey = null; app.setLevel(0, 0); card('urabi', '끝없는 행진', '<p>카이로 → 테헤란 → 콜카타 → 살로니카, 네 도시를 잇는 끝없는 거리. 다음 도시에 닿으면 해가 30초 더 남아요. 지켜보는 이가 점점 빨라지고, 나중엔 열강도 함께 지켜봐요. <b>체포 5번</b>이나 시간이 다 되면 끝!</p>', [['행진!', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}); G.w = [newWatcher(ACTS[0].watchers[0])]; G.w[0].t = 3.2; G.w[0].T0 = 3.2; G.objs = G.objs.filter(o => o.d > 18); G.objs.unshift({t: 'p', g: 'fellah', f: 'fellah', sub: '', x: 1.15, d: 9.5}); G.time = 999; } };
+app.demo = [
+  {say: '거리 끝 발코니에서 <b>헤디브</b>가 빚 장부를 보고 있어요. 지금은 걸어도 돼요.', wait: 1600},
+  {say: '화면을 <b>누르고 있으면</b> 무리가 걸어요…', drag: () => [[L.cx, S.h * .7], [L.cx + 2, S.h * .7]], ms: 300, hold: () => G.w[0].st === 'turn', wait: 300},
+  {say: '<b>노란 !</b> — 장부를 내린다! 손을 떼고 멈춰요.', until: () => G.w[0].st === 'watch', wait: 200},
+  {say: '<b>붉게 보고 있을 때</b> 걸으면 맨 뒤 사람들이 잡혀가요. 가만히…', until: () => G.w[0].st === 'read', wait: 400},
+  {say: '다시 장부를 보면 — 누른 채 <b>오른쪽으로 끌어</b> 길가의 농민 곁으로!', drag: () => [[L.cx, S.h * .7], [L.cx + L.HW * 1.05, S.h * .7]], ms: 900, hold: () => G.crowd.length > 4 || G.w[0].st !== 'read', wait: 500},
+  {say: '함께 걷는 사람이 늘었어요. 위의 <b>목표 칸</b>을 모두 채우고 압딘 궁까지!', wait: 2200}];
+window.__ms = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, GR, ZC, startAct: i => { CAMP.i = i; startAct(i); },
+  hold: b => { if (G) G.hold = !!b; }, tx: x => { if (G) G.tx = x; }, watching, reqState,
+  step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

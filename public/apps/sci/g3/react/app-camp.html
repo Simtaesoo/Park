@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원정대 온도 구조 · 돌봄 생존</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ig{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px}
+.ig .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ig button{font-family:inherit;font-weight:900;font-size:13px;min-height:48px;padding:3px 10px;border-radius:12px;border:3px solid #2a1a0a;background:#fff4dc;color:#2a1a0a;box-shadow:0 3px 0 #2a1a0a;cursor:pointer;line-height:1.15}
+.ig button small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.ig button.sel{background:#ffd23f;transform:translateY(-3px)}.ig button.mix{background:#8ae0a0;font-size:15px}.ig button:disabled{opacity:.45;cursor:not-allowed}
+.ig button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+@media (max-width:560px){.ig button{font-size:11.5px;min-height:44px;padding:2px 6px}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과16-06] 화학 반응에서 열에너지가 출입함을 알고 생활 속 사례를 조사 — 6차시 화학 반응에서의 에너지 출입(탐구 활동: 화학 반응을 이용한 간단한 냉각 장치 만들기).
+     원정대 온도 구조(2026-11-04): 실시간 돌봄 생존 — 아이들이 즐기는 '여러 사람의 요청을 제때 들어주는' 돌봄·생존 게임에서 원리만 얻음. 규칙 = 발열 반응과 흡열 반응(슬라이드 6차시 표와 같은 사례).
+     - 손난로: 철 가루 + 산소(공기) → 발열(소금물은 반응을 빠르게), 약 50 ℃대. 발열 도시락: 산화 칼슘 + 물 → 발열, 매우 뜨거워 음식 데우기에만(몸에 대면 화상).
+     - 냉찜질 팩: 질산 암모늄이 물에 녹을 때(용해) 열 흡수 — 화학 반응은 아니지만 주위 온도가 낮아진다(슬라이드와 같은 설명).
+     - 냉각 장치: 수산화 바륨 + 염화 암모늄 → 흡열 반응, 약 −6 ℃까지(슬라이드 그래프). 유독한 물질이라 몸에 직접 쓰지 않고 음료 냉각 등 장치로만.
+     - 발열 반응은 에너지를 내놓아 주위 온도가 높아지고, 흡열 반응은 에너지를 흡수해 주위 온도가 낮아진다.
+     모형 한계: 팩 온도와 효과·시간은 게임 값이다. 실제 실험에서 수산화 바륨·염화 암모늄·산화 칼슘은 장갑과 보안경을 쓰고 선생님 지도 아래에서만 다룬다. -->
+<script>
+const ING = [{k: 'fe', n: '철 가루'}, {k: 'salt', n: '소금물'}, {k: 'cao', n: '산화 칼슘'}, {k: 'w', n: '물'}, {k: 'an', n: '질산 암모늄'}, {k: 'ba', n: '수산화 바륨'}, {k: 'nh', n: '염화 암모늄'}];
+const RECIPE = {'fe+salt': {k: 'warmer', n: '손난로', exo: true, T: 54, use: 'body', why: '철이 공기 중 산소와 반응하며 열을 내놓아요(발열 반응). 소금물은 반응을 빠르게 해요.'},
+  'cao+w': {k: 'heater', n: '발열 팩', exo: true, T: 98, use: 'food', why: '산화 칼슘과 물이 반응하며 많은 열을 내놓아요(발열 반응) — 발열 도시락의 원리.'},
+  'an+w': {k: 'icepack', n: '냉찜질 팩', exo: false, T: 4, use: 'body', why: '질산 암모늄이 물에 녹을 때(용해) 주위의 열을 흡수해 차가워져요. 화학 반응은 아니지만 열을 흡수해요.'},
+  'ba+nh': {k: 'cooler', n: '냉각 장치', exo: false, T: -6, use: 'drink', why: '수산화 바륨과 염화 암모늄이 반응하며 주위의 열을 흡수해요(흡열 반응). 유독해서 몸에 직접 쓰지 않고 음료를 식히는 장치로!'}};
+const NEED = {cold: {i: '🥶', n: '몸이 꽁꽁', want: 'warmer'}, hot: {i: '🥵', n: '열이 나요', want: 'icepack'}, food: {i: '🍱', n: '도시락 데우기', want: 'heater'}, drink: {i: '🥤', n: '음료 식히기', want: 'cooler'}};
+const STAGES = [{n: '1일차 · 눈 덮인 산', bg: 'snow', mix: ['cold', 'cold', 'food', 'cold'], rate: 5.5, len: 55}, {n: '2일차 · 한낮의 사막', bg: 'desert', mix: ['hot', 'drink', 'hot', 'food'], rate: 5, len: 55}, {n: '3일차 · 사막의 밤(추위와 열병)', bg: 'night', mix: ['cold', 'hot', 'food', 'drink', 'cold'], rate: 4.2, len: 60}];
+const app = AppKit({
+  id: 'camp', title: '원정대 온도 구조', unit: '중3 · 01 화학 반응의 규칙성 · 6차시', back: '../../index.html#g3', sim: 'sim.html#energy', theme: 'chalk', immersive: true,
+  intro: {person: {outfit: 'vest', shirt: '#2a6a4a', color: '#ff8a1a', hat: 'beanie', hatColor: '#e8413a', skin: '#e8b48a', hair: '#3a2a1a', hairStyle: 'curly', face: 'happy', prop: 'flask'}, symbols: ['🔥', '❄', '발열', '흡열', '🧤', '🥤'],
+    say: ['원정대 화학 담당 온이에요!\n불도 냉장고도 없이 사흘을 버텨야 해요.', '재료 두 가지를 섞으면 열을 내놓거나\n흡수하는 팩이 만들어져요.', '대원들의 요청을 보고 알맞은 팩을 건네요.\n뜨거운 팩은 음식에만, 유독한 건 장치로만!']},
+  modes: [{key: 'trip', icon: '🏕', name: '사흘 원정', desc: '설산 → 사막 낮 → 사막 밤'}, {key: 'pro', icon: '🧪', name: '화학 담당 시험', desc: '재료 이름만 — 팩 이름이 안 보여요'}],
+  lead: '원정대원의 요청(🥶 🥵 🍱 🥤)이 뜨면 <b>재료 두 가지를 골라 섞어</b> 팩을 만들고, 그 대원을 눌러 건네요. <b>발열 반응</b>은 주위를 따뜻하게, <b>흡열 반응</b>은 차갑게!',
+  howto: ['아래 재료 단추 두 개를 누르고 🧪 섞기 → 팩이 만들어지며 온도계가 오르거나 내려가요.', '요청이 뜬 대원을 누르면 팩을 건네요. 요청마다 시간 막대가 있어요.', '발열 팩(산화 칼슘 + 물)은 매우 뜨거워 음식에만. 냉각 장치(수산화 바륨 + 염화 암모늄)는 유독해서 음료 장치로만!', '틀린 팩을 건네면 대원이 더 힘들어져요. 하트 다섯 개를 지켜요.'],
+  recap: '<b>발열 반응</b>: 화학 반응이 일어날 때 에너지를 방출해 주위 온도가 높아져요(연소, 손난로의 철 + 산소, 산화 칼슘 + 물). <b>흡열 반응</b>: 에너지를 흡수해 주위 온도가 낮아져요(수산화 바륨 + 염화 암모늄, 탄산수소 나트륨의 열분해, 광합성). 냉찜질 팩은 질산 암모늄이 물에 녹을 때(용해) 열을 흡수하는 것을 이용해요.',
+  startLabel: '원정 출발', options: []
+});
+const {S, sfx, toast} = app;
+const CREW = [{outfit: 'vest', shirt: '#2a6a4a', color: '#ff8a1a', hat: 'beanie', hatColor: '#e8413a', skin: '#e8b48a', hair: '#3a2a1a', hairStyle: 'curly', n: '온(나)'}, {outfit: 'trench', shirt: '#3a5a9a', color: '#2a4a7a', hat: 'fedora', hatColor: '#5a3a1a', skin: '#6a4028', hair: '#0f0a08', hairStyle: 'short', n: '대장 바위'}, {outfit: 'overall', shirt: '#f4f0e8', color: '#c8402a', hat: 'straw', skin: '#f2c49b', hair: '#c88a3a', hairStyle: 'long', n: '사진가 별'}, {outfit: 'tee', shirt: '#8a3ac8', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'pony', eyes: 'glasses', prop: 'clipboard', n: '기록 담당 솔'}];
+const CI = CREW.map(o => ({happy: Person.img(Person.svg(Object.assign({face: 'happy', size: 160}, o))), worry: Person.img(Person.svg(Object.assign({face: 'worry', size: 160}, o))), wow: Person.img(Person.svg(Object.assign({face: 'wow', pose: 'cheer', size: 160}, o)))}));
+let si = 0, phase = 'idle', t = 0, reqs = [], spawn = 0, sel = [], pack = null, hearts = 5, score = 0, ok = 0, bad = 0, pro = false, auto = false, say = null, faces = [0, 0, 0, 0], fx = [], aw = 0, mixi = 0;
+function talk(s, sec){ say = {t: s, life: sec || 3.5}; }
+const ig = app.el('div', {class: 'ig'}); app.stage.appendChild(ig); ig.addEventListener('pointerdown', e => e.stopPropagation());
+function ui(){ ig.innerHTML = `<div class="row">${ING.map(x => `<button type="button" data-k="${x.k}" class="${sel.includes(x.k) ? 'sel' : ''}" ${phase !== 'play' ? 'disabled' : ''}>${x.n}</button>`).join('')}</div><div class="row"><button type="button" class="mix" ${sel.length === 2 && phase === 'play' ? '' : 'disabled'}>🧪 섞기</button>${pack ? `<button type="button" data-a="drop">버리기 ✕</button>` : ''}</div>`;
+  ig.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; sfx.click(); sel = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k).slice(-2); ui(); });
+  ig.querySelector('.mix').onclick = mix; const d = ig.querySelector('[data-a=drop]'); if (d) d.onclick = () => { pack = null; sfx.click(); ui(); }; }
+function mix(){ if (sel.length !== 2) return; const key = [sel.join('+'), sel.slice().reverse().join('+')].find(k => RECIPE[k]); const r = key ? RECIPE[key] : null; pack = r ? Object.assign({}, r, {t0: t}) : {k: 'none', n: '변화 없음', T: 20, t0: t, why: '이 두 가지는 섞어도 온도가 거의 변하지 않아요.'}; sel = []; sfx[r ? 'pop' : 'bad'](); talk((r ? `${pro ? '팩' : r.n} 완성! ` : '') + (pro ? (r ? (r.exo ? '온도계가 올라가요 — 열을 내놓는 반응!' : '온도계가 내려가요 — 열을 흡수!') : pack.why) : pack.why), 4); ui(); }
+/* 요청 · 건네기 */
+function newReq(){ const st = STAGES[si], free = [0, 1, 2, 3].filter(i => !reqs.some(r => r.who === i)); if (!free.length) return; const who = free[Math.floor(Math.random() * free.length)], need = st.mix[mixi++ % st.mix.length]; reqs.push({who, need, t0: t, life: 18}); sfx.tick(); }
+function give(i){ const r = reqs.find(q => q.who === i); if (!pack || phase !== 'play') { if (!pack) talk('먼저 재료를 섞어 팩을 만들어요!', 2); return; } if (!r) { talk(`${CREW[i].n}은(는) 지금 괜찮대요.`, 2); return; }
+  const want = NEED[r.need].want, P = pack; pack = null; reqs = reqs.filter(q => q !== r);
+  if (P.k === want) { ok++; const p = 100 + Math.round(Math.max(0, r.life - (t - r.t0)) * 5); score += p; app.addScore(p); faces[i] = 2; sfx.ok(); fx.push({i, txt: P.exo ? '🔥 따뜻!' : '❄ 시원!', life: 1.5}); talk(`${CREW[i].n}: 고마워! (${P.n} — ${P.exo ? '발열' : '흡열'})`, 2.5); }
+  else { bad++; hearts--; faces[i] = 1; sfx.bad(); let m; if (P.k === 'heater' && r.need !== 'food') m = '앗 뜨거워! 발열 팩은 너무 뜨거워 몸에 대면 화상 위험 — 음식 데우기에만!'; else if (P.k === 'cooler' && r.need !== 'drink') m = '안 돼요! 수산화 바륨·염화 암모늄은 유독해서 몸에 직접 쓰면 안 돼요 — 음료 냉각 장치로만!'; else if (P.k === 'none') m = '아무 변화가 없는 걸 건넸어요.'; else m = `${NEED[r.need].n}엔 ${P.exo ? '열을 내놓는 팩이 아니라' : '열을 흡수하는 팩이 아니라'} 반대가 필요해요!`; talk(m, 4.5); if (hearts <= 0) return end(false); }
+  ui(); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const i = slots(r.width, r.height).findIndex(s => Math.abs(x - s.x) < s.w / 2 && y > s.y - s.h - 60 && y < s.y + 10); if (i >= 0) give(i); });
+function slots(W, H){ const n = 4, gw = Math.min(W - 20, 760), h = Math.min(H * .32, gw / 4 * 1.25), y = H * (W < 600 ? .62 : .66); return [0, 1, 2, 3].map(i => ({x: (W - gw) / 2 + gw * (i + .5) / n, y, w: gw / n, h})); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; si = 0; hearts = 5; score = 0; ok = 0; bad = 0; app.panel('발열 · 흡열', '<p><b>발열 반응</b>: 에너지 방출 → 주위 온도 ↑<br><b>흡열 반응</b>: 에너지 흡수 → 주위 온도 ↓</p>'); app.panel('조심!', '<p>산화 칼슘 + 물: 아주 뜨거움 → 음식만<br>수산화 바륨 + 염화 암모늄: 유독 → 장치만</p>'); stage(); };
+function stage(){ phase = 'play'; t = 0; reqs = []; spawn = 1; pack = null; sel = []; mixi = 0; app.setLevel(si, STAGES.length); talk(`${STAGES[si].n} — 대원들의 요청을 잘 봐요!`, 3); ui(); }
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } fx.forEach(f => f.life -= dt); fx = fx.filter(f => f.life > 0); if (phase !== 'play') return; t += dt; const st = STAGES[si];
+  spawn -= dt; if (spawn <= 0 && t < st.len - 4) { newReq(); spawn = st.rate * (.8 + Math.random() * .4); }
+  reqs.slice().forEach(r => { if (t - r.t0 > r.life) { reqs = reqs.filter(q => q !== r); hearts--; faces[r.who] = 1; sfx.bad(); talk(`${CREW[r.who].n}의 ${NEED[r.need].n} 요청을 놓쳤어요…`, 3); if (hearts <= 0) end(false); } });
+  if (auto) autoPlay(dt);
+  if (phase === 'play' && t >= st.len && !reqs.length) { si++; sfx.win(); app.confetti && app.confetti(50); if (si >= STAGES.length) return end(true); phase = 'pause'; talk('오늘 원정 끝! 내일도 힘내요.', 2.5); setTimeout(stage, auto ? 1000 : 2800); } };
+function autoPlay(dt){ if ((aw += dt) < .5) return; aw = 0; const r = reqs[0]; if (!r) return; const want = NEED[r.need].want; if (pack && pack.k === want) return give(r.who); if (pack) { pack = null; return ui(); } const key = Object.keys(RECIPE).find(k => RECIPE[k].k === want).split('+'); if (sel.join() !== key.join()) { sel = key; ui(); return; } mix(); }
+function end(win){ phase = 'over'; app.finish({stars: win ? (bad <= 1 && hearts >= 4 ? 3 : 2) : 1, title: win ? '사흘 원정 성공! 🏕' : '원정 중단… 다시 도전!', summary: `알맞은 팩 <b>${ok}</b>번 · 잘못 건넨 팩 ${bad}번 · 점수 ${score}<br>과학 한 줄: 발열 반응은 에너지를 내놓아 주위가 따뜻해지고(손난로, 산화 칼슘 + 물), 흡열 반응은 에너지를 흡수해 주위가 차가워져요(수산화 바륨 + 염화 암모늄). 냉찜질 팩은 질산 암모늄이 물에 녹을 때 열을 흡수해요.`, best: score + '점', bestValue: score}); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function back(g, W, H, k, tm){ const gy = H * (W < 600 ? .62 : .66);
+  if (k === 'snow') { const s = g.createLinearGradient(0, 0, 0, gy); s.addColorStop(0, '#9ac8f0'); s.addColorStop(1, '#e8f4ff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#c8d8ec'; g.beginPath(); g.moveTo(0, gy); [.1, .25, .4, .55, .72, .9, 1].forEach((u, i) => g.lineTo(W * u, gy - (i % 2 ? H * .4 : H * .18))); g.lineTo(W, gy); g.fill(); g.fillStyle = '#fff'; g.fillRect(0, gy, W, H); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc((i * 97 + tm * 20) % W, (i * 53 + tm * 40) % H, 2, 0, 7); g.fill(); } }
+  else if (k === 'desert') { const s = g.createLinearGradient(0, 0, 0, gy); s.addColorStop(0, '#ffb85a'); s.addColorStop(1, '#fff0c8'); g.fillStyle = s; g.fillRect(0, 0, W, H); const sg = g.createRadialGradient(W * .8, H * .15, 4, W * .8, H * .15, 60); sg.addColorStop(0, '#fffbe0'); sg.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = sg; g.beginPath(); g.arc(W * .8, H * .15, 60, 0, 7); g.fill(); g.fillStyle = '#e8b870'; g.beginPath(); g.moveTo(0, gy); g.quadraticCurveTo(W * .3, gy - 80, W * .6, gy); g.quadraticCurveTo(W * .8, gy - 50, W, gy); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = '#d8a060'; g.fillRect(0, gy, W, H); g.strokeStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0, gy - 30 - i * 14 + Math.sin(tm * 3 + i) * 3); g.lineTo(W, gy - 30 - i * 14 + Math.cos(tm * 3 + i) * 3); g.stroke(); } }
+  else { g.fillStyle = '#141a3a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${.3 + .6 * Math.abs(Math.sin(tm + i))})`; g.fillRect((i * 97) % W, (i * 41) % (gy * .9), 2, 2); } g.fillStyle = '#f4f0d8'; g.beginPath(); g.arc(W * .18, H * .14, 22, 0, 7); g.fill(); g.fillStyle = '#5a4a3a'; g.beginPath(); g.moveTo(0, gy); g.quadraticCurveTo(W * .4, gy - 60, W, gy - 10); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = '#4a3a2a'; g.fillRect(0, gy, W, H); }
+  /* 텐트 */ g.fillStyle = k === 'night' ? '#8a4a2a' : '#e8603a'; g.beginPath(); g.moveTo(W * .5 - 90, gy - 4); g.lineTo(W * .5, gy - 120); g.lineTo(W * .5 + 90, gy - 4); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(W * .5 - 20, gy - 4); g.lineTo(W * .5, gy - 60); g.lineTo(W * .5 + 20, gy - 4); g.fill(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; if (phase === 'idle') { g.fillStyle = '#eee'; g.fillRect(0, 0, W, H); return; } const st = STAGES[Math.min(si, STAGES.length - 1)]; back(g, W, H, st.bg, tm);
+  slots(W, H).forEach((s, i) => { const r = reqs.find(q => q.who === i), f = r ? 'worry' : faces[i] === 2 ? 'wow' : 'happy', im = CI[i][f], h = s.h * (narrow ? .9 : 1), shiver = r && (r.need === 'cold') ? Math.sin(tm * 40) * 2 : 0; if (im.complete) g.drawImage(im, s.x - h / 2.62 + shiver, s.y - h, h / 1.31, h);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(s.x, s.y + 2, h / 3.2, 6, 0, 0, 7); g.fill(); g.fillStyle = st.bg === 'night' ? '#fff' : '#2a1a0a'; g.font = `800 ${narrow ? 10 : 12}px sans-serif`; g.textAlign = 'center'; g.fillText(CREW[i].n, s.x, s.y + 18);
+    if (r) { const k = 1 - (t - r.t0) / r.life, bw = narrow ? 76 : 108, by = s.y - h - (narrow ? 44 : 54); g.fillStyle = '#fff'; rr(g, s.x - bw / 2, by, bw, narrow ? 38 : 46, 12); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1a0a'; g.font = `${narrow ? 16 : 20}px sans-serif`; g.fillText(NEED[r.need].i, s.x, by + (narrow ? 18 : 22)); g.font = `800 ${narrow ? 9 : 11}px sans-serif`; g.fillText(NEED[r.need].n, s.x, by + (narrow ? 31 : 38)); g.fillStyle = k < .3 ? '#e8413a' : '#3ac87a'; g.fillRect(s.x - bw / 2 + 6, by + (narrow ? 34 : 41), (bw - 12) * Math.max(0, k), 3); }
+    fx.filter(q => q.i === i).forEach(q => { g.globalAlpha = Math.min(1, q.life); g.fillStyle = '#ff5a2a'; g.font = '900 18px sans-serif'; g.fillText(q.txt, s.x, s.y - h - 10 - (1.5 - q.life) * 30); g.globalAlpha = 1; }); });
+  /* 손에 든 팩 + 온도계 */ const px = 12, py = narrow ? 64 : 12, pw = narrow ? W - 24 : 280; g.fillStyle = 'rgba(255,250,236,.95)'; rr(g, px, py, pw, 70, 12); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); g.textAlign = 'left'; g.fillStyle = '#2a1a0a'; g.font = `900 ${narrow ? 13 : 15}px sans-serif`;
+  if (pack) { const k = Math.min(1, (t - pack.t0) / 2), T = 20 + (pack.T - 20) * k; g.fillText(`손에 든 팩: ${pro ? '???' : pack.n}`, px + 12, py + 22); g.font = '700 12px sans-serif'; g.fillText(`${T.toFixed(0)} ℃ ${pack.k === 'none' ? '(변화 거의 없음)' : T > 20 ? '↑ 열을 내놓는 중' : '↓ 열을 흡수하는 중'}`, px + 12, py + 42); g.fillText('대원을 눌러 건네요', px + 12, py + 60);
+    const tx = px + pw - 34, ty = py + 8, th = 54; g.fillStyle = '#eee'; rr(g, tx, ty, 14, th, 7); g.fill(); g.strokeStyle = '#2a1a0a'; g.stroke(); const fh = Math.max(4, Math.min(th, (T + 10) / 110 * th)); g.fillStyle = T > 20 ? '#e8413a' : '#3a8ae8'; rr(g, tx + 3, ty + th - fh, 8, fh, 4); g.fill(); g.beginPath(); g.arc(tx + 7, ty + th + 4, 8, 0, 7); g.fill(); }
+  else { g.fillText('재료 두 가지를 골라 🧪 섞기', px + 12, py + 26); g.font = '700 12px sans-serif'; g.fillText(sel.length ? `고름: ${sel.map(k => ING.find(x => x.k === k).n).join(' + ')}` : '요청 아이콘: 🥶 따뜻하게 · 🥵 시원하게 · 🍱 데우기 · 🥤 식히기', px + 12, py + 48); }
+  /* 머리판 */ g.textAlign = 'right'; g.fillStyle = st.bg === 'night' ? '#fff' : '#2a1a0a'; g.font = `900 ${narrow ? 13 : 16}px sans-serif`; g.fillText(`${st.n}`, W - 12, narrow ? 30 : 26); g.font = `800 ${narrow ? 12 : 14}px sans-serif`; g.fillText(`${'❤'.repeat(Math.max(0, hearts))} · ${score}점 · 남은 ${Math.max(0, Math.ceil(st.len - t))}초`, W - 12, narrow ? 50 : 48);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 460); g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = (W - bw) / 2, by = (narrow ? 142 : 92);
+    g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1a0a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { back(g, W, H, ['snow', 'desert', 'night'][Math.floor(tm / 3) % 3], tm); };
+app.onDemo = on => { auto = on; aw = 0; };
+app.demo = [
+  {say: '대원 머리 위 <b>요청</b>을 봐요. 🥶이면 따뜻하게 할 팩이 필요해요.', until: () => reqs.length > 0, wait: 1500},
+  {say: '<b>철 가루 + 소금물</b>을 골라 🧪 섞기 → 온도계가 올라가요(발열 반응). (시범은 자동)', until: () => pack, wait: 1500},
+  {say: '요청한 대원을 눌러 건네요. 사막에서는 열을 <b>흡수</b>하는 팩이 필요해요!', wait: 3500}];
+</script>
+</body>
+</html>

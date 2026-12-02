@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 모의 법정</title>
+<meta name="description" content="민사 재판(빌린 자전거 손해 배상)과 형사 재판(편의점 휴대 전화 절도)을 연다. 원고 · 피고, 검사 · 피고인 · 변호인을 자리에 앉히고, 증언과 증거가 어긋나는 곳에 증거를 내밀고, 사법권 독립 · 무죄 추정 · 증거 재판주의 · 심급 제도를 지켜 공정한 판결로 이끈다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ct-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ct-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.ct-hud span{background:#f6efe2;color:#2a1c14;border:2px solid #2a1c14;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.ct-hud b{font:400 15px var(--f-display);color:#8a2a2a}
+.ct-seat{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:3px dashed #f4d48a;border-radius:10px;background:rgba(42,28,20,.55);color:#f6efe2;font:800 13px var(--f-body);padding:6px 10px;min-width:96px;min-height:44px}
+.ct-seat.done{border-style:solid;background:#f6efe2;color:#2a1c14}
+.ct-panel{position:absolute;left:8px;right:8px;bottom:8px;pointer-events:auto;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.ct-say{background:#f6efe2;color:#2a1c14;border:3px solid #2a1c14;border-radius:10px;padding:8px 12px;box-shadow:0 4px 0 #2a1c14;min-height:84px}
+.ct-say .who{font:400 14px var(--f-display);color:#8a2a2a}
+.ct-say .tx{font:800 15.5px/1.5 var(--f-body);margin:2px 0 6px}
+.ct-say .tx.found{text-decoration:line-through;text-decoration-color:#c8402a;opacity:.6}
+.ct-say .nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ct-say .nav small{color:#6a5a4a;font-weight:700}
+.ct-say button,.ct-ev button,.ct-tray button{border:2px solid #2a1c14;border-radius:8px;background:#fff;color:#2a1c14;font:800 13.5px var(--f-body);padding:6px 11px;min-height:44px;box-shadow:0 3px 0 #2a1c14}
+.ct-say button.pr{background:#8a2a2a;color:#fff}
+.ct-tray{display:flex;flex-direction:column;gap:5px;max-width:260px}
+.ct-tray button{text-align:left;font-size:12.5px;line-height:1.35;background:linear-gradient(#fffaf0,#efe0c8)}
+.ct-tray button small{display:block;font-weight:600;font-size:11px;color:#5a4a3a}
+.ct-tray button.sel{background:#f4d48a;transform:translateX(-4px)}
+.ct-tray .hd{font:400 13px var(--f-display);color:#f6efe2;text-shadow:0 1px 0 #2a1c14}
+.ct-chips{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto;max-width:calc(100% - 16px)}
+.ct-chips button{border:2px solid #2a1c14;border-radius:20px;background:#f4d48a;color:#2a1c14;font:800 14px var(--f-body);padding:6px 14px;min-height:44px;box-shadow:0 3px 0 #2a1c14}
+.ct-chips button.sel{background:#fff;outline:3px solid #8a2a2a}
+.ct-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(24,14,10,.62);z-index:6;padding:12px;pointer-events:auto}
+.ct-ev[hidden]{display:none}
+.ct-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a1c14;border:3px solid #2a1c14;border-radius:8px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f6efe2;box-shadow:0 0 0 5px #f6efe2,0 0 0 8px #8a2a2a}
+.ct-ev .art svg{width:104px;height:auto}
+.ct-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.ct-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.ct-ev small{color:#6a5a4a}
+.ct-ev .quote{background:#fff;border-left:5px solid #8a2a2a;padding:6px 10px;font-weight:800;margin:4px 0 8px}
+.ct-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ct-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.ct-ev button small{display:block;font-weight:600;font-size:11.5px;color:#5a4a3a}
+.ct-ev button.go2{background:#8a2a2a;color:#fff}
+#stage .toast{top:56px;bottom:auto;font-size:15px;max-width:min(92%,580px);white-space:normal;text-align:center}
+@media (max-width:640px){.ct-hud span{font-size:11.5px;padding:1px 6px}.ct-panel{grid-template-columns:1fr}.ct-tray{max-width:none;flex-direction:row;flex-wrap:wrap}.ct-tray button{flex:1 1 30%;font-size:11px;padding:4px 5px}.ct-tray .hd{display:none}.ct-say .tx{font-size:14px}.ct-seat{min-width:76px;font-size:12px;padding:4px 6px}.ct-ev .c{grid-template-columns:1fr}.ct-ev .art{display:none}.ct-ev .acts.grid{grid-template-columns:1fr}#stage .toast{top:84px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 모의 법정 (사회 일반사회 5단원 3차시 · 9사(일사)05-03 재판과 공정한 재판) — 법정 추리 =====================
+   착안(원리만): 추리 · 법정 게임의 '증언을 하나씩 살피고, 증거와 어긋나는 말에 증거를 내밀기' + 틀리면 신뢰가 깎임.
+   사회 과목 처음 쓰는 장르: 증언 ↔ 증거 맞대기 추리(차례 없이 천천히 생각).
+   교과 개념이 곧 규칙:
+   · 1막 민사 재판(개인 사이 다툼 — 원고 vs 피고, 빌린 자전거 손해 배상): 자리 앉히기(원고 · 피고 · 판사), 사법권의 독립(“판사님 이웃이니 봐 주세요” 거부), 판결 = 손해 배상(형벌이 아님).
+   · 2막 형사 재판(범죄 — 검사가 공소 제기, 피고인의 유무죄와 형벌): 자리(검사 · 피고인 · 변호인 · 판사), 심급 제도(1심 유죄 → 항소 → 고등 법원), 무죄 추정(“뉴스에 나왔으니 범인”), 증거 재판주의(“자백했으니 증거는 필요 없다”), 공개 재판(방청석).
+   · 판사는 증거와 법에 따라 판단 — 증언과 증거가 어긋나는 곳을 짚어야 공정한 판결.
+   모형의 한계: 실제 재판은 훨씬 길고, 증거 조사 · 변론 절차가 복잡하다. 사건 · 사람은 지어낸 것. */
+const D = Draw, TAU = Math.PI * 2;
+const PRIN = {indep: {n: '사법권의 독립', d: '법관은 헌법 · 법률 · 양심에 따라'}, innoc: {n: '무죄 추정의 원칙', d: '유죄 판결 전까지 무죄로'}, evid: {n: '증거 재판주의', d: '증거로 사실을 판단'}, open: {n: '공개 재판', d: '국민이 재판을 감시'}, appeal: {n: '심급 제도', d: '판결에 불복하면 다시 재판(3심)'}};
+const P = {judge: {hat: 'none', hair: '#3a3a3a', hairStyle: 'short', glasses: true, coat: 'caftan', robe: '#2a2a3a', trim: '#a8783a', sash: '#a8783a', skin: '#f0c8a0', face: 'focus'},
+  jiu: {hat: 'none', hair: '#2a1a10', hairStyle: 'braid', coat: 'tunic', robe: '#3a7ac8', trim: '#fff', sash: '#f4c44a', skin: '#f2d0b0', face: 'worry'}, haram: {hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#5ab07a', trim: '#fff', sash: '#2a2a2a', skin: '#e0b088', face: 'smile'},
+  pros: {hat: 'none', hair: '#1a1a1a', hairStyle: 'bun', coat: 'tunic', robe: '#2a3a5a', trim: '#fff', sash: '#c8402a', skin: '#f2d0b0', face: 'focus'}, minjun: {hat: 'none', hair: '#2a1a10', hairStyle: 'curly', coat: 'tunic', robe: '#c8a050', trim: '#fff', sash: '#2a2a2a', skin: '#a8724a', face: 'worry'},
+  def: {hat: 'none', hair: '#5a3a1a', hairStyle: 'short', coat: 'tunic', robe: '#4a2a3a', trim: '#fff', sash: '#a8783a', skin: '#f0c8a0', face: 'smile', glasses: true}, clerk: {hat: 'none', hair: '#3a2a1a', hairStyle: 'bun', coat: 'tunic', robe: '#e8603a', trim: '#fff', sash: '#fff', skin: '#ecc8a0', face: 'focus'}};
+/* 사건: seats(자리 → 정답 이름), steps */
+const CASES = [
+  {key: 'one', name: '1막: 민사 재판 — 망가진 자전거', kind: '민사', pre: '지우가 하람에게 자전거를 빌려주었는데, 돌려받고 보니 앞바퀴가 휘었어요. 지우는 수리비를 달라고 <b>소송</b>을 냈어요.<br>개인과 개인 사이의 다툼 — <b>민사 재판</b>이에요. 먼저 사람들을 자리에 앉혀요.',
+    seats: [{at: [.22, .56], ans: '원고', who: 'jiu', n: '지우'}, {at: [.78, .56], ans: '피고', who: 'haram', n: '하람'}, {at: [.5, .2], ans: '판사', who: 'judge', n: '판사'}], chips: ['원고', '피고', '판사', '검사'],
+    steps: [
+      {t: 'prin', who: 'jiu', q: '“판사님, 저희 이웃이시잖아요. 제 편 좀 들어 주세요!”', ans: 'indep', opts: ['indep', 'open', 'innoc', 'appeal'], why: '판사는 누구의 부탁이나 압력도 받지 않고 <b>헌법 · 법률 · 양심</b>에 따라 판단해요 — 사법권의 독립.'},
+      {t: 'test', who: 'haram', title: '피고 하람의 증언', ev: [{k: 'photo', n: '📷 빌려줄 때 사진(4월 2일)', d: '자전거 앞바퀴 멀쩡'}, {k: 'text', n: '💬 하람의 문자(4월 8일)', d: '“비 와서 공원에 세워 뒀어, 내일 줄게”'}, {k: 'bill', n: '🧾 수리점 영수증(4월 9일)', d: '앞바퀴 휨 수리 · 3만 원'}],
+        lines: [{s: '저는 4월 2일에 지우에게 자전거를 빌렸어요.', press: '“네, 학교 앞에서요.” — 사진 날짜와도 맞아요.'}, {s: '빌릴 때부터 앞바퀴가 휘어 있었어요.', bad: 'photo', why: '빌려줄 때 찍은 사진에는 앞바퀴가 멀쩡해요!'}, {s: '자전거는 늘 우리 집 안에 두었어요.', bad: 'text', why: '하람이 보낸 문자: “비 와서 공원에 세워 뒀어” — 집 안에 두지 않았어요!'}, {s: '지우는 고치지도 않았으면서 돈부터 달래요.', bad: 'bill', why: '4월 9일 수리점 영수증 — 이미 3만 원을 내고 고쳤어요!'}]},
+      {t: 'verdict', html: '<p class="quote">판사: “증거에 따르면 자전거는 하람이 빌린 동안 망가졌습니다. 피고는 원고에게 수리비 3만 원을 <b>배상</b>하라.”</p><p>민사 재판은 범죄를 벌하는 것이 아니라 개인 사이의 다툼을 풀어 <b>손해 배상</b> 같은 책임을 정해요.</p>'}]},
+  {key: 'two', name: '2막: 형사 재판 — 사라진 휴대 전화', kind: '형사', pre: '편의점에서 휴대 전화가 사라졌어요. <b>검사</b>가 민준을 범인으로 보고 재판을 청구했어요(<b>공소 제기</b>). 범죄의 유무죄와 형벌을 정하는 <b>형사 재판</b>!<br>1심에서 민준은 유죄 판결을 받았지만, 억울하다며…',
+    seats: [{at: [.2, .56], ans: '검사', who: 'pros', n: '검사'}, {at: [.72, .56], ans: '피고인', who: 'minjun', n: '민준'}, {at: [.88, .5], ans: '변호인', who: 'def', n: '변호인'}, {at: [.5, .2], ans: '판사', who: 'judge', n: '판사'}], chips: ['검사', '피고인', '변호인', '판사', '원고'],
+    steps: [
+      {t: 'prin', who: 'minjun', q: '“1심 판결이 억울해요. 한 번 더 재판을 받을 수 있나요?”', ans: 'appeal', opts: ['appeal', 'indep', 'evid', 'open'], why: '판결에 불복하면 <b>항소</b>해 고등 법원에서, 다시 <b>상고</b>해 대법원에서 — 세 번까지 재판받을 수 있어요(<b>심급 제도</b>). 지금은 고등 법원(2심)!'},
+      {t: 'prin', who: 'clerk', q: '(방청석에서) “뉴스에 이름이 나왔으니 범인이 틀림없어!”', ans: 'innoc', opts: ['innoc', 'appeal', 'indep', 'evid'], why: '유죄 판결이 확정되기 전까지는 무죄로 추정해요(1789 인권 선언 제9조) — <b>무죄 추정의 원칙</b>. 이 재판은 누구나 볼 수 있게 열려 있어요(<b>공개 재판</b>).'},
+      {t: 'prin', who: 'pros', q: '검사: “피고인이 경찰서에서 겁이 나 자백했으니 다른 증거는 필요 없습니다.”', ans: 'evid', opts: ['evid', 'innoc', 'open', 'appeal'], why: '사실은 <b>증거</b>로 판단해요. 자백만으로는 유죄로 할 수 없어요 — <b>증거 재판주의</b>. 큰 죄를 지은 사람에게도 증거와 법에 따른 재판을 열어요(뉘른베르크 재판).'},
+      {t: 'test', who: 'clerk', title: '목격자(점원)의 증언', ev: [{k: 'cctv', n: '📹 편의점 CCTV(7시 05분)', d: '모자 쓴 사람이 휴대 전화를 집어 감 — 얼굴은 안 보임'}, {k: 'class', n: '📋 학원 출석부', d: '민준: 6시 50분 ~ 7시 30분 수업'}, {k: 'bus', n: '🚌 교통 카드 기록', d: '민준: 7시 40분 편의점 앞 정류장 하차'}],
+        lines: [{s: '범인은 저녁 7시쯤 들어왔어요.', press: '“시계를 봤어요.” — CCTV 시각과도 맞아요.'}, {s: '얼굴을 똑똑히 봤어요. 민준이었어요.', bad: 'cctv', why: 'CCTV에는 모자를 눌러써 얼굴이 안 보여요. 똑똑히 봤다는 말은 증거와 어긋나요!'}, {s: '민준은 7시 전부터 가게 앞에서 서성였어요.', bad: 'class', why: '학원 출석부: 민준은 6시 50분부터 7시 30분까지 수업 중이었어요!'}, {s: '그리고 8시 다 되어 민준이 와서 두리번거렸어요.', press: '“휴대 전화를 찾는 것 같았어요.” — 교통 카드 기록(7시 40분 하차)과 맞는 말이에요.'}]},
+      {t: 'verdict', html: '<p class="quote">판사: “범인이 민준이라는 증거가 없습니다. 피고인에게 <b>무죄</b>를 선고합니다.”</p><p>형사 재판에서는 검사가 범죄를 <b>증거</b>로 밝혀야 해요. 공정한 재판을 위해 <b>사법권 독립 · 심급 제도 · 공개 재판</b>, 그리고 2008년부터 국민의 상식을 담는 <b>국민 참여 재판</b>도 있어요.</p>'}]}];
+const app = AppKit({
+  id: 'sc-court', theme: 'court', immersive: true, dark: false, back: '../index.html#u5', players: false,
+  title: '모의 법정', unit: '사회(일반사회) 5단원 3차시 · 재판과 공정한 재판',
+  lead: '<b>민사 재판</b>과 <b>형사 재판</b>을 열어요. 사람들을 자리에 앉히고, 증언이 <b>증거와 어긋나는 곳</b>에 증거를 내밀고, 공정한 재판의 원칙을 지켜 판결로 이끌어요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'point', boots: '#2a1e14', pants: '#2a2a3a', prop: 'scale'}, P.judge, {face: 'smile'})),
+    say: ['지금부터\n재판을 시작합니다', '증언과 증거,\n어긋나는 곳은?', '공정한 재판은\n증거와 법에 따라'],
+    symbols: ['민사 재판', '형사 재판', '원고 · 피고', '검사', '무죄 추정', '증거 재판주의', '심급 제도', '공개 재판']},
+  modes: [{key: 'story', name: '두 사건', desc: '민사 재판 → 형사 재판(2심)', icon: '🏛'},
+          {key: 'quick', name: '속기 법정', desc: '증언 하나 · 증거 셋 — 8초 안에 어긋난 증거 고르기 10번', icon: '⏱'}],
+  howto: ['<b>자리 앉히기</b>: 아래 이름표를 누르고 법정의 빈자리를 눌러요(민사 — 원고 · 피고, 형사 — 검사 · 피고인 · 변호인).', '<b>원칙 판단</b>: 법정에서 나온 말에 알맞은 공정한 재판의 원칙을 골라요.', '<b>증언 살피기</b>: ◀ ▶로 증언을 넘기고, 🔎 더 묻기로 자세히 들어요. 증거와 <b>어긋나는 증언</b>에서 오른쪽 증거를 고르고 <b>📎 증거 내밀기</b>.', '틀리면 신뢰 −1(● 3개). 어긋난 곳을 모두 찾으면 판결!'],
+  recap: '<b>민사 재판</b>: 개인 사이의 다툼 — <b>원고</b>(소송을 낸 사람) vs <b>피고</b>, 빌린 돈 · 손해 배상. <b>형사 재판</b>: 범죄 — <b>검사</b>가 공소를 제기, <b>피고인</b>(+ 변호인)의 유무죄와 형벌을 판단. 법원(판사)이 증거와 법에 따라.<br><b>공정한 재판</b>: <b>사법권의 독립</b>(법관은 헌법 · 법률 · 양심에 따라) · <b>심급 제도</b>(지방 법원 → 고등 법원 → 대법원, 3심제) · <b>공개 재판</b>(국민의 감시) · <b>증거 재판주의</b> · <b>무죄 추정의 원칙</b>(1789 인권 선언 제9조) · <b>국민 참여 재판</b>(2008~).',
+  startLabel: '법정 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'ct-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="ct-hud"></div><div class="ct-seats"></div><div class="ct-chips" hidden></div><div class="ct-panel" hidden><div class="ct-say"></div><div class="ct-tray"></div></div><div class="ct-ev" hidden></div>';
+const hudEl = ui.querySelector('.ct-hud'), seatsEl = ui.querySelector('.ct-seats'), chipsEl = ui.querySelector('.ct-chips'), panelEl = ui.querySelector('.ct-panel'), sayEl = ui.querySelector('.ct-say'), trayEl = ui.querySelector('.ct-tray'), evEl = ui.querySelector('.ct-ev');
+[chipsEl, panelEl, evEl, seatsEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+const figC = {}; function fimg(k){ if (figC[k]) return figC[k]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.person(Object.assign({size: 140, pose: 'stand', boots: '#2a1e14', pants: '#2a2a3a'}, P[k]))); return (figC[k] = im); }
+const art = (k, pose) => Figure.person(Object.assign({size: 104, pose: pose || 'point', boots: '#2a1e14', pants: '#2a2a3a'}, P[k]));
+
+/* ---------- 진행 ---------- */
+function newCase(C){ G = {C, si: -1, trust: 3, mist: 0, seated: {}, chip: null, li: 0, found: {}, sel: null, done: false, speaking: null}; renderHud(); seatPhase(); }
+function renderHud(){ if (!G) return; hudEl.innerHTML = `<span><b>${G.C.name}</b></span><span>${G.C.kind} 재판</span><span>신뢰 <b>${'●'.repeat(Math.max(0, G.trust))}${'○'.repeat(Math.max(0, 3 - G.trust))}</b></span>`; }
+function hurt(msg){ G.trust--; G.mist++; app.sfx.bad(); app.toast(msg, 'bad'); renderHud(); if (G.trust <= 0) { G.done = true; setTimeout(caseEnd, 500, false); return true; } return false; }
+/* 자리 */
+function seatPhase(){ panelEl.hidden = true; chipsEl.hidden = false; G.speaking = null;
+  seatsEl.innerHTML = G.C.seats.map((s, i) => `<button type="button" class="ct-seat${G.seated[i] ? ' done' : ''}" data-s="${i}" style="left:${s.at[0] * 100}%;top:${s.at[1] * 100}%">${G.seated[i] ? `${s.ans} · ${s.n}` : `${s.n}의 자리는?`}</button>`).join('');
+  chipsEl.innerHTML = G.C.chips.filter(c => !Object.values(G.seated).includes(c)).map(c => `<button type="button" data-c="${c}" class="${G.chip === c ? 'sel' : ''}">${c}</button>`).join('');
+  chipsEl.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { G.chip = G.chip === b.dataset.c ? null : b.dataset.c; app.sfx.click(); seatPhase(); });
+  seatsEl.querySelectorAll('[data-s]').forEach(b => b.onclick = () => seatAt(+b.dataset.s)); }
+function seatAt(i){ if (!G || G.done) return; const s = G.C.seats[i]; if (G.seated[i]) return; if (!G.chip) { app.toast('먼저 아래 이름표를 골라요', 'info'); return; }
+  if (G.chip === s.ans) { G.seated[i] = s.ans; app.sfx.ok(); app.addScore(5); G.chip = null; if (Object.keys(G.seated).length === G.C.seats.length) { seatsEl.innerHTML = ''; chipsEl.hidden = true; app.toast(G.C.kind === '민사' ? '민사 재판: 소송을 낸 사람 = 원고, 상대 = 피고. 판사가 판단해요.' : '형사 재판: 검사가 공소를 제기하고, 피고인과 변호인이 맞서요. 판사가 판단해요.', 'good'); return setTimeout(nextStep, 900); } }
+  else { const msg = G.chip === '검사' ? '검사는 범죄를 다루는 형사 재판에 나와요 — 이건 개인 사이의 민사 재판' : G.chip === '원고' ? '원고는 민사 재판에서 소송을 낸 사람 — 형사 재판에서는 검사가 공소를 제기해요' : `${s.n}은(는) ${s.ans}(이)에요`; G.chip = null; if (hurt(msg)) return; }
+  seatPhase(); }
+function nextStep(){ G.si++; const st = G.C.steps[G.si]; if (!st) return; if (st.t === 'prin') return prinStep(st); if (st.t === 'test') return testStep(st); if (st.t === 'verdict') return verdictStep(st); }
+/* 원칙 */
+function prinStep(st){ panelEl.hidden = true; G.speaking = st.who; const ord = st.opts.slice().sort(() => Math.random() - .5);
+  evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${art(st.who)}</div><div><h3>법정에서 나온 말</h3><div class="quote">${st.q}</div><p><small>공정한 재판의 어떤 원칙으로 답할까요?</small></p></div><div class="acts grid">${ord.map(k => `<button type="button" data-p="${k}">${PRIN[k].n}<small>${PRIN[k].d}</small></button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (b.dataset.p === st.ans) { app.sfx.ok(); app.addScore(20); evEl.innerHTML = `<div class="c"><div class="art">${art('judge', 'wave')}</div><div><h3>✔ ${PRIN[st.ans].n}</h3><p>${st.why}</p></div><div class="acts"><button type="button" class="go2" data-x="1">재판 계속</button></div></div>`; const x = evEl.querySelector('[data-x]'); x.onclick = () => { evEl.hidden = true; app.sfx.click(); nextStep(); }; setTimeout(() => x.focus(), 40); }
+    else { b.disabled = true; hurt(`✗ ${PRIN[b.dataset.p].n}은(는) 이 말에 맞는 원칙이 아니에요`); if (G.done) evEl.hidden = true; } }); }
+/* 증언 */
+function testStep(st){ G.li = 0; G.found = {}; G.sel = null; G.speaking = st.who; panelEl.hidden = false; renderTest(); }
+function renderTest(){ const st = G.C.steps[G.si], L0 = st.lines[G.li], need = st.lines.filter(l => l.bad).length, got = Object.keys(G.found).length;
+  sayEl.innerHTML = `<div class="who">${st.title} (${G.li + 1}/${st.lines.length}) · 어긋난 곳 ${got}/${need}</div><div class="tx${G.found[G.li] ? ' found' : ''}">“${L0.s}”</div><div class="nav"><button type="button" data-n="-1">◀</button><button type="button" data-n="1">▶</button><button type="button" data-a="press">🔎 더 묻기</button><button type="button" class="pr" data-a="show">📎 증거 내밀기</button><small>${G.sel ? '고른 증거: ' + st.ev.find(e => e.k === G.sel).n : '오른쪽에서 증거를 골라요'}</small></div>`;
+  trayEl.innerHTML = `<div class="hd">증거</div>` + st.ev.map(e => `<button type="button" data-e="${e.k}" class="${G.sel === e.k ? 'sel' : ''}">${e.n}<small>${e.d}</small></button>`).join('');
+  sayEl.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { G.li = (G.li + +b.dataset.n + st.lines.length) % st.lines.length; app.sfx.click(); renderTest(); });
+  sayEl.querySelector('[data-a="press"]').onclick = () => { app.sfx.click(); app.toast(L0.press || (L0.bad ? '“정말이에요, 틀림없어요!” — 증거와 견주어 봐요.' : '…'), 'info'); };
+  sayEl.querySelector('[data-a="show"]').onclick = () => present();
+  trayEl.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { G.sel = G.sel === b.dataset.e ? null : b.dataset.e; app.sfx.click(); renderTest(); }); }
+function present(){ if (!G || G.done) return; const st = G.C.steps[G.si], L0 = st.lines[G.li]; if (!G.sel) { app.toast('먼저 오른쪽(아래)에서 증거를 골라요', 'info'); return; }
+  if (G.found[G.li]) { app.toast('이미 짚은 증언이에요', 'info'); return; }
+  if (L0.bad && L0.bad === G.sel) { G.found[G.li] = 1; app.sfx.ok(); app.addScore(25); app.toast(`📎 증거와 어긋나요! ${L0.why}`, 'good'); G.sel = null;
+    if (Object.keys(G.found).length === st.lines.filter(l => l.bad).length) { renderTest(); return setTimeout(() => { panelEl.hidden = true; nextStep(); }, 1500); } }
+  else if (hurt(L0.bad ? '그 증거로는 이 증언이 틀렸다고 할 수 없어요 — 다른 증거를!' : '이 증언은 증거와 어긋나지 않아요. 🔎 더 묻기로 들어 봐요')) return;
+  G.sel = null; renderTest(); }
+function verdictStep(st){ G.speaking = 'judge'; panelEl.hidden = true; app.sfx.win(); app.confetti(60); caseEnd(true, st.html); }
+function caseEnd(ok, html){ const C = G.C; G.done = true;
+  if (ok) { const stars = G.trust >= 3 ? 3 : G.trust === 2 ? 2 : 1; RES.push({key: C.key, ok, trust: G.trust, mist: G.mist, stars});
+    return card('judge', `${C.name.split('—')[0]}— 판결`, `${html}<p><small>실수 ${G.mist}번 · 신뢰 ${G.trust}</small></p>`, [[CAMP.i < CASES.length - 1 ? '다음 사건' : '끝', nextCase]]); }
+  RES.push({key: C.key, ok: false}); CAMP.fails++;
+  if (CAMP.fails >= 2) return finishAll(); card('judge', '재판을 다시 엽니다', '<p>신뢰를 모두 잃었어요. 민사는 원고 · 피고, 형사는 검사 · 피고인. 증언은 <b>증거와 맞대어</b> — 날짜 · 시각 · 사진을 꼼꼼히!</p>', [['다시', () => startCase(CAMP.i)]]); }
+function card(who, t, html, acts){ evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${art(who, 'wave')}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function nextCase(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= CASES.length) return finishAll(); startCase(CAMP.i); }
+function startCase(i){ const C = CASES[i]; app.setLevel(i, CASES.length); G = {C, seated: {}, trust: 3, speaking: null}; renderHud(); seatsEl.innerHTML = ''; chipsEl.hidden = true; panelEl.hidden = true; card(C.key === 'one' ? 'jiu' : 'minjun', C.name, `<p>${C.pre}</p>`, [['재판 시작', () => newCase(C)]]); }
+function finishAll(){ seatsEl.innerHTML = ''; chipsEl.hidden = true; panelEl.hidden = true;
+  if (CAMP.mode === 'quick') { const n = CAMP.q.ok; return app.finish({stars: n >= 9 ? 3 : n >= 6 ? 2 : n ? 1 : 0, title: `10번 가운데 ${n}번 바르게`, best: `${n}/10`, bestValue: n, summary: '증언은 증거와 맞대어 — 증거 재판주의.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < CASES.length ? (done.size ? 1 : 0) : Math.min(...CASES.map(c => Math.max(...ok.filter(r => r.key === c.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= CASES.length ? '공정한 판결을 이끈 법정' : '재판이 미뤄졌다…', best: score, bestValue: score, summary: CASES.map(c => { const r = RES.filter(x => x.key === c.key).pop(); return r ? `${c.kind}: ${r.ok ? `신뢰 ${r.trust} · 실수 ${r.mist}` : '실패'}` : `${c.kind}: 열지 못함`; }).join(' / ')}); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('공정한 재판의 원칙', `<ul class="rules" style="padding-left:18px;margin:0">${Object.values(PRIN).map(p => `<li><b>${p.n}</b>: ${p.d}</li>`).join('')}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 재판은 훨씬 길고 증거 조사 · 변론 절차가 복잡해요. 사건과 사람은 지어낸 것이에요.</p>'); }
+
+/* ---------- 속기 법정 ---------- */
+const QPOOL = CASES.flatMap(c => c.steps.filter(s => s.t === 'test').flatMap(s => s.lines.map(l => ({l, ev: s.ev, who: s.title}))));
+function quickRound(){ const Q = CAMP.q; if (Q.n >= 10) return finishAll(); Q.n++; const it = QPOOL[Math.floor(Math.random() * QPOOL.length)]; Q.cur = it; Q.left = 8; G = {C: {name: '속기 법정', kind: '연습'}, trust: 3, speaking: 'judge', done: false}; hudEl.innerHTML = `<span><b>속기 법정</b> ${Q.n}/10</span><span>바르게 <b>${Q.ok}</b></span><span class="qt">⏱ <b>8</b>초</span>`;
+  evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${art('clerk')}</div><div><h3>${it.who}</h3><div class="quote">“${it.l.s}”</div><p><small>이 증언과 어긋나는 증거는? 어긋나지 않으면 ‘어긋남 없음’.</small></p></div><div class="acts grid">${it.ev.map(e => `<button type="button" data-q="${e.k}">${e.n}<small>${e.d}</small></button>`).join('')}<button type="button" data-q="none">🙆 어긋남 없음<small>증거와 맞는 말</small></button></div></div>`;
+  evEl.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAns(b.dataset.q)); }
+function quickAns(k){ const Q = CAMP.q; if (!Q.cur) return; const it = Q.cur, right = it.l.bad || 'none'; Q.cur = null; if (k === right) { Q.ok++; app.sfx.ok(); app.addScore(10); app.toast('✔ ' + (it.l.why || '증거와 맞는 말이에요'), 'good'); } else { app.sfx.bad(); app.toast('✗ ' + (it.l.why || '이 증언은 증거와 어긋나지 않아요'), 'bad'); } setTimeout(quickRound, 900); }
+app.step = dt => { if (CAMP && CAMP.mode === 'quick' && CAMP.q && CAMP.q.cur) { CAMP.q.left -= dt; const qt = hudEl.querySelector('.qt b'); if (qt) qt.textContent = Math.max(0, Math.ceil(CAMP.q.left)); if (CAMP.q.left <= 0) quickAns('__late'); } };
+
+/* ---------- 법정 그리기 ---------- */
+app.draw = (g, w, h) => { const t = performance.now() / 1000, por = h > w * 1.05;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5a3a24'); gr.addColorStop(.6, '#7a5232'); gr.addColorStop(1, '#3a2416'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 2; for (let x = 0; x < w; x += 60) { g.strokeRect(x + 6, 50, 48, h * .3); }
+  g.fillStyle = '#f4d48a'; g.beginPath(); g.arc(w / 2, 70, 26, 0, TAU); g.fill(); g.strokeStyle = '#5a3a24'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(w / 2, 52); g.lineTo(w / 2, 86); g.moveTo(w / 2 - 14, 86); g.lineTo(w / 2 + 14, 86); g.moveTo(w / 2 - 15, 60); g.lineTo(w / 2 + 15, 60); g.stroke(); [-1, 1].forEach(k => { g.beginPath(); g.moveTo(w / 2 + k * 15, 60); g.lineTo(w / 2 + k * 15 - 7, 72); g.lineTo(w / 2 + k * 15 + 7, 72); g.closePath(); g.stroke(); g.beginPath(); g.arc(w / 2 + k * 15, 72, 7, 0, Math.PI); g.stroke(); });
+  const ph = por ? 96 : 130; const fig = (k, x, y, s) => { const im = fimg(k); if (im.complete) { const sz = ph * (s || 1); if (G && G.speaking === k) { g.fillStyle = 'rgba(244,212,138,.35)'; g.beginPath(); g.ellipse(x, y - sz * .5, sz * .45, sz * .6, 0, 0, TAU); g.fill(); } g.drawImage(im, x - sz * .38, y - sz, sz * .76, sz); } };
+  /* 판사석 */ const by = h * .3; if (G && G.C && G.C.seats) { const j = G.C.seats.find(s => s.ans === '판사'); if (j && (G.seated && Object.values(G.seated).includes('판사') || G.si >= 0)) fig('judge', w / 2, by - 4); }
+  g.fillStyle = '#3a2416'; D.rr(g, w * .3, by, w * .4, h * .08, 6); g.fill(); g.fillStyle = '#a8783a'; g.fillRect(w * .3, by, w * .4, 6);
+  /* 증언대 */ g.fillStyle = '#4a2e1c'; D.rr(g, w * .44, h * .62, w * .12, h * .1, 6); g.fill(); D.text(g, '증언대', w / 2, h * .67, {size: 11, weight: 900, color: '#f4d48a'});
+  if (G && G.C && G.C.seats) { G.C.seats.forEach((s, i) => { if (s.ans === '판사') return; const x = w * s.at[0], y = h * s.at[1]; if (G.seated && (G.seated[i] || G.si >= 0)) fig(s.who, x, y + ph * .45, s.ans === '변호인' ? .9 : 1); g.fillStyle = '#4a2e1c'; D.rr(g, x - w * .09, y + ph * .3, w * .18, h * .08, 6); g.fill(); g.fillStyle = '#a8783a'; g.fillRect(x - w * .09, y + ph * .3, w * .18, 5); });
+    if (G.speaking === 'clerk') fig('clerk', w / 2, h * .62); }
+  /* 방청석 */ g.fillStyle = 'rgba(20,12,8,.55)'; for (let k = 0; k < 14; k++) { const x = w * (k + .5) / 14, y = h * .94; g.beginPath(); g.arc(x, y - 16, 9, 0, TAU); g.fill(); g.fillRect(x - 11, y - 8, 22, 20); }
+  if (G && G.C && G.C.kind === '형사' && G.si >= 1) D.text(g, '방청석 — 공개 재판', w * .14, h * .9, {size: 11, weight: 900, color: '#f4d48a'}); };
+app.attract = (g, w, h) => app.draw(g, w, h);
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true; seatsEl.innerHTML = ''; chipsEl.hidden = true; panelEl.hidden = true;
+  if (CAMP.mode === 'quick') { CAMP.q = {n: 0, ok: 0}; app.setLevel(0, 1); return card('judge', '속기 법정', '<p>증언 하나와 증거 셋. <b>8초</b> 안에 증언과 어긋나는 증거를 골라요. 어긋나지 않으면 ‘어긋남 없음’!</p>', [['시작', quickRound]]); }
+  startCase(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; newCase(CASES[0]); } };
+app.demo = [
+  {say: '<b>민사 재판</b>: 소송을 낸 지우는 <b>원고</b>. 이름표 ‘원고’를 누르고…', click: '.ct-chips [data-c="원고"]', wait: 400},
+  {say: '지우의 자리를 눌러요.', click: '.ct-seats [data-s="0"]', wait: 700},
+  {say: '하람은 <b>피고</b>.', click: '.ct-chips [data-c="피고"]', wait: 300}, {say: '', click: '.ct-seats [data-s="1"]', wait: 500},
+  {say: '판사석에는 <b>판사</b>.', click: '.ct-chips [data-c="판사"]', wait: 300}, {say: '', click: '.ct-seats [data-s="2"]', wait: 1600},
+  {say: '“판사님 이웃이니 봐 주세요” — 판사는 헌법 · 법률 · 양심에 따라! <b>사법권의 독립</b>.', click: '.ct-ev [data-p="indep"]', wait: 1800},
+  {say: '', click: '.ct-ev [data-x]', wait: 600},
+  {say: '증언을 넘겨 보며(▶) 증거와 어긋나는 말을 찾아요.', click: '.ct-say [data-n="1"]', wait: 1400},
+  {say: '“빌릴 때부터 앞바퀴가 휘어 있었다”? 빌려줄 때 사진을 골라…', click: '.ct-tray [data-e="photo"]', wait: 500},
+  {say: '<b>📎 증거 내밀기</b>! 사진에는 앞바퀴가 멀쩡해요.', click: '.ct-say [data-a="show"]', wait: 2400}];
+window.__ct = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, CASES, seatAt, present, quickAns, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

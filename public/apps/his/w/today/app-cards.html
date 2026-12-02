@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 현대 세계 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u4">← 세계사 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>현대 세계 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ war:{name:'어느 전쟁일까',q:'카드를 알맞은 전쟁으로 보내자.',bins:[['제1차 세계 대전','1914~1918'],['제2차 세계 대전','1939~1945']],cards:[
+  ['사라예보 사건',0],['참호전',0],['무제한 잠수함 작전',0],['3국 협상',0],['베르사유 조약',0],['러시아 혁명',0],
+  ['폴란드 침공',1],['비시 정부',1],['진주만 기습',1],['미드웨이 해전',1],['홀로코스트',1],['원자 폭탄',1],['대서양 헌장',1]]},
+ cold:{name:'냉전의 기구',q:'카드를 알맞은 진영으로 보내자.',bins:[['미국 진영',''],['소련 진영',''],['제3 세계 · 탈냉전','']],cards:[
+  ['NATO',0],['마셜 계획',0],['트루먼 독트린',0],['닉슨 독트린',0],
+  ['코메콘',1],['바르샤바 조약 기구',1],['베를린 봉쇄',1],['프라하 침공',1],
+  ['반둥 회의',2],['비동맹 회의',2],['몰타 회담',2],['독립 국가 연합',2],['유럽 연합',2]]},
+ claim:{name:'기록일까 해석일까',q:'자료를 가려내자.',bins:[['기록 · 사실','자료에 있는 것'],['해석 · 주장','평가나 논쟁']],cards:[
+  ['1948년 세계 인권 선언이 채택되었다.',0],['원자 폭탄 투하는 정당했다.',1,'오늘도 논쟁 중.'],
+  ['1989년 베를린 장벽이 열렸다.',0],['냉전은 미국의 완전한 승리로 끝났다.',1,'한쪽 관점의 평가.'],
+  ['2015년 파리 협정이 채택되었다.',0],['기후 위기는 이제 막을 수 없다.',1,'예측과 주장.'],
+  ['1955년 반둥 회의가 열렸다.',0],['세계화는 모두를 부유하게 했다.',1,'격차가 커졌다는 비판이 있다.'],
+  ['1994년 만델라가 투표하였다.',0],['인권은 서양만의 가치이다.',1,'보편성 논쟁 — 근거를 따져 보자.']]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

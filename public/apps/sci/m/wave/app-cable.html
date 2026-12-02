@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>현수교 케이블 검사단 · 탄성파의 진행과 반사</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.kb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.kb[hidden]{display:none!important}
+.kb button{font:inherit;font-weight:900;font-size:13.5px;min-height:52px;min-width:70px;padding:2px 10px;border-radius:12px;border:2px solid #ffb24a;background:#16233a;color:#ffe6c4;cursor:pointer}
+.kb button[aria-pressed="true"]{background:#ffb24a;color:#16233a}
+.kb button.go{background:#2fd88a;color:#062;border-color:#e8fff2}
+.kb button small{display:block;font-size:10px}
+.kb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff3e2;border:3px solid #16233a;border-radius:16px;padding:12px;color:#16233a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #16233a;background:#fff;cursor:pointer}
+@media (max-width:520px){.kb button{min-width:0;flex:1 1 22%;font-size:12px;padding:2px 4px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학03-02] 탄성파의 진행(파장·진동수·속력)과 경계에서의 투과·반사(위상 변화) — 탄성파와 소리 1차시 게임 '현수교 케이블 검사단'(2026-11-08).
+     착안: 숨은 것을 신호로 찾아내는 탐사·비파괴 검사 게임(수중 음파 탐지 등)에서 원리만 얻음 — 다리·인물·장비 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 1차시): 케이블(줄)의 변위를 1차원 파동 방정식으로 실제 계산한다(칸 300개, 유한 차분). 진행 속력 v = fλ, 진동수는 경계를 지나도 그대로, 속력이 바뀌면 파장이 바뀐다.
+       경계에서 일부는 반사·일부는 투과. 가벼운 줄 → 무거운 줄(느려짐): 반사파 위상 반대(뒤집힘). 무거운 줄 → 가벼운 줄(빨라짐): 반사파 위상 그대로.
+       메아리까지 걸린 시간 t 이면 경계까지 거리 d = v t ÷ 2. 값: 검사 케이블 파동 속력 12 m/s(그림의 줄, 실제 강철 케이블은 장력에 따라 수십~수백 m/s), 길이 30 m.
+     모형 한계: 케이블을 가는 줄로 보아 횡파만 계산했고, 끝은 흡수 장치가 있어 반사가 없다고 했다. 줄의 감쇠는 없다. 실제 초음파 비파괴 검사는 고체 속 종파를 쓰며 '압력'으로 보면 위상 규칙이 반대로 적힌다. -->
+<script>
+const NX = 300, LEN = 30, DX = LEN / NX, C0 = 12, SENS = 1;
+const ROUNDS = [{xb: 18, heavy: true}, {xb: 11, heavy: false}, {xb: 24, heavy: true}, {xb: 15, heavy: false}];
+const QE = [
+  {t: '파동이 다른 매질로 투과할 때 변하지 않는 것은?', o: [['진동수', 1], ['속력', 0], ['파장', 0]]},
+  {t: '줄에서 가벼운 줄 → 무거운 줄로 가는 펄스가 경계에서 반사되면?', o: [['위상이 반대로 뒤집혀 돌아온다', 1], ['위상이 그대로 돌아온다', 0], ['반사되지 않는다', 0]]},
+  {t: '초음파 검사 때 피부에 젤을 바르는 까닭은?', o: [['공기층을 없애 초음파가 몸속으로 잘 투과하게 하려고', 1], ['초음파를 더 많이 반사시키려고', 0], ['피부를 시원하게 하려고', 0]]}];
+const app = AppKit({
+  id: 'cable', title: '현수교 케이블 검사단', unit: '고3 · 역학과 에너지 · 탄성파와 소리 · 1차시', back: '../../index.html', sim: 'sim.html#pulse', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#ff8a1f', skin: '#d9a77c', hair: '#2a1a12', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffd23f', face: 'happy', pose: 'wave', prop: 'tablet'}, say: ['안녕! 나는 다리 안전 검사관 나래야. 오늘은 현수교 케이블을 검사해.', '케이블을 툭 치면 펄스가 달려가. 어딘가 성질이 바뀌는 곳에서 일부가 메아리로 돌아오지.', '메아리가 언제 돌아오는지, 뒤집혀 오는지를 보면 자르지 않고도 속을 알 수 있어!'], symbols: ['v=fλ', 'λ', 'f', '⟲', '📡', 'd=vt/2']},
+  modes: [{key: 'std', icon: '🌉', name: '검사 출동', desc: '파장 맞추기 + 케이블 4개 + 질문'}, {key: 'echo', icon: '📡', name: '메아리 탐사만', desc: '케이블 4개'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '케이블을 따라 파동이 진행해요: <b>v = fλ</b>. 먼저 진동수를 바꿔 파장을 맞추고, 그다음 숨은 이음매를 찾아요. 펄스를 보내면 이음매에서 일부가 <b>메아리</b>로 돌아와요. 걸린 시간으로 위치(d = vt ÷ 2)를, <b>뒤집혔는지</b>로 무거운 줄인지 가벼운 줄인지 알아내요!',
+  howto: ['파장 맞추기: ▲▼로 진동수를 바꿔 마루가 깃발(3 m 간격)에 맞으면 ✔.', '메아리 탐사: 📡 펄스 보내기 → 아래 기록지에 메아리가 찍혀요.', '케이블을 눌러 이음매 위치를 표시하고, 무거운/가벼운 줄을 골라 ✔ 판정.', '기록지의 1칸 = 0.5초, 케이블 속력 12 m/s.'],
+  recap: '<b>탄성파</b>: v = fλ, 속력은 매질이 정한다. 경계에서 일부는 반사·일부는 투과하고, 투과해도 진동수는 그대로(속력·파장이 바뀜). 가벼운 줄 → 무거운 줄(고정단에 가까움): 반사파 위상 반대. 무거운 줄 → 가벼운 줄(자유단에 가까움): 위상 그대로. 메아리 시간으로 거리 d = vt/2 → 초음파 검사·비파괴 검사.',
+  startLabel: '다리로 출동', options: []
+});
+const {sfx} = app;
+const IN = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => IN[f] = Person.img(Person.svg({outfit: 'vest', color: '#ff8a1f', skin: '#d9a77c', hair: '#2a1a12', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffd23f', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ri = -1, R = null, y = new Float32Array(NX), yp = new Float32Array(NX), c = new Float32Array(NX), simT = 0, src = null, trace = [], mark = null, mtype = null, f = 2, found = 0, score = 0, cq = null, qOK = 0, sent = 0, lamOK = false;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 파동 방정식 ---------- */
+function setMedium(xb, heavy){ for (let i = 0; i < NX; i++) c[i] = xb != null && i * DX >= xb ? (heavy ? C0 / 2 : Math.min(C0 * 2, 22)) : C0; y.fill(0); yp.fill(0); simT = 0; trace = []; }
+function stepW(dt){ const yn = new Float32Array(NX); for (let i = 1; i < NX - 1; i++) { const r = (c[i] * dt / DX) ** 2; yn[i] = 2 * y[i] - yp[i] + r * (y[i + 1] - 2 * y[i] + y[i - 1]); }
+  const kR = c[NX - 1] * dt / DX; yn[NX - 1] = y[NX - 2] + (kR - 1) / (kR + 1) * (yn[NX - 2] - y[NX - 1]); simT += dt;
+  if (src) { const v = src(simT); if (v != null) yn[0] = v; else { const kL = c[0] * dt / DX; yn[0] = y[1] + (kL - 1) / (kL + 1) * (yn[1] - y[0]); } } else { const kL = c[0] * dt / DX; yn[0] = y[1] + (kL - 1) / (kL + 1) * (yn[1] - y[0]); }
+  yp = y; y = yn; }
+/* ---------- 단추 ---------- */
+const kb = app.el('div', {class: 'kb', hidden: ''}); app.stage.appendChild(kb); kb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderKB(){ if (phase === 'lam') kb.innerHTML = '<button type="button" id="fd">▼ 진동수</button><button type="button" id="fu">▲ 진동수</button><button type="button" class="go" id="ok">✔ 파장 확인</button>';
+  else kb.innerHTML = `<button type="button" id="ping">📡 펄스 보내기</button><button type="button" data-t="h" aria-pressed="${mtype === 'h'}">무거운 줄로<small>느려짐</small></button><button type="button" data-t="l" aria-pressed="${mtype === 'l'}">가벼운 줄로<small>빨라짐</small></button><button type="button" class="go" id="ok">✔ 판정</button>`;
+  const q = s => kb.querySelector(s); if (q('#fd')) { q('#fd').onclick = () => setF(f - .5); q('#fu').onclick = () => setF(f + .5); } if (q('#ping')) q('#ping').onclick = ping; kb.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { mtype = b.dataset.t; sfx.click(); renderKB(); }); q('#ok').onclick = phase === 'lam' ? lamCheck : judge; }
+function setF(v){ f = Math.max(1, Math.min(8, v)); sfx.click(); setMedium(20, true); src = t => .9 * Math.sin(2 * Math.PI * f * t) * Math.min(1, t * 2); }
+addEventListener('keydown', e => { if (phase === 'lam' && e.key === 'ArrowUp') { e.preventDefault(); setF(f + .5); } if (phase === 'lam' && e.key === 'ArrowDown') { e.preventDefault(); setF(f - .5); } if (phase === 'echo' && e.key === ' ') { e.preventDefault(); ping(); } });
+app.pointer({down(x){ if (phase !== 'echo') return; const L = layout(); if (x < L.x0 || x > L.x0 + L.w) return; mark = Math.round((x - L.x0) / L.w * LEN * 2) / 2; sfx.click(); }});
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; ri = -1; found = 0; score = 0; qOK = 0; lamOK = false; app.panel('검사 수첩', '<p><b>v = fλ</b> (케이블 12 m/s)</p><p>메아리 시간 t → 거리 <b>d = v t ÷ 2</b></p><p>뒤집힌 메아리 → 무거운 줄(느려짐)<br>그대로인 메아리 → 가벼운 줄(빨라짐)</p><p>투과해도 진동수는 그대로</p>'); if (mode === 'quiz') return ask(QE, finish); if (mode === 'std') lam(); else nextR(); };
+function lam(){ phase = 'lam'; kb.hidden = false; f = 2; setF(2); renderKB(); app.setLevel(0, ROUNDS.length + 2); talk('🌉 먼저 연습! 진동수를 바꿔 마루와 마루 사이(파장)가 깃발 간격 <b>3 m</b>가 되게 해요. v = 12 m/s 이니 f = ?', 'focus', 6); }
+function lamCheck(){ if (phase !== 'lam') return; if (Math.abs(C0 / f - 3) < .01) { lamOK = true; score += 80; app.addScore(80); sfx.win(); phase = 'lamdone'; kb.hidden = true; talk('✅ f = 4 Hz → λ = 12 ÷ 4 = 3 m! 20 m 너머 무거운 케이블에서는 속력이 6 m/s 로 줄어 파장이 1.5 m 로 짧아졌죠? 진동수는 그대로예요.', 'wow', 7); setTimeout(nextR, auto ? 900 : 7000); }
+  else { sfx.bad(); talk(`지금 λ = 12 ÷ ${f} = ${(C0 / f).toFixed(2)} m. 3 m 가 되려면 f = 12 ÷ 3 = ?`, 'worry', 4); } }
+function nextR(){ ri++; if (ri >= ROUNDS.length) return mode === 'echo' ? finish() : ask(QE, finish); R = ROUNDS[ri]; setMedium(R.xb, R.heavy); src = null; mark = null; mtype = null; sent = 0; phase = 'echo'; kb.hidden = false; renderKB(); app.setLevel(ri + (mode === 'std' ? 1 : 0), ROUNDS.length + (mode === 'std' ? 2 : 1)); talk(`📡 케이블 ${ri + 1}: 이음매가 어딘가 숨어 있어요. 펄스를 보내고, 기록지에서 메아리 시간과 모양을 읽어요.`, 'focus', 5); }
+function ping(){ if (phase !== 'echo') return; setMedium(R.xb, R.heavy); sent++; sfx.zap(); const t0 = .25, w = .07; src = t => t < t0 + 4 * w ? Math.exp(-(((t - t0) / w) ** 2)) : null; }
+function judge(){ if (phase !== 'echo') return; if (mark == null || !mtype) { talk('케이블을 눌러 위치를 표시하고, 무거운/가벼운 줄을 골라요!', 'worry', 3); return; } const err = Math.abs(mark - R.xb), tok = (mtype === 'h') === R.heavy;
+  const pts = (err <= 1 ? 80 : err <= 2.5 ? 40 : 0) + (tok ? 60 : 0); score += pts; app.addScore(pts); if (err <= 1 && tok) { found++; sfx.win(); app.confetti && app.confetti(12); } else sfx.bad(); phase = 'rdone'; kb.hidden = true;
+  const te = 2 * (R.xb - 0) / C0; talk(`${err <= 1 && tok ? '✅ 정확!' : '🔎 확인:'} 이음매는 ${R.xb} m — 메아리가 약 ${te.toFixed(2)}초 뒤 돌아왔으니 d = 12 × ${te.toFixed(2)} ÷ 2 = ${R.xb} m. ${R.heavy ? '메아리가 <b>뒤집혀</b> 왔으니 무거운 줄(느려짐).' : '메아리가 <b>그대로</b> 왔으니 가벼운 줄(빨라짐).'}`, err <= 1 && tok ? 'wow' : 'worry', 7); setTimeout(nextR, auto ? 900 : 7000); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; kb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; kb.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : found >= 4 && (mode === 'echo' || qOK >= 2) ? 3 : found >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '케이블 검사 끝 🌉', summary: `${mode === 'quiz' ? '' : `이음매 찾기 ${found}/4 · `}${mode === 'std' ? `파장 맞추기 ${lamOK ? '성공' : '-'} · ` : ''}${mode === 'echo' ? '' : `질문 ${qOK}/3 · `}점수 ${score}<br>과학 한 줄: v = fλ — 경계를 지나도 진동수는 그대로. 가벼운 줄→무거운 줄 경계의 반사파는 뒤집히고, 무거운 줄→가벼운 줄은 그대로예요. 메아리 시간으로 거리를 재요(d = vt/2).`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'lam' || phase === 'lamdone' || phase === 'echo' || phase === 'rdone') { const sub = 10, h = dt * .6 / sub; for (let i = 0; i < sub; i++) { stepW(h); if (phase === 'echo' && src !== undefined) { if (!trace.length || simT - trace[trace.length - 1][0] > .008) trace.push([simT, y[SENS]]); } } }
+  if (auto) autoStep(dt); };
+let aw = 0; function autoStep(dt){ if ((aw += dt) < .5) return; aw = 0; if (phase === 'lam') { if (f < 4) setF(f + .5); else if (f > 4) setF(f - .5); else lamCheck(); } if (phase === 'echo') { if (!sent) return ping(); if (simT < 2 * R.xb / C0 + .6) return; mark = R.xb; mtype = R.heavy ? 'h' : 'l'; judge(); } }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ri, phase, found, qOK, f, lamOK, simT: simT.toFixed(2)});
+setInterval(() => { if (auto) { const cc = document.querySelector('.cq2 [data-k="1"]'); if (cc) cc.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function layout(){ const W = app.S.w, H = app.S.h, nar = W < 720; return {x0: nar ? 22 : 70, w: W - (nar ? 44 : 140), yc: nar ? H * .36 : H * .36, amp: nar ? 46 : 70, nar}; }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function sky(g, W, H){ const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#16233a'); s.addColorStop(.6, '#5a3a5a'); s.addColorStop(1, '#f28a4a'); g.fillStyle = s; g.fillRect(0, 0, W, H); const sy = H * .56, sg = g.createRadialGradient(W * .7, sy, 4, W * .7, sy, 90); sg.addColorStop(0, 'rgba(255,220,150,.95)'); sg.addColorStop(1, 'rgba(255,160,80,0)'); g.fillStyle = sg; g.beginPath(); g.arc(W * .7, sy, 90, 0, 7); g.fill();
+  g.fillStyle = '#2a2440'; for (let i = 0; i < W / 22; i++) { const bh = 14 + (i * 37) % 40; g.fillRect(i * 22, sy - bh, 18, bh); }
+  /* 먼 현수교(실루엣): 주탑 둘·주케이블(늘어진 곡선)·수직 행어·상판 불빛 */ const d = sy - 10, t1 = W * .3, t2 = W * .78, th = H * .11; g.strokeStyle = '#1a1830'; g.fillStyle = '#1a1830'; [t1, t2].forEach(x => { g.fillRect(x - 7, d - th, 5, th + 22); g.fillRect(x + 2, d - th, 5, th + 22); [.15, .5].forEach(f => g.fillRect(x - 7, d - th + th * f, 14, 4)); }); g.lineWidth = 2; const cab = (x0, x1, sag) => { g.beginPath(); g.moveTo(x0, x0 < t1 ? d : d - th); g.quadraticCurveTo((x0 + x1) / 2, (x0 < t1 || x1 > t2 ? d - th * .4 : d - th + sag), x1, x1 > t2 ? d : d - th); g.stroke(); }; cab(-20, t1, 0); cab(t1, t2, th * 1.6); cab(t2, W + 20, 0); g.lineWidth = .8; for (let x = t1 + 14; x < t2; x += 14) { const u = (x - t1) / (t2 - t1), cy = d - th + th * .8 * 4 * u * (1 - u) * 1.0; g.beginPath(); g.moveTo(x, cy); g.lineTo(x, d); g.stroke(); } g.fillRect(-10, d, W + 20, 5); g.fillStyle = 'rgba(255,220,140,.9)'; for (let x = 6; x < W; x += 26) g.fillRect(x, d + 1, 2, 2);
+  const wg = g.createLinearGradient(0, sy, 0, H); wg.addColorStop(0, '#2a2a4a'); wg.addColorStop(1, '#0e1a2c'); g.fillStyle = wg; g.fillRect(0, sy, W, H - sy); g.fillStyle = 'rgba(255,180,90,.35)'; for (let i = 0; i < 30; i++) g.fillRect(W * .7 - 60 + (i * 37) % 120 - i, sy + 6 + i * 4, 20 + (i * 13) % 40, 2); g.fillStyle = 'rgba(255,180,90,.12)'; for (let i = 0; i < 24; i++) g.fillRect((i * 97) % W, sy + 10 + (i * 13) % (H * .18), 30 + i % 4 * 10, 2); }
+app.draw = (g, W, H) => { const L = layout(), nar = L.nar; sky(g, W, H); if (phase === 'idle' || phase === 'quiz') { hud(g, W, H, nar); return; }
+  [L.x0 - 30, L.x0 + L.w + 30].forEach((tx, k) => { const gr = g.createLinearGradient(tx - 12, 0, tx + 12, 0); gr.addColorStop(0, '#5a6a84'); gr.addColorStop(1, '#2a3448'); g.fillStyle = gr; g.fillRect(tx - 12, L.yc - 40, 24, 80); g.fillStyle = '#7a8aa4'; g.fillRect(tx - 18, L.yc - 46, 36, 8); g.fillRect(tx - 18, L.yc + 38, 36, 8); g.fillStyle = '#c8d0dc'; [-26, 26].forEach(dy => { g.beginPath(); g.arc(tx, L.yc + dy, 3, 0, 7); g.fill(); }); g.fillStyle = 'rgba(255,230,196,.85)'; g.font = '700 9.5px sans-serif'; g.textAlign = 'center'; g.fillText(k ? '흡수 장치' : '발신기', tx, L.yc + 60); });
+  if (phase === 'lam' || phase === 'lamdone') { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(L.x0 + L.w * 20 / LEN, L.yc - L.amp - 20, L.w * 10 / LEN, L.amp * 2 + 40); g.fillStyle = '#ffe6c4'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText('무거운 케이블 (6 m/s)', L.x0 + L.w * 25 / LEN, L.yc - L.amp - 26); for (let k = 0; k * 3 < 20; k++) { const fx = L.x0 + L.w * (k * 3 + .75) / LEN; g.strokeStyle = '#ffb24a'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, L.yc - L.amp - 14); g.lineTo(fx, L.yc - L.amp + 4); g.stroke(); g.fillStyle = '#ffb24a'; g.beginPath(); g.moveTo(fx, L.yc - L.amp - 14); g.lineTo(fx + 10, L.yc - L.amp - 10); g.lineTo(fx, L.yc - L.amp - 6); g.fill(); } }
+  g.strokeStyle = '#c8d0dc'; g.lineWidth = 3.5; g.beginPath(); for (let i = 0; i < NX; i++) { const px = L.x0 + i / (NX - 1) * L.w, py = L.yc - y[i] * L.amp; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.stroke();
+  for (let k = 0; k <= LEN; k += 5) { const px = L.x0 + L.w * k / LEN; g.fillStyle = 'rgba(255,230,196,.8)'; g.font = '700 10.5px sans-serif'; g.textAlign = 'center'; g.fillText(k + ' m', px, L.yc + L.amp + 18); g.fillRect(px - .5, L.yc + L.amp + 2, 1, 6); }
+  const sx = L.x0 + SENS / NX * L.w; g.fillStyle = '#7fe0ff'; g.beginPath(); g.arc(sx, L.yc + 10, 5, 0, 7); g.fill(); g.font = '700 10px sans-serif'; g.fillText('센서', sx, L.yc + 28); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(L.x0 - 8, L.yc - 8); g.lineTo(L.x0 + 2, L.yc); g.lineTo(L.x0 - 8, L.yc + 8); g.fill();
+  if (phase === 'rdone' && R) { const bx = L.x0 + L.w * R.xb / LEN; g.fillStyle = 'rgba(255,90,74,.25)'; g.fillRect(bx, L.yc - L.amp - 10, L.w * (LEN - R.xb) / LEN, L.amp * 2 + 20); g.fillStyle = '#ff8a7a'; g.font = '800 11px sans-serif'; g.fillText(`${R.heavy ? '무거운' : '가벼운'} 줄 ${R.xb} m~`, bx + 40, L.yc - L.amp - 14); }
+  if (mark != null && (phase === 'echo' || phase === 'rdone')) { const mx = L.x0 + L.w * mark / LEN; g.strokeStyle = '#2fd88a'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(mx, L.yc - L.amp - 6); g.lineTo(mx, L.yc + L.amp + 4); g.stroke(); g.setLineDash([]); g.fillStyle = '#2fd88a'; g.font = '900 12px sans-serif'; g.fillText(`📍 ${mark} m`, mx, L.yc - L.amp - 10); }
+  if (phase === 'lam' || phase === 'lamdone') { g.fillStyle = '#ffe6c4'; g.font = `900 ${nar ? 14 : 17}px ui-monospace,monospace`; g.textAlign = 'center'; g.fillText(`f = ${f} Hz → λ = 12 ÷ ${f} = ${(C0 / f).toFixed(2)} m`, W / 2, L.yc + L.amp + 50); }
+  if (phase === 'echo' || phase === 'rdone') { const rx = L.x0, rw = L.w, ry = nar ? H - 250 : H * .6, rh = nar ? 120 : H * .2, TT = 5.5; g.fillStyle = '#fbf6ea'; Draw.rr(g, rx, ry, rw, rh, 8); g.fill(); g.strokeStyle = 'rgba(200,60,60,.25)'; g.lineWidth = 1; for (let t = 0; t <= TT; t += .5) { const px = rx + 8 + (rw - 16) * t / TT; g.beginPath(); g.moveTo(px, ry + 6); g.lineTo(px, ry + rh - 16); g.stroke(); g.fillStyle = '#8a3a3a'; g.font = '9.5px sans-serif'; g.textAlign = 'center'; if (t % 1 === 0) g.fillText(t + ' s', px, ry + rh - 4); }
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.moveTo(rx + 8, ry + (rh - 16) / 2 + 3); g.lineTo(rx + rw - 8, ry + (rh - 16) / 2 + 3); g.stroke(); g.strokeStyle = '#16233a'; g.lineWidth = 2; g.beginPath(); trace.forEach(([t, v], i) => { const px = rx + 8 + (rw - 16) * t / TT, py = ry + (rh - 16) / 2 + 3 - v * (rh - 20) * .45 * (t > .7 ? 4 : 1); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+    g.fillStyle = '#16233a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('📈 센서 기록지 (보낸 펄스 → 메아리, 메아리는 4배 확대)', rx + 10, ry + 16); }
+  if (!nar) { const im = IN[phase === 'rdone' || phase === 'lamdone' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 130, H * .6 - 140, 112, 128); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(255,243,226,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#16233a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'lam' || phase === 'lamdone' ? `🌉 연습 · 파장 맞추기 · 점수 ${score}` : phase === 'echo' || phase === 'rdone' ? `📡 케이블 ${ri + 1}/4 · 찾음 ${found} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,243,226,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#16233a'; g.lineWidth = 2; g.stroke(); const fi = IN[face] || IN.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#16233a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { sky(g, W, H); g.strokeStyle = '#c8d0dc'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= W; x += 4) { const u = x / W, p = (tm * .3) % 1.4; g.lineTo(x, H * .45 - 50 * Math.exp(-(((u - p) / .04) ** 2))); } g.stroke(); };
+app.demo = [
+  {say: '▲▼로 진동수를 바꾸면 파장이 달라져요: <b>λ = v ÷ f</b>. 12 m/s 케이블에서 3 m 파장이 되려면 4 Hz!', do: () => { auto = true; }, wait: 4500},
+  {say: '📡 펄스를 보내면 이음매에서 메아리가 돌아와요. 기록지에서 <b>시간</b>과 <b>뒤집힘</b>을 읽어요.', until: () => phase === 'echo' && simT > 3.5, wait: 1000},
+  {say: '이제 직접 검사해 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,883 @@
+/* 실험·게임 앱 공통 스타일: 칠판 + 분필 */
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Do+Hyeon&family=Orbit&family=Gowun+Dodum&family=Gowun+Batang:wght@700&family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap');
+:root{
+  --board:#1f3a33; --board-2:#284a41; --board-3:#335b50; --chalk:#f2efe4; --chalk-dim:#b9c4bc;
+  --yellow:#f6d365; --coral:#f28c7a; --sky:#8ecdf2; --mint:#9be3b5; --lilac:#c7b3f2;
+  --bench:#efe7d6; --bench-ink:#2b2a26; --bench-line:#d6cbb4;
+  --f-display:'Jua','IBM Plex Sans KR',system-ui,sans-serif; --f-body:'IBM Plex Sans KR',system-ui,sans-serif;
+  --r:14px; --hud-bg:rgba(20,40,35,.92); --glow:#2f574c; --go-ink:#2a2a1a; --go-shadow:#c9a63b; --tool-on:#3b5f4f; --big-ink:#173028; --big-shadow:#6fb58a;
+  --pattern:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--board);color:var(--chalk);font-family:var(--f-body);word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}
+body{background:var(--pattern),radial-gradient(1200px 600px at 50% -10%,var(--glow) 0%,var(--board) 60%) fixed,var(--board);overflow-x:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* 상단 막대 */
+.hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--hud-bg);backdrop-filter:blur(6px);border-bottom:2px dashed rgba(242,239,228,.18)}
+.hud a.back{color:var(--chalk-dim);text-decoration:none;font-size:14px;white-space:nowrap}
+.hud a.back:hover{color:var(--chalk)}
+.hud .ttl{font-family:var(--f-display);font-size:20px;letter-spacing:.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .chips{display:flex;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--board-2);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip b{font-family:var(--f-display);font-weight:400;font-size:17px;color:var(--yellow)}
+.iconbtn{border:0;background:var(--board-2);border-radius:999px;width:36px;height:36px;font-size:17px;display:grid;place-items:center}
+.iconbtn:hover{background:var(--board-3)}
+
+/* 화면 */
+.screen{min-height:calc(100vh - 58px);display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px}
+.card{background:var(--board-2);border-radius:22px;padding:28px 26px;max-width:760px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.25);position:relative}
+.title-big{font-family:var(--f-display);font-size:clamp(34px,7vw,58px);line-height:1.1;margin:6px 0 4px;color:var(--chalk)}
+.squiggle{display:block;width:180px;height:14px;margin:2px 0 14px}
+.lead{color:var(--chalk-dim);font-size:16px;line-height:1.6;margin:0 0 18px;max-width:60ch}
+.unit-tag{display:inline-block;font-size:13px;color:var(--board);background:var(--mint);border-radius:999px;padding:3px 10px;font-weight:700}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0 20px;padding:0;list-style:none;counter-reset:h}
+.howto li{background:var(--board-3);border-radius:var(--r);padding:12px 14px 12px 46px;position:relative;font-size:14.5px;line-height:1.5;counter-increment:h}
+.howto li::before{content:counter(h);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--yellow);color:var(--board);font-family:var(--f-display);display:grid;place-items:center;font-size:15px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.opt .lbl{min-width:64px;color:var(--chalk-dim);font-size:14px}
+.pill{border:2px solid var(--board-3);background:transparent;border-radius:999px;padding:7px 14px;font-size:15px}
+.pill[aria-pressed="true"]{background:var(--chalk);color:var(--board);border-color:var(--chalk);font-weight:700}
+.go{margin-top:18px;border:0;border-radius:16px;background:var(--yellow);color:var(--go-ink);font-family:var(--f-display);font-size:26px;padding:14px 34px;box-shadow:0 6px 0 var(--go-shadow);transition:transform .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--go-shadow)}
+.ghost{border:2px solid var(--chalk-dim);background:transparent;border-radius:14px;padding:10px 18px;font-size:16px}
+.ghost:hover{border-color:var(--chalk)}
+a.ghost{color:var(--chalk)}
+.best{margin-top:12px;color:var(--chalk-dim);font-size:13px}
+
+/* 놀이 화면 */
+.stage-wrap{width:100%;max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:900px){.stage-wrap{grid-template-columns:1fr}}
+.stage{position:relative;width:100%;aspect-ratio:16/10;border-radius:20px;overflow:hidden;background:var(--bench);box-shadow:inset 0 0 0 3px rgba(0,0,0,.12),0 14px 40px rgba(0,0,0,.25);touch-action:none;user-select:none}
+.stage.dark{background:#10201c}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (max-width:600px){.stage{aspect-ratio:4/5}}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel-c{background:var(--board-2);border-radius:18px;padding:14px 16px}
+.panel-c h3{margin:0 0 8px;font-family:var(--f-display);font-weight:400;font-size:19px;color:var(--yellow)}
+.panel-c p{margin:0;font-size:14.5px;line-height:1.6;color:var(--chalk)}
+.mission{font-size:15.5px;line-height:1.6}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tool{border:2px solid var(--board-3);background:var(--board-3);border-radius:12px;padding:8px 12px;font-size:14.5px;display:inline-flex;align-items:center;gap:6px}
+.tool[aria-pressed="true"]{border-color:var(--yellow);background:var(--tool-on)}
+.tool:disabled{opacity:.4;cursor:not-allowed}
+.big{font-family:var(--f-display);font-size:20px;border:0;border-radius:14px;padding:10px 18px;background:var(--mint);color:var(--big-ink);box-shadow:0 4px 0 var(--big-shadow)}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--big-shadow)}
+.big.alt{background:var(--sky);box-shadow:0 4px 0 #5f9cc2}
+.big.warn{background:var(--coral);box-shadow:0 4px 0 #c0675a}
+.range{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.range input{flex:1;accent-color:var(--yellow)}
+.range output{font-family:var(--f-display);color:var(--yellow);min-width:58px;text-align:right;font-size:17px}
+.note-c{font-size:13px;color:var(--chalk-dim);line-height:1.55}
+.progress{display:flex;gap:6px;flex-wrap:wrap}
+.progress i{width:14px;height:14px;border-radius:50%;background:var(--board-3)}
+.progress i.done{background:var(--mint)}
+.progress i.now{background:var(--yellow);box-shadow:0 0 0 3px rgba(246,211,101,.35)}
+.players{display:flex;flex-direction:column;gap:6px}
+.players .p{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:10px;background:var(--board-3);font-size:14.5px}
+.players .p.turn{outline:2px solid var(--yellow)}
+.players .p b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--yellow)}
+
+/* 피드백 말풍선 */
+.toast{position:absolute;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;background:var(--chalk);color:var(--board);border-radius:999px;padding:9px 18px;font-family:var(--f-display);font-size:19px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .25s cubic-bezier(.23,1,.32,1),transform .25s cubic-bezier(.23,1,.32,1);white-space:nowrap;z-index:5}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.good{background:var(--mint)}
+.toast.bad{background:var(--coral)}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+/* 결과 */
+.stars{display:flex;gap:10px;margin:8px 0 6px}
+.stars span{font-size:46px;filter:grayscale(1) brightness(.6);transition:filter .4s ease,transform .4s cubic-bezier(.23,1,.32,1)}
+.stars span.on{filter:none;transform:scale(1.08)}
+.result-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.recap{margin:16px 0 0;padding:14px 16px;background:var(--board-3);border-radius:var(--r);font-size:15px;line-height:1.65}
+.recap b{color:var(--yellow);font-weight:700}
+.rank{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+.rank td{padding:6px 8px;border-bottom:1px dashed rgba(242,239,228,.2)}
+.rank td:last-child{text-align:right;font-family:var(--f-display);color:var(--yellow);font-size:18px}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* 사용 안내 (2026-10-28): 놀이 중 '하는 방법' 패널, 시작 화면 '개념 먼저 보기', 안내 말풍선 */
+.howto-mini summary{cursor:pointer;font-family:var(--f-display);font-size:18px;color:var(--yellow);list-style:none}
+.howto-mini summary::-webkit-details-marker{display:none}
+.howto-mini summary::after{content:' ▾';font-size:14px;color:var(--chalk-2,#c9d6cf)}
+.howto-mini:not([open]) summary::after{content:' ▸'}
+.howto-mini ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.55;color:var(--chalk)}
+.howto-mini li{margin:4px 0}
+.concept-pre{margin:-6px 0 18px;background:var(--board-3);border-radius:var(--r);padding:10px 14px;font-size:14.5px;line-height:1.6;color:var(--chalk)}
+.concept-pre summary{cursor:pointer;font-weight:700;color:var(--yellow)}
+.concept-pre div{margin-top:8px}
+.toast.info{white-space:normal;max-width:min(92%,560px);text-align:center;font-size:17px;line-height:1.45;border-radius:16px}
+
+/* 시범(유령 손 + 자막) */
+.demo-ov{position:absolute;inset:0;z-index:5;cursor:not-allowed}
+.demo-ov[hidden]{display:none}
+.demo-hand{position:absolute;left:0;top:0;width:40px;height:48px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));transition:transform .08s linear}
+.demo-bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:rgba(16,30,27,.9);color:var(--chalk);font-size:15px;cursor:default}
+.demo-tag{font-family:var(--f-display);color:var(--yellow);font-size:16px}
+.demo-say{flex:1;min-width:160px}
+.demo-n{font-variant-numeric:tabular-nums;color:var(--chalk-dim);font-size:13px}
+.demo-bar button{border:1px solid var(--chalk-dim);background:transparent;color:var(--chalk);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
+.demo-btn{display:block;margin:12px auto 0}
+.demo-btn small{opacity:.75;font-size:13px}
+.demo-chip{border:0;color:var(--chalk);cursor:pointer}
+@media (prefers-reduced-motion: reduce){.demo-hand{transition:none}}
+
+/* ===== 테마 (2026-11-02): 단원의 세계에서 고른 색·글꼴. cfg.theme 또는 단원 영역으로 자동 =====
+   chalk 칠판(기본) / pit 모터스포츠 정비 구역 / blueprint 설계 도면 / bench 화학 실험대(밝음) / botanic 숲과 온실 / cosmos 밤하늘 관측소 */
+body[data-theme="pit"]{--board:#15233d;--board-2:#1f3156;--board-3:#2c4373;--chalk:#f5f7fb;--chalk-dim:#a8b5cb;--yellow:#ff7a2f;--go-ink:#1a0e05;--go-shadow:#b84d12;--mint:#5fd3a5;--big-shadow:#2f9a72;--sky:#7cc4ff;--coral:#ff5d5d;--glow:#2b4f8f;--hud-bg:rgba(13,22,40,.94);--tool-on:#3a5a96;
+  --f-display:'Black Han Sans','IBM Plex Sans KR',sans-serif;--pattern:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 14px,transparent 14px 28px)}
+body[data-theme="blueprint"]{--board:#0f3a63;--board-2:#164a7c;--board-3:#20598f;--chalk:#eef6ff;--chalk-dim:#a9c4e2;--yellow:#ffd34d;--go-ink:#2a2200;--go-shadow:#c49b16;--mint:#7fe0d0;--big-shadow:#43a99a;--sky:#9fd2ff;--coral:#ff8a7a;--glow:#1d5a96;--hud-bg:rgba(10,42,74,.94);--tool-on:#2a6aa8;
+  --f-display:'Do Hyeon','IBM Plex Sans KR',sans-serif;--pattern:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/24px 24px}
+body[data-theme="bench"]{--board:#e6eff2;--board-2:#ffffff;--board-3:#d7e5ea;--chalk:#15313a;--chalk-dim:#557079;--yellow:#0e8a8c;--go-ink:#ffffff;--go-shadow:#085d5f;--mint:#9fe0c2;--big-ink:#0f3b2a;--big-shadow:#5fb18c;--sky:#4aa3d8;--coral:#e0644f;--lilac:#9b86e0;--glow:#f6fbfc;--hud-bg:rgba(255,255,255,.94);--tool-on:#c3e3e4;
+  --f-display:'Gowun Dodum','IBM Plex Sans KR',sans-serif;--pattern:radial-gradient(circle at 1px 1px,rgba(21,49,58,.07) 1px,transparent 1.5px) 0 0/18px 18px}
+body[data-theme="bench"] .hud{border-bottom:1px solid #c9d9df}
+body[data-theme="bench"] .card,body[data-theme="bench"] .panel-c{box-shadow:0 1px 0 #c9d9df,0 10px 30px rgba(21,49,58,.08)}
+body[data-theme="bench"] .title-big,body[data-theme="bench"] .panel-c h3{font-weight:700}
+body[data-theme="botanic"]{--board:#21382b;--board-2:#2c4836;--board-3:#3a5c45;--chalk:#f4f1df;--chalk-dim:#bccab6;--yellow:#f2c14e;--go-ink:#2b2205;--go-shadow:#b88d22;--mint:#a6dd8a;--big-shadow:#6aa652;--coral:#ec8a6a;--glow:#3c6a48;--hud-bg:rgba(24,42,32,.94);--tool-on:#4b7556;
+  --f-display:'Do Hyeon','IBM Plex Sans KR',sans-serif;--pattern:radial-gradient(60px 30px at 10% 110%,rgba(166,221,138,.07),transparent 70%),radial-gradient(80px 40px at 90% -10%,rgba(242,193,78,.06),transparent 70%)}
+body[data-theme="cosmos"]{--board:#0e1330;--board-2:#191f48;--board-3:#262f68;--chalk:#eef0ff;--chalk-dim:#a7acd6;--yellow:#ffd86b;--go-ink:#221a00;--go-shadow:#c7a032;--mint:#86e3d0;--big-shadow:#4aa996;--sky:#86b6ff;--lilac:#b9a2ff;--glow:#2a2f78;--hud-bg:rgba(10,13,36,.94);--tool-on:#36408a;
+  --f-display:'Orbit','IBM Plex Sans KR',sans-serif;--pattern:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fff7,transparent),radial-gradient(1px 1px at 85% 15%,#fff8,transparent)}
+body[data-theme="cosmos"] .title-big,body[data-theme="pit"] .title-big{letter-spacing:.5px}
+
+/* silk: 몽골 제국 시대 초원·사막 길 — 낙타털·모래색 바탕, 청화 백자의 코발트, 비단 붉은색. 글꼴은 붓글씨 느낌의 명조 */
+body[data-theme="silk"]{--board:#2a1d14;--board-2:#3a2a1d;--board-3:#4d3826;--chalk:#f7ecd8;--chalk-dim:#cdb894;--yellow:#e9b949;--go-ink:#2a1a05;--go-shadow:#a77a1c;--mint:#7fb6d9;--big-ink:#12233f;--big-shadow:#2c5a8c;--sky:#6fa6d6;--coral:#d4553f;--lilac:#c9a6d8;--glow:#5a3b22;--hud-bg:rgba(32,22,14,.94);--tool-on:#6a4c30;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(120px 40px at 15% 105%,rgba(233,185,73,.07),transparent 70%),repeating-linear-gradient(160deg,rgba(255,240,210,.02) 0 2px,transparent 2px 9px)}
+body[data-theme="silk"] .title-big,body[data-theme="silk"] .intro-logo b{font-weight:900;letter-spacing:1px}
+/* mural: 고구려 고분 벽화 — 어두운 돌방 바탕, 황토·붉은 흙(주토)·먹선, 무덤 천장의 별자리 느낌. 글꼴은 Black Han Sans(굵은 새김) */
+body[data-theme="mural"]{--board:#1f1a17;--board-2:#2d2621;--board-3:#3e342c;--chalk:#f3e6cc;--chalk-dim:#c8b28e;--yellow:#e0a13a;--go-ink:#2a1405;--go-shadow:#9a5a1c;--mint:#8fbf8a;--big-ink:#3b0f0a;--big-shadow:#a3322a;--sky:#7fa9c9;--coral:#c8483a;--lilac:#c9a6d8;--glow:#5a3020;--hud-bg:rgba(28,22,18,.94);--tool-on:#6a3a26;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(160px 60px at 85% -10%,rgba(200,72,58,.10),transparent 70%),radial-gradient(1.4px 1.4px at 20% 30%,rgba(243,230,204,.18),transparent),radial-gradient(1.4px 1.4px at 70% 60%,rgba(243,230,204,.14),transparent),repeating-linear-gradient(20deg,rgba(255,230,190,.018) 0 3px,transparent 3px 11px)}
+body[data-theme="mural"] .title-big,body[data-theme="mural"] .intro-logo b{font-weight:400;letter-spacing:2px}
+/* celadon: 고려 청자 — 비색(푸른 청록) 바탕, 상감 흰·검은 선, 금빛. 글꼴은 Gowun Batang(부드러운 명조) */
+body[data-theme="celadon"]{--board:#14302c;--board-2:#1d403a;--board-3:#28554c;--chalk:#eef6ef;--chalk-dim:#a9c7bd;--yellow:#e8c46a;--go-ink:#2a2005;--go-shadow:#a88a2c;--mint:#9fd8c4;--big-ink:#0e2a26;--big-shadow:#3f8f80;--sky:#8cc8d8;--coral:#d96b55;--lilac:#c9b6e0;--glow:#2c5a50;--hud-bg:rgba(16,38,34,.94);--tool-on:#2f6a5e;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(140px 50px at 80% -10%,rgba(232,196,106,.08),transparent 70%),repeating-radial-gradient(circle at 12% 110%,rgba(238,246,239,.035) 0 2px,transparent 2px 14px)}
+body[data-theme="celadon"] .title-big,body[data-theme="celadon"] .intro-logo b{font-weight:700;letter-spacing:1px}
+/* scroll: 조선 행렬도 두루마리 — 밝은 한지 바탕에 먹선, 주홍 낙관·청록 산수. 이제까지의 어두운 테마와 반대로 '밝은 종이' */
+body[data-theme="scroll"]{--board:#eadcbd;--board-2:#f8f0dc;--board-3:#ddcaa2;--chalk:#2a1f17;--chalk-dim:#6b5a48;--yellow:#b8322a;--go-ink:#fff8ea;--go-shadow:#6e1a14;--mint:#3f7a6a;--big-ink:#fff8ea;--big-shadow:#2a1f17;--sky:#3f6f8f;--coral:#b8322a;--lilac:#7a5a8a;--glow:#fff6e0;--hud-bg:rgba(248,240,220,.96);--tool-on:#e8d6ae;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(2px 2px at 30% 40%,rgba(120,90,50,.10),transparent),radial-gradient(1.5px 1.5px at 70% 20%,rgba(120,90,50,.08),transparent),repeating-linear-gradient(95deg,rgba(150,120,70,.05) 0 1px,transparent 1px 7px)}
+body[data-theme="scroll"] .hud{border-bottom:2px solid #2a1f17}
+body[data-theme="scroll"] .card,body[data-theme="scroll"] .panel-c{box-shadow:0 0 0 2px #2a1f17,0 8px 0 #2a1f17;border-radius:6px}
+body[data-theme="scroll"] .title-big,body[data-theme="scroll"] .intro-logo b{font-weight:900;letter-spacing:3px}
+/* indigo: 훈민정음 해례본 — 쪽빛 책 표지, 금박 선, 오방색(청·적·황·백·흑) 글자 블록 */
+body[data-theme="indigo"]{--board:#16213f;--board-2:#1f2d55;--board-3:#2b3b6b;--chalk:#f4efe2;--chalk-dim:#aeb6cf;--yellow:#e3b94a;--go-ink:#1a1405;--go-shadow:#9a7a1c;--mint:#7fc6b4;--big-ink:#16213f;--big-shadow:#c8402f;--sky:#6f9fd8;--coral:#d4553f;--lilac:#b3a3e0;--glow:#33437a;--hud-bg:rgba(18,26,52,.95);--tool-on:#33437a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:linear-gradient(90deg,transparent 0 calc(100% - 3px),rgba(227,185,74,.07) calc(100% - 3px)) 0 0/64px 64px,linear-gradient(transparent 0 calc(100% - 3px),rgba(227,185,74,.07) calc(100% - 3px)) 0 0/64px 64px}
+body[data-theme="indigo"] .title-big,body[data-theme="indigo"] .intro-logo b{font-weight:900;letter-spacing:2px}
+/* woodcut: 목판화 — 먹 검정·종이 미색·주홍·짙은 청록 네 가지 색, 굵은 칼선과 빗금 */
+body[data-theme="woodcut"]{--board:#141816;--board-2:#1f2622;--board-3:#2c3631;--chalk:#efe4cc;--chalk-dim:#b7ab90;--yellow:#e0572e;--go-ink:#fff4e4;--go-shadow:#7a2410;--mint:#5f9a8a;--big-ink:#141816;--big-shadow:#e0572e;--sky:#6f9a9a;--coral:#e0572e;--lilac:#b7a3c8;--glow:#2c3631;--hud-bg:rgba(20,24,22,.95);--tool-on:#2c3631;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:repeating-linear-gradient(135deg,rgba(239,228,204,.035) 0 2px,transparent 2px 7px)}
+body[data-theme="woodcut"] .title-big,body[data-theme="woodcut"] .intro-logo b{font-weight:400;letter-spacing:1px}
+/* najeon: 고려 나전칠기 — 검은 옻칠 바탕에 자개빛(분홍·하늘·연두가 어른거림)과 금 테 */
+body[data-theme="najeon"]{--board:#0d0b0c;--board-2:#1a1517;--board-3:#2a2226;--chalk:#f6efe6;--chalk-dim:#b9aeb0;--yellow:#d9b25a;--go-ink:#1a1405;--go-shadow:#8a6a20;--mint:#9fe0d4;--big-ink:#0d0b0c;--big-shadow:#c9a8e0;--sky:#9ec8f0;--coral:#e88a8a;--lilac:#c9a8e0;--glow:#3a2c32;--hud-bg:rgba(13,11,12,.95);--tool-on:#3a2c32;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(60px 26px at 20% 30%,rgba(158,200,240,.07),transparent 70%),radial-gradient(70px 30px at 75% 70%,rgba(232,160,200,.06),transparent 70%),radial-gradient(50px 22px at 50% 50%,rgba(159,224,212,.05),transparent 70%)}
+body[data-theme="najeon"] .title-big,body[data-theme="najeon"] .intro-logo b{font-weight:700;letter-spacing:2px;background:linear-gradient(100deg,#f6efe6,#c9a8e0 30%,#9ec8f0 55%,#9fe0d4 75%,#f6efe6);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* stele: 광개토대왕릉비 — 거친 회색 응회암, 새긴 글자, 이끼 녹색과 녹슨 붉은 흙 */
+body[data-theme="stele"]{--board:#23262a;--board-2:#30343a;--board-3:#3e434a;--chalk:#ece8df;--chalk-dim:#a9a69c;--yellow:#d8b46a;--go-ink:#1d1a12;--go-shadow:#8a6c2c;--mint:#8fb88a;--big-ink:#23262a;--big-shadow:#9a8a6a;--sky:#8fb0c8;--coral:#c8604a;--lilac:#b0a8c8;--glow:#3e434a;--hud-bg:rgba(30,33,37,.95);--tool-on:#3e434a;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(3px 2px at 20% 30%,rgba(255,255,255,.05),transparent),radial-gradient(2px 3px at 60% 70%,rgba(0,0,0,.25),transparent),radial-gradient(2px 2px at 80% 20%,rgba(255,255,255,.04),transparent)}
+body[data-theme="stele"] .title-big,body[data-theme="stele"] .intro-logo b{font-weight:400;letter-spacing:3px;text-shadow:0 2px 0 rgba(0,0,0,.6),0 -1px 0 rgba(255,255,255,.15)}
+/* ember: 가야 대장간 — 숯 검정, 불씨 주황, 회청색 가야 토기 */
+body[data-theme="ember"]{--board:#17120f;--board-2:#241b16;--board-3:#33261e;--chalk:#f3e7d8;--chalk-dim:#b8a48e;--yellow:#ff9a3c;--go-ink:#2a1205;--go-shadow:#a84a12;--mint:#8fb0b4;--big-ink:#17120f;--big-shadow:#ff9a3c;--sky:#8fb0b4;--coral:#e8563a;--lilac:#b8a8c8;--glow:#4a2a18;--hud-bg:rgba(23,18,15,.95);--tool-on:#4a2a18;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(180px 90px at 50% 110%,rgba(255,120,40,.12),transparent 70%),radial-gradient(1.5px 1.5px at 30% 40%,rgba(255,160,80,.25),transparent),radial-gradient(1.5px 1.5px at 70% 60%,rgba(255,160,80,.2),transparent)}
+body[data-theme="ember"] .title-big,body[data-theme="ember"] .intro-logo b{font-weight:400;letter-spacing:2px;text-shadow:0 0 18px rgba(255,140,50,.5)}
+/* goldsilk: 고려 왕실 문서 — 누런 비단 바탕, 인주 붉은색, 석청(남색) */
+body[data-theme="goldsilk"]{--board:#e9cf86;--board-2:#f6e6b4;--board-3:#d8b860;--chalk:#3a1a10;--chalk-dim:#7a5230;--yellow:#a3221a;--go-ink:#fff6dc;--go-shadow:#5a120c;--mint:#2f6a5a;--big-ink:#fff6dc;--big-shadow:#2c3f7a;--sky:#2c3f7a;--coral:#a3221a;--lilac:#6a4a8a;--glow:#fff3cc;--hud-bg:rgba(246,230,180,.96);--tool-on:#e2c470;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(0deg,rgba(150,110,30,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(150,110,30,.06) 0 1px,transparent 1px 5px)}
+body[data-theme="goldsilk"] .hud{border-bottom:2px solid #a3221a}
+body[data-theme="goldsilk"] .title-big,body[data-theme="goldsilk"] .intro-logo b{font-weight:900;letter-spacing:2px;color:#a3221a}
+/* tide: 남해 바다 — 깊은 청록, 흰 물마루, 판옥선의 붉은 나무색 */
+body[data-theme="tide"]{--board:#0f2a30;--board-2:#143840;--board-3:#1d4a52;--chalk:#eaf4f0;--chalk-dim:#9fbcb8;--yellow:#f2c14e;--go-ink:#2a1a05;--go-shadow:#a6801c;--mint:#7fd6c4;--big-ink:#0f2a30;--big-shadow:#c0503a;--sky:#7fb8d8;--coral:#e0644f;--lilac:#b3a3e0;--glow:#1d4a52;--hud-bg:rgba(12,34,40,.95);--tool-on:#1d4a52;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:repeating-radial-gradient(ellipse at 50% 120%,rgba(234,244,240,.035) 0 2px,transparent 2px 22px)}
+body[data-theme="tide"] .title-big,body[data-theme="tide"] .intro-logo b{font-weight:400;letter-spacing:2px}
+/* lantern: 장터의 밤 — 짙은 남색 밤하늘, 초롱 불빛 주황, 한지 등의 따뜻한 미색 */
+body[data-theme="lantern"]{--board:#0e1424;--board-2:#172038;--board-3:#24304e;--chalk:#fbefd8;--chalk-dim:#a9a6b8;--yellow:#ffb84d;--go-ink:#2a1505;--go-shadow:#a8601c;--mint:#8fd0c0;--big-ink:#0e1424;--big-shadow:#ffb84d;--sky:#7fa8e0;--coral:#ff7a5a;--lilac:#c3a8e8;--glow:#2a2a40;--hud-bg:rgba(14,20,36,.95);--tool-on:#24304e;
+  --f-display:'Jua','Gowun Dodum',sans-serif;--pattern:radial-gradient(90px 90px at 15% 20%,rgba(255,184,77,.10),transparent 70%),radial-gradient(70px 70px at 80% 30%,rgba(255,184,77,.08),transparent 70%),radial-gradient(1px 1px at 40% 10%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 60% 15%,rgba(255,255,255,.4),transparent)}
+body[data-theme="lantern"] .title-big,body[data-theme="lantern"] .intro-logo b{font-weight:400;letter-spacing:1px;text-shadow:0 0 22px rgba(255,184,77,.55)}
+/* dancheong: 궁궐 단청 — 짙은 뇌록(초록), 주홍, 석청, 금빛 머리초 무늬 */
+body[data-theme="dancheong"]{--board:#173f36;--board-2:#1f5246;--board-3:#2a6658;--chalk:#f6efe0;--chalk-dim:#b5cfc5;--yellow:#f0b43c;--go-ink:#2a1805;--go-shadow:#a8721c;--mint:#8fd6c0;--big-ink:#173f36;--big-shadow:#c8402f;--sky:#6fa8d8;--coral:#d8503a;--lilac:#b7a3d8;--glow:#2a6658;--hud-bg:rgba(23,63,54,.96);--tool-on:#2a6658;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(200,64,47,.08) 0 10px,transparent 10px 20px,rgba(240,180,60,.06) 20px 26px,transparent 26px 46px)}
+body[data-theme="dancheong"] .title-big,body[data-theme="dancheong"] .intro-logo b{font-weight:400;letter-spacing:2px}
+/* jido: 옛 지도 — 누런 닥종이, 청록 산줄기, 푸른 물길, 붉은 길, 봉화 연기 */
+body[data-theme="jido"]{--board:#ddd1ae;--board-2:#efe6c8;--board-3:#cbbd92;--chalk:#23301f;--chalk-dim:#5a6648;--yellow:#c8402f;--go-ink:#fff6e0;--go-shadow:#6e1d14;--mint:#3f7a5a;--big-ink:#fff6e0;--big-shadow:#23301f;--sky:#3f6f8f;--coral:#c8402f;--lilac:#7a5a8a;--glow:#f6efd8;--hud-bg:rgba(239,230,200,.96);--tool-on:#d8c890;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(40px 20px at 20% 30%,rgba(63,122,90,.10),transparent 70%),radial-gradient(50px 24px at 70% 60%,rgba(63,122,90,.08),transparent 70%),repeating-linear-gradient(0deg,rgba(120,100,60,.05) 0 1px,transparent 1px 6px)}
+body[data-theme="jido"] .hud{border-bottom:2px solid #23301f}
+body[data-theme="jido"] .title-big,body[data-theme="jido"] .intro-logo b{font-weight:700;letter-spacing:2px;color:#23301f}
+/* mokpan: 경판 — 꿀빛 산벚나무 결, 먹, 주홍 교정 표시 */
+body[data-theme="mokpan"]{--board:#c79a62;--board-2:#e2bd85;--board-3:#b0844e;--chalk:#2a1a0e;--chalk-dim:#5e4127;--yellow:#a3221a;--go-ink:#fff4e0;--go-shadow:#4a120c;--mint:#3f6a4a;--big-ink:#fff4e0;--big-shadow:#2a1a0e;--sky:#3f5f7a;--coral:#a3221a;--lilac:#6a4a7a;--glow:#f2d6a6;--hud-bg:rgba(226,189,133,.97);--tool-on:#d4a970;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(88deg,rgba(90,55,25,.10) 0 2px,transparent 2px 9px,rgba(90,55,25,.05) 9px 11px,transparent 11px 23px)}
+body[data-theme="mokpan"] .hud{border-bottom:2px solid #2a1a0e}
+body[data-theme="mokpan"] .title-big,body[data-theme="mokpan"] .intro-logo b{font-weight:900;letter-spacing:3px;color:#2a1a0e}
+/* tent: 담판의 막사 — 가지빛 천막, 등잔 금빛, 펠트 갈색 */
+body[data-theme="tent"]{--board:#241a2a;--board-2:#33243c;--board-3:#46324f;--chalk:#f6ece0;--chalk-dim:#bfaec6;--yellow:#e6b85a;--go-ink:#2a1a05;--go-shadow:#9a7020;--mint:#8fcfb8;--big-ink:#241a2a;--big-shadow:#e6b85a;--sky:#8fb0e0;--coral:#e0705a;--lilac:#c8a8e0;--glow:#46324f;--hud-bg:rgba(36,26,42,.96);--tool-on:#46324f;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-linear-gradient(100deg,rgba(230,184,90,.04) 0 14px,transparent 14px 40px)}
+body[data-theme="tent"] .title-big,body[data-theme="tent"] .intro-logo b{font-weight:700;letter-spacing:2px}
+/* felt: 카드 탁자 — 짙은 검붉은 융, 금박 테, 곡옥 연두 */
+body[data-theme="felt"]{--board:#2a1014;--board-2:#3a161c;--board-3:#4f2028;--chalk:#f6ece0;--chalk-dim:#c8a8a0;--yellow:#e8c060;--go-ink:#2a1a05;--go-shadow:#9a7020;--mint:#9fd8a8;--big-ink:#2a1014;--big-shadow:#e8c060;--sky:#8fb8e0;--coral:#ff7a6a;--lilac:#c8a8e0;--glow:#4f2028;--hud-bg:rgba(42,16,20,.96);--tool-on:#4f2028;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.04),transparent 60%),repeating-linear-gradient(45deg,rgba(0,0,0,.08) 0 2px,transparent 2px 5px)}
+body[data-theme="felt"] .title-big,body[data-theme="felt"] .intro-logo b{font-weight:400;letter-spacing:2px;color:#e8c060}
+/* earth: 선사 시대 — 흙빛 갈색, 이끼 올리브, 불씨 주황, 황토 손자국 */
+body[data-theme="earth"]{--board:#2b261c;--board-2:#3a3326;--board-3:#4b4231;--chalk:#f2e8d2;--chalk-dim:#bdb08f;--yellow:#e8a040;--go-ink:#2a1505;--go-shadow:#9a5a14;--mint:#a8c47a;--big-ink:#2b261c;--big-shadow:#c8603a;--sky:#9fc0d0;--coral:#d8603a;--lilac:#b8a8c8;--glow:#4b4231;--hud-bg:rgba(43,38,28,.96);--tool-on:#4b4231;
+  --f-display:'Jua','Gowun Dodum',sans-serif;--pattern:radial-gradient(14px 18px at 12% 22%,rgba(200,96,58,.12),transparent 70%),radial-gradient(14px 18px at 78% 64%,rgba(200,96,58,.10),transparent 70%),radial-gradient(120px 50px at 50% 110%,rgba(232,160,64,.10),transparent 70%)}
+body[data-theme="earth"] .title-big,body[data-theme="earth"] .intro-logo b{font-weight:400;letter-spacing:1px}
+/* granite: 한양 도성 — 화강암 회색, 소나무 초록, 기와 먹색, 단청 붉은 점 */
+body[data-theme="granite"]{--board:#d6d3cb;--board-2:#ecebe6;--board-3:#bfbbb0;--chalk:#262a24;--chalk-dim:#5a5e54;--yellow:#a8442a;--go-ink:#f6f4ee;--go-shadow:#4a1e12;--mint:#3f6a48;--big-ink:#f6f4ee;--big-shadow:#262a24;--sky:#4a6f8f;--coral:#a8442a;--lilac:#6a5a7a;--glow:#f6f4ee;--hud-bg:rgba(236,235,230,.97);--tool-on:#cfcbc0;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(2px 2px at 20% 30%,rgba(0,0,0,.08),transparent),radial-gradient(1.5px 1.5px at 70% 60%,rgba(0,0,0,.07),transparent),radial-gradient(2px 2px at 45% 80%,rgba(255,255,255,.5),transparent)}
+body[data-theme="granite"] .hud{border-bottom:2px solid #262a24}
+body[data-theme="granite"] .title-big,body[data-theme="granite"] .intro-logo b{font-weight:900;letter-spacing:2px;color:#262a24}
+/* charcoal: 봉기의 밤 — 숯빛 종이, 붉은 먹, 횃불 주황 */
+body[data-theme="charcoal"]{--board:#1e1c1a;--board-2:#2a2724;--board-3:#3a3632;--chalk:#efe7da;--chalk-dim:#b0a796;--yellow:#e8543a;--go-ink:#fff4e8;--go-shadow:#7a1a10;--mint:#9ac0a8;--big-ink:#1e1c1a;--big-shadow:#e8543a;--sky:#8aa8c8;--coral:#e8543a;--lilac:#b8a8c8;--glow:#3a3632;--hud-bg:rgba(30,28,26,.96);--tool-on:#3a3632;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:repeating-radial-gradient(circle at 30% 40%,rgba(232,84,58,.05) 0 2px,transparent 2px 26px)}
+body[data-theme="charcoal"] .title-big,body[data-theme="charcoal"] .intro-logo b{font-weight:400;letter-spacing:2px;color:#e8543a}
+/* sepia: 근대 전보·신문 — 바랜 갈색 종이, 타자기 먹, 붉은 소인 */
+body[data-theme="sepia"]{--board:#e3d3b4;--board-2:#f1e6cf;--board-3:#cdb994;--chalk:#2e2418;--chalk-dim:#6a5a44;--yellow:#a82a1e;--go-ink:#fff6e6;--go-shadow:#4a120c;--mint:#3f6a5a;--big-ink:#fff6e6;--big-shadow:#2e2418;--sky:#3f5a7a;--coral:#a82a1e;--lilac:#6a5a7a;--glow:#f6ecd8;--hud-bg:rgba(241,230,207,.97);--tool-on:#d8c6a2;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(120px 80px at 15% 20%,rgba(120,80,30,.10),transparent 70%),radial-gradient(90px 60px at 85% 75%,rgba(120,80,30,.08),transparent 70%)}
+body[data-theme="sepia"] .hud{border-bottom:2px solid #2e2418}
+body[data-theme="sepia"] .title-big,body[data-theme="sepia"] .intro-logo b{font-weight:900;letter-spacing:2px;color:#2e2418}
+/* newsprint: 신문 편집국 — 회색 신문지, 활자 먹, 붉은 교정 도장 */
+body[data-theme="newsprint"]{--board:#d9d7d0;--board-2:#efeee9;--board-3:#c2bfb6;--chalk:#1c1c1c;--chalk-dim:#55534c;--yellow:#c2261a;--go-ink:#ffffff;--go-shadow:#5a0e08;--mint:#2e6a4a;--big-ink:#ffffff;--big-shadow:#1c1c1c;--sky:#2f5f8a;--coral:#c2261a;--lilac:#5a4a7a;--glow:#ffffff;--hud-bg:rgba(239,238,233,.97);--tool-on:#cfccc3;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 18px),repeating-linear-gradient(90deg,rgba(0,0,0,.03) 0 1px,transparent 1px 160px)}
+body[data-theme="newsprint"] .hud{border-bottom:3px double #1c1c1c}
+body[data-theme="newsprint"] .title-big,body[data-theme="newsprint"] .intro-logo b{font-weight:900;letter-spacing:1px;color:#1c1c1c}
+/* moon: 1919년 경성의 밤 — 달빛 청회색, 가스등 노랑, 태극 붉은·푸른 점 */
+body[data-theme="moon"]{--board:#1a2228;--board-2:#243039;--board-3:#33424d;--chalk:#e8eef0;--chalk-dim:#9fb0b8;--yellow:#f0d080;--go-ink:#1a1405;--go-shadow:#9a8020;--mint:#8fd0c0;--big-ink:#1a2228;--big-shadow:#c83a3a;--sky:#7fa0c8;--coral:#c83a3a;--lilac:#b0a8d0;--glow:#33424d;--hud-bg:rgba(26,34,40,.96);--tool-on:#33424d;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:radial-gradient(160px 160px at 85% 10%,rgba(232,238,240,.08),transparent 70%)}
+body[data-theme="moon"] .title-big,body[data-theme="moon"] .intro-logo b{font-weight:400;letter-spacing:2px}
+/* autumn: 1920년 가을 만주 숲 — 짙은 침엽수 초록, 단풍 붉은빛, 마른 풀 황토 */
+body[data-theme="autumn"]{--board:#1e2a1e;--board-2:#2a3a28;--board-3:#3a4e36;--chalk:#f2ead6;--chalk-dim:#b8b496;--yellow:#e89a3a;--go-ink:#2a1505;--go-shadow:#9a5214;--mint:#9ad08a;--big-ink:#1e2a1e;--big-shadow:#c84a2a;--sky:#9ab8c8;--coral:#c84a2a;--lilac:#b8a8c8;--glow:#3a4e36;--hud-bg:rgba(30,42,30,.96);--tool-on:#3a4e36;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(10px 6px at 20% 30%,rgba(200,74,42,.14),transparent),radial-gradient(10px 6px at 70% 60%,rgba(232,154,58,.12),transparent),radial-gradient(10px 6px at 45% 85%,rgba(200,74,42,.1),transparent)}
+body[data-theme="autumn"] .title-big,body[data-theme="autumn"] .intro-logo b{font-weight:400;letter-spacing:2px}
+/* mat: 멍석 윷판 — 짚 노란빛, 먹 줄, 붉은·푸른 말 */
+body[data-theme="mat"]{--board:#d8c088;--board-2:#ead6a2;--board-3:#c4a868;--chalk:#2a2010;--chalk-dim:#6a5a34;--yellow:#b8321e;--go-ink:#fff6e0;--go-shadow:#5a140a;--mint:#2f6a5a;--big-ink:#fff6e0;--big-shadow:#2a2010;--sky:#2f5a8a;--coral:#b8321e;--lilac:#6a5a8a;--glow:#f6ecd0;--hud-bg:rgba(234,214,162,.97);--tool-on:#d4bc80;
+  --f-display:'Jua','Gowun Dodum',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(120,90,30,.10) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(120,90,30,.08) 0 2px,transparent 2px 6px)}
+body[data-theme="mat"] .hud{border-bottom:2px solid #2a2010}
+body[data-theme="mat"] .title-big,body[data-theme="mat"] .intro-logo b{font-weight:400;letter-spacing:1px;color:#2a2010}
+
+/* ===== 몰입형 (cfg.immersive): 무대가 화면을 채우고, 설명·기록은 서랍으로 ===== */
+body.immersive #sPlay{padding:0;min-height:0}
+body.immersive .stage-wrap{max-width:none;grid-template-columns:1fr;gap:0}
+body.immersive .stage{aspect-ratio:auto;height:calc(100dvh - 57px);border-radius:0;box-shadow:none}
+body.immersive .side{position:fixed;top:57px;right:0;bottom:0;width:min(340px,92vw);z-index:15;padding:14px;overflow:auto;background:var(--hud-bg);backdrop-filter:blur(10px);transform:translateX(102%);visibility:hidden;transition:transform .32s cubic-bezier(.23,1,.32,1),visibility 0s .32s}
+body.immersive.drawer-open .side{visibility:visible;transition:transform .32s cubic-bezier(.23,1,.32,1);box-shadow:-18px 0 40px rgba(0,0,0,.3)}
+body.immersive.drawer-open .side{transform:none}
+.drawer-chip{border:0;color:var(--chalk);cursor:pointer}
+body.immersive .drawer-chip[aria-expanded="true"]{background:var(--yellow);color:var(--go-ink)}
+/* 몰입형 타이틀: 살아 있는 장면 위에 왼쪽 정렬 */
+body.immersive #sStart,body.immersive #sEnd{position:relative;min-height:calc(100dvh - 57px);align-items:flex-start;justify-content:center;padding:28px clamp(16px,5vw,64px);overflow:hidden}
+.attract{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+body.immersive #sStart .card,body.immersive #sEnd .card{position:relative;z-index:1;max-width:560px;background:color-mix(in srgb,var(--board) 78%,transparent);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--chalk) 14%,transparent)}
+body.immersive .howto{grid-template-columns:1fr}
+body.immersive .title-big{font-size:clamp(40px,8vw,72px)}
+@media (max-width:600px){body.immersive .stage{height:calc(100dvh - 57px)}body.immersive #sStart .card{max-width:none}}
+body.immersive .go-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:6px}
+body.immersive .go-row .go{margin-top:0}
+body.immersive .go-row .demo-btn{margin:0}
+body.immersive .howto-fold{margin-top:16px;border-top:1px solid color-mix(in srgb,var(--chalk) 16%,transparent);padding-top:10px}
+body.immersive .howto-fold summary{cursor:pointer;color:var(--chalk-dim);font-size:15px}
+body.immersive .howto-fold .howto{margin:10px 0 0}
+
+/* ===== 게임 종류 카드 (cfg.modes) ===== */
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 14px}
+.modes-h{grid-column:1/-1;color:var(--chalk-dim);font-size:14px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:2px solid var(--board-3);background:var(--board-3);border-radius:16px;padding:12px 14px;transition:transform .12s,border-color .12s}
+.mode:hover{transform:translateY(-2px)}
+.mode[aria-checked="true"]{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,var(--board-3));box-shadow:0 0 0 3px color-mix(in srgb,var(--yellow) 30%,transparent)}
+.mode-i{font-size:24px}.mode b{font-family:var(--f-display);font-weight:400;font-size:18px}.mode small{color:var(--chalk-dim);font-size:13px;line-height:1.45}
+.card-mascot{position:absolute;right:-18px;top:-46px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25));pointer-events:none}
+@media (max-width:600px){.card-mascot{right:-6px;top:-40px;transform:scale(.75);transform-origin:top right}}
+/* ===== 소개 영상 (cfg.intro) ===== */
+.intro{position:fixed;inset:0;z-index:100;background:radial-gradient(900px 600px at 50% 40%,var(--glow),var(--board) 70%),var(--board);display:grid;place-items:center;overflow:hidden;transition:opacity .38s,transform .38s}
+.intro.out{opacity:0;transform:scale(1.04)}
+.intro-sky span{position:absolute;font-family:var(--f-display);font-size:clamp(20px,3vw,34px);opacity:.75;animation:i-float 6s ease-in-out infinite}
+@keyframes i-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+.intro-skip{position:absolute;top:14px;right:14px;border:1px solid color-mix(in srgb,var(--chalk) 40%,transparent);background:color-mix(in srgb,var(--board) 70%,transparent);color:var(--chalk);border-radius:999px;padding:8px 14px;font-size:14px}
+.intro-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;text-align:center}
+.intro-logo{display:flex;flex-direction:column;align-items:center;padding:14px 26px 12px;border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--yellow) 35%,var(--board-3)),var(--board-2));border:4px solid var(--chalk);box-shadow:0 8px 0 color-mix(in srgb,var(--board) 60%,#000),0 18px 40px rgba(0,0,0,.35);transform:scale(0) rotate(-8deg);transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+.intro-logo b{font-family:var(--f-display);font-weight:400;font-size:clamp(34px,7vw,64px);line-height:1.05;color:var(--chalk);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.intro-logo small{margin-top:4px;color:var(--chalk-dim);font-size:13px}
+.intro-logo{position:relative}.intro-star{position:absolute;left:-14px;top:-18px;color:var(--yellow);font-size:34px;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.intro.s1 .intro-logo{transform:none}
+.intro-bubble{min-height:58px;max-width:min(440px,88vw);padding:12px 18px;border-radius:18px;background:var(--chalk);color:var(--board);font-size:16px;font-weight:700;line-height:1.5;position:relative;opacity:0;transition:opacity .25s}
+.intro-bubble.on{opacity:1}.intro-bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:var(--chalk);border-bottom:0}
+.intro-mascot{transform:translateY(40px) scale(.2);opacity:0;transition:transform .6s cubic-bezier(.34,1.56,.64,1),opacity .3s;filter:drop-shadow(0 12px 16px rgba(0,0,0,.35))}
+.intro.s2 .intro-mascot{transform:none;opacity:1}
+.intro-modes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:36px}
+.intro-modes span{padding:6px 14px;border-radius:999px;background:var(--board-3);border:1px solid color-mix(in srgb,var(--chalk) 30%,transparent);font-size:14px;opacity:0;transform:translateY(10px) scale(.8);transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+.intro-modes span.on{opacity:1;transform:none}
+.intro-go{opacity:0;transform:scale(.8);transition:all .35s cubic-bezier(.34,1.56,.64,1);margin-top:4px}
+.intro.s3 .intro-go{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){.intro-logo,.intro-mascot,.intro-go,.intro-modes span{transform:none!important;opacity:1!important}.intro-sky span{animation:none}}
+/* gilt: 통일신라 금빛 — 닥종이에 금박 테두리, 신라 붉은 칠, 보상화 무늬 */
+body[data-theme="gilt"]{--board:#e9dcb8;--board-2:#f5ecd2;--board-3:#d6c290;--chalk:#2b2014;--chalk-dim:#6b5636;--yellow:#a8741c;--go-ink:#fff7e2;--go-shadow:#5e1a12;--mint:#4f7a52;--big-ink:#fff7e2;--big-shadow:#5e1a12;--sky:#3f6a8a;--coral:#9c2b23;--lilac:#6e4f86;--glow:#fbf1d6;--hud-bg:rgba(245,236,210,.96);--tool-on:#e8cf8a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(circle at 50% 50%,rgba(168,116,28,.13) 0 3px,transparent 4px) 0 0/34px 34px,radial-gradient(circle at 50% 50%,rgba(156,43,35,.07) 0 9px,transparent 10px) 17px 17px/34px 34px}
+body[data-theme="gilt"] .hud{border-bottom:3px double #a8741c}
+body[data-theme="gilt"] .title-big,body[data-theme="gilt"] .intro-logo b{font-weight:900;letter-spacing:4px;color:#5e1a12;text-shadow:0 2px 0 #e8cf8a}
+/* sumuk: 서원의 수묵 — 한지 흰 바탕, 먹 농담, 낙관 주홍 */
+body[data-theme="sumuk"]{--board:#ecebe4;--board-2:#f8f7f1;--board-3:#d9d7cc;--chalk:#1e1e1c;--chalk-dim:#5c5b55;--yellow:#b2382a;--go-ink:#f8f7f1;--go-shadow:#1e1e1c;--mint:#3d5c4a;--big-ink:#f8f7f1;--big-shadow:#1e1e1c;--sky:#4a5a6a;--coral:#b2382a;--lilac:#5a5070;--glow:#ffffff;--hud-bg:rgba(248,247,241,.97);--tool-on:#d9d7cc;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(260px 120px at 85% 0%,rgba(30,30,28,.07),transparent 70%),radial-gradient(200px 90px at 0% 100%,rgba(30,30,28,.05),transparent 70%)}
+body[data-theme="sumuk"] .hud{border-bottom:1px solid #1e1e1c}
+body[data-theme="sumuk"] .title-big,body[data-theme="sumuk"] .intro-logo b{font-weight:700;letter-spacing:6px;color:#1e1e1c}
+/* songak: 송악의 깃발 — 짙은 솔빛, 크림 비단, 금빛 수, 붉은 기 */
+body[data-theme="songak"]{--board:#1f3a2e;--board-2:#2a4a3b;--board-3:#16291f;--chalk:#f1e9d2;--chalk-dim:#b9c7b4;--yellow:#e0b24a;--go-ink:#1f3a2e;--go-shadow:#8a6a1e;--mint:#8fc4a0;--big-ink:#f1e9d2;--big-shadow:#0e1d15;--sky:#7fb2c9;--coral:#d9573f;--lilac:#b9a3d9;--glow:#fff3cf;--hud-bg:rgba(22,41,31,.95);--tool-on:#3a5f4c;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(224,178,74,.05) 0 2px,transparent 2px 14px),radial-gradient(300px 120px at 80% 0%,rgba(224,178,74,.10),transparent 70%)}
+body[data-theme="songak"] .hud{border-bottom:3px solid #e0b24a}
+body[data-theme="songak"] .title-big,body[data-theme="songak"] .intro-logo b{color:#f1e9d2;letter-spacing:3px;text-shadow:0 3px 0 #8a6a1e}
+/* bojagi: 장터의 조각보 — 무명 바탕, 쪽 · 홍 · 치자 · 송화 조각 */
+body[data-theme="bojagi"]{--board:#efe6d2;--board-2:#faf4e6;--board-3:#dccfb2;--chalk:#2c2418;--chalk-dim:#6e5f45;--yellow:#c2452d;--go-ink:#fff8ea;--go-shadow:#6a2416;--mint:#3f7a5a;--big-ink:#fff8ea;--big-shadow:#2c2418;--sky:#2f5f8a;--coral:#c2452d;--lilac:#7a5a9a;--glow:#fffaf0;--hud-bg:rgba(250,244,230,.97);--tool-on:#f0d48a;
+  --f-display:'Jua','Gowun Batang',sans-serif;--pattern:linear-gradient(90deg,rgba(47,95,138,.07) 0 50%,transparent 50%) 0 0/120px 80px,linear-gradient(0deg,rgba(194,69,45,.06) 0 40%,transparent 40%) 0 0/90px 110px,linear-gradient(90deg,rgba(220,170,40,.07) 0 30%,transparent 30%) 40px 30px/150px 70px}
+body[data-theme="bojagi"] .hud{border-bottom:3px solid #2c2418}
+body[data-theme="bojagi"] .title-big,body[data-theme="bojagi"] .intro-logo b{color:#2c2418;letter-spacing:2px;text-shadow:3px 3px 0 #f0d48a}
+/* giwa: 궁궐 기와 — 먹빛 기와, 붉은 기둥, 단청 녹청, 박석 회색 */
+body[data-theme="giwa"]{--board:#2b2f33;--board-2:#3a4046;--board-3:#1e2226;--chalk:#eef0ea;--chalk-dim:#a8b0aa;--yellow:#e8b04a;--go-ink:#2b2f33;--go-shadow:#7a5418;--mint:#5fae8e;--big-ink:#eef0ea;--big-shadow:#111416;--sky:#86b4d0;--coral:#d0553f;--lilac:#b4a0d8;--glow:#fff3d6;--hud-bg:rgba(30,34,38,.95);--tool-on:#46505a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 3px,transparent 3px 16px),repeating-radial-gradient(circle at 8px 16px,rgba(255,255,255,.035) 0 7px,transparent 7px 16px)}
+body[data-theme="giwa"] .hud{border-bottom:3px solid #8a2a1c}
+body[data-theme="giwa"] .title-big,body[data-theme="giwa"] .intro-logo b{font-weight:900;color:#eef0ea;letter-spacing:4px;text-shadow:0 3px 0 #8a2a1c}
+/* hwangto: 황토현 — 붉은 황토, 흰 무명옷, 죽창 대나무 초록, 저녁노을 */
+body[data-theme="hwangto"]{--board:#7a3a22;--board-2:#934a2c;--board-3:#5e2a18;--chalk:#fbf2e2;--chalk-dim:#e6c8a8;--yellow:#ffd36a;--go-ink:#5e2a18;--go-shadow:#3a160a;--mint:#a6d98a;--big-ink:#fbf2e2;--big-shadow:#3a160a;--sky:#9fd0e6;--coral:#ff8a5a;--lilac:#d6b8f0;--glow:#fff1cf;--hud-bg:rgba(94,42,24,.95);--tool-on:#a85a36;
+  --f-display:'Black Han Sans','Noto Serif KR',sans-serif;--pattern:radial-gradient(400px 120px at 50% -10%,rgba(255,211,106,.18),transparent 70%),repeating-linear-gradient(170deg,rgba(255,255,255,.03) 0 3px,transparent 3px 12px)}
+body[data-theme="hwangto"] .hud{border-bottom:3px solid #ffd36a}
+body[data-theme="hwangto"] .title-big,body[data-theme="hwangto"] .intro-logo b{color:#fbf2e2;letter-spacing:3px;text-shadow:0 4px 0 #3a160a}
+/* lotus: 연꽃과 금동 — 연분홍 꽃잎, 금동빛, 화강암 회백 */
+body[data-theme="lotus"]{--board:#f4ebe6;--board-2:#fbf6f2;--board-3:#e6d6cf;--chalk:#3a2a24;--chalk-dim:#7a6058;--yellow:#b07a2a;--go-ink:#fff8f2;--go-shadow:#6a3a2a;--mint:#5a8a6a;--big-ink:#fff8f2;--big-shadow:#3a2a24;--sky:#5a7a9a;--coral:#d0687a;--lilac:#9a7ab0;--glow:#fffaf6;--hud-bg:rgba(251,246,242,.96);--tool-on:#f0d0c8;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(circle at 50% 120%,rgba(208,104,122,.10) 0 30%,transparent 31%) 0 0/90px 60px,radial-gradient(circle at 50% 50%,rgba(176,122,42,.06) 0 3px,transparent 4px) 0 0/30px 30px}
+body[data-theme="lotus"] .hud{border-bottom:2px solid #b07a2a}
+body[data-theme="lotus"] .title-big,body[data-theme="lotus"] .intro-logo b{font-weight:700;color:#3a2a24;letter-spacing:5px}
+/* jecheon: 제천의 밤 — 남빛 밤하늘, 모닥불 주황, 삼베 흰빛, 솟대 나무 */
+body[data-theme="jecheon"]{--board:#1c2440;--board-2:#26305a;--board-3:#141a30;--chalk:#f6efe2;--chalk-dim:#b9bcd6;--yellow:#ffb84a;--go-ink:#1c2440;--go-shadow:#8a4a12;--mint:#8fd6b0;--big-ink:#f6efe2;--big-shadow:#0c1020;--sky:#8ab8f0;--coral:#ff7a5a;--lilac:#c8b0f0;--glow:#fff1cf;--hud-bg:rgba(20,26,48,.95);--tool-on:#34406a;
+  --f-display:'Jua','Gowun Batang',sans-serif;--pattern:radial-gradient(1.5px 1.5px at 12% 20%,rgba(255,255,255,.5),transparent),radial-gradient(1.2px 1.2px at 70% 35%,rgba(255,255,255,.4),transparent),radial-gradient(1.6px 1.6px at 40% 70%,rgba(255,255,255,.35),transparent),radial-gradient(300px 140px at 50% 110%,rgba(255,140,40,.18),transparent 70%)}
+body[data-theme="jecheon"] .hud{border-bottom:3px solid #ffb84a}
+body[data-theme="jecheon"] .title-big,body[data-theme="jecheon"] .intro-logo b{color:#f6efe2;letter-spacing:3px;text-shadow:0 0 18px rgba(255,184,74,.6),0 3px 0 #8a4a12}
+/* gallery: 박물관 복원실 — 흰 벽, 회색 받침, 놋쇠 이름표, 복원 녹색 */
+body[data-theme="gallery"]{--board:#ecebe7;--board-2:#f7f6f3;--board-3:#d8d6cf;--chalk:#26282b;--chalk-dim:#6b6e72;--yellow:#a88a3a;--go-ink:#f7f6f3;--go-shadow:#14161a;--mint:#3a8a6a;--big-ink:#f7f6f3;--big-shadow:#26282b;--sky:#4a6a8a;--coral:#c0503a;--lilac:#7a6a9a;--glow:#ffffff;--hud-bg:rgba(247,246,243,.97);--tool-on:#e2dfd6;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:linear-gradient(180deg,rgba(0,0,0,.03),transparent 30%),repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 1px,transparent 1px 120px)}
+body[data-theme="gallery"] .hud{border-bottom:1px solid #26282b}
+body[data-theme="gallery"] .title-big,body[data-theme="gallery"] .intro-logo b{font-weight:700;color:#26282b;letter-spacing:6px}
+/* haedo: 옛 해도 — 바랜 황지, 쪽빛 바다 선, 주홍 항로, 나침반 금빛 */
+body[data-theme="haedo"]{--board:#e9dcb8;--board-2:#f4ead0;--board-3:#d6c49a;--chalk:#1f2a44;--chalk-dim:#5a6478;--yellow:#c4502a;--go-ink:#f4ead0;--go-shadow:#1f2a44;--mint:#3f7a6a;--big-ink:#f4ead0;--big-shadow:#1f2a44;--sky:#2f5a8a;--coral:#c4502a;--lilac:#6a5a8a;--glow:#fffaf0;--hud-bg:rgba(244,234,208,.97);--tool-on:#e2cf9a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-radial-gradient(circle at 80% 20%,rgba(31,42,68,.06) 0 1px,transparent 1px 26px),linear-gradient(135deg,rgba(196,80,42,.05),transparent 40%)}
+body[data-theme="haedo"] .hud{border-bottom:2px solid #1f2a44}
+body[data-theme="haedo"] .title-big,body[data-theme="haedo"] .intro-logo b{font-weight:700;color:#1f2a44;letter-spacing:4px}
+/* gaehwa: 개화기 우정총국 — 짙은 남색 벽지, 붉은 벽돌, 놋쇠 등잔 빛, 창호 한지 */
+body[data-theme="gaehwa"]{--board:#20263a;--board-2:#2c3450;--board-3:#161b2a;--chalk:#f3ead8;--chalk-dim:#b8b4c6;--yellow:#e6b25a;--go-ink:#20263a;--go-shadow:#7a5418;--mint:#7fc4a8;--big-ink:#f3ead8;--big-shadow:#0e1220;--sky:#8ab0d8;--coral:#c8573f;--lilac:#b8a4dc;--glow:#fff0c8;--hud-bg:rgba(22,27,42,.95);--tool-on:#3a4466;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(90deg,rgba(230,178,90,.05) 0 2px,transparent 2px 40px),radial-gradient(260px 160px at 80% 10%,rgba(230,178,90,.12),transparent 70%)}
+body[data-theme="gaehwa"] .hud{border-bottom:3px solid #c8573f}
+body[data-theme="gaehwa"] .title-big,body[data-theme="gaehwa"] .intro-logo b{font-weight:900;color:#f3ead8;letter-spacing:3px;text-shadow:0 0 14px rgba(230,178,90,.45)}
+/* pirang: 피란길 — 흙먼지 회갈, 무명 흰빛, 저녁 남빛, 짐 보따리 쪽빛 */
+body[data-theme="pirang"]{--board:#3a3631;--board-2:#4a453e;--board-3:#2a2723;--chalk:#f1ece2;--chalk-dim:#bdb5a6;--yellow:#e8c06a;--go-ink:#2a2723;--go-shadow:#6a4a1e;--mint:#9cc8a6;--big-ink:#f1ece2;--big-shadow:#1a1816;--sky:#9ab8d0;--coral:#d8705a;--lilac:#b8a8d0;--glow:#fff4dc;--hud-bg:rgba(42,39,35,.95);--tool-on:#5a544a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(500px 120px at 50% 120%,rgba(232,192,106,.10),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 2px,transparent 2px 7px)}
+body[data-theme="pirang"] .hud{border-bottom:2px solid #e8c06a}
+body[data-theme="pirang"] .title-big,body[data-theme="pirang"] .intro-logo b{font-weight:700;color:#f1ece2;letter-spacing:4px}
+/* gwangjang: 광장의 목소리 — 밤 광장 남빛, 촛불 금빛, 한지 말풍선 */
+body[data-theme="gwangjang"]{--board:#141a2e;--board-2:#1f2a48;--board-3:#0c1120;--chalk:#f5efe0;--chalk-dim:#b8b4c6;--yellow:#ffcf6a;--go-ink:#141a2e;--go-shadow:#8a5a18;--mint:#7fc4a8;--big-ink:#f5efe0;--big-shadow:#060912;--sky:#6fa8dc;--coral:#e2574c;--lilac:#b8a4dc;--glow:#fff4dc;--hud-bg:rgba(12,17,32,.95);--tool-on:#2c3956;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(600px 200px at 50% 110%,rgba(255,207,106,.14),transparent 70%),radial-gradient(2px 2px at 20% 30%,rgba(255,207,106,.25),transparent 60%)}
+body[data-theme="gwangjang"] .hud{border-bottom:2px solid #ffcf6a}
+body[data-theme="gwangjang"] .title-big,body[data-theme="gwangjang"] .intro-logo b{font-weight:700;color:#f5efe0;letter-spacing:4px;text-shadow:0 0 18px rgba(255,207,106,.5)}
+/* mirae: 2050 우리 마을 — 맑은 하늘빛, 새싹 연두, 햇살 크림, 남색 선(밝은 그림책) */
+body[data-theme="mirae"]{--board:#fff3d6;--board-2:#fffaf0;--board-3:#f3e4bc;--chalk:#24304a;--chalk-dim:#5a6478;--yellow:#d8803a;--go-ink:#fffaf0;--go-shadow:#24304a;--mint:#3f8a5a;--big-ink:#fffaf0;--big-shadow:#24304a;--sky:#3a7ab8;--coral:#d8503a;--lilac:#8a5ab8;--glow:#ffffff;--hud-bg:rgba(255,250,240,.96);--tool-on:#f3e4bc;
+  --f-display:'Jua','IBM Plex Sans KR',sans-serif;--pattern:radial-gradient(400px 200px at 85% 0%,rgba(255,220,140,.35),transparent 70%),radial-gradient(500px 220px at 10% 100%,rgba(140,200,120,.25),transparent 70%)}
+body[data-theme="mirae"] .hud{border-bottom:3px solid #24304a}
+body[data-theme="mirae"] .title-big,body[data-theme="mirae"] .intro-logo b{color:#24304a;letter-spacing:2px}
+/* kemet: 문명의 강 — 청금석 남빛 밤, 파피루스 크림, 나일 진흙 벽돌, 금빛·홍옥수 띠(넓은 목걸이) */
+body[data-theme="kemet"]{--board:#173047;--board-2:#21405c;--board-3:#10233a;--chalk:#f4ead2;--chalk-dim:#c9bf9f;--yellow:#e8b54a;--go-ink:#173047;--go-shadow:#8a5a1a;--mint:#7cc48e;--big-ink:#f4ead2;--big-shadow:#0a1626;--sky:#6fb0dc;--coral:#d0603e;--lilac:#b8a6e0;--hud-bg:rgba(16,32,50,.93);--glow:#2a5072;
+  --f-display:'Do Hyeon','Gowun Batang',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(232,181,74,.05) 0 3px,transparent 3px 22px),radial-gradient(500px 160px at 50% 105%,rgba(184,135,90,.22),transparent 70%)}
+body[data-theme="kemet"] .hud{border-bottom:4px solid #e8b54a;box-shadow:0 4px 0 #2f6aa8,0 8px 0 #c0442e}
+body[data-theme="kemet"] .title-big,body[data-theme="kemet"] .intro-logo b{color:#f4ead2;letter-spacing:3px;text-shadow:0 3px 0 #8a5a1a,0 0 22px rgba(232,181,74,.35)}
+/* lascaux: 매머드 사냥 — 동굴 벽화 바위빛, 황토 · 숯 · 붉은 손자국 */
+body[data-theme="lascaux"]{--board:#2a1f18;--board-2:#3a2c22;--board-3:#1e1611;--chalk:#f1e4c8;--chalk-dim:#c8b48e;--yellow:#e09a4a;--go-ink:#2a1f18;--go-shadow:#7a3a18;--mint:#a8c47a;--big-ink:#f1e4c8;--big-shadow:#140e0a;--sky:#9cc0d0;--coral:#c4462a;--lilac:#c0a8c8;--hud-bg:rgba(36,26,20,.94);--glow:#4a3424;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(260px 160px at 12% 18%,rgba(196,70,42,.10),transparent 70%),radial-gradient(340px 200px at 88% 80%,rgba(224,154,74,.10),transparent 70%),repeating-radial-gradient(circle at 40% 60%,rgba(255,255,255,.018) 0 3px,transparent 3px 11px)}
+body[data-theme="lascaux"] .hud{border-bottom:3px solid #c4462a}
+body[data-theme="lascaux"] .title-big,body[data-theme="lascaux"] .intro-logo b{color:#f1e4c8;letter-spacing:2px;text-shadow:3px 3px 0 #7a3a18,0 0 18px rgba(224,154,74,.25)}
+/* glazed: 왕의 길 — 수사 궁전의 유약 벽돌(청금석 남빛 · 청록 · 금빛 · 크림) */
+body[data-theme="glazed"]{--board:#16274a;--board-2:#20365e;--board-3:#0f1c36;--chalk:#f4ecd6;--chalk-dim:#b9c0d2;--yellow:#e8b84a;--go-ink:#16274a;--go-shadow:#8a6418;--mint:#5fc0b8;--big-ink:#f4ecd6;--big-shadow:#0a1226;--sky:#7fb8e0;--coral:#d0603e;--lilac:#b8a6e0;--hud-bg:rgba(14,26,50,.94);--glow:#2a4a7a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:linear-gradient(90deg,rgba(95,192,184,.07) 0 2px,transparent 2px) 0 0/48px 24px,linear-gradient(0deg,rgba(95,192,184,.07) 0 2px,transparent 2px) 0 0/48px 24px,linear-gradient(0deg,rgba(0,0,0,0) 0 0) 24px 12px}
+body[data-theme="glazed"] .hud{border-bottom:4px solid #5fc0b8;box-shadow:0 4px 0 #e8b84a}
+body[data-theme="glazed"] .title-big,body[data-theme="glazed"] .intro-logo b{font-weight:900;color:#f4ecd6;letter-spacing:4px;text-shadow:0 3px 0 #1f3f7a,0 0 18px rgba(95,192,184,.45)}
+/* roma: 로마 길 닦기 — 모자이크 돌조각, 대리석 흰빛, 테라코타 붉은빛, 현무암 길돌, 금빛 독수리 */
+body[data-theme="roma"]{--board:#3a2a22;--board-2:#4a362b;--board-3:#2a1e18;--chalk:#f6efe2;--chalk-dim:#cdbfa8;--yellow:#e3b04a;--go-ink:#3a2a22;--go-shadow:#7a2a18;--mint:#8ab88a;--big-ink:#f6efe2;--big-shadow:#1a120e;--sky:#6aa6c8;--coral:#b8442a;--lilac:#b8a6c8;--hud-bg:rgba(42,30,24,.94);--glow:#5a3a2a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px) 0 0/14px 14px,linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px) 0 0/14px 14px,radial-gradient(400px 200px at 80% 10%,rgba(184,68,42,.16),transparent 70%)}
+body[data-theme="roma"] .hud{border-bottom:4px double #e3b04a}
+body[data-theme="roma"] .title-big,body[data-theme="roma"] .intro-logo b{font-weight:900;color:#f6efe2;letter-spacing:6px;text-shadow:0 3px 0 #7a2a18}
+/* jukgan: 백가쟁명 — 죽간 대나무빛, 먹, 붉은 인주, 옻칠 궁궐 */
+body[data-theme="jukgan"]{--board:#2a1c14;--board-2:#3a281c;--board-3:#1e140e;--chalk:#f3e8c8;--chalk-dim:#cdbf98;--yellow:#e2b24a;--go-ink:#2a1c14;--go-shadow:#8a2a18;--mint:#9ac07a;--big-ink:#f3e8c8;--big-shadow:#140c08;--sky:#8ab0c0;--coral:#c4382a;--lilac:#b8a6c8;--hud-bg:rgba(36,24,16,.94);--glow:#5a2a1a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(90deg,rgba(226,178,74,.06) 0 22px,rgba(0,0,0,.08) 22px 24px),radial-gradient(400px 220px at 50% 0%,rgba(196,56,42,.18),transparent 70%)}
+body[data-theme="jukgan"] .hud{border-bottom:3px solid #c4382a}
+body[data-theme="jukgan"] .title-big,body[data-theme="jukgan"] .intro-logo b{font-weight:900;color:#f3e8c8;letter-spacing:8px;text-shadow:0 3px 0 #8a2a18}
+/* schist: 간다라 조각가 — 회청색 편암, 등잔 불빛, 붉은 사암(마투라), 먼지 */
+body[data-theme="schist"]{--board:#23272a;--board-2:#30363a;--board-3:#181b1e;--chalk:#eee8dc;--chalk-dim:#b6b2a8;--yellow:#e8a85a;--go-ink:#23272a;--go-shadow:#7a4a1e;--mint:#8ab8a0;--big-ink:#eee8dc;--big-shadow:#0e1012;--sky:#8aa8c0;--coral:#c0604a;--lilac:#b8a8c8;--hud-bg:rgba(30,34,38,.94);--glow:#4a4038;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(500px 260px at 30% 0%,rgba(232,168,90,.16),transparent 70%),repeating-radial-gradient(circle at 70% 70%,rgba(255,255,255,.02) 0 2px,transparent 2px 8px)}
+body[data-theme="schist"] .hud{border-bottom:3px solid #6a7068}
+body[data-theme="schist"] .title-big,body[data-theme="schist"] .intro-logo b{font-weight:700;color:#eee8dc;letter-spacing:5px;text-shadow:0 3px 0 #4a5048,0 0 20px rgba(232,168,90,.3)}
+/* sancai: 장안 사신 접대 — 당삼채 유약(호박 갈색 · 녹유 · 크림), 붉은 기둥, 다진 흙벽 */
+body[data-theme="sancai"]{--board:#2e1e12;--board-2:#3e2a1a;--board-3:#22160c;--chalk:#f4e8cc;--chalk-dim:#cdb88e;--yellow:#e0a83a;--go-ink:#2e1e12;--go-shadow:#7a4a12;--mint:#7aac6a;--big-ink:#f4e8cc;--big-shadow:#140c06;--sky:#8ab4c4;--coral:#c0402e;--lilac:#c0a8c8;--hud-bg:rgba(40,26,14,.94);--glow:#5a3a1a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(420px 220px at 15% 10%,rgba(122,172,106,.14),transparent 70%),radial-gradient(420px 240px at 85% 90%,rgba(224,168,58,.16),transparent 70%),repeating-linear-gradient(170deg,rgba(255,240,200,.025) 0 6px,transparent 6px 19px)}
+body[data-theme="sancai"] .hud{border-bottom:4px solid #e0a83a;box-shadow:0 4px 0 #3f7a4a}
+body[data-theme="sancai"] .title-big,body[data-theme="sancai"] .intro-logo b{font-weight:900;color:#f4e8cc;letter-spacing:5px;text-shadow:0 3px 0 #a8501a,0 6px 0 #3f7a4a}
+/* gamji: 같은 뿌리 짝 치기 — 감지금니(쪽빛 종이에 금빛 글씨) 사경, 옻칠 탁자, 등잔 */
+body[data-theme="gamji"]{--board:#141a36;--board-2:#1e2650;--board-3:#0e1228;--chalk:#f2e6c4;--chalk-dim:#b8b29a;--yellow:#e2c060;--go-ink:#141a36;--go-shadow:#8a6a1a;--mint:#8ac0a0;--big-ink:#f2e6c4;--big-shadow:#080a18;--sky:#8aa8e0;--coral:#d0503a;--lilac:#b8a8e0;--hud-bg:rgba(18,22,46,.95);--glow:#2a3470;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(520px 260px at 50% 0%,rgba(226,192,96,.14),transparent 70%),repeating-linear-gradient(0deg,rgba(226,192,96,.035) 0 1px,transparent 1px 26px)}
+body[data-theme="gamji"] .hud{border-bottom:3px solid #e2c060;box-shadow:0 3px 0 #8a2a1a}
+body[data-theme="gamji"] .title-big,body[data-theme="gamji"] .intro-logo b{font-weight:700;color:#e2c060;letter-spacing:6px;text-shadow:0 2px 0 #6a4a10,0 0 24px rgba(226,192,96,.35)}
+/* ajanta: 사원 기둥 리듬 — 아잔타 벽화(황토 · 청금석 · 공작석 녹색 · 적갈) · 붉은 사암 사원, 등잔(디야) */
+body[data-theme="ajanta"]{--board:#2a1610;--board-2:#3a2216;--board-3:#1e0f0a;--chalk:#f6e6c8;--chalk-dim:#d0b48e;--yellow:#e8b040;--go-ink:#2a1610;--go-shadow:#8a3a1a;--mint:#5aa08a;--big-ink:#f6e6c8;--big-shadow:#140806;--sky:#5a7ac8;--coral:#d05a3a;--lilac:#c0a0d0;--hud-bg:rgba(42,22,16,.94);--glow:#6a3a1a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(420px 260px at 50% 0%,rgba(232,176,64,.18),transparent 70%),repeating-linear-gradient(90deg,rgba(90,122,200,.06) 0 3px,transparent 3px 40px),repeating-linear-gradient(0deg,rgba(208,90,58,.05) 0 2px,transparent 2px 28px)}
+body[data-theme="ajanta"] .hud{border-bottom:4px solid #e8b040;box-shadow:0 4px 0 #2a4a8a,0 8px 0 #5aa08a}
+body[data-theme="ajanta"] .title-big,body[data-theme="ajanta"] .intro-logo b{color:#f6e6c8;letter-spacing:3px;text-shadow:3px 3px 0 #8a3a1a,6px 6px 0 #2a4a8a}
+/* hikma: 지혜의 집 번역가 — 아바스 바그다드: 청금석 남빛 · 청록 타일 · 금박 · 종이빛, 별 무늬(기리흐) */
+body[data-theme="hikma"]{--board:#10223e;--board-2:#183050;--board-3:#0a172c;--chalk:#f4ead2;--chalk-dim:#b8c0c8;--yellow:#e0b84a;--go-ink:#10223e;--go-shadow:#8a6418;--mint:#3aaaa0;--big-ink:#f4ead2;--big-shadow:#060e1c;--sky:#6ab0e0;--coral:#d0603e;--lilac:#b0a0e0;--hud-bg:rgba(12,26,48,.95);--glow:#1e4a6a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-conic-gradient(from 22.5deg at 50% 50%,rgba(58,170,160,.05) 0 45deg,transparent 45deg 90deg) 0 0/64px 64px,radial-gradient(520px 260px at 50% 0%,rgba(224,184,74,.16),transparent 70%)}
+body[data-theme="hikma"] .hud{border-bottom:4px solid #3aaaa0;box-shadow:0 4px 0 #e0b84a}
+body[data-theme="hikma"] .title-big,body[data-theme="hikma"] .intro-logo b{font-weight:700;color:#f4ead2;letter-spacing:4px;text-shadow:0 3px 0 #1e5a8a,0 0 22px rgba(58,170,160,.45)}
+/* hours: 장원의 한 해 — 중세 기도서(달력 그림): 울트라마린 하늘, 금박, 주홍, 양피지 */
+body[data-theme="hours"]{--board:#1a2350;--board-2:#243066;--board-3:#121838;--chalk:#f6efdc;--chalk-dim:#c8c0a8;--yellow:#e0b63a;--go-ink:#1a2350;--go-shadow:#8a6418;--mint:#6aa05a;--big-ink:#f6efdc;--big-shadow:#0a0e22;--sky:#5a7ad8;--coral:#c8402a;--lilac:#b0a0d8;--hud-bg:rgba(20,26,60,.95);--glow:#2a3a8a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(2px 2px at 20px 20px,rgba(224,182,58,.35) 50%,transparent 51%) 0 0/48px 48px,radial-gradient(480px 240px at 50% 0%,rgba(90,122,216,.25),transparent 70%)}
+body[data-theme="hours"] .hud{border-bottom:4px solid #e0b63a;box-shadow:0 4px 0 #c8402a}
+body[data-theme="hours"] .title-big,body[data-theme="hours"] .intro-logo b{font-weight:900;color:#f6efdc;letter-spacing:4px;text-shadow:0 3px 0 #c8402a,0 0 20px rgba(224,182,58,.4)}
+/* portolan: 지중해 무역선 — 포르톨라노 해도(양피지 · 붉은 · 검은 방위선), 아드리아 바다빛, 베네치아 주홍 */
+body[data-theme="portolan"]{--board:#14323a;--board-2:#1c424a;--board-3:#0c242a;--chalk:#f4ead0;--chalk-dim:#bcc8c0;--yellow:#e8b850;--go-ink:#14323a;--go-shadow:#8a2a1a;--mint:#6ac0a0;--big-ink:#f4ead0;--big-shadow:#061418;--sky:#7ac0e0;--coral:#c83a2a;--lilac:#b0a8d8;--hud-bg:rgba(14,40,46,.95);--glow:#2a5a62;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-conic-gradient(from 0deg at 50% 50%,rgba(200,58,42,.06) 0 1deg,transparent 1deg 22.5deg),radial-gradient(520px 260px at 50% 0%,rgba(232,184,80,.14),transparent 70%)}
+body[data-theme="portolan"] .hud{border-bottom:3px solid #c83a2a;box-shadow:0 3px 0 #e8b850}
+body[data-theme="portolan"] .title-big,body[data-theme="portolan"] .intro-logo b{font-weight:700;color:#f4ead0;letter-spacing:4px;text-shadow:0 3px 0 #8a2a1a,0 0 20px rgba(122,192,224,.35)}
+/* yeshi: 카이펑 야시장 — 「청명상하도」 비단 두루마리빛, 붉은 등롱, 밤 쪽빛, 동전 구리빛 */
+body[data-theme="yeshi"]{--board:#1a1426;--board-2:#261c34;--board-3:#120e1a;--chalk:#f6ead0;--chalk-dim:#c8b8a0;--yellow:#f0b848;--go-ink:#1a1426;--go-shadow:#8a2a1a;--mint:#7ab890;--big-ink:#f6ead0;--big-shadow:#0a0810;--sky:#7a9ad0;--coral:#e04a32;--lilac:#b8a0d8;--hud-bg:rgba(26,20,38,.95);--glow:#5a2a2a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(60px 80px at 12% 20%,rgba(224,74,50,.22),transparent 70%),radial-gradient(60px 80px at 88% 24%,rgba(224,74,50,.22),transparent 70%),repeating-linear-gradient(90deg,rgba(240,184,72,.04) 0 2px,transparent 2px 30px)}
+body[data-theme="yeshi"] .hud{border-bottom:3px solid #e04a32;box-shadow:0 3px 0 #f0b848}
+body[data-theme="yeshi"] .title-big,body[data-theme="yeshi"] .intro-logo b{color:#f6ead0;letter-spacing:3px;text-shadow:3px 3px 0 #8a2a1a,0 0 24px rgba(240,184,72,.45)}
+/* nanban: 은의 흐름 — 남만 병풍(금박 구름 · 쪽빛 바다 · 주홍 글씨칸), 은빛 */
+body[data-theme="nanban"]{--board:#10303a;--board-2:#173e48;--board-3:#0a222a;--chalk:#f6ecd2;--chalk-dim:#c4c8b8;--yellow:#e8c060;--go-ink:#10303a;--go-shadow:#9a3a1a;--mint:#8ac0a0;--big-ink:#f6ecd2;--big-shadow:#06161c;--sky:#9ad0e0;--coral:#d8502a;--lilac:#c0b8e0;--hud-bg:rgba(16,48,58,.95);--glow:#3a5a50;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(120px 50px at 10% 12%,rgba(232,192,96,.30),transparent 70%),radial-gradient(160px 60px at 86% 88%,rgba(232,192,96,.26),transparent 70%),repeating-radial-gradient(circle at 50% 120%,rgba(154,208,224,.05) 0 3px,transparent 3px 22px)}
+body[data-theme="nanban"] .hud{border-bottom:3px solid #e8c060;box-shadow:0 3px 0 #9a3a1a}
+body[data-theme="nanban"] .title-big,body[data-theme="nanban"] .intro-logo b{font-weight:700;color:#f6ecd2;letter-spacing:4px;text-shadow:0 3px 0 #9a3a1a,0 0 22px rgba(232,192,96,.45)}
+/* mughal: 타지마할 대칭 — 무굴 세밀화(상아 종이 · 금 테두리 · 청금석 하늘 · 꽃무늬 여백), 붉은 사암 · 흰 대리석 */
+body[data-theme="mughal"]{--board:#1c2a4a;--board-2:#26365a;--board-3:#141e36;--chalk:#fbf3e0;--chalk-dim:#d0c8b4;--yellow:#e8b850;--go-ink:#1c2a4a;--go-shadow:#a8402a;--mint:#7ac0a0;--big-ink:#fbf3e0;--big-shadow:#0a1020;--sky:#9ac0e8;--coral:#d8583a;--lilac:#c8b0e0;--hud-bg:rgba(28,42,74,.95);--glow:#4a3a6a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-linear-gradient(45deg,rgba(232,184,80,.06) 0 2px,transparent 2px 26px),repeating-linear-gradient(-45deg,rgba(232,184,80,.06) 0 2px,transparent 2px 26px)}
+body[data-theme="mughal"] .hud{border-bottom:3px solid #e8b850;box-shadow:0 3px 0 #a8402a}
+body[data-theme="mughal"] .title-big,body[data-theme="mughal"] .intro-logo b{font-weight:700;color:#fbf3e0;letter-spacing:4px;text-shadow:0 3px 0 #a8402a,0 0 22px rgba(232,184,80,.5)}
+/* iznik: 이스탄불 시장 협상 — 이즈니크 타일(흰 바탕 · 코발트 · 터키석 · 토마토 빨강), 그랜드 바자르 둥근 천장 */
+body[data-theme="iznik"]{--board:#14284a;--board-2:#1c3460;--board-3:#0e1c36;--chalk:#f8f6f0;--chalk-dim:#c8d0d8;--yellow:#f0c050;--go-ink:#14284a;--go-shadow:#c0392b;--mint:#40b0a8;--big-ink:#f8f6f0;--big-shadow:#081020;--sky:#8ac8e8;--coral:#d8483a;--lilac:#b8b0e0;--hud-bg:rgba(20,40,74,.95);--glow:#1e5a8a;
+  --f-display:'Do Hyeon','Jua',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(64,176,168,.10) 0 6px,transparent 7px),radial-gradient(circle at 0 0,rgba(216,72,58,.08) 0 4px,transparent 5px);--pattern-size:40px 40px}
+body[data-theme="iznik"]{background-size:40px 40px,auto,auto}
+body[data-theme="iznik"] .hud{border-bottom:3px solid #40b0a8;box-shadow:0 3px 0 #c0392b}
+body[data-theme="iznik"] .title-big,body[data-theme="iznik"] .intro-logo b{color:#f8f6f0;letter-spacing:2px;text-shadow:3px 3px 0 #c0392b,0 0 22px rgba(64,176,168,.5)}
+/* roteiro: 대항해 지구본 — 15 · 16세기 포르투갈 항해 기록(로테이루) · 칸티누 세계 지도: 밤바다 쪽빛 · 놋쇠 아스트롤라베 · 주홍 십자 · 양피지 */
+body[data-theme="roteiro"]{--board:#0f1d2e;--board-2:#16283e;--board-3:#0a1422;--chalk:#f5e8c6;--chalk-dim:#cfc2a0;--yellow:#e0b04a;--go-ink:#0f1d2e;--go-shadow:#b8241a;--mint:#5ab0a8;--big-ink:#f5e8c6;--big-shadow:#050a12;--sky:#8ac0e0;--coral:#d8503a;--lilac:#b8b0d8;--hud-bg:rgba(15,29,46,.95);--glow:#1f5a68;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-conic-gradient(from 0deg at 50% 50%,rgba(224,176,74,.05) 0 5deg,transparent 5deg 22.5deg);--pattern-size:220px 220px}
+body[data-theme="roteiro"]{background-size:220px 220px,auto,auto}
+body[data-theme="roteiro"] .hud{border-bottom:3px solid #e0b04a;box-shadow:0 3px 0 #b8241a}
+body[data-theme="roteiro"] .title-big,body[data-theme="roteiro"] .intro-logo b{font-weight:900;color:#f5e8c6;letter-spacing:3px;text-shadow:0 3px 0 #b8241a,0 0 24px rgba(224,176,74,.45)}
+/* charter: 권리의 퍼즐 — 영국 하원의 초록 가죽 · 양피지 · 쇠갈색 잉크 · 붉은 밀랍 인장 */
+body[data-theme="charter"]{--board:#173222;--board-2:#1f3f2c;--board-3:#0f2218;--chalk:#f4e8c8;--chalk-dim:#cfc4a4;--yellow:#e0b04a;--go-ink:#173222;--go-shadow:#8a1e18;--mint:#6ab08a;--big-ink:#f4e8c8;--big-shadow:#08140c;--sky:#a8c8b8;--coral:#c84a3a;--lilac:#c0b0d0;--hud-bg:rgba(23,50,34,.95);--glow:#2f5a3e;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(0deg,rgba(244,232,200,.035) 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 9px)}
+body[data-theme="charter"] .hud{border-bottom:3px solid #e0b04a;box-shadow:0 3px 0 #8a1e18}
+body[data-theme="charter"] .title-big,body[data-theme="charter"] .intro-logo b{font-weight:900;color:#f4e8c8;letter-spacing:3px;text-shadow:0 3px 0 #8a1e18,0 0 22px rgba(224,176,74,.4)}
+/* tricolore: 혁명의 골목 — 튀르고 파리 조감도풍 동판화(크림 종이 · 먹 빗금 · 슬레이트 지붕) + 혁명 포스터의 삼색(파랑 · 하양 · 빨강) */
+body[data-theme="tricolore"]{--board:#221d17;--board-2:#2c261e;--board-3:#16120e;--chalk:#f6efdc;--chalk-dim:#cfc6b0;--yellow:#f0c040;--go-ink:#f6efdc;--go-shadow:#c8102e;--mint:#8ab0d8;--big-ink:#f6efdc;--big-shadow:#0a0806;--sky:#8aa8e0;--coral:#e04a5a;--lilac:#b8b0d8;--hud-bg:rgba(29,26,22,.96);--glow:#1f3a8a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(115deg,rgba(246,239,220,.035) 0 1px,transparent 1px 6px),linear-gradient(90deg,rgba(31,58,138,.16) 0 33%,transparent 33% 67%,rgba(200,16,46,.14) 67%)}
+body[data-theme="tricolore"] .hud{border-bottom:3px solid #f6efdc;box-shadow:0 3px 0 #c8102e,0 6px 0 #1f3a8a}
+body[data-theme="tricolore"] .go{background:#1f3a8a;color:#f6efdc}
+body[data-theme="tricolore"] .title-big,body[data-theme="tricolore"] .intro-logo b{font-weight:900;color:#f6efdc;letter-spacing:4px;text-shadow:3px 3px 0 #c8102e,-3px -3px 0 #1f3a8a}
+/* gaslight: 증기 공장 — 맨체스터 방적 공장의 밤(그을린 벽돌 · 가스등 호박빛 · 놋쇠 압력계 · 증기) */
+body[data-theme="gaslight"]{--board:#241812;--board-2:#2e2018;--board-3:#18100c;--chalk:#f4e4c4;--chalk-dim:#c8b898;--yellow:#ffd36a;--go-ink:#241812;--go-shadow:#8a3a1a;--mint:#9be3b5;--big-ink:#f4e4c4;--big-shadow:#0a0604;--sky:#a8b8c8;--coral:#e0603a;--lilac:#c0a8c8;--hud-bg:rgba(36,24,18,.96);--glow:#8a3a1a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 14px),repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,transparent 2px 28px),radial-gradient(400px 200px at 80% 10%,rgba(255,190,90,.12),transparent 70%)}
+body[data-theme="gaslight"] .hud{border-bottom:3px solid #c89a4a;box-shadow:0 3px 0 #5a2c1e}
+body[data-theme="gaslight"] .title-big,body[data-theme="gaslight"] .intro-logo b{color:#f4e4c4;letter-spacing:3px;text-shadow:0 3px 0 #8a3a1a,0 0 26px rgba(255,190,90,.55)}
+/* glassplate: 가려진 풍경 — 유리 건판 사진 · 환등기 슬라이드(마호가니 나무틀 · 세피아 · 놋쇠 테 · 가장자리가 어두운 비네트) */
+body[data-theme="glassplate"]{--board:#1c140e;--board-2:#261a12;--board-3:#120c08;--chalk:#efe2c8;--chalk-dim:#c8b898;--yellow:#f2cf7a;--go-ink:#1c140e;--go-shadow:#5a3420;--mint:#9be3b5;--big-ink:#efe2c8;--big-shadow:#0a0604;--sky:#a8b8c0;--coral:#d0603a;--lilac:#c0a8b8;--hud-bg:rgba(28,20,14,.96);--glow:#5a3420;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55)),repeating-linear-gradient(0deg,rgba(239,226,200,.025) 0 1px,transparent 1px 3px)}
+body[data-theme="glassplate"] .hud{border-bottom:3px solid #b08a4a;box-shadow:0 3px 0 #3a2616}
+body[data-theme="glassplate"] .title-big,body[data-theme="glassplate"] .intro-logo b{font-weight:900;color:#efe2c8;letter-spacing:4px;text-shadow:0 2px 0 #5a3420,0 0 30px rgba(242,207,122,.35)}
+/* nishiki: 개혁 밀어치기 — 메이지 개화 그림(니시키에)의 붉은 안료 · 감청(프러시안 블루) + 청 궁정의 붉은 옻칠 · 금선 */
+body[data-theme="nishiki"]{--board:#141a30;--board-2:#1c2440;--board-3:#0c1020;--chalk:#f6efe0;--chalk-dim:#cfc6b4;--yellow:#ffd36a;--go-ink:#f6efe0;--go-shadow:#7a1010;--mint:#9be3b5;--big-ink:#f6efe0;--big-shadow:#060a18;--sky:#8aa8e0;--coral:#e04a3a;--lilac:#c0b0d8;--hud-bg:rgba(20,26,48,.96);--glow:#c8282a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,rgba(200,40,42,.18) 0 50%,rgba(30,42,90,.22) 50%),repeating-linear-gradient(45deg,rgba(246,239,224,.03) 0 2px,transparent 2px 12px)}
+body[data-theme="nishiki"] .hud{border-bottom:3px solid #d8a030;box-shadow:0 3px 0 #c8282a}
+body[data-theme="nishiki"] .go{background:#c8282a;color:#f6efe0}
+body[data-theme="nishiki"] .title-big,body[data-theme="nishiki"] .intro-logo b{color:#f6efe0;letter-spacing:3px;text-shadow:3px 3px 0 #c8282a,-2px -2px 0 #1e2a5a}
+/* chromo: 행진! 멈춰! — 19세기 말 크로모리소그래프(석판 인쇄 달력 · 엽서) — 짙은 공작 청록 바탕, 크림 종이, 진홍 · 사프란 · 금박 테 */
+body[data-theme="chromo"]{--board:#0f2a2c;--board-2:#163638;--board-3:#0a1e20;--chalk:#f6ecd4;--chalk-dim:#cfc2a4;--yellow:#f4b942;--go-ink:#1a1210;--go-shadow:#7a1a18;--mint:#8fd8c0;--big-ink:#f6ecd4;--big-shadow:#061214;--sky:#8ac4d0;--coral:#e0563a;--lilac:#d0a8c0;--hud-bg:rgba(15,42,44,.96);--glow:#c8302a;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:radial-gradient(circle at 1px 1px,rgba(246,236,212,.06) 1px,transparent 1.4px) 0 0/6px 6px,radial-gradient(500px 260px at 15% 8%,rgba(244,185,66,.12),transparent 70%)}
+body[data-theme="chromo"] .hud{border-bottom:3px solid #c9a14a;box-shadow:0 3px 0 #9a1e1a}
+body[data-theme="chromo"] .go{background:#f4b942;color:#1a1210}
+body[data-theme="chromo"] .title-big,body[data-theme="chromo"] .intro-logo b{color:#f6ecd4;letter-spacing:2px;text-shadow:3px 3px 0 #9a1e1a,-1px -1px 0 #0a1e20,0 0 24px rgba(244,185,66,.35)}
+/* cork: 동맹의 실타래 — 코르크판에 꽂은 1914년 인쇄 지도 · 털실 · 압정 · 고무도장(갈색 코르크 · 크림 종이 · 진홍 실 · 파랑 실) */
+body[data-theme="cork"]{--board:#3a2618;--board-2:#4a321f;--board-3:#2a1a10;--chalk:#f6ecd8;--chalk-dim:#d4c4a4;--yellow:#f2c25a;--go-ink:#2a1a10;--go-shadow:#6a1a14;--mint:#9be3b5;--big-ink:#f6ecd8;--big-shadow:#1a0e08;--sky:#8ab0d8;--coral:#d8402a;--lilac:#c8a8c8;--hud-bg:rgba(42,26,16,.96);--glow:#b81e1e;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 3px 3px,rgba(0,0,0,.22) 1.2px,transparent 1.8px) 0 0/9px 11px,radial-gradient(circle at 7px 8px,rgba(255,220,170,.08) 1.4px,transparent 2px) 0 0/13px 9px}
+body[data-theme="cork"] .hud{border-bottom:3px solid #8a6a3a;box-shadow:0 3px 0 #b81e1e}
+body[data-theme="cork"] .go{background:#b81e1e;color:#f6ecd8}
+body[data-theme="cork"] .title-big,body[data-theme="cork"] .intro-logo b{color:#f6ecd8;letter-spacing:2px;text-shadow:3px 3px 0 #b81e1e,-2px -2px 0 #2a4a8a}
+/* deco: 라디오 다이얼 — 1930년대 아르데코 라디오(호두나무 · 놋쇠 · 호박색 다이얼 불빛 · 크림 · 청록 마법 눈) */
+body[data-theme="deco"]{--board:#1e1410;--board-2:#2a1c14;--board-3:#140c08;--chalk:#f4ead2;--chalk-dim:#cfc2a4;--yellow:#f2b84a;--go-ink:#1e1410;--go-shadow:#6a3a14;--mint:#7fe0b0;--big-ink:#f4ead2;--big-shadow:#0a0604;--sky:#8ac0c8;--coral:#d8583a;--lilac:#c8b0c8;--hud-bg:rgba(30,20,16,.96);--glow:#f2b84a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:repeating-linear-gradient(90deg,rgba(242,184,74,.05) 0 2px,transparent 2px 22px),radial-gradient(600px 300px at 50% 0%,rgba(242,184,74,.12),transparent 70%)}
+body[data-theme="deco"] .hud{border-bottom:3px solid #c9a14a;box-shadow:0 3px 0 #2a7a7a}
+body[data-theme="deco"] .go{background:#f2b84a;color:#1e1410}
+body[data-theme="deco"] .title-big,body[data-theme="deco"] .intro-logo b{font-weight:700;color:#f4ead2;letter-spacing:3px;text-shadow:0 3px 0 #6a3a14,0 0 26px rgba(242,184,74,.5)}
+/* museum: 기억의 박물관 — 조용한 전시실(짙은 회색 벽 · 부드러운 조명 · 흰 해설판 · 명조) */
+body[data-theme="museum"]{--board:#22252a;--board-2:#2c3036;--board-3:#181a1e;--chalk:#eeeae2;--chalk-dim:#c4beb2;--yellow:#e8d9a8;--go-ink:#22252a;--go-shadow:#0e0f12;--mint:#a8d8c0;--big-ink:#eeeae2;--big-shadow:#0e0f12;--sky:#a8bcd0;--coral:#c88070;--lilac:#c0b4c8;--hud-bg:rgba(34,37,42,.97);--glow:#e8d9a8;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:radial-gradient(700px 320px at 50% -10%,rgba(255,244,214,.10),transparent 70%)}
+body[data-theme="museum"] .hud{border-bottom:1px solid #6a6458}
+body[data-theme="museum"] .go{background:#e8d9a8;color:#22252a}
+body[data-theme="museum"] .title-big,body[data-theme="museum"] .intro-logo b{font-weight:700;color:#eeeae2;letter-spacing:4px;text-shadow:0 2px 0 #0e0f12}
+/* unblue: 결의안을 통과시켜라 — 국제 연합 회의장(유엔 하늘색 · 흰색 · 말굽 탁자의 밝은 나무 · 벽화의 따뜻한 색) */
+body[data-theme="unblue"]{--board:#14324a;--board-2:#1a3e5a;--board-3:#0e2436;--chalk:#f2f6f8;--chalk-dim:#c4d2dc;--yellow:#f2c86a;--go-ink:#0e2436;--go-shadow:#0a1a28;--mint:#9be3c5;--big-ink:#f2f6f8;--big-shadow:#0a1a28;--sky:#5b92e5;--coral:#e0705a;--lilac:#b8c4e8;--hud-bg:rgba(20,50,74,.96);--glow:#5b92e5;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:radial-gradient(600px 300px at 50% -5%,rgba(91,146,229,.22),transparent 70%)}
+body[data-theme="unblue"] .hud{border-bottom:3px solid #5b92e5;box-shadow:0 3px 0 #f2f6f8}
+body[data-theme="unblue"] .go{background:#5b92e5;color:#f2f6f8}
+body[data-theme="unblue"] .title-big,body[data-theme="unblue"] .intro-logo b{color:#f2f6f8;letter-spacing:2px;text-shadow:3px 3px 0 #2a5a9a,0 0 22px rgba(91,146,229,.5)}
+/* dianbao: 5·4의 전보 — 1919년 전신국(짙은 초록 책상 펠트 · 연분홍 전보 용지 · 붉은 인주 · 쪽빛 잉크 · 놋쇠 전건), 인도 막은 카디 무명 · 사프란 */
+body[data-theme="dianbao"]{--board:#16302a;--board-2:#1d3c34;--board-3:#0e221d;--chalk:#f6ece0;--chalk-dim:#cbbfae;--yellow:#e8c26a;--go-ink:#f6ece0;--go-shadow:#6a140c;--mint:#9be3c5;--big-ink:#f6ece0;--big-shadow:#0a1612;--sky:#8ab8c8;--coral:#d8503a;--lilac:#d8b8c8;--hud-bg:rgba(22,48,42,.96);--glow:#e8c26a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 5px),radial-gradient(640px 300px at 50% -5%,rgba(232,194,106,.14),transparent 70%)}
+body[data-theme="dianbao"] .hud{border-bottom:3px solid #b8301e;box-shadow:0 3px 0 #e8c26a}
+body[data-theme="dianbao"] .go{background:#b8301e;color:#f6ece0}
+body[data-theme="dianbao"] .title-big,body[data-theme="dianbao"] .intro-logo b{color:#f6ece0;letter-spacing:2px;text-shadow:3px 3px 0 #b8301e,0 0 24px rgba(232,194,106,.4)}
+/* sahra: 사막의 지도 — 1920년 무렵 여행자의 지도(모래 · 낡은 양피지 · 테라코타 · 쪽빛 물, 고딕 대신 굵은 붓 글씨) */
+body[data-theme="sahra"]{--board:#f2e2c0;--board-2:#e8d2a8;--board-3:#d8bc8a;--chalk:#3a2614;--chalk-dim:#6a4a2a;--yellow:#b8642a;--go-ink:#fbf2de;--go-shadow:#5a2a0a;--mint:#2a7a5a;--big-ink:#3a2614;--big-shadow:#e8c890;--sky:#2a6a8a;--coral:#c8402a;--lilac:#8a6a8a;--hud-bg:rgba(242,226,192,.96);--glow:#b8642a;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(120,80,40,.04) 0 2px,transparent 2px 9px),radial-gradient(700px 320px at 50% -8%,rgba(255,244,214,.6),transparent 70%)}
+body[data-theme="sahra"] .hud{border-bottom:3px solid #3a2614;box-shadow:0 3px 0 #b8642a}
+body[data-theme="sahra"] .go{background:#b8642a;color:#fbf2de}
+body[data-theme="sahra"] .title-big,body[data-theme="sahra"] .intro-logo b{color:#3a2614;letter-spacing:2px;text-shadow:3px 3px 0 #e8b878}
+/* poster: 냉전 체스 — 1950년대 선전 포스터 · 작전 탁자(크림 종이 · 미국 파랑 · 소련 빨강 · 비동맹 초록 · 검은 굵은 선 · 망점) */
+body[data-theme="poster"]{--board:#efe6d2;--board-2:#e4d8bc;--board-3:#d8c8a4;--chalk:#1a1a1a;--chalk-dim:#4a4440;--yellow:#c8282a;--go-ink:#fff;--go-shadow:#1a1a1a;--mint:#2f8a4a;--big-ink:#1a1a1a;--big-shadow:#c8282a;--sky:#1f4e9a;--coral:#c8282a;--lilac:#8a5a9a;--hud-bg:rgba(239,230,210,.97);--glow:#2f8a4a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle,rgba(26,26,26,.06) 1.2px,transparent 1.4px) 0 0/9px 9px}
+body[data-theme="poster"] .hud{border-bottom:4px solid #1a1a1a;box-shadow:0 4px 0 #c8282a,0 8px 0 #1f4e9a}
+body[data-theme="poster"] .go{background:#2f8a4a;color:#fff;border-radius:0;box-shadow:4px 4px 0 #1a1a1a}
+body[data-theme="poster"] .title-big,body[data-theme="poster"] .intro-logo b{color:#1a1a1a;letter-spacing:2px;text-shadow:4px 4px 0 #c8282a,8px 8px 0 #1f4e9a}
+/* graffiti: 장벽 허물기 — 베를린 장벽 서쪽 면(콘크리트 판 · 형광 스프레이 분홍 · 하늘 · 노랑 · 초록, 흘러내린 물감) */
+body[data-theme="graffiti"]{--board:#2a2a30;--board-2:#36363e;--board-3:#1a1a1e;--chalk:#f4f4f0;--chalk-dim:#c8c8cc;--yellow:#ffd23a;--go-ink:#1a1a1e;--go-shadow:#ff3a8a;--mint:#3ae87a;--big-ink:#f4f4f0;--big-shadow:#1a1a1e;--sky:#1ab0e8;--coral:#ff3a8a;--lilac:#b05aff;--hud-bg:rgba(26,26,30,.96);--glow:#ff3a8a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 110px),radial-gradient(500px 240px at 20% 10%,rgba(255,58,138,.16),transparent 70%),radial-gradient(500px 260px at 85% 30%,rgba(26,176,232,.14),transparent 70%)}
+body[data-theme="graffiti"] .hud{border-bottom:3px solid #ff3a8a;box-shadow:0 3px 0 #1ab0e8,0 6px 0 #ffd23a}
+body[data-theme="graffiti"] .go{background:#ffd23a;color:#1a1a1e;transform:rotate(-1deg)}
+body[data-theme="graffiti"] .title-big,body[data-theme="graffiti"] .intro-logo b{color:#f4f4f0;letter-spacing:1px;text-shadow:3px 3px 0 #ff3a8a,6px 6px 0 #1ab0e8;transform:rotate(-2deg)}
+/* sillok: 실록을 지켜라 — 한지 · 먹 · 인주(붉은 도장) · 실록 표지의 누런 비단(밤 장면은 짙은 쪽빛) */
+body[data-theme="sillok"]{--board:#1c2430;--board-2:#26303e;--board-3:#141a22;--chalk:#f3ead6;--chalk-dim:#cfc3a8;--yellow:#e8c46a;--go-ink:#1c2430;--go-shadow:#7a2418;--mint:#9be3b5;--big-ink:#f3ead6;--big-shadow:#0a0e14;--sky:#9ab8d0;--coral:#c8402a;--lilac:#c0b0c8;--hud-bg:rgba(28,36,48,.96);--glow:#c8402a;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(circle at 2px 2px,rgba(243,234,214,.05) 1px,transparent 1.5px) 0 0/7px 7px}
+body[data-theme="sillok"] .hud{border-bottom:3px solid #c8402a;box-shadow:0 3px 0 #e8c46a}
+body[data-theme="sillok"] .go{background:#c8402a;color:#f3ead6}
+body[data-theme="sillok"] .title-big,body[data-theme="sillok"] .intro-logo b{font-weight:700;color:#f3ead6;letter-spacing:4px;text-shadow:0 3px 0 #7a2418}
+/* diorama: 같은 날, 다른 기억 — 박물관 모형실(어두운 쪽빛 · 호두나무 받침 · 놋쇠 테 · 크림 종이 조각, 증인마다 색 띠) */
+body[data-theme="diorama"]{--board:#141826;--board-2:#1e2236;--board-3:#0e1018;--chalk:#f4ecd8;--chalk-dim:#cfc4aa;--yellow:#f0c860;--go-ink:#141826;--go-shadow:#2a2440;--mint:#9be3b5;--big-ink:#f4ecd8;--big-shadow:#0a0c14;--sky:#8ab0d8;--coral:#c8302a;--lilac:#b8a8d8;--hud-bg:rgba(20,24,38,.96);--glow:#f0c860;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:radial-gradient(600px 300px at 50% 60%,rgba(240,200,96,.08),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 6px)}
+body[data-theme="diorama"] .hud{border-bottom:3px solid #d8b45a;box-shadow:0 3px 0 #4a2e1c}
+body[data-theme="diorama"] .go{background:#f0c860;color:#141826}
+body[data-theme="diorama"] .title-big,body[data-theme="diorama"] .intro-logo b{font-weight:700;color:#f4ecd8;letter-spacing:3px;text-shadow:3px 3px 0 #2a5ab0,6px 6px 0 #c8302a}
+/* broadside: 판화 감정관 1770 — 식민지 시대 벽보(크림 종이 · 먹 · 붉은 인쇄 잉크) + 호두나무 감정 책상 */
+body[data-theme="broadside"]{--board:#2a1e16;--board-2:#3a2a1e;--board-3:#1a120c;--chalk:#f6eedb;--chalk-dim:#d8c8a8;--yellow:#ffd23a;--go-ink:#1a1612;--go-shadow:#8a1a12;--mint:#9be3b5;--big-ink:#f6eedb;--big-shadow:#1a120c;--sky:#9ab8d0;--coral:#c8302a;--lilac:#c0b0c8;--hud-bg:rgba(26,18,12,.96);--glow:#c8302a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(0deg,rgba(255,220,170,.03) 0 2px,transparent 2px 14px)}
+body[data-theme="broadside"] .hud{border-bottom:3px solid #c8302a;box-shadow:0 3px 0 #f6eedb}
+body[data-theme="broadside"] .go{background:#c8302a;color:#f6eedb;border-radius:2px}
+body[data-theme="broadside"] .title-big,body[data-theme="broadside"] .intro-logo b{font-weight:900;color:#f6eedb;letter-spacing:2px;text-shadow:3px 3px 0 #8a1a12}
+/* letterpress: 버스 좌석 — 인쇄소 활판(크림 신문지 · 쇠 틀 · 나무 활자 · 붉은 잉크, 손팻말 글씨) */
+body[data-theme="letterpress"]{--board:#e8dcc0;--board-2:#ddd0b0;--board-3:#cfc09c;--chalk:#1e1a16;--chalk-dim:#4a4038;--yellow:#b8281e;--go-ink:#fff;--go-shadow:#1e1a16;--mint:#2a7a4a;--big-ink:#1e1a16;--big-shadow:#b8281e;--sky:#2a4a7a;--coral:#b8281e;--lilac:#6a5a7a;--hud-bg:rgba(232,220,192,.97);--glow:#b8281e;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(30,26,22,.04) 0 1px,transparent 1px 22px)}
+body[data-theme="letterpress"] .hud{border-bottom:4px double #1e1a16}
+body[data-theme="letterpress"] .go{background:#b8281e;color:#fff;border-radius:2px;box-shadow:3px 3px 0 #1e1a16}
+body[data-theme="letterpress"] .title-big,body[data-theme="letterpress"] .intro-logo b{color:#1e1a16;letter-spacing:3px;text-shadow:3px 3px 0 rgba(184,40,30,.55)}
+/* serigraph: 68의 벽보 — 실크스크린 공방(크림 종이 · 붉은 잉크 · 먹 · 망점, 나무 틀) */
+body[data-theme="serigraph"]{--board:#e6dcc4;--board-2:#dcd0b4;--board-3:#cfc2a2;--chalk:#141210;--chalk-dim:#4a4038;--yellow:#d8261c;--go-ink:#fff;--go-shadow:#141210;--mint:#1a6a3a;--big-ink:#141210;--big-shadow:#d8261c;--sky:#2a5a8a;--coral:#d8261c;--lilac:#8a2a5a;--hud-bg:rgba(230,220,196,.97);--glow:#d8261c;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle,rgba(20,18,16,.07) 1.3px,transparent 1.5px) 0 0/7px 7px}
+body[data-theme="serigraph"] .hud{border-bottom:5px solid #d8261c}
+body[data-theme="serigraph"] .go{background:#d8261c;color:#fff;border-radius:0;box-shadow:4px 4px 0 #141210}
+body[data-theme="serigraph"] .title-big,body[data-theme="serigraph"] .intro-logo b{color:#d8261c;letter-spacing:1px;text-shadow:3px 3px 0 #141210}
+/* container: 운동화 한 켤레 — 컨테이너 부두(짙은 바다 남색 · 컨테이너 주황 · 파랑 · 골판 철판) */
+body[data-theme="container"]{--board:#10283a;--board-2:#16344a;--board-3:#0a1c2a;--chalk:#f2f2ea;--chalk-dim:#b8c4cc;--yellow:#ffb04a;--go-ink:#10283a;--go-shadow:#a85a10;--mint:#7fe0a0;--big-ink:#f2f2ea;--big-shadow:#0a1c2a;--sky:#2a7ab8;--coral:#d8402a;--lilac:#a8a0d8;--hud-bg:rgba(16,40,58,.97);--glow:#f08a24;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(240,138,36,.06) 0 3px,transparent 3px 14px)}
+body[data-theme="container"] .hud{border-bottom:4px solid #f08a24;box-shadow:0 4px 0 #2a7ab8}
+body[data-theme="container"] .go{background:#f08a24;color:#10283a;border-radius:4px}
+body[data-theme="container"] .title-big,body[data-theme="container"] .intro-logo b{color:#f2f2ea;letter-spacing:1px;text-shadow:4px 4px 0 #f08a24}
+/* sdg: 1.5℃를 지켜라 — 국제기구 인포그래픽(흰 바탕 · 지속 가능 발전 목표의 밝은 색면 · 둥근 칸) */
+body[data-theme="sdg"]{--board:#f4f8fb;--board-2:#e8f0f6;--board-3:#dce6ee;--chalk:#1c2430;--chalk-dim:#4a5664;--yellow:#0a97d9;--go-ink:#fff;--go-shadow:#1c2430;--mint:#56c02b;--big-ink:#1c2430;--big-shadow:#26bde2;--sky:#0a97d9;--coral:#e5243b;--lilac:#a21942;--hud-bg:rgba(244,248,251,.97);--glow:#0a97d9;
+  --f-display:'Do Hyeon','Black Han Sans',sans-serif;--pattern:radial-gradient(600px 280px at 80% 0%,rgba(38,189,226,.14),transparent 70%),radial-gradient(500px 260px at 10% 100%,rgba(86,192,43,.12),transparent 70%)}
+body[data-theme="sdg"] .hud{border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#e5243b,#dda63a,#4c9f38,#c5192d,#ff3a21,#26bde2,#fcc30b,#a21942,#fd6925,#dd1367,#fd9d24,#bf8b2e,#3f7e44,#0a97d9,#56c02b,#00689d,#19486a) 1}
+body[data-theme="sdg"] .go{background:#56c02b;color:#fff;border-radius:24px}
+body[data-theme="sdg"] .title-big,body[data-theme="sdg"] .intro-logo b{color:#1c2430;text-shadow:3px 3px 0 #26bde2}
+/* pastel: 자라는 나 — 그림책 파스텔(분홍 · 하늘 · 연두, 둥근 칸, 손글씨 같은 굵은 글씨) */
+body[data-theme="pastel"]{--board:#fffaf2;--board-2:#fff0e0;--board-3:#ffe4d0;--chalk:#2a2440;--chalk-dim:#5a5470;--yellow:#e8507a;--go-ink:#2a2440;--go-shadow:#2a2440;--mint:#3ab87a;--big-ink:#2a2440;--big-shadow:#ffcc4a;--sky:#3a8ad8;--coral:#e8507a;--lilac:#8a5ad8;--hud-bg:rgba(255,250,242,.97);--glow:#ffcc4a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 20% 20%,rgba(255,184,200,.35) 0 60px,transparent 61px),radial-gradient(circle at 80% 30%,rgba(122,192,240,.3) 0 80px,transparent 81px),radial-gradient(circle at 60% 85%,rgba(200,232,176,.4) 0 90px,transparent 91px)}
+body[data-theme="pastel"] .hud{border-bottom:4px dotted #e8507a}
+body[data-theme="pastel"] .go{background:#ffcc4a;color:#2a2440;border-radius:24px;box-shadow:0 4px 0 #2a2440}
+body[data-theme="pastel"] .title-big,body[data-theme="pastel"] .intro-logo b{color:#2a2440;text-shadow:3px 3px 0 #ffb8c8}
+/* cubby: 모자 바꿔 쓰기 — 현관 모자 걸이 · 사물함(크림 벽 · 밝은 나무 · 색 모자) */
+body[data-theme="cubby"]{--board:#fdf6e8;--board-2:#f6ead2;--board-3:#ecdcbc;--chalk:#2a2a3a;--chalk-dim:#5a5a6a;--yellow:#d8483a;--go-ink:#2a2a3a;--go-shadow:#2a2a3a;--mint:#3aa860;--big-ink:#2a2a3a;--big-shadow:#ffc43a;--sky:#3a7ad8;--coral:#d8483a;--lilac:#8a5ad8;--hud-bg:rgba(253,246,232,.97);--glow:#ffc43a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(160,120,70,.06) 0 40px,transparent 40px 80px)}
+body[data-theme="cubby"] .hud{border-bottom:4px solid #c8a070}
+body[data-theme="cubby"] .go{background:#ffc43a;color:#2a2a3a;border-radius:14px;box-shadow:0 4px 0 #2a2a3a}
+body[data-theme="cubby"] .title-big,body[data-theme="cubby"] .intro-logo b{color:#2a2a3a;text-shadow:3px 3px 0 #ffc43a}
+/* town: 모두의 동네 — 위에서 본 동네 지도(연두 공원 · 회색 길 · 밝은 건물, 둥근 단추) */
+body[data-theme="town"]{--board:#eef6e6;--board-2:#e2eed6;--board-3:#d0e2c0;--chalk:#22303c;--chalk-dim:#4a5a66;--yellow:#e0603a;--go-ink:#fff;--go-shadow:#22303c;--mint:#3ab07a;--big-ink:#22303c;--big-shadow:#ffc43a;--sky:#3a7ad8;--coral:#e0603a;--lilac:#8a5ad8;--hud-bg:rgba(238,246,230,.97);--glow:#3ab07a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,transparent 48%,rgba(168,168,160,.18) 48% 52%,transparent 52%) 0 0/120px 120px,linear-gradient(0deg,transparent 48%,rgba(168,168,160,.18) 48% 52%,transparent 52%) 0 0/120px 120px}
+body[data-theme="town"] .hud{border-bottom:4px solid #3ab07a}
+body[data-theme="town"] .go{background:#3ab07a;color:#fff;border-radius:14px;box-shadow:0 4px 0 #22303c}
+body[data-theme="town"] .title-big,body[data-theme="town"] .intro-logo b{color:#22303c;text-shadow:3px 3px 0 #ffc43a}
+/* noir: 손전등 문화 탐정 — 어둠 · 손전등 노란 빛 · 탐정 수첩(크림 종이 · 먹) */
+body[data-theme="noir"]{--board:#14141c;--board-2:#1c1c26;--board-3:#0a0a10;--chalk:#f4efe0;--chalk-dim:#c4bfb0;--yellow:#f4c44a;--go-ink:#1a1a24;--go-shadow:#8a6a1a;--mint:#3ab07a;--big-ink:#f4efe0;--big-shadow:#0a0a10;--sky:#3a8ad8;--coral:#e0503a;--lilac:#8a5ad8;--hud-bg:rgba(20,20,28,.97);--glow:#f4c44a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(420px 300px at 70% 40%,rgba(244,196,74,.16),transparent 70%)}
+body[data-theme="noir"] .hud{border-bottom:2px solid #f4c44a}
+body[data-theme="noir"] .go{background:#f4c44a;color:#1a1a24;border-radius:4px}
+body[data-theme="noir"] .title-big,body[data-theme="noir"] .intro-logo b{color:#f4efe0;text-shadow:0 0 18px rgba(244,196,74,.7)}
+/* feed: 피드 거르개 — 손 안의 화면(분홍 · 하늘 그라데이션, 둥근 카드, 굵은 글씨) */
+body[data-theme="feed"]{--board:#fff2f6;--board-2:#ffe8f0;--board-3:#e0ecff;--chalk:#1c1c28;--chalk-dim:#4a4a5a;--yellow:#ff3a6a;--go-ink:#fff;--go-shadow:#1c1c28;--mint:#2ab07a;--big-ink:#1c1c28;--big-shadow:#ff9ab8;--sky:#2a8ad8;--coral:#ff3a6a;--lilac:#a85ad8;--hud-bg:rgba(255,242,246,.97);--glow:#ff3a6a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:linear-gradient(135deg,rgba(255,58,106,.08),rgba(42,138,216,.08))}
+body[data-theme="feed"] .hud{border-bottom:4px solid #ff3a6a}
+body[data-theme="feed"] .go{background:#ff3a6a;color:#fff;border-radius:24px}
+body[data-theme="feed"] .title-big,body[data-theme="feed"] .intro-logo b{color:#1c1c28;text-shadow:3px 3px 0 #ff9ab8}
+/* bistro: 세계의 식탁 — 축제 식당(크림 줄무늬 벽 · 깃발 장식 · 갈색 먹선, 도마 같은 단추) */
+body[data-theme="bistro"]{--board:#f4e4cc;--board-2:#ecd8b8;--board-3:#e0c8a0;--chalk:#2a1e14;--chalk-dim:#5a4a3a;--yellow:#c8402a;--go-ink:#fff;--go-shadow:#2a1e14;--mint:#3ab07a;--big-ink:#2a1e14;--big-shadow:#f4c44a;--sky:#2a7aa8;--coral:#c8402a;--lilac:#8a5ad8;--hud-bg:rgba(244,228,204,.97);--glow:#c8402a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(200,64,42,.06) 0 40px,transparent 40px 80px)}
+body[data-theme="bistro"] .hud{border-bottom:4px solid #c8402a}
+body[data-theme="bistro"] .go{background:#c8402a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #2a1e14}
+body[data-theme="bistro"] .title-big,body[data-theme="bistro"] .intro-logo b{color:#2a1e14;text-shadow:3px 3px 0 #f4c44a}
+/* isle: 무인도 회의 — 열대 섬(청록 바다 · 모래 · 야자 초록, 나무 팻말 단추) */
+body[data-theme="isle"]{--board:#f0e4c0;--board-2:#e6d8b0;--board-3:#cdeef4;--chalk:#1e2a2a;--chalk-dim:#4a5a5a;--yellow:#d0603a;--go-ink:#fff;--go-shadow:#1e2a2a;--mint:#2a8a5a;--big-ink:#1e2a2a;--big-shadow:#5ab8d0;--sky:#2a9ab8;--coral:#d0603a;--lilac:#8a5ad8;--hud-bg:rgba(240,228,192,.97);--glow:#2a9ab8;
+  --f-display:'Do Hyeon','Jua',sans-serif;--pattern:radial-gradient(circle at 20% 110%,rgba(42,154,184,.14) 0 30%,transparent 31%) 0 0/90px 46px}
+body[data-theme="isle"] .hud{border-bottom:4px solid #2a9ab8}
+body[data-theme="isle"] .go{background:#2a8a8a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #1e2a2a}
+body[data-theme="isle"] .title-big,body[data-theme="isle"] .intro-logo b{color:#1e2a2a;text-shadow:3px 3px 0 #5ab8d0}
+/* marble: 권력 분립 탑 — 신고전 판화(크림 대리석 · 남색 먹선 · 금빛 테, 명조 굵은 글씨) */
+body[data-theme="marble"]{--board:#f4ecd8;--board-2:#ece2c8;--board-3:#e0d4b4;--chalk:#1c2440;--chalk-dim:#4a5070;--yellow:#a8782a;--go-ink:#fff;--go-shadow:#0c1020;--mint:#2a7a5a;--big-ink:#1c2440;--big-shadow:#e8b040;--sky:#2a4a8a;--coral:#a8302a;--lilac:#6a2a8a;--hud-bg:rgba(244,236,216,.97);--glow:#e8b040;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(90deg,transparent 0 46px,rgba(28,36,64,.05) 46px 50px)}
+body[data-theme="marble"] .hud{border-bottom:3px double #a8782a}
+body[data-theme="marble"] .go{background:#1c2440;color:#fff;border-radius:4px;box-shadow:0 0 0 3px #f4ecd8,0 0 0 5px #a8782a}
+body[data-theme="marble"] .title-big,body[data-theme="marble"] .intro-logo b{color:#1c2440;text-shadow:2px 2px 0 #e8b040}
+/* plaza: 광장의 울림 — 밤의 광장(보랏빛 하늘 · 줄 전등 · 주황 음표, 둥근 굵은 글씨) */
+body[data-theme="plaza"]{--board:#241a3a;--board-2:#2e2048;--board-3:#1a1030;--chalk:#fff4e0;--chalk-dim:#d8c8e8;--yellow:#ffb84a;--go-ink:#241a3a;--go-shadow:#4a1a3a;--mint:#7ae0c8;--big-ink:#fff4e0;--big-shadow:#c83a5a;--sky:#7ab8ff;--coral:#ff6a6a;--lilac:#c8a8ff;--hud-bg:rgba(36,26,58,.97);--glow:#ffb84a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:radial-gradient(circle,rgba(255,216,106,.16) 0 2px,transparent 3px) 0 0/48px 48px}
+body[data-theme="plaza"] .hud{border-bottom:3px solid #ffb84a}
+body[data-theme="plaza"] .go{background:#ffb84a;color:#241a3a;border-radius:24px;box-shadow:0 4px 0 #c83a5a}
+body[data-theme="plaza"] .title-big,body[data-theme="plaza"] .intro-logo b{color:#fff4e0;text-shadow:0 0 16px rgba(255,184,74,.7),3px 3px 0 #c83a5a}
+/* ballot: 투표소 지킴이 — 투표소(선관위 남색 · 흰 칸막이 · 기표 도장 빨강, 바른 고딕) */
+body[data-theme="ballot"]{--board:#fdfbf4;--board-2:#eef2f6;--board-3:#dde4ec;--chalk:#14305a;--chalk-dim:#4a5a70;--yellow:#c82a2a;--go-ink:#fff;--go-shadow:#0a1830;--mint:#2a8a5a;--big-ink:#14305a;--big-shadow:#f4b0a8;--sky:#2a6ab8;--coral:#c82a2a;--lilac:#6a5ab8;--hud-bg:rgba(253,251,244,.97);--glow:#c82a2a;
+  --f-display:'Do Hyeon','Jua',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(200,42,42,.12) 0 9px,transparent 10px) 0 0/64px 64px}
+body[data-theme="ballot"] .hud{border-bottom:4px solid #14305a}
+body[data-theme="ballot"] .go{background:#14305a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #c82a2a}
+body[data-theme="ballot"] .title-big,body[data-theme="ballot"] .intro-logo b{color:#14305a;text-shadow:3px 3px 0 #f4b0a8}
+/* factory: 정책 공장 — 공장 바닥(모눈 회색 · 노랑 경고 · 주황 기계, 굵은 고딕) */
+body[data-theme="factory"]{--board:#fff8e0;--board-2:#e8e0cc;--board-3:#d8d0bc;--chalk:#2a2a2a;--chalk-dim:#5a5448;--yellow:#e05a1a;--go-ink:#2a2a2a;--go-shadow:#2a2a2a;--mint:#2a9a5a;--big-ink:#2a2a2a;--big-shadow:#f4b81a;--sky:#3a6ac8;--coral:#c82a2a;--lilac:#8a4ab8;--hud-bg:rgba(255,248,224,.97);--glow:#f4b81a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(244,184,26,.16) 0 14px,rgba(42,42,42,.06) 14px 28px)}
+body[data-theme="factory"] .hud{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(45deg,#f4b81a 0 12px,#2a2a2a 12px 24px) 6}
+body[data-theme="factory"] .go{background:#f4b81a;color:#2a2a2a;border-radius:4px;box-shadow:4px 4px 0 #2a2a2a}
+body[data-theme="factory"] .title-big,body[data-theme="factory"] .intro-logo b{color:#2a2a2a;text-shadow:3px 3px 0 #f4b81a}
+/* hood: 우리 동네 예산 — 비스듬히 본 동네(연두 잔디 · 크림 집 · 주황 지붕, 둥근 단추) */
+body[data-theme="hood"]{--board:#fffdf4;--board-2:#eef4e0;--board-3:#d8e8c8;--chalk:#24402a;--chalk-dim:#4a5a4a;--yellow:#d0602a;--go-ink:#fff;--go-shadow:#24402a;--mint:#3a8a4a;--big-ink:#24402a;--big-shadow:#f4d04a;--sky:#3a6ac8;--coral:#c8503a;--lilac:#7a5ac8;--hud-bg:rgba(255,253,244,.97);--glow:#f4d04a;
+  --f-display:'Jua','Do Hyeon',sans-serif;--pattern:linear-gradient(30deg,rgba(58,138,74,.08) 12%,transparent 12.5%,transparent 87%,rgba(58,138,74,.08) 87.5%) 0 0/48px 28px,linear-gradient(150deg,rgba(58,138,74,.08) 12%,transparent 12.5%,transparent 87%,rgba(58,138,74,.08) 87.5%) 0 0/48px 28px}
+body[data-theme="hood"] .hud{border-bottom:4px solid #3a8a4a}
+body[data-theme="hood"] .go{background:#3a8a4a;color:#fff;border-radius:16px;box-shadow:0 4px 0 #24402a}
+body[data-theme="hood"] .title-big,body[data-theme="hood"] .intro-logo b{color:#24402a;text-shadow:3px 3px 0 #f4d04a}
+/* felt: 규범 카드 대결 — 초록 펠트 카드 탁자 · 금빛 테 · 크림 카드 */
+body[data-theme="felt"]{--board:#1a4a34;--board-2:#22583e;--board-3:#123424;--chalk:#f4ecd0;--chalk-dim:#c8d8c0;--yellow:#ffd86a;--go-ink:#2a1a1a;--go-shadow:#2a1a1a;--mint:#7ad07a;--big-ink:#f4ecd0;--big-shadow:#2a1a1a;--sky:#8ab8ff;--coral:#e85a4a;--lilac:#c8a8ff;--hud-bg:rgba(18,52,36,.97);--glow:#d8b048;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(216,176,72,.1) 0 2px,transparent 3px) 0 0/22px 22px}
+body[data-theme="felt"] .hud{border-bottom:3px solid #d8b048}
+body[data-theme="felt"] .go{background:#d8b048;color:#2a1a1a;border-radius:10px;box-shadow:0 4px 0 #2a1a1a}
+body[data-theme="felt"] .title-big,body[data-theme="felt"] .intro-logo b{color:#f4ecd0;text-shadow:3px 3px 0 #2a1a1a,0 0 14px rgba(216,176,72,.6)}
+/* loom: 시소 위의 계약 — 19세기 방적 공장(벽돌 · 굴뚝 · 세피아 나무, 판화 같은 먹선) */
+body[data-theme="loom"]{--board:#f8efe0;--board-2:#e8d8c0;--board-3:#d8c4a0;--chalk:#2a1a10;--chalk-dim:#5a4a3a;--yellow:#a8402a;--go-ink:#fff;--go-shadow:#2a1a10;--mint:#3a6a4a;--big-ink:#2a1a10;--big-shadow:#c8a870;--sky:#2a4a7a;--coral:#a8402a;--lilac:#6a4a8a;--hud-bg:rgba(248,239,224,.97);--glow:#c8a870;
+  --f-display:'Gowun Batang','Noto Serif KR',serif;--pattern:linear-gradient(0deg,rgba(90,50,30,.08) 1px,transparent 1px) 0 0/48px 22px,linear-gradient(90deg,rgba(90,50,30,.08) 1px,transparent 1px) 0 0/48px 44px}
+body[data-theme="loom"] .hud{border-bottom:3px solid #6a4a2a}
+body[data-theme="loom"] .go{background:#6a4a2a;color:#fff;border-radius:4px;box-shadow:0 4px 0 #2a1a10}
+body[data-theme="loom"] .title-big,body[data-theme="loom"] .intro-logo b{color:#2a1a10;text-shadow:2px 2px 0 #c8a870}
+/* court: 모의 법정 — 법정(호두나무 판벽 · 금빛 저울 · 크림 서류, 명조 제목) */
+body[data-theme="court"]{--board:#f6efe2;--board-2:#e8dcc8;--board-3:#5a3a24;--chalk:#2a1c14;--chalk-dim:#5a4a3a;--yellow:#8a2a2a;--go-ink:#fff;--go-shadow:#2a1c14;--mint:#3a7a4a;--big-ink:#2a1c14;--big-shadow:#f4d48a;--sky:#2a4a7a;--coral:#c8402a;--lilac:#6a4a8a;--hud-bg:rgba(246,239,226,.97);--glow:#f4d48a;
+  --f-display:'Noto Serif KR','Gowun Batang',serif;--pattern:repeating-linear-gradient(90deg,rgba(90,58,36,.08) 0 60px,transparent 60px 64px)}
+body[data-theme="court"] .hud{border-bottom:3px double #8a2a2a}
+body[data-theme="court"] .go{background:#8a2a2a;color:#fff;border-radius:4px;box-shadow:0 0 0 3px #f6efe2,0 0 0 5px #a8783a}
+body[data-theme="court"] .title-big,body[data-theme="court"] .intro-logo b{color:#2a1c14;text-shadow:2px 2px 0 #f4d48a}
+/* shield: 기본권 방패 — 밤하늘 남색 · 금빛 별 · 기본권 다섯 색 방패 */
+body[data-theme="shield"]{--board:#10163a;--board-2:#1a2250;--board-3:#0a0e26;--chalk:#f4ecd0;--chalk-dim:#c8c8e0;--yellow:#ffd86a;--go-ink:#10163a;--go-shadow:#0a0e26;--mint:#3aa86a;--big-ink:#f4ecd0;--big-shadow:#2a3a8a;--sky:#3a8ac8;--coral:#c84a5a;--lilac:#8a5ac8;--hud-bg:rgba(16,22,58,.97);--glow:#e8c25a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle,rgba(255,216,106,.22) 0 1.5px,transparent 2px) 0 0/40px 40px}
+body[data-theme="shield"] .hud{border-bottom:3px solid #e8c25a}
+body[data-theme="shield"] .go{background:#e8c25a;color:#10163a;border-radius:24px;box-shadow:0 4px 0 #0a0e26}
+body[data-theme="shield"] .title-big,body[data-theme="shield"] .intro-logo b{color:#f4ecd0;text-shadow:0 0 16px rgba(232,194,90,.7),3px 3px 0 #2a3a8a}
+/* office: 구제의 미로 — 관청 복도(크림 타일 · 짙은 나무 벽 · 기관 색 문, 서류 같은 단추) */
+body[data-theme="office"]{--board:#fbf6ea;--board-2:#ece2ca;--board-3:#d8ccb4;--chalk:#26303a;--chalk-dim:#5a6470;--yellow:#b8402a;--go-ink:#fff;--go-shadow:#26303a;--mint:#3a8a5a;--big-ink:#26303a;--big-shadow:#d8a83a;--sky:#2a5a8a;--coral:#b8402a;--lilac:#6a4a8a;--hud-bg:rgba(251,246,234,.97);--glow:#d8a83a;
+  --f-display:'Do Hyeon','Jua',sans-serif;--pattern:linear-gradient(0deg,rgba(90,64,48,.07) 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,rgba(90,64,48,.07) 1px,transparent 1px) 0 0/36px 36px}
+body[data-theme="office"] .hud{border-bottom:4px solid #5a4030}
+body[data-theme="office"] .go{background:#2a5a8a;color:#fff;border-radius:6px;box-shadow:0 4px 0 #26303a}
+body[data-theme="office"] .title-big,body[data-theme="office"] .intro-logo b{color:#26303a;text-shadow:3px 3px 0 #d8a83a}
+/* store: 알바 첫날 — 편의점(민트 초록 · 흰 서류 · 주황 강조, 계산대 같은 단추) */
+body[data-theme="store"]{--board:#fffdf6;--board-2:#e8f4ee;--board-3:#cfe6da;--chalk:#1e2a3a;--chalk-dim:#5a6474;--yellow:#e0502a;--go-ink:#fff;--go-shadow:#1e2a3a;--mint:#3a8a5a;--big-ink:#1e2a3a;--big-shadow:#ffd86a;--sky:#3a6ac8;--coral:#e0502a;--lilac:#6a5ab8;--hud-bg:rgba(255,253,246,.97);--glow:#3a8a5a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,rgba(58,138,90,.1) 0 50%,transparent 50%) 0 0/40px 8px}
+body[data-theme="store"] .hud{border-bottom:5px solid #3a8a5a;box-shadow:0 3px 0 #e0502a}
+body[data-theme="store"] .go{background:#e0502a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1e2a3a}
+body[data-theme="store"] .title-big,body[data-theme="store"] .intro-logo b{color:#1e2a3a;text-shadow:3px 3px 0 #ffd86a}
+/* citymap: 대통령의 일주일 — 도시 안내 지도(크림 땅 · 한강 하늘색 · 남색 먹선 · 인주 빨강 도장) */
+body[data-theme="citymap"]{--board:#fffcf2;--board-2:#f2ead6;--board-3:#e2d6b8;--chalk:#1c2a44;--chalk-dim:#55607a;--yellow:#b8322a;--go-ink:#fff;--go-shadow:#1c2a44;--mint:#3a7a4a;--big-ink:#1c2a44;--big-shadow:#c8962a;--sky:#2a5aa8;--coral:#b8322a;--lilac:#6a4a9a;--hud-bg:rgba(255,252,242,.97);--glow:#c8962a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(28,42,68,.06) 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,rgba(28,42,68,.06) 0 1px,transparent 1px 34px)}
+body[data-theme="citymap"] .hud{border-bottom:4px solid #1c2a44;box-shadow:0 3px 0 #c8962a}
+body[data-theme="citymap"] .go{background:#b8322a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1c2a44}
+body[data-theme="citymap"] .title-big,body[data-theme="citymap"] .intro-logo b{color:#1c2a44;text-shadow:3px 3px 0 #c8962a}
+/* assembly: 법률안 레이스 — 국회 본회의장(짙은 청록 카펫 · 호두나무 · 금빛 테 · 전광판 초록) */
+body[data-theme="assembly"]{--board:#fffaec;--board-2:#e6efe8;--board-3:#c8d8cc;--chalk:#1a2a2a;--chalk-dim:#4a5a5a;--yellow:#1a6a4a;--go-ink:#fff;--go-shadow:#1a2a2a;--mint:#2aa86a;--big-ink:#1a2a2a;--big-shadow:#e8c86a;--sky:#2a5a6a;--coral:#d0463a;--lilac:#5a3a5a;--hud-bg:rgba(255,250,236,.97);--glow:#e8c86a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 100%,rgba(26,106,74,.08) 0 30%,transparent 30%) 0 0/44px 22px}
+body[data-theme="assembly"] .hud{border-bottom:4px solid #5a3a24;box-shadow:0 3px 0 #e8c86a}
+body[data-theme="assembly"] .go{background:#1a6a4a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1a2a2a}
+body[data-theme="assembly"] .title-big,body[data-theme="assembly"] .intro-logo b{color:#1a2a2a;text-shadow:3px 3px 0 #e8c86a}
+/* tribunal: 헌법의 저울 — 화강암 · 흰 열주 · 법복 검정 · 진홍 · 금빛 */
+body[data-theme="tribunal"]{--board:#fffdf8;--board-2:#f2ece0;--board-3:#e0d4c0;--chalk:#2a1e1a;--chalk-dim:#6a5a50;--yellow:#8a1e2a;--go-ink:#fff;--go-shadow:#2a1e1a;--mint:#2a8a5a;--big-ink:#2a1e1a;--big-shadow:#b8902a;--sky:#2a3a6a;--coral:#c8322a;--lilac:#6a2a5a;--hud-bg:rgba(255,253,248,.97);--glow:#b8902a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(42,30,26,.05) 0 10px,transparent 10px 26px)}
+body[data-theme="tribunal"] .hud{border-bottom:4px solid #2a1e1a;box-shadow:0 3px 0 #8a1e2a}
+body[data-theme="tribunal"] .go{background:#8a1e2a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #2a1e1a}
+body[data-theme="tribunal"] .title-big,body[data-theme="tribunal"] .intro-logo b{color:#2a1e1a;text-shadow:3px 3px 0 #b8902a}
+/* mart: 용돈 마트 — 동네 마트(크림 바닥 · 주황 · 초록 띠 · 노란 가격표) */
+body[data-theme="mart"]{--board:#fffdf4;--board-2:#f4efe2;--board-3:#e4dcc6;--chalk:#2a2a1e;--chalk-dim:#6a6450;--yellow:#e8642a;--go-ink:#fff;--go-shadow:#2a2a1e;--mint:#2a8a5a;--big-ink:#2a2a1e;--big-shadow:#ffd84a;--sky:#2a6ac8;--coral:#e8423a;--lilac:#6a4a9a;--hud-bg:rgba(255,253,244,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,rgba(232,100,42,.1) 0 50%,rgba(42,138,90,.1) 50%) 0 0/60px 6px}
+body[data-theme="mart"] .hud{border-bottom:5px solid #e8642a;box-shadow:0 3px 0 #2a8a5a}
+body[data-theme="mart"] .go{background:#e8642a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #2a2a1e}
+body[data-theme="mart"] .title-big,body[data-theme="mart"] .intro-logo b{color:#2a2a1e;text-shadow:3px 3px 0 #ffd84a}
+/* pipes: 인생 저축 레이스 — 구리 파이프 · 유리 통 · 크림 작업실 */
+body[data-theme="pipes"]{--board:#fffaf0;--board-2:#f2e6d0;--board-3:#d8c4a0;--chalk:#2a1e14;--chalk-dim:#6a5a48;--yellow:#b8501a;--go-ink:#fff;--go-shadow:#2a1e14;--mint:#2a8a5a;--big-ink:#2a1e14;--big-shadow:#e8b84a;--sky:#3a8ac8;--coral:#c8322a;--lilac:#c84a8a;--hud-bg:rgba(255,250,240,.97);--glow:#e8b84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(184,122,58,.08) 0 2px,transparent 2px 40px)}
+body[data-theme="pipes"] .hud{border-bottom:5px solid #b87a3a;box-shadow:0 3px 0 #2a1e14}
+body[data-theme="pipes"] .go{background:#b8501a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #2a1e14}
+body[data-theme="pipes"] .title-big,body[data-theme="pipes"] .intro-logo b{color:#2a1e14;text-shadow:3px 3px 0 #e8b84a}
+/* toyworks: 착한 공장 — 벽돌 공장 · 청록 기계 · 노란 안전선 */
+body[data-theme="toyworks"]{--board:#fffaf2;--board-2:#efe4d0;--board-3:#d8ccb8;--chalk:#2a1a14;--chalk-dim:#6a5a50;--yellow:#2a7a7a;--go-ink:#fff;--go-shadow:#2a1a14;--mint:#3a8a5a;--big-ink:#2a1a14;--big-shadow:#e8a02a;--sky:#3a6ac8;--coral:#c8322a;--lilac:#8a4a9a;--hud-bg:rgba(255,250,242,.97);--glow:#e8a02a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(232,160,42,.14) 0 12px,rgba(42,26,20,.06) 12px 24px)}
+body[data-theme="toyworks"] .hud{border-bottom:5px solid #9a4a3a;box-shadow:0 3px 0 #e8a02a}
+body[data-theme="toyworks"] .go{background:#2a7a7a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #2a1a14}
+body[data-theme="toyworks"] .title-big,body[data-theme="toyworks"] .intro-logo b{color:#2a1a14;text-shadow:3px 3px 0 #e8a02a}
+/* lagoon: 물물교환 섬 — 하늘빛 바다 · 모래 · 야자 초록 · 주황 돛 */
+body[data-theme="lagoon"]{--board:#fffcf0;--board-2:#e8f4f4;--board-3:#c8e4e8;--chalk:#1a2a3a;--chalk-dim:#5a6a7a;--yellow:#e0602a;--go-ink:#fff;--go-shadow:#1a2a3a;--mint:#3a8a3a;--big-ink:#1a2a3a;--big-shadow:#f0dca0;--sky:#2a8aa8;--coral:#e0602a;--lilac:#c84a6a;--hud-bg:rgba(255,252,240,.97);--glow:#f0b82a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(ellipse at 50% 100%,rgba(42,138,168,.14) 0 40%,transparent 41%) 0 0/40px 16px}
+body[data-theme="lagoon"] .hud{border-bottom:5px solid #2a8aa8;box-shadow:0 3px 0 #f0dca0}
+body[data-theme="lagoon"] .go{background:#e0602a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #1a2a3a}
+body[data-theme="lagoon"] .title-big,body[data-theme="lagoon"] .intro-logo b{color:#1a2a3a;text-shadow:3px 3px 0 #f0dca0}
+/* alley: 분식집 값 정하기 — 벽돌 골목 · 빨강 흰 줄 차양 · 나무 가격판 */
+body[data-theme="alley"]{--board:#fffaf0;--board-2:#f4e4d8;--board-3:#e0c8b8;--chalk:#2a1410;--chalk-dim:#6a5048;--yellow:#d0302a;--go-ink:#fff;--go-shadow:#2a1410;--mint:#3a8a3a;--big-ink:#2a1410;--big-shadow:#ffd86a;--sky:#2a6ac8;--coral:#d0302a;--lilac:#8a4a9a;--hud-bg:rgba(255,250,240,.97);--glow:#ffd86a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(208,48,42,.12) 0 18px,rgba(255,255,255,.4) 18px 36px)}
+body[data-theme="alley"] .hud{border-bottom:5px solid #d0302a;box-shadow:0 3px 0 #fff}
+body[data-theme="alley"] .go{background:#d0302a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #2a1410}
+body[data-theme="alley"] .title-big,body[data-theme="alley"] .intro-logo b{color:#2a1410;text-shadow:3px 3px 0 #ffd86a}
+/* cabbage: 배춧값 파도 — 연두 장터 · 배추 초록 · 속보 빨강 */
+body[data-theme="cabbage"]{--board:#fffef6;--board-2:#eef2e0;--board-3:#d8e4c4;--chalk:#1a2a1a;--chalk-dim:#4a5a4a;--yellow:#2a7a3a;--go-ink:#fff;--go-shadow:#1a2a1a;--mint:#2a7a3a;--big-ink:#1a2a1a;--big-shadow:#a8d878;--sky:#2a5ac8;--coral:#c8322a;--lilac:#6a4a9a;--hud-bg:rgba(250,252,244,.97);--glow:#a8d878;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 30% 40%,rgba(122,184,74,.18) 0 18%,transparent 19%) 0 0/36px 36px}
+body[data-theme="cabbage"] .hud{border-bottom:5px solid #2a7a3a;box-shadow:0 3px 0 #c8322a}
+body[data-theme="cabbage"] .go{background:#2a7a3a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1a2a1a}
+body[data-theme="cabbage"] .title-big,body[data-theme="cabbage"] .intro-logo b{color:#1a2a1a;text-shadow:3px 3px 0 #a8d878}
+/* ledger: GDP 탐정 — 모눈 수첩 · 남색 잉크 · 붉은 국경 점선 */
+body[data-theme="ledger"]{--board:#fcfaf0;--board-2:#f4f0e0;--board-3:#e0d8c0;--chalk:#1a1e2a;--chalk-dim:#4a5060;--yellow:#2a4a8a;--go-ink:#fff;--go-shadow:#1a1e2a;--mint:#2a8a4a;--big-ink:#1a1e2a;--big-shadow:#e8d088;--sky:#2a4a8a;--coral:#c8322a;--lilac:#6a4a9a;--hud-bg:rgba(252,250,240,.97);--glow:#e8d088;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(42,74,138,.08) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,rgba(42,74,138,.08) 0 1px,transparent 1px 22px)}
+body[data-theme="ledger"] .hud{border-bottom:4px solid #2a4a8a;box-shadow:0 3px 0 #e8d088}
+body[data-theme="ledger"] .go{background:#2a4a8a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1a1e2a}
+body[data-theme="ledger"] .title-big,body[data-theme="ledger"] .intro-logo b{color:#1a1e2a;text-shadow:3px 3px 0 #e8d088}
+/* skyward: 물가 열기구 — 하늘 파랑 · 주황 노랑 풍선 · 들판 */
+body[data-theme="skyward"]{--board:#fffcf6;--board-2:#e0f0f8;--board-3:#c8e0f0;--chalk:#1a2030;--chalk-dim:#5a6070;--yellow:#e0502a;--go-ink:#fff;--go-shadow:#1a2030;--mint:#2a7a4a;--big-ink:#1a2030;--big-shadow:#f4c42a;--sky:#2a8ac8;--coral:#c8322a;--lilac:#8a4a9a;--hud-bg:rgba(255,252,246,.97);--glow:#f4c42a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.6) 0 30%,transparent 31%) 0 0/80px 30px}
+body[data-theme="skyward"] .hud{border-bottom:5px solid #2a8ac8;box-shadow:0 3px 0 #f4c42a}
+body[data-theme="skyward"] .go{background:#e0502a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #1a2030}
+body[data-theme="skyward"] .title-big,body[data-theme="skyward"] .intro-logo b{color:#1a2030;text-shadow:3px 3px 0 #f4c42a}
+/* surf: 환율 서핑 — 노을 하늘 · 파도 파랑 · 주황 서프보드 */
+body[data-theme="surf"]{--board:#fafeff;--board-2:#e0f4fa;--board-3:#b8e0f0;--chalk:#0a2a3a;--chalk-dim:#4a6070;--yellow:#0a7aa8;--go-ink:#fff;--go-shadow:#0a2a3a;--mint:#2a8a5a;--big-ink:#0a2a3a;--big-shadow:#ffd86a;--sky:#0a7aa8;--coral:#e07a2a;--lilac:#6a4a9a;--hud-bg:rgba(250,254,255,.97);--glow:#ffd86a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(ellipse at 50% 0,rgba(10,122,168,.14) 0 40%,transparent 41%) 0 0/48px 18px}
+body[data-theme="surf"] .hud{border-bottom:5px solid #0a7aa8;box-shadow:0 3px 0 #f0a02a}
+body[data-theme="surf"] .go{background:#f0a02a;color:#0a2a3a;border-radius:12px;box-shadow:0 4px 0 #0a2a3a}
+body[data-theme="surf"] .title-big,body[data-theme="surf"] .intro-logo b{color:#0a2a3a;text-shadow:3px 3px 0 #ffd86a}
+/* summit: 국제 무대 짝 — 회의장 남색 · 금빛 지구 무늬 */
+body[data-theme="summit"]{--board:#fffcf0;--board-2:#e8eef8;--board-3:#c8d4ec;--chalk:#14213d;--chalk-dim:#5a6070;--yellow:#b8902a;--go-ink:#fff;--go-shadow:#14213d;--mint:#2a8a5a;--big-ink:#14213d;--big-shadow:#f4c84a;--sky:#2a4a8a;--coral:#c8322a;--lilac:#6a4a9a;--hud-bg:rgba(255,252,240,.97);--glow:#f4c84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(244,200,74,.16) 0 2px,transparent 3px) 0 0/22px 22px}
+body[data-theme="summit"] .hud{border-bottom:5px solid #1a2f5c;box-shadow:0 3px 0 #f4c84a}
+body[data-theme="summit"] .go{background:#1a2f5c;color:#fff;border-radius:10px;box-shadow:0 4px 0 #b8902a}
+body[data-theme="summit"] .title-big,body[data-theme="summit"] .intro-logo b{color:#14213d;text-shadow:3px 3px 0 #f4c84a}
+/* olive: 평화의 불씨 — 올리브 들판 · 흙길 · 붉은 국경 점선 */
+body[data-theme="olive"]{--board:#fcfcf4;--board-2:#e8e4c8;--board-3:#d0cca8;--chalk:#1e2a1a;--chalk-dim:#5a6050;--yellow:#3a7a3a;--go-ink:#fff;--go-shadow:#1e2a1a;--mint:#3a7a3a;--big-ink:#1e2a1a;--big-shadow:#c8d88a;--sky:#4a8ac8;--coral:#c8322a;--lilac:#8a4a9a;--hud-bg:rgba(252,252,244,.97);--glow:#c8d88a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(ellipse at 50% 50%,rgba(90,120,60,.14) 0 30%,transparent 31%) 0 0/34px 20px}
+body[data-theme="olive"] .hud{border-bottom:5px solid #3a7a3a;box-shadow:0 3px 0 #c8b48a}
+body[data-theme="olive"] .go{background:#3a7a3a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1e2a1a}
+body[data-theme="olive"] .title-big,body[data-theme="olive"] .intro-logo b{color:#1e2a1a;text-shadow:3px 3px 0 #c8d88a}
+/* abyss: 독도 탐사선 — 깊은 바다 남색 · 물빛 하늘색 · 놋쇠 노랑 */
+body[data-theme="abyss"]{--board:#0a1a30;--board-2:#10263f;--board-3:#061222;--chalk:#eaf6ff;--chalk-dim:#a8c4d8;--yellow:#ffcf6a;--go-ink:#0a1a30;--go-shadow:#8a6a1a;--mint:#5ad8a8;--big-ink:#eaf6ff;--big-shadow:#0a6a90;--sky:#7ad8f0;--coral:#ff7a5a;--lilac:#a88ae8;--hud-bg:rgba(10,26,48,.97);--glow:#7ad8f0;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(122,216,240,.10) 0 2px,transparent 3px) 0 0/22px 22px}
+body[data-theme="abyss"] .hud{border-bottom:3px solid #7ad8f0;box-shadow:0 3px 0 #0a6a90}
+body[data-theme="abyss"] .go{background:#ffcf6a;color:#0a1a30;border-radius:10px;box-shadow:0 4px 0 #8a6a1a}
+body[data-theme="abyss"] .title-big,body[data-theme="abyss"] .intro-logo b{color:#eaf6ff;text-shadow:3px 3px 0 #0a6a90}
+/* filmstrip: 시간 여행 마을 — 바랜 사진 갈색(1985) · 맑은 하늘(2025) · 필름 테두리 */
+body[data-theme="filmstrip"]{--board:#fffaee;--board-2:#f4e8d0;--board-3:#e0cca8;--chalk:#2a2018;--chalk-dim:#6a5a48;--yellow:#c8502a;--go-ink:#fff;--go-shadow:#2a2018;--mint:#3a8a5a;--big-ink:#2a2018;--big-shadow:#8ac8f0;--sky:#2a7ab8;--coral:#c8502a;--lilac:#8a5ab8;--hud-bg:rgba(255,250,238,.97);--glow:#ffe08a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,rgba(42,32,24,.08) 0 8px,transparent 8px 22px) 0 0/22px 10px}
+body[data-theme="filmstrip"] .hud{border-bottom:6px dashed #2a2018;box-shadow:0 3px 0 #a8743a}
+body[data-theme="filmstrip"] .go{background:#c8502a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #2a2018}
+body[data-theme="filmstrip"] .title-big,body[data-theme="filmstrip"] .intro-logo b{color:#2a2018;text-shadow:3px 3px 0 #8ac8f0,-2px -2px 0 #e0b070}
+/* soil: 문제의 뿌리 — 흙 갈색 · 풀빛 · 뿌리 점선 */
+body[data-theme="soil"]{--board:#faf6e8;--board-2:#ece2c4;--board-3:#d8c8a0;--chalk:#2a2214;--chalk-dim:#6a5a40;--yellow:#4a7a2a;--go-ink:#fff;--go-shadow:#2a2214;--mint:#4a7a2a;--big-ink:#2a2214;--big-shadow:#c8a870;--sky:#3a6aa8;--coral:#c8402a;--lilac:#8a4ab0;--hud-bg:rgba(250,246,232,.97);--glow:#c8e08a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(115deg,rgba(106,74,34,.08) 0 2px,transparent 2px 16px)}
+body[data-theme="soil"] .hud{border-bottom:5px solid #6a4a22;box-shadow:0 3px 0 #4a7a2a}
+body[data-theme="soil"] .go{background:#4a7a2a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #2a2214}
+body[data-theme="soil"] .title-big,body[data-theme="soil"] .intro-logo b{color:#2a2214;text-shadow:3px 3px 0 #c8a870}
+/* blueprint: 우리 동네 바꾸기 — 도시 계획 도면 모눈 · 남색 선 · 주황 표시 */
+body[data-theme="blueprint"]{--board:#fffcf4;--board-2:#e8eef6;--board-3:#c8d4e4;--chalk:#1e2430;--chalk-dim:#5a6070;--yellow:#e0602a;--go-ink:#fff;--go-shadow:#1e2430;--mint:#2a8a5a;--big-ink:#1e2430;--big-shadow:#a8c8f0;--sky:#2a5aa8;--coral:#c8302a;--lilac:#7a5ab8;--hud-bg:rgba(255,252,244,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(rgba(42,90,168,.07) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(42,90,168,.07) 1px,transparent 1px) 0 0/20px 20px}
+body[data-theme="blueprint"] .hud{border-bottom:4px solid #2a5aa8;box-shadow:0 3px 0 #e0602a}
+body[data-theme="blueprint"] .go{background:#e0602a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1e2430}
+body[data-theme="blueprint"] .title-big,body[data-theme="blueprint"] .intro-logo b{color:#1e2430;text-shadow:3px 3px 0 #a8c8f0}
+/* orbit: 위성 좌표 관제 — 관제실 숯빛 · 호박색 글씨 · 청록 보조 */
+body[data-theme="orbit"]{--board:#12161c;--board-2:#1a2028;--board-3:#0a0d12;--chalk:#ffe6b8;--chalk-dim:#c8b48a;--yellow:#ffb43a;--go-ink:#1a1408;--go-shadow:#6a4a10;--mint:#7ad8c8;--big-ink:#ffe6b8;--big-shadow:#0a0d12;--sky:#7ad8c8;--coral:#ff5a4a;--lilac:#a88ae8;--hud-bg:rgba(18,22,28,.97);--glow:#ffb43a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(0deg,rgba(255,180,58,.05) 0 1px,transparent 1px 4px)}
+body[data-theme="orbit"] .hud{border-bottom:2px solid #ffb43a;box-shadow:0 0 12px rgba(255,180,58,.35)}
+body[data-theme="orbit"] .go{background:#ffb43a;color:#1a1408;border-radius:30px;box-shadow:0 0 16px rgba(255,180,58,.5)}
+body[data-theme="orbit"] .title-big,body[data-theme="orbit"] .intro-logo b{color:#ffe6b8;text-shadow:0 0 14px rgba(255,180,58,.75)}
+/* tessera: 기후 모자이크 — 모자이크 돌 · 테라코타 · 회반죽 */
+body[data-theme="tessera"]{--board:#fffaf0;--board-2:#f0e4cc;--board-3:#e0cca8;--chalk:#2a1e14;--chalk-dim:#6a5a48;--yellow:#b8502a;--go-ink:#fff;--go-shadow:#2a1e14;--mint:#2a7a5a;--big-ink:#2a1e14;--big-shadow:#d8a85a;--sky:#2a6a9a;--coral:#c8302a;--lilac:#7a5a9a;--hud-bg:rgba(255,250,240,.97);--glow:#d8a85a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:conic-gradient(from 45deg,rgba(184,80,42,.08) 25%,transparent 0 50%,rgba(42,122,90,.08) 0 75%,transparent 0) 0 0/24px 24px}
+body[data-theme="tessera"] .hud{border-bottom:5px solid #2a1e14;box-shadow:0 3px 0 #d8a85a}
+body[data-theme="tessera"] .go{background:#b8502a;color:#fff;border-radius:6px;box-shadow:0 4px 0 #2a1e14}
+body[data-theme="tessera"] .title-big,body[data-theme="tessera"] .intro-logo b{color:#2a1e14;text-shadow:3px 3px 0 #d8a85a,6px 6px 0 #2a7a5a}
+/* aerochart: 허브 공항 관제탑 — 항공 지도 종이 · 자홍 노선 · 남색 글씨 */
+body[data-theme="aerochart"]{--board:#f8faf6;--board-2:#e4eef0;--board-3:#cfe4ea;--chalk:#1e3050;--chalk-dim:#5a6a7a;--yellow:#c0307a;--go-ink:#fff;--go-shadow:#1e3050;--mint:#2a9a6a;--big-ink:#1e3050;--big-shadow:#ffd84a;--sky:#2a6ab8;--coral:#d0302a;--lilac:#8a4ab8;--hud-bg:rgba(248,250,246,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,transparent 0 9px,rgba(192,48,122,.08) 9px 10px,transparent 10px) 0 0/36px 36px}
+body[data-theme="aerochart"] .hud{border-bottom:4px solid #1e3050;box-shadow:0 3px 0 #c0307a}
+body[data-theme="aerochart"] .go{background:#c0307a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1e3050}
+body[data-theme="aerochart"] .title-big,body[data-theme="aerochart"] .intro-logo b{color:#1e3050;text-shadow:3px 3px 0 #ffd84a}
+/* street: 글로컬 버거 거리 — 벽돌 거리 · 간판 빨강 · 노란 테두리 */
+body[data-theme="street"]{--board:#fff8ec;--board-2:#f0e0c8;--board-3:#e0c8a8;--chalk:#2a1a14;--chalk-dim:#6a5040;--yellow:#d0402a;--go-ink:#fff;--go-shadow:#2a1a14;--mint:#2a9a5a;--big-ink:#2a1a14;--big-shadow:#ffd84a;--sky:#2a6ab8;--coral:#d0302a;--lilac:#8a4ab8;--hud-bg:rgba(255,248,236,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(rgba(160,80,50,.09) 2px,transparent 2px) 0 0/40px 20px,linear-gradient(90deg,rgba(160,80,50,.09) 2px,transparent 2px) 0 0/40px 40px}
+body[data-theme="street"] .hud{border-bottom:5px solid #d0402a;box-shadow:0 3px 0 #ffd84a}
+body[data-theme="street"] .go{background:#d0402a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #2a1a14}
+body[data-theme="street"] .title-big,body[data-theme="street"] .intro-logo b{color:#2a1a14;text-shadow:3px 3px 0 #ffd84a}
+/* railmap: 아시아 철도 놓기 — 옛 철도 지도 · 붉은 기관차 · 남색 */
+body[data-theme="railmap"]{--board:#fcf6e8;--board-2:#efe6d0;--board-3:#d8ccb0;--chalk:#2a2018;--chalk-dim:#6a5a48;--yellow:#c0382a;--go-ink:#fff;--go-shadow:#2a2018;--mint:#4a8a3a;--big-ink:#2a2018;--big-shadow:#c8d8a0;--sky:#2a4a7a;--coral:#c0382a;--lilac:#7a5a9a;--hud-bg:rgba(252,246,232,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(42,32,24,.1) 0 3px,transparent 3px 14px) 0 0/14px 6px}
+body[data-theme="railmap"] .hud{border-bottom:6px double #2a2018;box-shadow:0 3px 0 #c0382a}
+body[data-theme="railmap"] .go{background:#c0382a;color:#fff;border-radius:6px;box-shadow:0 4px 0 #2a2018}
+body[data-theme="railmap"] .title-big,body[data-theme="railmap"] .intro-logo b{color:#2a2018;text-shadow:3px 3px 0 #c8d8a0}
+/* postcard: 경관 사진가 — 여행 엽서 · 자주 · 흰 테두리 */
+body[data-theme="postcard"]{--board:#fffcf6;--board-2:#f4ece4;--board-3:#e4d4cc;--chalk:#2a1a2a;--chalk-dim:#6a5a6a;--yellow:#b0306a;--go-ink:#fff;--go-shadow:#2a1a2a;--mint:#2a8a6a;--big-ink:#2a1a2a;--big-shadow:#f0c060;--sky:#3a6aa8;--coral:#c8302a;--lilac:#7a4a9a;--hud-bg:rgba(255,252,246,.97);--glow:#f0c060;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(45deg,rgba(176,48,106,.07) 0 10px,transparent 10px 20px,rgba(58,106,168,.07) 20px 30px,transparent 30px 40px)}
+body[data-theme="postcard"] .hud{border-bottom:5px solid #b0306a;box-shadow:0 3px 0 #3a6aa8}
+body[data-theme="postcard"] .go{background:#b0306a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #2a1a2a}
+body[data-theme="postcard"] .title-big,body[data-theme="postcard"] .intro-logo b{color:#2a1a2a;text-shadow:3px 3px 0 #f0c060}
+/* tilework: 공존의 골목 — 페라나칸 타일 · 청록 · 금빛 */
+body[data-theme="tilework"]{--board:#fffaf0;--board-2:#f0e8d8;--board-3:#e0d4bc;--chalk:#1e2a2a;--chalk-dim:#5a6a6a;--yellow:#1a8a7a;--go-ink:#fff;--go-shadow:#1e2a2a;--mint:#1a8a7a;--big-ink:#1e2a2a;--big-shadow:#f0b030;--sky:#2a6ab8;--coral:#c8302a;--lilac:#7a5ab0;--hud-bg:rgba(255,250,240,.97);--glow:#f0b030;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(26,138,122,.12) 0 6px,transparent 7px) 0 0/28px 28px,radial-gradient(circle at 0 0,rgba(240,176,48,.12) 0 8px,transparent 9px) 0 0/28px 28px}
+body[data-theme="tilework"] .hud{border-bottom:5px solid #1a8a7a;box-shadow:0 3px 0 #f0b030}
+body[data-theme="tilework"] .go{background:#1a8a7a;color:#fff;border-radius:10px;box-shadow:0 4px 0 #1e2a2a}
+body[data-theme="tilework"] .title-big,body[data-theme="tilework"] .intro-logo b{color:#1e2a2a;text-shadow:3px 3px 0 #f0b030}
+/* census: 인구 피라미드 시계 — 통계 보고서 · 파랑(남) · 주황빨강(여) */
+body[data-theme="census"]{--board:#faf8f0;--board-2:#f2efe4;--board-3:#ddd8c8;--chalk:#1e2440;--chalk-dim:#5a6080;--yellow:#d0503a;--go-ink:#fff;--go-shadow:#1e2440;--mint:#2a8a4a;--big-ink:#1e2440;--big-shadow:#9ab8e8;--sky:#3a6ab8;--coral:#d0503a;--lilac:#8a5ab0;--hud-bg:rgba(250,248,240,.97);--glow:#9ab8e8;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:linear-gradient(90deg,rgba(58,106,184,.1) 0 50%,rgba(208,80,58,.1) 50% 100%) 0 0/100% 8px}
+body[data-theme="census"] .hud{border-bottom:5px solid #1e2440;box-shadow:0 3px 0 #d0503a}
+body[data-theme="census"] .go{background:#d0503a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1e2440}
+body[data-theme="census"] .title-big,body[data-theme="census"] .intro-logo b{color:#1e2440;text-shadow:3px 3px 0 #9ab8e8}
+/* harbor: 부산항 크레인 — 항구 하늘 · 크레인 주황 · 남색 */
+body[data-theme="harbor"]{--board:#fafaf6;--board-2:#e8eef2;--board-3:#c8d4dc;--chalk:#1a2430;--chalk-dim:#5a6070;--yellow:#e0602a;--go-ink:#fff;--go-shadow:#1a2430;--mint:#2a8a5a;--big-ink:#1a2430;--big-shadow:#ffd84a;--sky:#3a7aa8;--coral:#c8302a;--lilac:#8a4ab8;--hud-bg:rgba(250,250,246,.97);--glow:#ffd84a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(90deg,rgba(224,96,42,.1) 0 30px,rgba(58,106,184,.1) 30px 60px,rgba(42,138,90,.1) 60px 90px) 0 0/90px 14px}
+body[data-theme="harbor"] .hud{border-bottom:5px solid #e0602a;box-shadow:0 3px 0 #1a2430}
+body[data-theme="harbor"] .go{background:#e0602a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1a2430}
+body[data-theme="harbor"] .title-big,body[data-theme="harbor"] .intro-logo b{color:#1a2430;text-shadow:3px 3px 0 #ffd84a}
+/* airmail: 편서풍 종이비행기 — 항공 우편 빨강 · 파랑 줄 · 종이 */
+body[data-theme="airmail"]{--board:#fffdf6;--board-2:#eef2f8;--board-3:#d0dcec;--chalk:#1a2a4a;--chalk-dim:#5a6a80;--yellow:#c8302a;--go-ink:#fff;--go-shadow:#1a2a4a;--mint:#3a8a4a;--big-ink:#1a2a4a;--big-shadow:#9ac0e0;--sky:#2a5aa8;--coral:#c8302a;--lilac:#7a5ab0;--hud-bg:rgba(255,253,246,.97);--glow:#9ac0e0;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:repeating-linear-gradient(135deg,rgba(200,48,42,.12) 0 12px,transparent 12px 24px,rgba(42,90,168,.12) 24px 36px,transparent 36px 48px)}
+body[data-theme="airmail"] .hud{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(135deg,#c8302a 0 12px,#fffdf6 12px 24px,#2a5aa8 24px 36px,#fffdf6 36px 48px) 6}
+body[data-theme="airmail"] .go{background:#c8302a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #1a2a4a}
+body[data-theme="airmail"] .title-big,body[data-theme="airmail"] .intro-logo b{color:#1a2a4a;text-shadow:3px 3px 0 #9ac0e0}
+/* sepia: 그때와 지금, 유럽 도시 — 옛 엽서 세피아 · 자주 소인 */
+body[data-theme="sepia"]{--board:#fdfaf2;--board-2:#efe6d4;--board-3:#dcccb0;--chalk:#2a2018;--chalk-dim:#6a5a50;--yellow:#8a3a6a;--go-ink:#fff;--go-shadow:#2a2018;--mint:#3a8a5a;--big-ink:#2a2018;--big-shadow:#d8b878;--sky:#2a6ab8;--coral:#c8302a;--lilac:#8a3a6a;--hud-bg:rgba(253,250,242,.97);--glow:#d8b878;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 30% 30%,rgba(138,106,58,.12) 0 2px,transparent 3px) 0 0/18px 18px}
+body[data-theme="sepia"] .hud{border-bottom:5px solid #8a6a3a;box-shadow:0 3px 0 #8a3a6a}
+body[data-theme="sepia"] .go{background:#8a3a6a;color:#fff;border-radius:8px;box-shadow:0 4px 0 #2a2018}
+body[data-theme="sepia"] .title-big,body[data-theme="sepia"] .intro-logo b{color:#2a2018;text-shadow:3px 3px 0 #d8b878}
+/* greencity: 탄소 제로 도시 — 초록 도시 · 숲 · 노란 강조 */
+body[data-theme="greencity"]{--board:#f6fcf4;--board-2:#e8f2e4;--board-3:#c8dcc0;--chalk:#1a2e22;--chalk-dim:#4a6a5a;--yellow:#2a8a4a;--go-ink:#fff;--go-shadow:#1a2e22;--mint:#2a8a4a;--big-ink:#1a2e22;--big-shadow:#ffe08a;--sky:#2a6ab8;--coral:#c8302a;--lilac:#7a5ab0;--hud-bg:rgba(246,252,244,.97);--glow:#ffe08a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 40%,rgba(42,138,74,.13) 0 7px,transparent 8px) 0 0/26px 26px}
+body[data-theme="greencity"] .hud{border-bottom:5px solid #2a8a4a;box-shadow:0 3px 0 #ffe08a}
+body[data-theme="greencity"] .go{background:#2a8a4a;color:#fff;border-radius:12px;box-shadow:0 4px 0 #1a2e22}
+body[data-theme="greencity"] .title-big,body[data-theme="greencity"] .intro-logo b{color:#1a2e22;text-shadow:3px 3px 0 #ffe08a}
+/* transit: 국경 없는 트럭 — 유럽기 남색 · 별 노랑 · 도로 표지판 */
+body[data-theme="transit"]{--board:#fff;--board-2:#e4ebff;--board-3:#b8c6f0;--chalk:#10204a;--chalk-dim:#4a5a8a;--yellow:#1a3a9a;--go-ink:#10204a;--go-shadow:#10204a;--mint:#2a9a5a;--big-ink:#1a3a9a;--big-shadow:#ffd21a;--sky:#1a3a9a;--coral:#c8302a;--lilac:#7a5ab0;--hud-bg:rgba(255,255,255,.97);--glow:#ffd21a;
+  --f-display:'Black Han Sans','Do Hyeon',sans-serif;--pattern:radial-gradient(circle at 50% 50%,rgba(255,210,26,.5) 0 3px,transparent 4px) 0 0/34px 34px}
+body[data-theme="transit"] .hud{border-bottom:5px solid #1a3a9a;box-shadow:0 3px 0 #ffd21a}
+body[data-theme="transit"] .go{background:#ffd21a;color:#10204a;border-radius:12px;box-shadow:0 4px 0 #10204a}
+body[data-theme="transit"] .title-big,body[data-theme="transit"] .intro-logo b{color:#1a3a9a;text-shadow:3px 3px 0 #ffd21a}

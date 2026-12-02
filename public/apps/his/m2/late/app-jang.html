@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 장돌뱅이의 열흘</title>
+<meta name="description" content="5일장 장날을 따라 고을 장터를 도는 보부상이 되어, 상평통보로 사고팔며 대동법 공인의 주문을 맞추고 세도 정치의 수탈을 피해 열흘 동안 돈을 모으는 길 짜기 · 시간 관리 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.bj-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.bj-ui > *{pointer-events:auto}
+.bj-top{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;pointer-events:none!important}
+.bj-chip{background:#faf4e6;border:2px solid #2c2418;border-radius:10px;padding:5px 10px;font:700 14px var(--f-body);color:#2c2418;box-shadow:3px 3px 0 rgba(44,36,24,.25);display:flex;align-items:center;gap:8px}
+.bj-chip small{font-weight:500;color:#6e5f45;font-size:12px}
+.bj-cal{display:flex;gap:3px}
+.bj-cal span{width:24px;height:30px;border-radius:5px;border:1.5px solid #2c2418;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 11px/1.05 var(--f-body);background:#fff8ea;color:#6e5f45}
+.bj-cal span i{font-style:normal;font-size:9px;font-weight:500}
+.bj-cal span.today{background:#c2452d;color:#fff8ea}
+.bj-cal span.past{opacity:.4}
+.bj-shop{position:absolute;right:10px;bottom:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 110px);overflow:auto;background:#faf4e6;border:2px solid #2c2418;border-radius:12px;box-shadow:4px 4px 0 rgba(44,36,24,.3);padding:10px 12px;color:#2c2418}
+.bj-shop[hidden]{display:none}
+.bj-shop h4{margin:0 0 2px;font:400 19px var(--f-display);display:flex;align-items:center;gap:8px}
+.bj-shop h4 small{font:500 12px var(--f-body);color:#6e5f45}
+.bj-shop .note{font-size:12px;color:#6e5f45;margin:0 0 6px;line-height:1.45}
+.bj-shop table{width:100%;border-collapse:collapse;font-size:13px}
+.bj-shop td{padding:3px 2px;border-top:1px dashed #dccfb2;vertical-align:middle}
+.bj-shop td.n{font-weight:700;white-space:nowrap}
+.bj-shop td.p{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.bj-shop td.p.cheap{color:#3f7a5a;font-weight:700}.bj-shop td.p.dear{color:#c2452d;font-weight:700}
+.bj-shop button{border:1.5px solid #2c2418;border-radius:7px;background:#fff8ea;font:700 12px var(--f-body);padding:4px 8px;min-height:34px;min-width:44px;color:#2c2418}
+.bj-shop button.buy{background:#f0d48a}.bj-shop button.sell{background:#bfe0c9}
+.bj-shop button:disabled{opacity:.35}
+.bj-shop .order{margin-top:8px;padding:7px 9px;border-radius:8px;background:#e6eef6;border:1.5px solid #2f5f8a;font-size:12px;line-height:1.45}
+.bj-shop .order button{margin-top:4px;background:#2f5f8a;color:#fff8ea;border-color:#1d3c5a}
+.bj-shop .wide{width:100%;margin-top:8px;background:#2c2418;color:#fff8ea;min-height:40px}
+@media (max-width:600px){.bj-top{gap:5px}.bj-chip{padding:3px 7px;font-size:12px}.bj-cal span{width:20px;height:26px;font-size:10px}.bj-shop{left:8px;right:8px;width:auto;bottom:8px;max-height:35%;padding:8px 10px}.bj-shop .note{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 장돌뱅이의 열흘 (역사② 5단원 2차시 · 9역12-01) — 길 짜기 · 시간 관리 장사 =====================
+   착안(원리만): 장사 · 경영 게임의 '싼 곳에서 사서 비싼 곳에 판다', 시간 관리 게임의 '하루 시간은 정해져 있다 — 어느 길로 갈까'.
+   역사 지식이 곧 규칙(지시 14):
+   · 장시(5일장): 고을마다 닷새에 한 번 서는 장이 이웃 고을과 날짜를 엇갈려 열린다(1 · 6일, 2 · 7일 …). 보부상은 이 장날을 따라 돌았다.
+   · 상평통보: 숙종 때부터 널리 쓰인 동전 — 게임의 돈(냥).
+   · 모내기법으로 쌀이 넉넉해지고, 목화 · 담배 · 인삼 같은 상품 작물을 길러 팔았다. 유기(놋그릇) 같은 수공업품도 장에 나왔다.
+   · 대동법: 특산물 대신 쌀 · 베 · 돈으로 세금을 걷고, 공인이 관청에 필요한 물건을 사서 바쳤다 — 공인의 주문.
+   · 세도 정치: 몇몇 가문이 권력을 쥐자 삼정(전정 · 군정 · 환곡)이 문란해져 수탈이 심해졌다 — 엿새째부터 길목 수탈 · 환곡 독촉.
+   모형의 한계: 고을과 장터는 가상의 한 고을 둘레이고, 값은 게임을 위해 정한 것이다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const GOODS = [['쌀', 4], ['면포', 6], ['소금', 3], ['담배', 7], ['인삼', 18], ['유기', 12]];   /* 이름, 기준 값(냥) */
+const MK = [   /* 장터: 이름, 장날(일의 자리), x, y(0~1), 많이 나는 것, 많이 찾는 것, 설명 */
+  {id: 'eup', name: '읍내장', days: [1, 6], x: .48, y: .46, make: ['유기'], want: ['소금', '담배'], note: '관아가 있는 고을의 큰 장. 놋그릇(유기) 공방이 모여 있다'},
+  {id: 'po', name: '포구장', days: [2, 7], x: .14, y: .72, make: ['소금'], want: ['쌀', '면포'], note: '바닷가 포구. 염전에서 소금을 굽는다'},
+  {id: 'go', name: '고개장', days: [3, 8], x: .74, y: .66, make: ['담배'], want: ['쌀', '소금'], note: '고갯마루 장. 밭에 담배를 길러 내다 판다(상품 작물)'},
+  {id: 'deul', name: '들녘장', days: [4, 9], x: .36, y: .84, make: ['쌀', '면포'], want: ['유기', '소금'], note: '모내기법 덕에 쌀이 넉넉한 들판. 목화로 면포도 짠다'},
+  {id: 'san', name: '산골장', days: [5, 0], x: .84, y: .2, make: ['인삼'], want: ['소금', '면포', '쌀'], note: '깊은 산골. 인삼을 밭에서 기른다(가삼)'},
+  {id: 'kyeong', name: '경강', days: 'all', x: .1, y: .14, make: [], want: ['인삼', '유기', '담배'], note: '한양 한강 나루. 경강 상인 · 시전이 늘 문을 연다 — 멀지만 값이 좋다'}];
+const ROADS = [['eup', 'po', 6], ['eup', 'deul', 4], ['eup', 'go', 4], ['eup', 'san', 6], ['eup', 'kyeong', 7], ['po', 'deul', 4], ['deul', 'go', 5], ['go', 'san', 5], ['po', 'kyeong', 7]];   /* 걷는 시간(시간) */
+const HOUR = 1.5;   /* 게임 1시간 = 1.5초 */
+const PEDDLER = {hat: 'none', coat: 'po', robe: '#efe6d2', trim: '#2f5f8a', sash: '#c2452d', beard: 'short', face: 'happy'};
+const app = AppKit({
+  id: 'm2-jang', theme: 'bojagi', immersive: true, dark: false, back: '../index.html#u5',
+  title: '장돌뱅이의 열흘', unit: '역사② 5단원 2차시 · 경제의 변화와 세도 정치',
+  lead: '조선 후기, 고을마다 닷새에 한 번씩 장이 섰습니다. 장날을 따라 고을을 도는 보부상이 되어, 싼 곳에서 사고 비싼 곳에 팔아 열흘 동안 상평통보를 모으세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, PEDDLER)),
+    say: ['나는 패랭이에 목화송이를 단 보부상이오!', '오늘은 몇 일? 장날인 장터를 찾아가야 해.', '대동법의 공인 주문도 놓치지 말자고!'],
+    symbols: ['常平通寶', '場市', '五日場', '褓負商', '大同法', '貢人', '三政']},
+  modes: [{key: 'ten', name: '열흘 장돌림', desc: '1~10일 · 목표 110냥', icon: '🎒'},
+          {key: 'five', name: '닷새 맛보기', desc: '1~5일 · 목표 55냥 · 수탈 없음', icon: '🪙'}],
+  howto: ['위 <b>달력</b>에서 오늘이 몇 일인지 보고, <b>오늘 장이 서는 장터</b>(깃발이 오른 곳)로 가요.', '지도에서 <b>이웃 장터</b>를 누르면 길을 따라 걸어가요. 걷는 동안 시간이 흘러요(해가 지면 주막에서 자요).', '장이 서면 오른쪽 아래에서 <b>사고 · 팔기</b>. 초록 값은 싸고, 빨간 값은 비싸요. 지게에는 8짐까지.', '<b>공인의 주문</b>(대동법)을 맞추면 큰돈! 엿새째부터는 <b>세도 정치의 수탈</b>을 조심해요.'],
+  recap: '<b>조선 후기 경제의 변화</b>: <b>모내기법</b>이 널리 퍼져 쌀 생산이 늘고, 목화 · 담배 · 인삼 같은 <b>상품 작물</b>을 길러 팔았다. 고을마다 <b>장시</b>(대개 5일장)가 서로 날짜를 엇갈려 열렸고, <b>보부상</b>이 장날을 따라 돌며 물건을 날랐다. <b>대동법</b>으로 특산물 대신 쌀 · 베 · 돈을 걷자 관청에 물건을 사서 바치는 <b>공인</b>이 생겼고, <b>상평통보</b>가 널리 쓰였다. 송상 · 만상 · 경강 상인 같은 <b>사상</b>도 크게 성장했다.<br><b>세도 정치</b>: 순조 · 헌종 · 철종 때 몇몇 가문이 권력을 독차지하자 관직을 사고팔고, <b>삼정(전정 · 군정 · 환곡)</b>이 문란해져 백성의 삶이 어려워졌다.<br><small>모형의 한계: 고을과 장터는 가상의 한 고을 둘레이고, 값은 게임을 위해 정했습니다.</small>',
+  startLabel: '지게를 지다'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'bj-ui'}); app.stage.appendChild(ui);
+const top = app.el('div', {class: 'bj-top'}); ui.appendChild(top);
+const shop = app.el('div', {class: 'bj-shop', hidden: ''}); ui.appendChild(shop);
+shop.addEventListener('pointerdown', e => e.stopPropagation());
+
+/* ---------- 상태 ---------- */
+let G = null;
+const mk = id => MK.find(m => m.id === id);
+const roadOf = (a, b) => ROADS.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+const openOn = (m, day) => m.days === 'all' || m.days.includes(day % 10);
+function newGame(mode){
+  G = {mode, days: mode === 'ten' ? 10 : 5, goal: mode === 'ten' ? 110 : 55, day: 1, hour: 6, money: 20, cap: 8, bag: {}, at: 'eup', walk: null, over: false, log: [], taxPaid: 0, orderDone: 0, sleep: 0, donkey: false, fx: [],
+    price: {}, orders: [], toll: new Set(), hwangok: false};
+  MK.forEach(m => { G.price[m.id] = {}; GOODS.forEach(([g, base]) => { G.price[m.id][g] = base * (m.make.includes(g) ? .55 : m.want.includes(g) ? 1.45 : 1.05) * (m.id === 'kyeong' ? (m.want.includes(g) ? 1.15 : 1.1) : 1); }); });
+  GOODS.forEach(([g]) => G.bag[g] = 0);
+  buildSide(); renderTop(); renderShop(); app.toast('오늘은 1일 — 읍내장이 서는 날! 놋그릇(유기)이 싸요', 'info');
+}
+const load = () => Object.values(G.bag).reduce((a, b) => a + b, 0);
+const buyP = (m, g) => Math.max(1, Math.round(G.price[m][g] * 1.08));
+const sellP = (m, g) => Math.max(1, Math.round(G.price[m][g] * .92));
+/* ---------- 사건 (교과 내용) ---------- */
+function dayEvents(){
+  if (G.day === 2 && !G.orders.length) addOrder({who: '선혜청 공인', good: '면포', n: 4, by: 6, at: 'eup', pay: 1.9, note: '대동법으로 세금을 쌀 · 베 · 돈으로 걷자, 공인이 관청에 필요한 물건을 사서 바쳤다'});
+  if (G.day === 4 && G.days === 10) addOrder({who: '호조 공인', good: '소금', n: 5, by: 9, at: 'kyeong', pay: 2.2, note: '공인은 관청에서 값을 미리 받고 물건을 사 모아 바쳤다'});
+  if (G.day === 6 && G.days === 10) { G.toll.add('eup-go'); G.toll.add('eup-san'); app.toast('세도 정치! 고개 · 산골로 가는 길목에서 관리가 길세를 뜯는다 (지날 때 6냥)', 'bad'); G.log.push('세도 가문이 관직을 사고팔자, 수령 · 아전의 수탈이 심해졌다'); }
+  if (G.day === 8 && G.days === 10) { G.hwangok = true; app.toast('환곡 독촉! 봄에 빌려준 적도 없는 곡식을 갚으라 한다 — 쌀 2짐 또는 10냥', 'bad'); }
+}
+function addOrder(o){ o.done = false; G.orders.push(o); app.toast(`${o.who}의 주문: ${o.good} ${o.n}짐을 ${o.by}일까지 ${mk(o.at).name}으로 (값 ${o.pay}배)`, 'info'); }
+/* ---------- 걷기 ---------- */
+app.pointer({tap(x, y){ if (!G || G.over || G.walk) return; const m = MK.map(m => ({m, d: Math.hypot(m.x * V.w + V.ox - x, m.y * V.h + V.oy - y)})).sort((a, b) => a.d - b.d)[0]; if (!m || m.d > 46) return; go(m.m.id); }});
+function go(to){ if (G.walk || to === G.at) return; const r = roadOf(G.at, to); if (!r) { app.toast(`${mk(to).name}까지 바로 가는 길이 없어요 — 이웃 장터를 거쳐 가요`, 'info'); app.sfx.bad(); return; }
+  const key = [G.at, to].sort().join('-'), tk = ['eup-go', 'eup-san'].find(k => k.split('-').sort().join('-') === key);
+  if (tk && G.toll.has(tk)) { if (G.money < 6) { app.toast('길세(6냥)가 없어 지나갈 수 없어요', 'bad'); return; } G.money -= 6; G.taxPaid += 6; app.toast('길목에서 길세 6냥을 뜯겼다 (삼정의 문란 · 수탈)', 'bad'); }
+  G.walk = {from: G.at, to, f: 0, hrs: r[2] * (G.donkey ? .75 : 1)}; shop.hidden = true; app.sfx.whoosh(); }
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life);
+  if (G.sleep > 0) { G.sleep -= dt; if (G.sleep <= 0) newDay(); return; }
+  const h = dt / HOUR; G.hour += h;
+  if (G.walk) { G.walk.f += h / G.walk.hrs; if (G.walk.f >= 1) { G.at = G.walk.to; G.walk = null; arrive(); } }
+  if (G.hour >= 18) { G.sleep = 1.6; G.money = Math.max(0, G.money - 1); G.fx.push({k: 'night', t: 0, life: 1.6}); if (!G.walk) shop.hidden = true; return; }
+  /* 값은 천천히 제자리로 */
+  MK.forEach(m => GOODS.forEach(([g, base]) => { const tgt = base * (m.make.includes(g) ? .55 : m.want.includes(g) ? 1.45 : 1.05) * (m.id === 'kyeong' ? (m.want.includes(g) ? 1.15 : 1.1) : 1); G.price[m.id][g] += (tgt - G.price[m.id][g]) * dt * .02; }));
+  if (Math.floor(G.hour * 2) !== G._h) { G._h = Math.floor(G.hour * 2); renderTop(); if (!shop.hidden) renderShop(); } };
+function newDay(){ G.day++; G.hour = 6; if (G.day > G.days) return end(); dayEvents(); const today = MK.filter(m => m.days !== 'all' && openOn(m, G.day)).map(m => m.name).join(', ');
+  app.toast(`${G.day}일 아침 — 오늘 장: ${today} (경강은 늘)`, 'info'); renderTop(); if (!G.walk) arrive(); }
+function arrive(){ const m = mk(G.at); renderTop(); renderShop(); if (openOn(m, G.day)) app.sfx.pop(); }
+/* ---------- 장터 패널 ---------- */
+function renderShop(){ if (!G || G.walk || G.sleep > 0) { shop.hidden = true; return; } const m = mk(G.at), open = openOn(m, G.day); shop.hidden = false;
+  const ord = G.orders.filter(o => !o.done && o.at === m.id);
+  let h = `<h4>${m.name} <small>${m.days === 'all' ? '날마다' : m.days.map(d => d || 10).join(' · ') + '일 장'}</small></h4><p class="note">${m.note}</p>`;
+  if (!open) { const nx = nextOpen(m); h += `<p class="note"><b>오늘(${G.day}일)은 장이 안 서요.</b> 다음 장날: ${nx}일. 지도에서 이웃 장터를 눌러 떠나요.</p>`; }
+  else { h += `<table>${GOODS.map(([g]) => { const b = buyP(m.id, g), s = sellP(m.id, g), base = GOODS.find(x => x[0] === g)[1];
+      return `<tr><td class="n">${g} <small>(${G.bag[g]})</small></td><td class="p ${b < base * .8 ? 'cheap' : ''}">살 ${b}</td><td><button class="buy" data-b="${g}" ${G.money < b || load() >= G.cap ? 'disabled' : ''}>사기</button></td><td class="p ${s > base * 1.25 ? 'dear' : ''}">팔 ${s}</td><td><button class="sell" data-s="${g}" ${G.bag[g] ? '' : 'disabled'}>팔기</button></td></tr>`; }).join('')}</table>`;
+    if (!G.donkey && m.id === 'eup') h += `<button type="button" class="wide" id="bjDonkey" ${G.money < 40 ? 'disabled' : ''}>나귀 사기 40냥 — 지게 16짐 · 걸음 빨라짐</button>`; }
+  ord.forEach(o => { h += `<div class="order"><b>${o.who}</b>: ${o.good} ${o.n}짐 (가진 것 ${G.bag[o.good]}) · ${o.by}일까지 · 값 ${o.pay}배<br><small>${o.note}</small><br><button type="button" data-o="${G.orders.indexOf(o)}" ${G.bag[o.good] >= o.n && G.day <= o.by ? '' : 'disabled'}>바치기</button></div>`; });
+  if (G.hwangok) h += `<div class="order" style="background:#f6e0da;border-color:#c2452d"><b>환곡 독촉</b>: 쌀 2짐 또는 10냥을 내야 해요.<br><button type="button" id="bjHw1" ${G.bag['쌀'] >= 2 ? '' : 'disabled'}>쌀 2짐 내기</button> <button type="button" id="bjHw2" ${G.money >= 10 ? '' : 'disabled'}>10냥 내기</button></div>`;
+  shop.innerHTML = h;
+  shop.querySelectorAll('[data-b]').forEach(b => b.onclick = () => trade(b.dataset.b, 1));
+  shop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => trade(b.dataset.s, -1));
+  shop.querySelectorAll('[data-o]').forEach(b => b.onclick = () => deliver(G.orders[+b.dataset.o]));
+  const dk = shop.querySelector('#bjDonkey'); if (dk) dk.onclick = () => { if (G.money < 40) return; G.money -= 40; G.donkey = true; G.cap = 16; app.sfx.win(); app.toast('나귀를 샀다! 지게 16짐, 걸음이 빨라졌다', 'good'); renderShop(); renderTop(); };
+  const h1 = shop.querySelector('#bjHw1'), h2 = shop.querySelector('#bjHw2'); if (h1) { h1.onclick = () => { G.bag['쌀'] -= 2; G.hwangok = false; G.taxPaid += 8; app.toast('쌀 2짐을 환곡으로 뜯겼다', 'bad'); renderShop(); }; h2.onclick = () => { G.money -= 10; G.hwangok = false; G.taxPaid += 10; app.toast('10냥을 환곡으로 뜯겼다', 'bad'); renderShop(); renderTop(); }; } }
+function nextOpen(m){ for (let d = G.day + 1; d <= G.day + 5; d++) if (openOn(m, d)) return d; return '-'; }
+function trade(g, dir){ const m = G.at; if (!openOn(mk(m), G.day)) return;
+  if (dir > 0) { const p = buyP(m, g); if (G.money < p || load() >= G.cap) return; G.money -= p; G.bag[g]++; G.price[m][g] *= 1.07; app.sfx.tick(); }
+  else { if (!G.bag[g]) return; const p = sellP(m, g); G.money += p; G.bag[g]--; G.price[m][g] *= .93; app.sfx.drip(); G.fx.push({k: 'coin', t: 0, life: .8, x: mk(m).x, y: mk(m).y, s: `+${p}`}); }
+  if (G.hwangok && G.day >= 9 && Math.random() < .1) {} renderShop(); renderTop(); }
+function deliver(o){ if (!o || o.done || G.bag[o.good] < o.n || G.day > o.by) return; const pay = Math.round(GOODS.find(x => x[0] === o.good)[1] * o.pay * o.n); G.bag[o.good] -= o.n; G.money += pay; o.done = true; G.orderDone++; app.sfx.win(); app.confetti(40); app.toast(`${o.who}에게 바쳤다! +${pay}냥`, 'good'); renderShop(); renderTop(); }
+/* ---------- 위 줄 ---------- */
+function renderTop(){ if (!G) return; const hh = Math.floor(G.hour), mm = G.hour - hh >= .5 ? '30' : '00';
+  const cal = Array.from({length: G.days}, (_, i) => i + 1).map(d => { const ms = MK.filter(m => m.days !== 'all' && openOn(m, d)); return `<span class="${d === G.day ? 'today' : d < G.day ? 'past' : ''}" title="${d}일: ${ms.map(m => m.name).join(', ')}">${d}<i>${ms[0] ? ms[0].name[0] : ''}</i></span>`; }).join('');
+  top.innerHTML = `<div class="bj-chip">🪙 <b>${Math.floor(G.money)}냥</b><small>목표 ${G.goal}</small></div><div class="bj-chip">🎒 ${load()}/${G.cap}짐</div><div class="bj-chip">☀ ${G.day}일 ${hh}:${mm}</div><div class="bj-chip bj-cal" aria-label="장날 달력">${cal}</div>`; }
+function end(){ if (G.over) return; G.over = true; shop.hidden = true;
+  const worth = Math.round(G.money + GOODS.reduce((s, [g, b]) => s + G.bag[g] * b * .5, 0)), k = 'm2-jang:best-' + G.mode, prev = app.store.get(k, 0); if (worth > prev) app.store.set(k, worth);
+  const stars = worth >= G.goal * 1.4 ? 3 : worth >= G.goal ? 2 : 1;
+  app.finish({stars, title: worth >= G.goal ? '장돌림 성공!' : '장돌림을 마쳤다', summary: `가진 돈 ${Math.floor(G.money)}냥 (남은 짐 반값 쳐서 ${worth}냥) · 목표 ${G.goal}냥${prev ? ` · 이 기기 최고 ${prev}냥` : ''}.<br>공인 주문 ${G.orderDone}건 · 수탈로 잃은 것 ${G.taxPaid}냥 · ${G.donkey ? '나귀 장만' : '지게 하나'}.<br>장시가 날짜를 엇갈려 열린 덕분에 보부상은 날마다 장을 찾아다닐 수 있었다. 그러나 세도 정치 아래 <b>삼정의 문란</b>은 백성과 상인을 함께 괴롭혔다.`}); }
+/* ---------- 그리기 ---------- */
+const V = {w: 0, h: 0, ox: 0, oy: 0};
+let baseCv = null, baseKey = '';
+function layout(w, h){ const por = h > w * 1.05; V.ox = por ? 34 : 24; V.oy = por ? 122 : 70; V.w = w - (por ? 68 : 48) - (por ? 0 : 340); V.h = h - V.oy - (por ? h * .36 + 20 : 24); }
+const P = id => { const m = mk(id); return [V.ox + m.x * V.w, V.oy + m.y * V.h]; };
+function base(w, h){ const key = w + 'x' + h; if (baseKey === key) return baseCv; baseKey = key; const cv = baseCv || (baseCv = document.createElement('canvas')), d = devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); const r = D.rng(4);
+  /* 조각보 들판 */ const cols = ['#d8e3b4', '#cfe0c0', '#e8d9a8', '#dfe8c8', '#e9dcc0'];
+  for (let k = 0; k < 140; k++) { const x = V.ox + r() * V.w, y = V.oy + r() * V.h, s = 30 + r() * 60; g.fillStyle = cols[k % 5]; g.globalAlpha = .55; g.fillRect(x, y, s, s * (.6 + r() * .5)); g.globalAlpha = .25; g.strokeStyle = '#8a7a50'; g.strokeRect(x, y, s, s * .6); }
+  g.globalAlpha = 1;
+  /* 바다(왼쪽 아래) */ g.fillStyle = '#9cc3d6'; g.beginPath(); g.moveTo(0, V.oy + V.h * .55); g.bezierCurveTo(V.ox + V.w * .1, V.oy + V.h * .6, V.ox + V.w * .02, V.oy + V.h * .82, V.ox + V.w * .12, h); g.lineTo(0, h); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 8; k++) { const y = V.oy + V.h * (.65 + k * .05); g.beginPath(); g.arc(V.ox + 4 + (k % 3) * 14, y, 6, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  /* 강(한강 쪽) */ g.strokeStyle = '#9cc3d6'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, V.oy + V.h * .22); g.bezierCurveTo(V.ox + V.w * .2, V.oy + V.h * .1, V.ox + V.w * .35, V.oy + V.h * .3, V.ox + V.w * .6, V.oy - 10); g.stroke();
+  /* 산(오른쪽 위) */ for (let k = 0; k < 9; k++) { const x = V.ox + V.w * (.6 + (k % 5) * .09), y = V.oy + V.h * (.08 + Math.floor(k / 5) * .2) + (k % 2) * 14, s = 34 + (k % 3) * 10; g.fillStyle = '#7f9c6a'; g.strokeStyle = '#2c2418'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - s, y + s * .6); g.quadraticCurveTo(x - s * .2, y - s * .9, x, y - s * .8); g.quadraticCurveTo(x + s * .3, y - s * .9, x + s, y + s * .6); g.closePath(); g.fill(); g.stroke(); }
+  /* 길 */ ROADS.forEach(([a, b, hrs]) => { const [x1, y1] = P(a), [x2, y2] = P(b); g.strokeStyle = '#b89a6a'; g.lineWidth = 7; g.setLineDash([]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = '#efe6d2'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
+    D.text(g, `${hrs}시간`, (x1 + x2) / 2, (y1 + y2) / 2 - 8, {size: 11, weight: 700, color: '#6e5f45', stroke: '#efe6d2', strokeW: 3}); });
+  return cv; }
+function market(g, m, t){ const [x, y] = P(m.id), open = openOn(m, G.day), here = G.at === m.id && !G.walk;
+  if (open) D.glow(g, x, y, 54, '240,212,138', .6);
+  /* 초가 · 기와 몇 채 */ [[-26, -6, '#c9a35a'], [22, -10, '#c9a35a'], [0, -22, m.id === 'eup' || m.id === 'kyeong' ? '#4a4a50' : '#c9a35a']].forEach(([dx, dy, rc]) => { g.fillStyle = '#fff8ea'; g.strokeStyle = '#2c2418'; g.lineWidth = 1.2; g.fillRect(x + dx - 11, y + dy - 2, 22, 12); g.strokeRect(x + dx - 11, y + dy - 2, 22, 12); g.fillStyle = rc; g.beginPath(); g.moveTo(x + dx - 15, y + dy); g.quadraticCurveTo(x + dx, y + dy - 14, x + dx + 15, y + dy); g.closePath(); g.fill(); g.stroke(); });
+  if (open) { /* 차일(천막)과 장꾼 */ const tc = ['#c2452d', '#2f5f8a', '#f0b23a'];
+    for (let k = 0; k < 3; k++) { const tx = x - 26 + k * 26, ty = y + 18; g.fillStyle = tc[k]; g.beginPath(); g.moveTo(tx - 12, ty); g.lineTo(tx, ty - 10); g.lineTo(tx + 12, ty); g.closePath(); g.fill(); g.strokeStyle = '#2c2418'; g.stroke(); g.beginPath(); g.moveTo(tx - 10, ty); g.lineTo(tx - 10, ty + 8); g.moveTo(tx + 10, ty); g.lineTo(tx + 10, ty + 8); g.stroke(); }
+    for (let k = 0; k < 7; k++) { const px = x - 32 + k * 10 + Math.sin(t * 2 + k) * 3, py = y + 34 + (k % 2) * 4; g.fillStyle = ['#fff8ea', '#e6eef6', '#f6e0da'][k % 3]; g.beginPath(); g.ellipse(px, py, 3.5, 5, 0, 0, TAU); g.fill(); g.strokeStyle = '#2c2418'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#e8c09a'; g.beginPath(); g.arc(px, py - 7, 2.6, 0, TAU); g.fill(); g.fillStyle = '#2c2418'; g.beginPath(); g.arc(px, py - 8, 2.7, Math.PI, 0); g.fill(); }
+    g.strokeStyle = '#2c2418'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 36, y + 8); g.lineTo(x + 36, y - 34); g.stroke(); g.fillStyle = '#c2452d'; g.beginPath(); g.moveTo(x + 36, y - 34); g.quadraticCurveTo(x + 48, y - 32 + Math.sin(t * 4) * 2, x + 58, y - 28); g.lineTo(x + 36, y - 22); g.fill(); }
+  D.text(g, m.name, x, y + 50, {size: 15, weight: 900, color: here ? '#c2452d' : '#2c2418', stroke: '#fff8ea', strokeW: 4, display: true});
+  D.text(g, m.days === 'all' ? '날마다' : `${m.days.map(d => d || 10).join('·')}일`, x, y + 66, {size: 11, weight: 700, color: open ? '#c2452d' : '#6e5f45', stroke: '#fff8ea', strokeW: 3});
+  if (!G.walk && !here && roadOf(G.at, m.id)) { g.strokeStyle = `rgba(194,69,45,${.4 + .3 * Math.sin(t * 4)})`; g.lineWidth = 3; g.setLineDash([5, 4]); g.beginPath(); g.arc(x, y, 44, 0, TAU); g.stroke(); g.setLineDash([]); } }
+function peddler(g, x, y, t, walking, dir){ const bob = walking ? Math.abs(Math.sin(t * 9)) * 2.5 : 0; g.save(); g.translate(x, y - bob); g.scale(dir, 1);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 22 + bob, 13, 4, 0, 0, TAU); g.fill();
+  /* 지게와 짐 */ g.strokeStyle = '#6b4a2a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-10, -12); g.lineTo(-12, 20); g.moveTo(-4, -14); g.lineTo(-6, 20); g.stroke();
+  const n = load(); for (let k = 0; k < Math.min(4, Math.ceil(n / 2)); k++) { g.fillStyle = ['#e6eef6', '#f0d48a', '#f6e0da', '#bfe0c9'][k]; g.strokeStyle = '#2c2418'; g.lineWidth = 1; g.fillRect(-20, -8 - k * 8, 16, 8); g.strokeRect(-20, -8 - k * 8, 16, 8); }
+  /* 다리 */ const sw = walking ? Math.sin(t * 9) * 5 : 0; g.strokeStyle = '#2c2418'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 8); g.lineTo(-sw, 20); g.moveTo(3, 8); g.lineTo(3 + sw, 20); g.stroke();
+  /* 몸 */ g.fillStyle = '#efe6d2'; g.strokeStyle = '#2c2418'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-6, -8); g.lineTo(9, -8); g.lineTo(11, 10); g.lineTo(-7, 10); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#2f5f8a'; g.fillRect(-7, 2, 18, 3);
+  /* 얼굴 */ g.fillStyle = '#f2c49b'; g.beginPath(); g.arc(2, -15, 7, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#2c2418'; g.beginPath(); g.arc(5, -16, 1.1, 0, TAU); g.fill(); g.beginPath(); g.arc(5.5, -12.5, 2, .2, Math.PI - .2); g.stroke();
+  /* 패랭이 + 목화송이 */ g.fillStyle = '#d9c48a'; g.beginPath(); g.ellipse(2, -21, 13, 3.4, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-4, -21); g.quadraticCurveTo(2, -31, 8, -21); g.fill(); g.stroke();
+  g.fillStyle = '#fffaf0'; [[-8, -23], [12, -23]].forEach(([cx, cy]) => { for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx + Math.cos(k * 1.6) * 2.2, cy + Math.sin(k * 1.6) * 2.2, 2.6, 0, TAU); g.fill(); } g.strokeStyle = 'rgba(44,36,24,.5)'; g.beginPath(); g.arc(cx, cy, 4.2, 0, TAU); g.stroke(); });
+  if (G && G.donkey) { g.fillStyle = '#8a7a6a'; g.strokeStyle = '#2c2418'; g.beginPath(); g.ellipse(26, 10, 13, 7, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(36, 6); g.lineTo(44, -4); g.lineTo(46, 2); g.lineTo(39, 10); g.fill(); g.stroke(); g.beginPath(); g.moveTo(43, -4); g.lineTo(41, -11); g.lineTo(45, -5); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(17 + k * 6, 15); g.lineTo(17 + k * 6 + (walking ? Math.sin(t * 9 + k) * 3 : 0), 23); g.stroke(); } }
+  g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000; layout(w, h); g.drawImage(base(w, h), 0, 0, w, h);
+  if (G.toll.size) G.toll.forEach(k => { const [a, b] = k.split('-'), [x1, y1] = P(a), [x2, y2] = P(b), x = (x1 + x2) / 2 + 14, y = (y1 + y2) / 2 + 12; g.fillStyle = '#c2452d'; g.strokeStyle = '#2c2418'; g.lineWidth = 1.5; g.fillRect(x - 13, y - 10, 26, 20); g.strokeRect(x - 13, y - 10, 26, 20); D.text(g, '길세', x, y + 1, {size: 11, weight: 900, color: '#fff8ea'}); });
+  MK.forEach(m => market(g, m, t));
+  let px, py, dir = 1; if (G.walk) { const [x1, y1] = P(G.walk.from), [x2, y2] = P(G.walk.to); px = D.lerp(x1, x2, G.walk.f); py = D.lerp(y1, y2, G.walk.f); dir = x2 >= x1 ? 1 : -1; } else { [px, py] = P(G.at); px += 0; py -= 4; }
+  peddler(g, px, py - 6, t, !!G.walk, dir);
+  for (const f of G.fx) { if (f.k === 'coin') { const [x, y] = [V.ox + f.x * V.w, V.oy + f.y * V.h]; D.text(g, f.s + '냥', x + 30, y - 40 - f.t * 30, {size: 15, weight: 900, color: '#c2452d', stroke: '#fff8ea', strokeW: 4}); } }
+  /* 하루의 빛: 저녁이면 붉게, 밤이면 어둡게 */ const ev = D.clamp((G.hour - 15) / 3, 0, 1); if (ev > 0) { g.fillStyle = `rgba(200,90,40,${ev * .16})`; g.fillRect(0, 0, w, h); }
+  if (G.sleep > 0) { g.fillStyle = 'rgba(20,24,40,.62)'; g.fillRect(0, 0, w, h); D.text(g, '주막에서 하룻밤 (1냥)', w / 2, h / 2, {size: 24, weight: 900, color: '#fff8ea', display: true}); D.text(g, `내일은 ${G.day + 1}일`, w / 2, h / 2 + 32, {size: 15, color: '#f0d48a'}); } };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>5일장</b>: 장터마다 닷새에 한 번, 이웃 장과 날짜를 엇갈려 연다.</li><li><b>상평통보</b>: 널리 쓰인 동전(냥).</li><li><b>상품 작물</b>: 담배 · 인삼 · 목화(면포) — 나는 곳에서 싸다.</li><li><b>대동법 · 공인</b>: 관청에 바칠 물건을 사 모으는 공인의 주문.</li><li><b>세도 정치</b>: 엿새째부터 길세 · 환곡 독촉(삼정의 문란).</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'ten');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('five'); app._ag = G; } G = app._ag; G.walk = {from: 'eup', to: 'deul', f: (t * .25) % 1, hrs: 4}; G.hour = 6 + (t * .8) % 12; app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+app.demo = [
+  {say: '위 <b>달력</b>: 오늘은 1일. 1·6일에 서는 <b>읍내장</b>이 열렸어요.', wait: 2600},
+  {say: '읍내에서 많이 나는 <b>유기(놋그릇)</b>가 싸요(초록 값). 사 볼까요?', click: '[data-b="유기"]', wait: 900},
+  {say: '', click: '[data-b="유기"]', wait: 1200},
+  {say: '내일은 2일 — <b>포구장</b>이 서요. 포구는 쌀 · 면포를 찾고… 유기는 <b>들녘장</b>이 비싸게 사요.', wait: 3000},
+  {say: '이웃 장터를 누르면 길을 따라 걸어가요. 걷는 동안 시간이 흘러요!', tap: () => P('deul'), wait: 2400}
+];
+window.__bj = {get G(){ return G; }, MK, ROADS, go, trade, deliver, buyP, sellP, openOn, newDay};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

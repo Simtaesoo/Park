@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전위 언덕 드론 택배 · 전위와 등전위선</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.vb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.vb[hidden]{display:none!important}
+.vb button{font:inherit;font-weight:900;font-size:14px;min-height:52px;min-width:96px;padding:2px 12px;border-radius:14px;border:2px solid #1a2a4a;background:#eef3ff;color:#1a2a4a;cursor:pointer}
+.vb button.go{background:#2e6fe0;color:#fff;border-color:#fff}
+.vb button:disabled{opacity:.4;cursor:default}
+.vb button small{display:block;font-size:10px}
+.vb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#eef3ff;border:3px solid #1a2a4a;border-radius:16px;padding:12px;color:#1a2a4a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1a2a4a;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자01-01] 전위·전위차와 등전위선, 전기력이 하는 일 W = qΔV — 전기장과 전위 2차시 게임 '전위 언덕 드론 택배'(2026-11-08).
+     착안: 연료·배터리를 아끼며 배달 순서를 짜는 운송 경로 계획 게임(언덕을 내려가면 회생 충전)에서 원리만 얻음 — 드론·마을·인물은 모두 새로 그림.
+     과학 규칙(슬라이드 2차시): 점전하의 전위 V = kQ/r(무한히 먼 곳 0), 여러 전하의 전위는 그냥 더한다(스칼라 합). 등전위선은 전위가 같은 점을 이은 선.
+       +1 μC 짐을 실은 드론을 A → B 로 옮기는 데 드는 에너지 = q(V_B − V_A) — 길과 관계없이 출발·도착 전위로만 정해진다(전기력은 보존력).
+       전위가 낮은 곳으로 가면 전기력이 일을 해 주어 그만큼 배터리가 충전된다(게임 규칙: 회생 충전 효율 100 %). 양전하는 전위가 높은 곳 → 낮은 곳으로 힘을 받는다.
+       값: 전하 ±5~10 nC, k = 9 × 10⁹ → 1 m 에서 8 nC 의 전위 72 V. 짐 +1 μC → 1 V 차이마다 1 μJ.
+     모형 한계: 드론을 움직이는 데 드는 다른 에너지(공기 저항·모터 손실)는 뺐고 전기적 퍼텐셜 에너지만 셈한다. 전하 바로 옆(0.3 m 안)은 계산하지 않았다. 배터리 막대는 출발·도착 전위차로 정해지는 합만 보여 주고(날아가는 동안은 고르게 바뀌게 그림), 중간에 잠깐 오르내리는 값은 셈하지 않았다. -->
+<script>
+const WX = 10, WY = 6, Kc = 9;
+const MAPS = [
+  {n: '1지구 · 언덕과 골짜기', q: [{x: 3, y: 3.2, Q: 8}, {x: 7, y: 2.8, Q: -8}], depot: [5, .6], houses: [[1.8, 4.6], [4.2, 2.2], [8.3, 4.5], [6.2, 1.2]]},
+  {n: '2지구 · 큰 산봉우리', q: [{x: 5, y: 3, Q: 10}, {x: 1.5, y: 1.2, Q: -6}, {x: 8.6, y: 5, Q: -6}], depot: [9, .8], houses: [[4, 4.4], [2.6, 2], [6.4, 2], [7.6, 4.2]]},
+  {n: '3지구 · 쌍둥이 봉우리', q: [{x: 2.8, y: 4, Q: 7}, {x: 7.2, y: 2, Q: 7}, {x: 5, y: 3, Q: -9}], depot: [.8, .8], houses: [[1.8, 2.8], [4.3, 4.6], [5.9, 1.4], [8.5, 4.4], [6, 3.6]]}];
+const QE = [
+  {t: '같은 두 점 사이를 서로 다른 길로 +q 를 옮길 때 전기력이 한 일은?', o: [['길과 관계없이 같다 (W = qΔV)', 1], ['더 긴 길일수록 크다', 0], ['더 짧은 길일수록 크다', 0]]},
+  {t: '등전위선을 따라 전하를 옮길 때 전기력이 하는 일은?', o: [['0', 1], ['전기장 × 거리', 0], ['항상 음수', 0]]},
+  {t: '크기가 같은 (+)·(−) 전하 한가운데에서 전위와 전기장은?', o: [['전위는 0이지만 전기장은 0이 아니다', 1], ['둘 다 0이다', 0], ['전기장은 0이지만 전위는 0이 아니다', 0]]}];
+const app = AppKit({
+  id: 'vcourier', title: '전위 언덕 드론 택배', unit: '고3 · 전자기와 양자 · 전기장과 전위 · 2차시', back: '../../index.html', sim: 'sim.html#pot', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#2e6fe0', shirt: '#fff', skin: '#a8714a', hair: '#151010', hairStyle: 'curly', hat: 'cap', hatColor: '#ffb020', face: 'happy', pose: 'wave', prop: 'tablet'}, say: ['안녕, 전위 마을 드론 택배 기사 다빈이야!', '우리 마을 지도는 산과 골짜기 같아. 양전하 근처는 전위가 높은 언덕, 음전하 근처는 낮은 골짜기지.', '짐(+1 μC)을 들고 언덕을 오르면 배터리가 qΔV 만큼 닳고, 내려가면 그만큼 충전돼. 배달 순서를 잘 짜야 해!'], symbols: ['V', 'qΔV', 'kQ/r', '⛰', '🔋', '📦']},
+  modes: [{key: 'std', icon: '📦', name: '택배 근무', desc: '3지구 + 질문'}, {key: 'read', icon: '📏', name: '숫자 가림', desc: '집의 전위를 등전위선으로 읽기'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '전위 3문제'}],
+  lead: '양전하 근처는 전위가 높은 <b>언덕</b>, 음전하 근처는 낮은 <b>골짜기</b>예요. +1 μC 짐을 옮길 때 배터리 에너지는 <b>q × (도착 전위 − 출발 전위)</b>만큼 줄거나 늘어요 — <b>길은 상관없어요!</b> 배터리가 0 아래로 떨어지지 않게 배달 순서를 짜고 마지막엔 차고로!',
+  howto: ['집을 눌러 다음 배달지를 정해요(드론이 날아가요).', '배터리 변화 = 1 μC × (V도착 − V출발) — 1 V 마다 1 μJ.', '배터리가 모자라면 그 집에 못 가요. ↩로 다시 짜기.', '모든 집을 돌면 🏠 차고로 복귀.'],
+  recap: '<b>전위와 등전위선</b>: 전위 V = kQ/r(스칼라, 여러 전하는 그냥 더함). 등전위선은 전위가 같은 점을 이은 선이고 전기력선과 수직. 전하 q 를 옮기는 일 W = qΔV — 경로와 무관(보존력). 양전하는 전위가 높은 곳에서 낮은 곳으로 힘을 받는다. 단위 N/C = V/m.',
+  startLabel: '배달 출발', options: []
+});
+const {sfx} = app;
+const DV = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => DV[f] = Person.img(Person.svg({outfit: 'uniform', color: '#2e6fe0', shirt: '#fff', skin: '#a8714a', hair: '#151010', hairStyle: 'curly', hat: 'cap', hatColor: '#ffb020', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', mi = -1, M = null, bat = 0, bat0 = 0, at = -1, done = [], fly = null, route = [], cleared = 0, score = 0, cq = null, qOK = 0, heat = null, heatKey = '', view = null, best = null;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const fV = v => (Math.abs(v) < .5 ? 0 : v).toFixed(0);
+const Vat = (x, y, qs) => qs.reduce((a, c) => a + Kc * c.Q / Math.max(.3, Math.hypot(x - c.x, y - c.y)), 0);
+const posOf = i => i < 0 ? M.depot : M.houses[i];
+/* ---------- 최적 순서 계산(배터리 시작값 정하기) ---------- */
+function perms(a){ if (a.length <= 1) return [a]; const out = []; a.forEach((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(p => out.push([x, ...p]))); return out; }
+function plan(){ const Vd = Vat(...M.depot, M.q), Vh = M.houses.map(h => Vat(...h, M.q)); let bestNeed = 1e9, bp = null; perms(M.houses.map((_, i) => i)).forEach(p => { let e = 0, need = 0, prev = Vd; [...p, -1].forEach(i => { const v = i < 0 ? Vd : Vh[i]; e -= (v - prev); need = Math.max(need, -e); prev = v; }); if (need < bestNeed) { bestNeed = need; bp = p; } }); return {need: bestNeed, order: bp}; }
+/* ---------- 단추 ---------- */
+const vb = app.el('div', {class: 'vb', hidden: ''}); app.stage.appendChild(vb); vb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderVB(){ vb.innerHTML = `<button type="button" id="undo">↩ 처음부터</button><button type="button" class="go" id="home" ${done.length === M.houses.length ? '' : 'disabled'}>🏠 차고로 복귀</button>`; vb.querySelector('#undo').onclick = resetRound; vb.querySelector('#home').onclick = () => go(-1); }
+app.pointer({down(px, py){ if (phase !== 'run' || !view || fly) return; const [x, y] = view.inv(px, py); const i = M.houses.findIndex(h => Math.hypot(h[0] - x, h[1] - y) < .45); if (i >= 0) go(i); }});
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; mi = -1; cleared = 0; score = 0; qOK = 0; app.panel('택배 수첩', '<p>V = kQ/r (여러 전하는 <b>더하기</b>)</p><p>배터리 변화 = −q(V도착 − V출발)</p><p>짐 q = +1 μC → 1 V 마다 1 μJ</p><p>오르막(전위↑) → 소모<br>내리막(전위↓) → 충전</p><p><b>길은 상관없음</b> — 출발·도착 전위만!</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ mi++; if (mi >= MAPS.length) return ask(QE, finish); M = MAPS[mi]; best = plan(); bat0 = Math.round(best.need + 12); heatKey = ''; app.setLevel(mi, MAPS.length + 1); resetRound(); talk(`📦 ${M.n} — 집 ${M.houses.length}곳. 배터리 ${bat0} μJ로 시작해요. 골짜기(전위가 낮은 곳)에 먼저 들러 충전하는 게 비결!`, 'focus', 6); }
+function resetRound(){ bat = bat0; at = -1; done = []; fly = null; route = []; phase = 'run'; vb.hidden = false; renderVB(); }
+function go(i){ if (phase !== 'run' || fly) return; if (i >= 0 && done.includes(i)) return; if (i < 0 && done.length < M.houses.length) return; const V0 = Vat(...posOf(at), M.q), V1 = Vat(...posOf(i), M.q), cost = V1 - V0;
+  if (bat - cost < 0) { sfx.bad(); talk(`🔋 배터리 부족! ${posOf(i) === M.depot ? '차고' : '그 집'}은 전위가 ${cost.toFixed(0)} V 더 높아서 ${cost.toFixed(0)} μJ가 필요한데 ${bat.toFixed(0)} μJ뿐이에요. 먼저 골짜기로!`, 'worry', 5); return; }
+  const a = posOf(at), b = posOf(i), mid = [(a[0] + b[0]) / 2 + (Math.random() - .5) * 2.5, (a[1] + b[1]) / 2 + (Math.random() - .5) * 2]; fly = {from: at, to: i, a, b, mid, t: 0, e0: bat, cost}; sfx.whoosh(); }
+function arrive(){ const f = fly; fly = null; bat = f.e0 - f.cost; at = f.to; route.push(f); if (f.to >= 0) { done.push(f.to); score += 30; app.addScore(30); sfx.ok(); talk(`📦 배달 완료! 전위 ${fV(Vat(...posOf(f.from), M.q))} V → ${fV(Vat(...posOf(f.to), M.q))} V : 배터리 ${f.cost >= 0 ? '−' : '+'}${Math.abs(f.cost).toFixed(0)} μJ ${f.cost < 0 ? '(내리막 충전!)' : ''} — 구불구불 날아와도 값은 같아요.`, f.cost < 0 ? 'happy' : 'focus', 4.5); renderVB(); }
+  else { cleared++; const pts = 120 + Math.round(bat); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(16); phase = 'done'; vb.hidden = true; talk(`🏠 근무 끝! 남은 배터리 ${bat.toFixed(0)} μJ. 한 바퀴 돌아 제자리에 오면 전위차 합이 0 — 총 에너지 변화도 0이에요(처음 ${bat0} μJ 그대로).`, 'wow', 6); setTimeout(next, auto ? 900 : 6200); } }
+function ask(QS, doneF){ let qi = 0; phase = 'quiz'; vb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return doneF();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; vb.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : cleared >= 3 && qOK >= 2 ? 3 : cleared >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '택배 근무 끝 📦', summary: `${mode === 'quiz' ? '' : `완주 ${cleared}/3 · `}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 전하를 옮기는 일은 W = qΔV — 길과 관계없이 출발·도착 전위로만 정해져요. 등전위선을 따라가면 일이 0이에요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (fly) { fly.t += dt * (auto ? 1.6 : .7); const u = Math.min(1, fly.t), p = bez(fly, u); bat = fly.e0 - fly.cost * u; if (fly.t >= 1) arrive(); }
+  if (auto && phase === 'run' && !fly && tt % .5 < dt) { const nxt = best.order.find(i => !done.includes(i)); go(nxt == null ? -1 : nxt); } };
+const bez = (f, u) => [(1 - u) ** 2 * f.a[0] + 2 * (1 - u) * u * f.mid[0] + u * u * f.b[0], (1 - u) ** 2 * f.a[1] + 2 * (1 - u) * u * f.mid[1] + u * u * f.b[1]];
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({mi, phase, cleared, qOK, bat: bat.toFixed(0), done: done.length});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function house(g, x, y, s, n, dn){ g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(2, 12, 14, 4, 0, 0, 7); g.fill(); g.fillStyle = dn ? '#cfe9cf' : '#fff6e0'; g.fillRect(-11, -4, 22, 16); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.2; g.strokeRect(-11, -4, 22, 16); g.fillStyle = dn ? '#2e8f5a' : '#c84a2a'; g.beginPath(); g.moveTo(-14, -3); g.lineTo(0, -15); g.lineTo(14, -3); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#6a4a2a'; g.fillRect(-3, 4, 6, 8); g.fillStyle = '#9fd4ff'; g.fillRect(4, 0, 5, 5); g.fillStyle = '#1a2a4a'; g.font = '900 9px sans-serif'; g.textAlign = 'center'; g.fillText(dn ? '✓' : n, -6, 4); g.restore(); }
+function droneD(g, x, y, s){ g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(-12, -2); g.lineTo(12, -2); g.stroke(); [-12, 12].forEach(px => { g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(px - 7 * Math.cos(tt * 50), -5); g.lineTo(px + 7 * Math.cos(tt * 50), -5); g.stroke(); }); g.fillStyle = '#ffb020'; Draw.rr(g, -7, -5, 14, 8, 3); g.fill(); g.fillStyle = '#8a5a2a'; g.fillRect(-4, 4, 8, 6); g.fillStyle = '#e2341a'; g.font = '900 7px sans-serif'; g.textAlign = 'center'; g.fillText('+', 0, 9.5); g.restore(); }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#dfe8f6'; g.fillRect(0, 0, W, H); if (!M || phase === 'quiz' || phase === 'idle') { hud(g, W, H, nar); return; } const top = nar ? 128 : 80, bot = nar ? 160 : 84, availW = nar ? W - 20 : W - 290, s = Math.min(availW / WX, (H - top - bot) / WY), ox = nar ? (W - WX * s) / 2 : 16, oy = top + 8, P = (x, y) => [ox + x * s, oy + (WY - y) * s];
+  view = {inv: (px, py) => [(px - ox) / s, WY - (py - oy) / s]}; const key = mi + ':' + W + 'x' + H;
+  if (key !== heatKey) { heatKey = key; const cw = Math.ceil(WX * s / 2), ch = Math.ceil(WY * s / 2); heat = document.createElement('canvas'); heat.width = cw; heat.height = ch; const hg = heat.getContext('2d'), im = hg.createImageData(cw, ch); for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const x = (i + .5) / cw * WX, y = WY - (j + .5) / ch * WY, v = Vat(x, y, M.q), t = Math.max(-1, Math.min(1, v / 120)), o = (j * cw + i) * 4, band = Math.abs(((v / 20) % 1 + 1) % 1 - .5) < .045 ? .72 : 1;
+      im.data[o] = (t > 0 ? 250 : 250 + t * 190) * band; im.data[o + 1] = (t > 0 ? 245 - t * 150 : 245 + t * 100) * band; im.data[o + 2] = (t > 0 ? 235 - t * 200 : 245) * band; im.data[o + 3] = 255; } hg.putImageData(im, 0, 0); }
+  g.imageSmoothingEnabled = true; g.drawImage(heat, ox, oy, WX * s, WY * s); g.strokeStyle = '#1a2a4a'; g.lineWidth = 2.5; g.strokeRect(ox, oy, WX * s, WY * s);
+  M.q.forEach(c => { const [px, py] = P(c.x, c.y); g.fillStyle = c.Q > 0 ? '#e2341a' : '#2e6fe0'; g.beginPath(); g.arc(px, py, 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(c.Q > 0 ? '+' : '−', px, py + 4); g.fillStyle = '#1a2a4a'; g.font = '800 10px sans-serif'; g.fillText(`${c.Q > 0 ? '⛰' : '🕳'} ${c.Q > 0 ? '+' : ''}${c.Q} nC`, px, py + 22); });
+  route.forEach(f => { if (!f) return; g.strokeStyle = 'rgba(26,42,74,.5)'; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); for (let u = 0; u <= 1.001; u += .05) { const [px, py] = P(...bez(f, u)); u ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); });
+  const [dx, dy] = P(...M.depot); g.fillStyle = '#5a6a7a'; g.fillRect(dx - 14, dy - 10, 28, 16); g.fillStyle = '#ffb020'; g.fillRect(dx - 14, dy - 14, 28, 5); g.fillStyle = '#1a2a4a'; g.font = '800 10.5px sans-serif'; g.textAlign = 'center'; g.fillText(`차고 ${fV(Vat(...M.depot, M.q))} V`, dx, dy + 20);
+  M.houses.forEach((h, i) => { const [px, py] = P(...h); house(g, px, py, nar ? 1 : 1.3, '①②③④⑤'[i], done.includes(i)); if (mode !== 'read' || done.includes(i)) { g.fillStyle = '#1a2a4a'; g.font = '900 11px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(`${fV(Vat(...h, M.q))} V`, px, py + 24); } });
+  const dp = fly ? bez(fly, Math.min(1, fly.t)) : posOf(at), [qx, qy] = P(...dp); droneD(g, qx, qy - 16, nar ? 1.1 : 1.5);
+  const bw = nar ? W - 20 : 250, bx = nar ? 10 : W - 266, by = nar ? oy + WY * s + 14 : top + 8; g.fillStyle = 'rgba(238,243,255,.96)'; Draw.rr(g, bx, by, bw, 92, 12); g.fill(); g.strokeStyle = '#1a2a4a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a2a4a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🔋 배터리 ${bat.toFixed(0)} μJ`, bx + 12, by + 22); g.fillStyle = '#d0d8e8'; g.fillRect(bx + 12, by + 32, bw - 24, 14); g.fillStyle = bat < 20 ? '#e2341a' : '#2fa86a'; g.fillRect(bx + 12, by + 32, (bw - 24) * Math.max(0, Math.min(1, bat / 300)), 14);
+  g.font = '700 11px ui-monospace,monospace'; g.fillStyle = '#1a2a4a'; g.fillText(`지금 위치 전위 ${fV(Vat(...dp, M.q))} V`, bx + 12, by + 64); g.fillText(`배달 ${done.length}/${M.houses.length} · 시작 ${bat0} μJ`, bx + 12, by + 82);
+  if (!nar) { g.fillStyle = 'rgba(238,243,255,.92)'; Draw.rr(g, bx, by + 104, bw, 74, 12); g.fill(); g.fillStyle = '#1a2a4a'; g.font = '700 11px sans-serif'; g.fillText('빨강 = 전위 높음(언덕)', bx + 12, by + 124); g.fillText('파랑 = 전위 낮음(골짜기)', bx + 12, by + 142); g.fillText('진한 줄 = 등전위선 (20 V 간격)', bx + 12, by + 160); const im = DV[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 150, H - 230, 120, 140); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(238,243,255,.96)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.strokeStyle = '#1a2a4a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a2a4a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(M && phase !== 'quiz' ? `📦 ${M.n} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(238,243,255,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a2a4a'; g.lineWidth = 2; g.stroke(); const fi = DV[face] || DV.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a2a4a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; g.fillStyle = '#dfe8f6'; g.fillRect(0, 0, W, H); for (let r = 20; r < 300; r += 26) { g.strokeStyle = `rgba(226,52,26,${.5 - r / 700})`; g.beginPath(); g.arc(W * .35, H * .5, r, 0, 7); g.stroke(); g.strokeStyle = `rgba(46,111,224,${.5 - r / 700})`; g.beginPath(); g.arc(W * .65, H * .5, r, 0, 7); g.stroke(); } droneD(g, W * .5 + Math.sin(tm) * W * .2, H * .4, 2.4); };
+app.demo = [
+  {say: '빨간 언덕(+전하 근처)은 전위가 높고, 파란 골짜기(−전하 근처)는 낮아요. 진한 줄이 등전위선.', do: () => { auto = false; }, wait: 4000},
+  {say: '골짜기 집부터 배달하면 내리막에서 배터리가 충전돼요 — 순서가 중요!', do: () => { auto = true; }, until: () => done.length >= 2, wait: 1500},
+  {say: '드론이 어떤 길로 날든 배터리 변화는 출발·도착 전위로만 정해져요. 이제 직접!', do: () => { auto = false; }, wait: 2000}];
+</script>
+</body>
+</html>

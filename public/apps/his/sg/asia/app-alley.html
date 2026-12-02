@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 공존의 골목</title>
+<meta name="description" content="위에서 본 골목을 누르며 걸어 다닌다. 싱가포르 텔록 아이어 거리에서 네 종교의 명절을 모아 공휴일 달력을 만들고(모스크 · 힌두 사원에선 신발을 벗고), 자카르타에선 차가 달리는 길 아래 ‘우정의 터널’을 이어 모스크와 성당을 잇고, 예루살렘에선 갈등의 원인 쪽지를 모은다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.al-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.al-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.al-hud span{background:rgba(255,250,240,.95);color:#1e2a2a;border:2px solid #1e2a2a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.al-hud b{font:400 15px var(--f-display);color:#1a8a7a}.al-hud .bad b{color:#c8302a}
+.al-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,30,30,.55);z-index:6;padding:12px}
+.al-ev[hidden]{display:none}
+.al-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1e2a2a;border:3px solid #1e2a2a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffaf0;box-shadow:0 7px 0 #1a8a7a}
+.al-ev .art svg{width:104px;height:auto}
+.al-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.al-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.al-ev small{color:#5a6a6a}
+.al-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.al-ev .acts.grid{display:grid;grid-template-columns:1fr}
+.al-ev button{border:2px solid #1e2a2a;border-radius:10px;background:#fffaf0;color:#1e2a2a;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #1e2a2a;text-align:left}
+.al-ev button.go2{background:#1a8a7a;color:#fff;text-align:center}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.al-hud span{font-size:11.5px;padding:1px 6px}.al-ev .c{grid-template-columns:1fr}.al-ev .art{display:none}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 공존의 골목 (사회 지리 2단원 3차시 · 9사(지리)02-02 종교의 공존과 갈등) — 위에서 본 골목 누르며 걷기 =====================
+   착안(원리만): 위에서 본 길 찾기 게임의 '누른 곳으로 걸어가되, 장소마다 규칙이 있고 움직이는 위험을 피해야 한다'.
+   사회(지리) 과목 처음 쓰는 장르: 위에서 본 칸 골목 걷기(누른 칸까지 길 찾아 걷기) + 장소 규칙.
+   교과 개념이 곧 규칙:
+   · 1막 싱가포르 텔록 아이어 거리 — 중국계 사원(천복궁) · 모스크 · 힌두 사원 · 감리교회가 한 거리에. 네 명절(춘절 · 하리 라야 · 디파발리 · 크리스마스)을 모아 공휴일 달력을 만든다 — 공존은 제도로 만든다.
+     모스크 · 힌두 사원 안에는 신발을 벗고(신발장 칸을 먼저 밟고) 들어간다 — 알기 · 존중하기.
+   · 2막 자카르타 — 이스티클랄 모스크와 맞은편 대성당 사이 차가 달리는 길. 터널 조각 셋을 모으면 2021 '우정의 터널'이 열려 안전하게 오간다(시설과 서로의 노력).
+   · 3막 예루살렘 구시가지 — 통곡의 벽과 바위 돔이 맞닿은 겹쳐진 성지. '갈등은 종교 때문일까?' 원인 쪽지(땅과 자원 · 역사 · 정치)를 모으고, 오해 쪽지(“종교가 다르면 반드시 싸운다”)는 피한다.
+   · 끝: 세계시민의 태도(알기 · 존중하기 · 받아들이기).
+   모형의 한계: 칸 지도는 실제 거리 배치와 다르다. 예루살렘 · 카슈미르의 갈등은 훨씬 복잡하고 지금도 이어진다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#1a1410', hairStyle: 'short', coat: 'tunic', robe: '#1a8a7a', trim: '#fff', sash: '#f0b030', pants: '#2a2a3a', skin: '#d8a878', boots: '#2a1e14', face: 'happy'}, o || {}));
+const HERO = Figure.person({size: 140, pose: 'stand', hat: 'none', hair: '#1a1410', hairStyle: 'short', coat: 'tunic', robe: '#1a8a7a', trim: '#fff', sash: '#f0b030', pants: '#2a2a3a', skin: '#d8a878', boots: '#2a1e14', face: 'happy'});
+const HERO_B = Figure.person({size: 140, pose: 'stand', hat: 'none', hair: '#1a1410', hairStyle: 'short', coat: 'tunic', robe: '#1a8a7a', trim: '#fff', sash: '#f0b030', pants: '#2a2a3a', skin: '#d8a878', boots: '#d8a878', face: 'smile'});
+/* 칸: # 벽(건물) · . 길 · = 차도 · r 신발장 · 1~4 성소 안(1 중국계 사원 2 모스크 3 힌두 사원 4 교회) · S 출발 · t 터널 조각 · T 터널 입구 · m 원인 쪽지 · x 오해 쪽지 */
+const ACTS = [
+  {key: 'sg', name: '1막 · 싱가포르 텔록 아이어 거리', d: '중국계 · 말레이계 · 인도계 주민이 함께 사는 거리예요. 네 곳에서 <b>명절</b>을 모아 <b>공휴일 달력</b>을 만들어요. 모스크 · 힌두 사원은 <b>신발장(👟)</b>을 먼저 밟고 들어가요!',
+   map: ['############', '#11#.#22#..#', '#11..r22#..#', '#..........#', '#.##...##..#', '#.33r..r44.#', '#.33....44.#', '#S.........#', '############'],
+   goals: {1: ['🧧', '춘절(설)', '중국계 주민의 큰 명절'], 2: ['🌙', '하리 라야', '라마단이 끝난 날을 기리는 이슬람교 명절'], 3: ['🪔', '디파발리', '빛의 축제 — 힌두교 명절'], 4: ['🎄', '크리스마스', '크리스트교 명절']}, shoes: [2, 3],
+   names: {1: '천복궁(중국계 사원)', 2: '모스크', 3: '힌두 사원', 4: '감리교회'}},
+  {key: 'jk', name: '2막 · 자카르타', d: '이스티클랄 모스크(왼쪽)와 대성당(오른쪽) 사이에 <b>차가 달리는 길</b>! 흩어진 <b>터널 조각 셋</b>(🧱)을 모으면 <b>우정의 터널</b>이 열려요. 두 곳에 행사 안내문을 전해요.',
+   map: ['############', '#22..=..44.#', '#22r.=...44#', '#...t=..t..#', '#T...=....T#', '#....=..t..#', '#S...=.....#', '############'],
+   goals: {2: ['📜', '모스크에 안내문', '종교 행사 때 서로의 주차장을 함께 써요'], 4: ['📜', '대성당에 안내문', '서로의 행사를 돕는 이웃']}, shoes: [2], names: {2: '이스티클랄 모스크', 4: '대성당'}},
+  {key: 'jr', name: '3막 · 예루살렘 구시가지', d: '유대교의 통곡의 벽과 이슬람교의 바위 돔이 맞닿은 <b>겹쳐진 성지</b>. 성지를 누가 관리하느냐를 둘러싼 오랜 분쟁 — <b>갈등은 종교 때문일까?</b> 원인 쪽지(📝)를 모으고, 오해 쪽지(❌)는 피해요.',
+   map: ['############', '#m...#....m#', '#.##.#.##..#', '#.#x...#..x#', '#...#.....m#', '#.#...##.#.#', '#S..x.....##', '############'],
+   notes: {m: [['땅과 자원', '어디에 누가 살고, 물 · 땅을 누가 쓰나'], ['역사', '식민 지배 · 나라가 나뉜 과정(1947 인도 · 파키스탄 — 카슈미르)'], ['정치', '종교를 내세워 표 · 힘을 모으는 세력']], x: '“종교가 다르면 반드시 싸운다” — 싱가포르 · 말레이시아처럼 함께 사는 곳이 많아요'}}];
+const app = AppKit({
+  id: 'sg-alley', theme: 'tilework', immersive: true, dark: false, back: '../index.html#u2', players: false,
+  title: '공존의 골목', unit: '사회(지리) 2단원 3차시 · 종교의 공존과 갈등',
+  lead: '골목을 <b>눌러</b> 걸어가요. 싱가포르에선 네 종교의 <b>명절</b>로 공휴일 달력을, 자카르타에선 <b>우정의 터널</b>을, 예루살렘에선 <b>갈등의 원인</b>을 찾아요. 성소에선 신발부터!',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['한 거리에\n여러 사원!', '모스크에선\n신발을 벗어요', '갈등은 종교\n때문만일까?'],
+    symbols: ['공존', '공휴일', '우정의 터널', '예루살렘', '카슈미르', '땅 · 역사 · 정치', '존중']},
+  modes: [{key: 'story', name: '세 골목', desc: '싱가포르 → 자카르타 → 예루살렘', icon: '🕌'},
+          {key: 'fast', name: '붐비는 골목', desc: '차가 빠르고 시간이 짧아요', icon: '🚗'}],
+  howto: ['가고 싶은 칸을 <b>누르면</b> 길을 찾아 걸어가요(화살표 키로 한 칸씩도).', '모스크 · 힌두 사원 안에 들어가기 전엔 <b>신발장(👟)</b>을 먼저 밟아요. 그냥 들어가면 존중 −1.', '차도(회색)의 <b>차</b>에 부딪히면 출발점으로. 터널이 열리면 터널 입구(🚇)끼리 오갈 수 있어요.', '시간 안에 막의 목표를 채워요.'],
+  recap: '<b>공존하는 곳</b>: 싱가포르(중국계 · 말레이계 · 인도계, 여러 종교의 명절을 모두 공휴일로, 텔록 아이어 거리의 천복궁), 말레이시아(이슬람교가 국교지만 믿을 자유 — 바투 동굴 힌두교 축제 타이푸삼), 자카르타(이스티클랄 모스크와 대성당 — 2021 지하 통로 ‘우정의 터널’, 행사 때 주차장을 함께).<br><b>갈등이 있는 곳</b>: 예루살렘(통곡의 벽 · 바위 돔이 맞닿은 성지 — 관리를 둘러싼 분쟁), 인도 · 파키스탄(1947 영국에서 독립하며 나뉨 — 카슈미르, 와가 국경 의식).<br><b>갈등은 종교 때문일까</b>: 땅과 자원 · 역사(식민 지배, 나라가 나뉜 과정) · 정치(종교를 내세워 힘을 모으는 세력)가 함께 얽혀 있다. 종교가 다르면 반드시 싸우는 것은 아니며, 공존은 제도(공휴일 · 법 · 시설)와 노력으로 만든다.<br><b>세계시민의 태도</b>: 알기 · 존중하기 · 받아들이기(함께 사는 규칙을 같이 만들기).',
+  startLabel: '골목으로'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'al-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="al-hud"></div>';
+const ev = app.el('div', {class: 'al-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.al-hud'); ev.addEventListener('pointerdown', x => x.stopPropagation());
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 판 ---------- */
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h}; if (!G || !G.A) return; const R = G.A.map.length, C = G.A.map[0].length, top = 44 + 34; L.cs = Math.floor(Math.min((w - 16) / C, (h - top - 10) / R)); L.ox = Math.floor((w - L.cs * C) / 2); L.oy = top + Math.floor((h - top - 10 - L.cs * R) / 2); }
+const T = (c, r) => (G.A.map[r] || '')[c] || '#';
+const walk = (c, r) => { const t = T(c, r); return t !== '#' && !(t === 'T' && false); };
+function newGame(mode){ G = {mode, ai: 0, respect: 0, rude: 0, hits: 0, score: 0, pause: true, over: false, cleared: 0}; }
+function startAct(i){ const A = ACTS[i]; app.setLevel(i, ACTS.length); let sc = 0, sr = 0; A.map.forEach((row, r) => { const c = row.indexOf('S'); if (c >= 0) { sc = c; sr = r; } });
+  Object.assign(G, {ai: i, A, p: {c: sc, r: sr, x: sc, y: sr}, start: [sc, sr], path: [], barefoot: false, got: {}, items: [], tunnel: 0, tunnelOpen: false, notes: [], wrong: 0, cars: [], tl: G.mode === 'fast' ? 75 : 110, lim: G.mode === 'fast' ? 75 : 110, picked: new Set()});
+  if (A.key === 'jk') for (let k = 0; k < 4; k++) G.cars.push({lane: 5, y: k * 2.2, dir: k % 2 ? 1 : -1, sp: (G.mode === 'fast' ? 3.2 : 2.3) + (k % 2) * .6});
+  layout(); renderHud(); card(ME({face: 'focus'}), A.name, `<p>${A.d}</p>`, [['걷기 시작', () => {}]]); }
+function renderHud(){ if (!G || !G.A) return; const A = G.A; let goal = '';
+  if (A.goals) goal = Object.entries(A.goals).map(([k, g]) => `${G.got[k] ? '✔' : '□'}${g[0]}`).join(' '); if (A.key === 'jk') goal += ` · 터널 🧱 ${G.tunnel}/3`; if (A.notes) goal = `원인 쪽지 📝 ${G.notes.length}/3`;
+  hudEl.innerHTML = `<span><b>${A.name.split(' · ')[1]}</b></span><span>${goal}</span><span>⏱ <b>${Math.ceil(G.tl)}</b></span><span class="${G.rude ? 'bad' : ''}">존중 <b>${G.respect}</b>${G.rude ? ` · 실례 ${G.rude}` : ''}</span>${G.barefoot ? '<span>🦶 신발 벗음</span>' : ''}`; }
+function bfs(tc, tr){ const {c, r} = G.p, key = (a, b) => a + ',' + b, prev = {[key(c, r)]: null}, q = [[c, r]]; while (q.length) { const [a, b] = q.shift(); if (a === tc && b === tr) break; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const na = a + dx, nb = b + dy; if (!walk(na, nb) || key(na, nb) in prev) return; const tn = T(na, nb); if (/[1-4]/.test(tn) && tn !== T(tc, tr) && tn !== T(c, r)) return; if (tn === 'x' && !(na === tc && nb === tr) && !G.picked.has(na + ',' + nb)) return;   /* 오해 쪽지는 일부러 누를 때만 */   /* 성소는 목적지일 때만 지나간다 */ prev[key(na, nb)] = [a, b]; q.push([na, nb]); }); }
+  if (!(key(tc, tr) in prev)) return null; const path = []; let cur = [tc, tr]; while (prev[key(...cur)]) { path.unshift(cur); cur = prev[key(...cur)]; } return path; }
+function stepInto(c, r){ const A = G.A, t = T(c, r), prevT = T(G.p.c, G.p.r);
+  if (t === 'r') { if (!G.barefoot) { G.barefoot = true; app.sfx.pop(); app.toast('👟 신발을 벗어 신발장에 두었어요', 'info'); } }
+  else if (/[1-4]/.test(t)) { const n = +t; if (A.shoes && A.shoes.includes(n) && !G.barefoot && !/[1-4]/.test(prevT)) { G.rude++; app.sfx.bad(); app.toast(`✗ ${A.names[n]}엔 신발을 벗고 들어가요 — 신발장(👟)을 먼저!`, 'bad'); G.path = []; return false; }
+    if (A.goals[n] && !G.got[n]) { G.got[n] = true; G.respect++; G.score += 20; app.addScore(20); app.sfx.ok(); app.toast(`${A.goals[n][0]} ${A.goals[n][1]} — ${A.goals[n][2]}`, 'good'); checkDone(); } }
+  else if (!/[1-4r]/.test(t) && G.barefoot && !/[1-4r]/.test(prevT)) { G.barefoot = false; }
+  if (t === '=' && !(A.key === 'jk' && G.tunnelOpen && false)) { /* 차도 */ }
+  if (t === 't' && !G.picked.has(c + ',' + r)) { G.picked.add(c + ',' + r); G.tunnel++; app.sfx.ok(); app.toast(`🧱 터널 조각 ${G.tunnel}/3`, 'good'); if (G.tunnel >= 3) { G.tunnelOpen = true; app.confetti(30); app.toast('🚇 우정의 터널이 열렸어요! 터널 입구끼리 차도 아래로 오가요', 'good'); } }
+  if (t === 'T' && G.tunnelOpen && !G.tp) { /* 반대편 입구로 */ let to = null; A.map.forEach((row, rr) => [...row].forEach((ch, cc) => { if (ch === 'T' && (cc !== c || rr !== r)) to = [cc, rr]; })); if (to) { G.p.c = to[0]; G.p.r = to[1]; G.p.x = to[0]; G.p.y = to[1]; G.path = []; G.tp = true; app.sfx.pop(); renderHud(); return false; } }
+  if (t !== 'T') G.tp = false;
+  if (t === 'm' && !G.picked.has(c + ',' + r)) { G.picked.add(c + ',' + r); const N = A.notes.m[G.notes.length]; G.notes.push(N); G.score += 20; app.addScore(20); app.sfx.ok(); app.toast(`📝 ${N[0]} — ${N[1]}`, 'good'); checkDone(); }
+  if (t === 'x' && !G.picked.has(c + ',' + r)) { G.picked.add(c + ',' + r); G.wrong++; G.rude++; app.sfx.bad(); app.toast(`❌ 오해 쪽지: ${A.notes.x}`, 'bad'); }
+  return true; }
+function checkDone(){ const A = G.A; const done = A.goals ? Object.keys(A.goals).every(k => G.got[k]) : G.notes.length >= 3; if (done) { G.cleared++; G.pause = true; setTimeout(() => endAct(true), 500); } renderHud(); }
+function endAct(ok){ const A = G.A; G.pause = true; app.sfx[ok ? 'win' : 'bad'](); if (ok) app.confetti(40);
+  const html = A.key === 'sg' ? '<p>네 종교의 명절이 모두 <b>공휴일</b>이 되었어요 — 싱가포르처럼 공존은 <b>제도</b>로 만들어 가요.</p>' : A.key === 'jk' ? '<p>2021년 이스티클랄 모스크와 대성당을 잇는 지하 통로 <b>‘우정의 터널’</b> — 종교 행사 때 서로의 주차장을 함께 써요.</p>' : '<p>예루살렘 · 카슈미르의 갈등에는 <b>땅과 자원 · 역사 · 정치</b>가 함께 얽혀 있어요. 종교가 다르다고 반드시 싸우는 것은 아니에요.</p>';
+  const last = G.ai >= ACTS.length - 1; card(ME({face: ok ? 'happy' : 'worry', pose: ok ? 'cheer' : 'stand'}), ok ? `${A.name.split(' · ')[1]} — 완료!` : '시간이 다 됐어요', html, [[last ? '마무리' : '다음 골목', () => last ? attitude() : startAct(G.ai + 1)]]); }
+const ATT = [{q: '낯선 종교의 생활양식을 만나면?', a: [['📖 왜 그런지 까닭을 먼저 알아본다(알기)', 1], ['😂 이상하다고 놀린다', 0]]}, {q: '함께 사는 규칙은?', a: [['🤝 서로 의견을 나눠 같이 만든다(받아들이기)', 1], ['🙅 다수의 종교에 맞춰 정한다', 0]]}];
+function attitude(i = 0){ const Q = ATT[i]; if (!Q) return finishAll(); card(ME({face: 'focus'}), `세계시민의 태도 ${i + 1}/2`, `<p>${Q.q}</p>`, Q.a.map(([t, ok]) => [t, () => { G.att = (G.att || 0) + ok; app.sfx[ok ? 'ok' : 'bad'](); G.pause = true; setTimeout(() => attitude(i + 1), 700); }]), true); }
+function finishAll(){ G.over = true; app.finish({stars: G.cleared >= 3 && !G.rude && G.hits <= 2 && (G.att || 0) >= 2 ? 3 : G.cleared >= 2 ? 2 : G.cleared ? 1 : 0, title: G.cleared >= 3 ? '공존의 골목 안내자' : '골목을 다시 걸어 봐요', best: G.score, bestValue: G.score, summary: `마친 골목 ${G.cleared}/3 · 실례 ${G.rude} · 차에 부딪힘 ${G.hits} · 태도 ${G.att || 0}/2`}); }
+app.step = dt => { if (!G || G.over || G.pause || !G.A) return; dt = Math.min(dt, .05); G.tl -= dt; if (G.tl <= 0) { G.tl = 0; return endAct(false); }
+  const P = G.p, sp = 5.5; if (G.path.length) { const [nc, nr] = G.path[0], dx = nc - P.x, dy = nr - P.y, d = Math.hypot(dx, dy); if (d < sp * dt) { P.x = nc; P.y = nr; G.path.shift(); const ok = stepInto(nc, nr); if (ok !== false && !(G.p.c !== P.c && false)) { if (G.p.x === nc && G.p.y === nr) { P.c = nc; P.r = nr; } } else { P.x = P.c; P.y = P.r; } renderHud(); } else { P.x += dx / d * sp * dt; P.y += dy / d * sp * dt; } }
+  G.cars.forEach(cr => { cr.y += cr.dir * cr.sp * dt; const R = G.A.map.length; if (cr.y < 0.5) { cr.y = 0.5; cr.dir = 1; } if (cr.y > R - 1.5) { cr.y = R - 1.5; cr.dir = -1; }
+    if (Math.abs(P.x - cr.lane) < .55 && Math.abs(P.y - cr.y) < .7) { G.hits++; app.sfx.bad(); app.toast('🚗 차에 부딪혔어요! 출발점으로 — 터널을 열어 차도 아래로 건너요', 'bad'); P.c = G.start[0]; P.r = G.start[1]; P.x = P.c; P.y = P.r; G.path = []; G.barefoot = false; } });
+  if (Math.floor(G.tl + dt) !== Math.floor(G.tl)) renderHud(); };
+function goTo(c, r){ if (!walk(c, r)) return; const p = bfs(c, r); if (p) G.path = p; }
+app.pointer({down(x, y){ if (!G || G.pause || !ev.hidden || !G.A) return; goTo(Math.floor((x - L.ox) / L.cs), Math.floor((y - L.oy) / L.cs)); }});
+addEventListener('keydown', e => { if (!G || G.pause || !G.A) return; const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!m) return; e.preventDefault(); const nc = G.p.c + m[0], nr = G.p.r + m[1]; if (walk(nc, nr) && !G.path.length) G.path = [[nc, nr]]; });
+
+/* ---------- 그리기 ---------- */
+const BLD = {1: ['#c8302a', '#f0c040', '⛩'], 2: ['#2a8a6a', '#e8f0e0', '🕌'], 3: ['#e07a2a', '#f8d8a0', '🛕'], 4: ['#5a5ab0', '#f0f0f8', '⛪']};
+function board(g, w, h, t){ g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, w, h); if (!G || !G.A) return; const A = G.A, s = L.cs, R = A.map.length, C = A.map[0].length;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const ch = A.map[r][c], x = L.ox + c * s, y = L.oy + r * s;
+    if (ch === '#') { g.fillStyle = A.key === 'jr' ? '#d8c8a0' : '#b8a888'; g.fillRect(x, y, s, s); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, y + s * .5, s, 2); continue; }
+    if (ch === '=') { g.fillStyle = '#6a6a72'; g.fillRect(x, y, s, s); g.fillStyle = '#f0f0f0'; g.fillRect(x + s * .46, y + s * .1, s * .08, s * .35); continue; }
+    g.fillStyle = (r + c) % 2 ? '#f4ecdc' : '#ece2cc'; g.fillRect(x, y, s, s);
+    if (/[1-4]/.test(ch)) { const B = BLD[ch]; g.fillStyle = B[1]; g.fillRect(x + 1, y + 1, s - 2, s - 2); g.strokeStyle = B[0]; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, s - 4, s - 4); }
+    if (ch === 'r') { g.fillStyle = '#c8a070'; g.fillRect(x + s * .15, y + s * .3, s * .7, s * .4); D.text(g, '👟', x + s / 2, y + s / 2, {size: s * .4}); }
+    if (ch === 't' && !G.picked.has(c + ',' + r)) D.text(g, '🧱', x + s / 2, y + s / 2 + Math.sin(t * 3 + c) * 3, {size: s * .5});
+    if (ch === 'T') { g.fillStyle = G.tunnelOpen ? '#2a6a8a' : '#8a8a8a'; D.rr(g, x + s * .12, y + s * .12, s * .76, s * .76, 8); g.fill(); D.text(g, G.tunnelOpen ? '🚇' : '🔒', x + s / 2, y + s / 2, {size: s * .45}); }
+    if (ch === 'm' && !G.picked.has(c + ',' + r)) D.text(g, '📝', x + s / 2, y + s / 2 + Math.sin(t * 3 + c) * 3, {size: s * .5});
+    if (ch === 'x' && !G.picked.has(c + ',' + r)) D.text(g, '❌', x + s / 2, y + s / 2, {size: s * .45});
+    if (ch === 'S') D.text(g, '출발', x + s / 2, y + s / 2, {size: s * .26, weight: 800, color: '#8a7a5a'}); }
+  /* 건물 이름 · 명절 표 */ if (A.names) Object.entries(A.names).forEach(([k, n]) => { let sx = 0, sy = 0, cnt = 0; A.map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === k) { sx += c; sy += r; cnt++; } })); if (!cnt) return; const cx = L.ox + (sx / cnt + .5) * s, cy = L.oy + (sy / cnt + .5) * s; D.text(g, BLD[k][2], cx, cy - s * .18, {size: s * .55}); D.text(g, n, cx, cy + s * .42, {size: Math.max(10, s * .22), weight: 800, color: BLD[k][0], stroke: '#fff', strokeW: 3}); if (A.goals && A.goals[k]) D.text(g, G.got[k] ? '✔' : A.goals[k][0], cx + s * .6, cy - s * .6, {size: s * .38}); });
+  if (A.key === 'jr') { D.text(g, '통곡의 벽', L.ox + 6 * s, L.oy + 1.5 * s, {size: Math.max(10, s * .24), weight: 800, color: '#6a5a3a', stroke: '#fff', strokeW: 3}); g.fillStyle = '#e0b030'; g.beginPath(); g.arc(L.ox + 8.5 * s, L.oy + 1.2 * s, s * .45, Math.PI, 0); g.fill(); D.text(g, '바위 돔', L.ox + 8.5 * s, L.oy + 1.6 * s, {size: Math.max(10, s * .24), weight: 800, color: '#6a5a3a', stroke: '#fff', strokeW: 3}); }
+  /* 차 */ G.cars.forEach(cr => { const x = L.ox + cr.lane * s, y = L.oy + cr.y * s; g.fillStyle = ['#c8302a', '#2a6ab8', '#f0b030', '#2a8a5a'][Math.round(cr.sp * 3) % 4]; D.rr(g, x + s * .2, y, s * .6, s * .95, 6); g.fill(); g.fillStyle = 'rgba(200,230,255,.85)'; g.fillRect(x + s * .27, y + (cr.dir > 0 ? s * .6 : s * .12), s * .46, s * .2); });
+  /* 나 */ const P = G.p, px = L.ox + (P.x + .5) * s, py = L.oy + (P.y + .5) * s, im = Figure.img(G.barefoot ? HERO_B : HERO), hh = s * 1.15, bob = G.path.length ? Math.abs(Math.sin(t * 12)) * 3 : 0; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(px, py + s * .38, s * .26, s * .1, 0, 0, TAU); g.fill(); if (im.complete) g.drawImage(im, px - hh * .38, py + s * .42 - hh - bob, hh * .76, hh);
+  if (G.path.length) { const [ec, er] = G.path[G.path.length - 1]; g.strokeStyle = 'rgba(26,138,122,.7)'; g.lineWidth = 3; g.strokeRect(L.ox + ec * s + 4, L.oy + er * s + 4, s - 8, s - 8); } }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); board(g, w, h, performance.now() / 1000); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, w, h); const s = 44; for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) { g.fillStyle = ((x + y) / s) % 2 ? '#f4ecdc' : '#e4d8c0'; g.fillRect(x, y, s, s); } ['⛩', '🕌', '🛕', '⛪'].forEach((e, i) => D.text(g, e, w * (.2 + i * .2), h / 2 + Math.sin(t + i) * 10, {size: 48})); };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); newGame(CAMP.mode);
+  app.panel('골목 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>👟 신발장</b> — 모스크 · 힌두 사원에 들어가기 전에</li><li><b>🚗 차도</b> — 차에 부딪히면 출발점으로</li><li><b>🧱 터널 조각</b> 셋 → 🚇 우정의 터널</li><li><b>📝 원인 쪽지</b> 모으기 · <b>❌ 오해 쪽지</b> 피하기</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">칸 지도는 실제 거리 배치와 달라요. 예루살렘 · 카슈미르의 갈등은 훨씬 복잡하고 지금도 이어져요.</p>');
+  startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story'}; newGame('story'); startAct(0); ev.hidden = true; G.pause = false; G.tl = 99; } };
+const cellP = (c, r) => () => [L.ox + (c + .5) * L.cs, L.oy + (r + .5) * L.cs];
+app.demo = [
+  {say: '싱가포르 텔록 아이어 거리 — 네 종교의 사원과 교회가 한 거리에!', wait: 2000},
+  {say: '가고 싶은 칸을 <b>누르면</b> 걸어가요. 먼저 힌두 사원 앞 <b>신발장(👟)</b>으로.', tap: cellP(4, 5), wait: 2200},
+  {say: '신발을 벗었으니 안으로 — <b>🪔 디파발리</b>를 모아요.', tap: cellP(3, 5), wait: 1800},
+  {say: '네 명절을 다 모으면 <b>공휴일 달력</b> 완성! 공존은 제도로 만들어요.', wait: 2200}];
+window.__al = {get G(){ return G; }, get L(){ return L; }, ACTS, goTo, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

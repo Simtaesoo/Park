@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 역참 대상 레이스</title>
+<meta name="description" content="몽골 제국의 역참과 패자, 초원·사막·산맥을 읽으며 대도에서 타브리즈까지 달리는 실시간 대상 레이스와 교역 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+/* 무대 위에 겹치는 조작 단추·시장 (몰입형) */
+.jam-ui{position:absolute;inset:0;pointer-events:none;z-index:3}
+.jam-ui > *{pointer-events:auto}
+.mount-btn{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:8px;border:2px solid #2a1a12;border-radius:16px;background:#f7ecd8;color:#2a1a12;padding:4px 12px 4px 4px;font:700 14px var(--f-body);box-shadow:0 4px 0 #2a1a12;min-height:48px}
+.mount-btn svg{width:56px;height:auto;display:block}
+.mount-btn[disabled]{opacity:.62;box-shadow:0 2px 0 #2a1a12;cursor:not-allowed}
+.mount-btn small{display:block;font-weight:500;font-size:12px;color:#6b4a2a}
+.mount-btn:not([disabled]){animation:jam-pulse 1.4s ease-in-out infinite}
+@keyframes jam-pulse{50%{box-shadow:0 4px 0 #2a1a12,0 0 0 6px rgba(233,185,73,.55)}}
+@media (prefers-reduced-motion:reduce){.mount-btn{animation:none!important}}
+.market{position:absolute;right:12px;bottom:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;background:#f7ecd8;color:#2a1a12;border:2px solid #2a1a12;border-radius:16px;box-shadow:0 6px 0 #2a1a12,0 18px 40px rgba(0,0,0,.35);padding:10px 12px 12px}
+.market h4{margin:0 0 2px;font:900 19px var(--f-display)}
+.market .kh{font-size:12.5px;color:#6b4a2a;margin-bottom:6px}
+.market table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.market td{padding:4px 2px;border-top:1px dashed #cdb894;vertical-align:middle}
+.market td:last-child{text-align:right;white-space:nowrap}
+.market .sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid #2a1a12;margin-right:6px;vertical-align:-1px}
+.market button{border:2px solid #2a1a12;border-radius:10px;background:#e9b949;color:#2a1a12;font:700 13px var(--f-body);padding:6px 9px;min-height:36px;margin-left:4px}
+.market button.sell{background:#7fb6d9}
+.market button[disabled]{opacity:.4;cursor:not-allowed}
+.market .cargo{display:flex;gap:4px;margin-top:8px;align-items:center;font-size:13px;color:#6b4a2a;flex-wrap:wrap}
+.market .slot{width:26px;height:26px;border-radius:7px;border:2px dashed #cdb894;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 0 #0006}
+.market .slot.full{border-style:solid;border-color:#2a1a12}
+.market .tip{font-size:12.5px;color:#6b4a2a;margin:6px 0 0;line-height:1.45}
+@media (max-width:600px){.market{left:12px;right:12px;width:auto;bottom:70px;max-height:46%}.mount-btn{padding-right:10px}.mount-btn svg{width:46px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="jam-map.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 역참 대상 레이스 (역사① 4단원 2차시 · 9역04-01) =====================
+   역사 지식이 곧 규칙:
+   · 역참(잠)과 패자: 역참에 들르면 물과 새 말을 받는다(레이스: 패자가 있어 공짜, 교역: 패자가 없어 은 3냥).
+   · 말과 낙타: 말은 초원에서 빠르지만 사막에서 금방 목마르고, 쌍봉낙타는 느리지만 사막·모래바람에 강하고 짐을 두 배로 싣는다.
+   · 지형: 고비·타클라마칸 사막, 톈산·파미르·쿤룬 산맥, 티베트고원은 길(오아시스 길)로 돌아가야 빠르다. 강가에서는 물을 채운다.
+   · 교역: 물건은 나는 곳에서 싸고 먼 곳에서 비싸다(비단·청화 백자는 서쪽으로, 회회청·유리그릇은 동쪽으로).
+   모형의 한계: 칸국 경계·역참 위치·값·걸린 날수는 게임용 어림이며, 실제 여정은 몇 달이 걸렸다. */
+(() => {
+const KX = 85, KY = 111, W = (lon, lat) => [(lon - 36) * KX, (56 - lat) * KY];
+const D = Draw, TAU = Math.PI * 2;
+
+/* ---------- 도시 (경도, 위도) — 1300년 무렵 ---------- */
+const C = {
+  dadu: ['대도', 116.4, 39.9, '원', '원의 수도(칸발리크). 오늘날 베이징'], shangdu: ['상도', 116.2, 42.35, '원', '원 황제의 여름 수도'],
+  karakorum: ['카라코룸', 102.8, 47.2, '원', '몽골 제국의 옛 수도'], liaoyang: ['랴오양', 123.2, 41.3, '원', ''],
+  kaegyong: ['개경', 126.6, 37.97, '고려', '고려의 수도. 원과 사신·상인이 오갔다'],
+  jingdezhen: ['징더전', 117.2, 29.3, '원', '도자기 마을. 회회청으로 청화 백자를 구웠다'], hangzhou: ['항저우', 120.2, 30.3, '원', '남송의 옛 수도, 비단의 고장'],
+  quanzhou: ['취안저우', 118.6, 24.9, '원', '바닷길 무역항(자이툰)'], taiyuan: ['타이위안', 112.5, 37.9, '원', ''], xian: ['장안', 108.9, 34.3, '원', ''],
+  lanzhou: ['란저우', 103.8, 36.06, '원', '황허를 건너는 곳'], ganzhou: ['간저우', 100.45, 38.93, '원', '허시 회랑의 오아시스'],
+  dunhuang: ['둔황', 94.7, 40.1, '원', '사막 길의 갈림목 오아시스'], hami: ['하미', 93.5, 42.8, '원', '오아시스'], turfan: ['투루판', 89.2, 42.95, '원', '위구르의 오아시스 도시'],
+  kucha: ['쿠차', 83.0, 41.7, '차가타이', '톈산 남쪽 오아시스'], khotan: ['호탄', 79.9, 37.1, '차가타이', '옥의 산지'],
+  kashgar: ['카슈가르', 76.0, 39.5, '차가타이', '파미르 앞 오아시스 갈림목'], almaliq: ['알말리크', 80.9, 43.9, '차가타이', '차가타이 칸국의 중심'],
+  talas: ['탈라스', 72.2, 42.5, '차가타이', ''], samarkand: ['사마르칸트', 67.0, 39.65, '차가타이', '소그드 상인의 옛 도시, 종이의 고장'],
+  bukhara: ['부하라', 64.4, 39.8, '차가타이', '이슬람 학문의 도시'], urgench: ['우르겐치', 59.6, 42.3, '킵차크', '아랄해 남쪽 오아시스'],
+  sarai: ['사라이', 47.45, 47.17, '킵차크', '킵차크 칸국의 수도, 볼가강 가'], merv: ['메르브', 61.8, 37.6, '일', '오아시스 도시'],
+  nishapur: ['니샤푸르', 58.8, 36.2, '일', ''], rey: ['레이', 51.4, 35.6, '일', ''], sultaniyya: ['술타니야', 48.8, 36.43, '일', '일 칸국이 새로 지은 수도(1300년대 초)'],
+  tabriz: ['타브리즈', 46.3, 38.08, '일', '일 칸국의 수도, 동서 상인이 모이는 시장'], derbent: ['데르벤트', 48.3, 42.06, '킵차크', '카스피해와 캅카스 사이 관문']
+};
+const city = {}; for (const k in C) { const [n, lon, lat, kh, note] = C[k], [x, y] = W(lon, lat); city[k] = {k, n, x, y, kh, note}; }
+/* ---------- 길: 도시 이름 또는 [경도, 위도] ---------- */
+const ROADS = [
+  ['dadu', 'shangdu', [111.5, 43.6], [106.8, 45.6], 'karakorum'],
+  ['dadu', [118.9, 40.0], 'liaoyang', [124.4, 40.1], 'kaegyong'],
+  ['dadu', [116.9, 36.6], [119.0, 33.6], [119.4, 32.4], 'hangzhou', [119.3, 26.1], 'quanzhou'],
+  ['hangzhou', [118.2, 29.7], 'jingdezhen'],
+  ['dadu', [114.5, 38.0], 'taiyuan', [111.0, 35.6], 'xian', [106.0, 35.0], 'lanzhou', [102.6, 37.9], 'ganzhou', [98.5, 39.7], 'dunhuang'],
+  ['dunhuang', 'hami', 'turfan'],
+  ['karakorum', [98.5, 46.6], [94.0, 45.9], [91.0, 44.6], [89.0, 44.1], [85.0, 44.4], [82.5, 44.2], 'almaliq'],
+  ['turfan', [87.6, 43.8], [85.0, 44.4]],
+  ['turfan', [86.5, 42.2], 'kucha', [80.3, 41.2], [78.2, 40.0], 'kashgar'],
+  ['dunhuang', [91.5, 39.4], [88.2, 39.0], [85.5, 38.1], [82.7, 37.1], 'khotan', [77.3, 38.4], 'kashgar'],
+  ['almaliq', [76.9, 43.2], [74.6, 42.9], 'talas', [69.2, 41.3], [68.2, 40.2], 'samarkand'],
+  ['kashgar', [73.6, 39.7], [72.8, 40.5], [70.9, 40.5], [69.6, 40.3], 'samarkand'],
+  ['samarkand', 'bukhara', [63.6, 39.0], 'merv', [61.15, 36.6], 'nishapur', [54.3, 36.2], [53.4, 35.6], 'rey', [50.0, 36.3], 'sultaniyya', [48.5, 36.7], 'tabriz'],
+  ['bukhara', 'urgench', [55.5, 44.3], [51.9, 47.0], 'sarai'],
+  ['sarai', [47.6, 44.5], 'derbent', [48.6, 40.6], 'tabriz']
+].map(r => r.map(p => typeof p === 'string' ? [city[p].x, city[p].y, p] : W(p[0], p[1])));
+/* ---------- 지형 (경도, 위도, 가로 반지름°, 세로 반지름°, 기울기°) ---------- */
+const ZONE = [
+  ['desert', '고비 사막', 105, 44, 8, 3, 0], ['desert*', '타클라마칸 사막', 83.2, 38.9, 6.6, 2.4, 5], ['desert*', '', 92.0, 41.0, 3.0, 1.5, 0],
+  ['desert*', '키질쿰 사막', 64.5, 42.6, 3, 1.4, -20], ['desert*', '카라쿰 사막', 59.8, 39.6, 3.4, 1.5, -10], ['desert', '', 54.2, 34.4, 3, 1.1, 0], ['desert', '', 108.6, 38.6, 1.5, .7, 0], ['desert', '', 42, 31.5, 4.5, 2.5, -30],
+  ['mtn', '톈산산맥', 74.6, 41.4, 3.2, .75, -5], ['mtn', '', 81.2, 42.6, 3.1, .55, 8], ['mtn', '', 86.2, 43.2, 2.6, .55, 10], ['mtn', '파미르고원', 73.4, 38.2, 1.8, 1.25, 0],
+  ['mtn', '힌두쿠시산맥', 70, 35.8, 3, .8, -15], ['mtn', '쿤룬산맥', 84.5, 35.9, 6, .7, -4], ['mtn', '티베트고원', 89, 32.4, 10.5, 2.9, 0], ['mtn', '알타이산맥', 89.5, 48.4, 3.5, 1.1, -30],
+  ['mtn', '항가이산맥', 99.5, 47.6, 2.8, .9, 0], ['mtn', '', 51.7, 36.45, 1.9, .35, 0], ['mtn', '캅카스산맥', 44.3, 42.9, 3.4, .55, -20], ['mtn', '자그로스산맥', 48.5, 32.8, 4.4, .8, -40],
+  ['mtn', '', 108, 33.7, 3, .4, 0], ['mtn', '', 58.2, 37.9, 2.3, .45, -25], ['mtn', '', 101, 37.6, 3, .5, -20],
+  ['lake', '아랄해', 60, 45.2, 1.4, 1.1, 0], ['lake', '발하시호', 75.6, 46.4, 2.6, .42, -22], ['lake', '이식쿨호', 77.3, 42.45, 1, .25, 0], ['lake', '칭하이호', 100.2, 36.9, .55, .27, 0], ['lake', '바이칼호', 106.5, 53.3, .7, 2.3, -40]
+].map(([t, n, lon, lat, rx, ry, rot]) => { const [x, y] = W(lon, lat); return {t: t.replace('*', ''), wild: t.endsWith('*'), n, x, y, rx: rx * KX, ry: ry * KY, rot: -rot * Math.PI / 180}; });   /* wild: 오아시스 사이 빈 사막 — 역참이 없다 */
+const RIVERS = [
+  [[68.3, 37.1], [66.2, 37.4], [64.6, 38.5], [63.6, 39.1], [61.6, 41.0], [60.0, 42.5], [59.7, 44.0]],
+  [[71.0, 40.9], [69.0, 40.8], [68.5, 42.0], [66.4, 44.3], [65.0, 44.8], [61.6, 45.9]],
+  [[96.5, 35.3], [101.5, 36.0], [103.8, 36.1], [105.9, 37.5], [106.6, 39.5], [108.5, 40.8], [111.0, 40.4], [110.3, 37.0], [110.4, 34.6], [113.6, 34.9], [115.0, 34.6], [117.2, 34.3], [119.8, 34.0]],   /* 황허: 1128~1855년에는 화이허 쪽으로 흘렀다 */
+  [[104.0, 28.8], [106.5, 29.5], [111.3, 30.7], [112.9, 30.0], [114.3, 30.6], [116.5, 29.8], [118.4, 31.3], [120.0, 32.0], [121.6, 31.6]],
+  [[49.0, 53.0], [46.0, 51.5], [44.5, 48.7], [46.5, 47.6], [47.5, 46.8], [48.1, 46.2], [49.0, 45.8]],
+  [[39.5, 39.0], [42.5, 37.4], [43.1, 36.3], [44.4, 33.3], [46.5, 31.5], [48.0, 30.2]]
+].map(r => r.map(p => W(p[0], p[1])));
+const KHANATE = [['원', 108, 44], ['차가타이 칸국', 76, 45.2], ['일 칸국', 53, 33], ['킵차크 칸국', 54, 50.5], ['고려', 127.3, 39.4]];
+const khAt = (x, y) => { const lon = x / KX + 36, lat = 56 - y / KY; if (lon >= 124.5 && lat < 42.6 && lat > 33.5) return '고려'; if (lon >= 88) return '원'; if (lon >= 63) return lat > 47.5 && lon < 80 ? '킵차크' : '차가타이'; return lat >= 41.3 ? '킵차크' : '일'; };
+const KH_NAME = {'원': '원', '차가타이': '차가타이 칸국', '일': '일 칸국', '킵차크': '킵차크 칸국', '고려': '고려'};
+
+/* ---------- 땅·물 판정 ---------- */
+function inRing(r, x, y){ let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const xi = r[i], yi = r[i + 1], xj = r[j], yj = r[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+const zoneHit = (z, x, y, pad) => { const dx = x - z.x, dy = y - z.y, c = Math.cos(z.rot), s = Math.sin(z.rot), u = (dx * c + dy * s) / (z.rx + (pad || 0)), v = (-dx * s + dy * c) / (z.ry + (pad || 0)); return u * u + v * v; };
+function onLand(x, y){ if (!JAM_LAND.some(r => inRing(r, x, y))) return false; if (JAM_WATER.some(r => inRing(r, x, y))) return false; return !ZONE.some(z => z.t === 'lake' && zoneHit(z, x, y) < 1); }
+const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
+const polyD = (pl, x, y) => { let m = 1e9; for (let i = 1; i < pl.length; i++) m = Math.min(m, segD(x, y, pl[i - 1][0], pl[i - 1][1], pl[i][0], pl[i][1])); return m; };
+function terrain(x, y){ const road = ROADS.some(r => polyD(r, x, y) < 26); let t = 'steppe';
+  for (const z of ZONE) if (z.t !== 'lake' && zoneHit(z, x, y) < 1) { t = z.t; if (t === 'mtn') break; }
+  return {t, road, river: RIVERS.some(r => polyD(r, x, y) < 22)}; }
+
+/* ---------- 역참: 길을 따라 약 300(≈하루 이틀 길)마다 ---------- */
+const STATIONS = [];
+ROADS.forEach(r => { let acc = 150; for (let i = 1; i < r.length; i++) { const [ax, ay] = r[i - 1], [bx, by] = r[i], L = Math.hypot(bx - ax, by - ay); let s = 0;
+  while (acc + (L - s) >= 300) { s += 300 - acc; acc = 0; const x = ax + (bx - ax) * s / L, y = ay + (by - ay) * s / L; if (!ZONE.some(z => z.wild && zoneHit(z, x, y) < 1) && !Object.values(city).some(c => Math.hypot(c.x - x, c.y - y) < 150) && !STATIONS.some(t => Math.hypot(t.x - x, t.y - y) < 160)) STATIONS.push({x, y}); }
+  acc += L - s; } });
+
+/* ---------- 길 그래프(맞수의 길 찾기) ---------- */
+const NODES = [], key = (x, y) => Math.round(x) + ',' + Math.round(y), nodeIx = {}, ADJ = [];
+const nid = (x, y) => { const k = key(x, y); if (nodeIx[k] == null) { nodeIx[k] = NODES.length; NODES.push([x, y]); ADJ.push([]); } return nodeIx[k]; };
+ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const a = nid(r[i - 1][0], r[i - 1][1]), b = nid(r[i][0], r[i][1]), d = Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); ADJ[a].push([b, d]); ADJ[b].push([a, d]); } });
+function path(from, to){ const s = nodeIx[key(city[from].x, city[from].y)], t = nodeIx[key(city[to].x, city[to].y)], dist = NODES.map(() => 1e12), prev = NODES.map(() => -1), done = new Set(); dist[s] = 0;
+  while (true) { let u = -1; for (let i = 0; i < NODES.length; i++) if (!done.has(i) && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0 || u === t || dist[u] >= 1e12) break; done.add(u); for (const [v, d] of ADJ[u]) if (dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; } }
+  const out = []; for (let v = t; v >= 0; v = prev[v]) out.unshift(NODES[v]); return out; }
+const via = list => { let out = []; for (let i = 1; i < list.length; i++) { const p = path(list[i - 1], list[i]); out = out.concat(i > 1 ? p.slice(1) : p); } return out; };
+
+/* ---------- 물건과 시장 ---------- */
+const GOODS = {silk: ['비단', '#c8402f'], porcelain: ['청화 백자', '#2c5a8c'], cobalt: ['회회청', '#2340a8'], glass: ['유리그릇', '#5fa9cf'], fur: ['모피', '#7a5536'], jade: ['옥', '#5aa36a'], paper: ['종이', '#c9b27a'], pepper: ['후추', '#3d3328'], ginseng: ['인삼', '#c99a3a']};
+const GOOD_NOTE = {silk: '중국 강남의 특산품. 서쪽으로 갈수록 비싸다.', porcelain: '징더전에서 페르시아의 코발트 안료(회회청)로 그린 백자. 이슬람 세계가 좋아했다.', cobalt: '페르시아에서 나는 푸른 안료. 징더전 가마가 사 갔다.', glass: '서아시아의 유리 공예품.', fur: '북쪽 숲의 모피. 킵차크 초원 시장에 모였다.', jade: '호탄의 옥. 중국에서 귀하게 여겼다.', paper: '사마르칸트는 이슬람 세계 종이 생산의 중심이었다.', pepper: '바닷길로 취안저우에 들어온 인도·동남아시아 향신료.', ginseng: '고려의 특산품. 원과의 교역품.'};
+const MARKET = {
+  dadu: {buy: {silk: 30}, sell: {glass: 78, fur: 70, jade: 85, pepper: 58, ginseng: 34, cobalt: 62}},
+  hangzhou: {buy: {silk: 22}, sell: {pepper: 46, ginseng: 32, glass: 70}},
+  jingdezhen: {buy: {porcelain: 26}, sell: {cobalt: 120}},
+  quanzhou: {buy: {pepper: 20}, sell: {porcelain: 48, silk: 40}},
+  kaegyong: {buy: {ginseng: 18}, sell: {silk: 44, porcelain: 46}},
+  karakorum: {buy: {}, sell: {silk: 52, pepper: 70, glass: 72, porcelain: 55}},
+  dunhuang: {buy: {}, sell: {silk: 44, jade: 48}},
+  khotan: {buy: {jade: 20}, sell: {silk: 56}},
+  kashgar: {buy: {}, sell: {silk: 62, porcelain: 66, jade: 40}},
+  almaliq: {buy: {}, sell: {silk: 62, porcelain: 64, pepper: 62}},
+  samarkand: {buy: {paper: 14}, sell: {silk: 82, porcelain: 88, jade: 62, fur: 50}},
+  sarai: {buy: {fur: 15}, sell: {silk: 86, porcelain: 82, paper: 36, pepper: 76}},
+  tabriz: {buy: {glass: 22, cobalt: 28}, sell: {silk: 96, porcelain: 132, paper: 44, fur: 56, jade: 66, pepper: 62}}
+};
+
+/* ---------- 탈것·인물 그림 ---------- */
+const LOOK = {
+  me: {hat: 'mongol', coat: 'deel', robe: '#2c5a8c', hairStyle: 'braid', face: 'happy', pose: 'stand', prop: 'paiza'},
+  envoy: {hat: 'kesig', coat: 'deel', robe: '#8a2c22', face: 'focus', beard: 'short', pose: 'stand'},
+  persian: {hat: 'turban', coat: 'caftan', robe: '#3d7a4a', beard: 'long', hair: '#4a3020', skin: '#d9a57a', face: 'smile', pose: 'stand'},
+  venetian: {hat: 'venice', coat: 'tunic', robe: '#7a2f45', face: 'smile', skin: '#f5d2b5', hair: '#6b3d1e', pose: 'stand'}
+};
+const FR = 8, frames = {};
+function sprite(who, mount, ph){ const k = who + mount, f = Math.floor(((ph % 1) + 1) % 1 * FR);
+  if (!frames[k]) frames[k] = Array.from({length: FR}, (_, i) => Figure.img(mount === 'camel' ? Figure.camel({size: 270, phase: i / FR, rider: LOOK[who], blanket: LOOK[who].robe}) : Figure.horse({size: 250, phase: i / FR, rider: LOOK[who], saddle: LOOK[who].robe})));
+  return frames[k][f]; }
+const SPEED = {horse: {base: 64, road: 1.15, steppe: .95, desert: .7, mtn: .32, roadMtn: .65, storm: .45, cap: 2}, camel: {base: 50, road: 1.0, steppe: .8, desert: 1.0, mtn: .36, roadMtn: .6, storm: .88, cap: 4}};
+
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-jam', theme: 'silk', immersive: true, dark: true, back: '../index.html#u4',
+  title: '역참 대상 레이스', unit: '역사① 4단원 · 몽골 제국과 유라시아 교역',
+  lead: '1300년 무렵, 몽골 제국은 역참으로 유라시아를 이었습니다. 초원·사막·산맥을 읽고, 말과 낙타를 골라 타며 서쪽 끝 타브리즈까지 달려요.',
+  intro: {art: s => Figure.person({size: s, hat: 'mongol', coat: 'deel', robe: '#2c5a8c', hairStyle: 'braid', face: 'happy', pose: 'wave', prop: 'paiza'}),
+    say: ['나는 대도의 상인 아이, 소르칵이야!', '몽골 제국 길목마다 역참이 있어서, 패자를 보이면 물과 새 말을 내준대.', '초원은 말, 사막은 낙타! 땅을 읽는 상단이 이겨.'],
+    symbols: ['驛', '牌', '絲', '瓷', '馬', '駝', '☾', '✦']},
+  modes: [{key: 'race', name: '전령 레이스', desc: '대도 → 타브리즈. 맞수 셋보다 먼저 국서를 전한다', icon: '🏁'},
+          {key: 'trade', name: '오르톡 교역', desc: '600일 동안 사고팔아 은을 불린다. 맞수가 값을 떨어뜨린다', icon: '⚖️'}],
+  howto: ['화면을 <b>누른 채로</b> 가고 싶은 쪽을 가리키면 상단이 그쪽으로 갑니다(키보드: 방향키·WASD).', '<b>길(점선)</b>이 빠르고, <b>역참(깃발 천막)</b>·도시·강가에서 물을 채웁니다.', '역참·도시에서 <b>[탈것]</b> 단추로 말 ⇄ 낙타를 바꿉니다. 사막엔 낙타, 초원엔 말!', '교역 모드에서는 도시에 멈추면 시장이 열립니다. 싼 곳에서 사서 비싼 곳에 팔아요.'],
+  recap: '<b>몽골 제국의 역참(잠치)</b>: 큰길마다 일정한 거리로 역을 두고 말·음식·숙소를 준비해 두었다. <b>패자</b>(금·은·나무 패)를 지닌 사신과 관리가 이용했다. 덕분에 사신·상인·선교사가 유라시아를 오갔고, <b>비단·청화 백자</b>가 서쪽으로, <b>회회청(코발트)·유리그릇</b>이 동쪽으로 갔다.<br><small>모형의 한계: 칸국 경계·역참 위치·물건 값·날수는 게임을 위한 어림입니다. 실제 대도~타브리즈 여정은 몇 달이 걸렸습니다.</small>',
+  startLabel: '출발!', bestLower: true
+});
+const S = app.S;
+
+/* ---------- 무대 위 단추·시장 ---------- */
+const ui = app.el('div', {class: 'jam-ui'}); app.stage.appendChild(ui);
+const mountBtn = app.el('button', {class: 'mount-btn', id: 'mountBtn', type: 'button', disabled: ''}); ui.appendChild(mountBtn);
+const market = app.el('div', {class: 'market', hidden: '', role: 'region', 'aria-label': '시장'}); ui.appendChild(market);
+['pointerdown', 'pointerup', 'pointermove'].forEach(t => ui.addEventListener(t, e => { if (e.target !== ui) e.stopPropagation(); }));
+
+/* ---------- 상태 ---------- */
+let G = null;
+const DAYS_PER_S = 2;   /* 1초 = 2일(어림) */
+function agent(who, name, mount, x, y){ return {who, name, mount, x, y, vx: 0, vy: 0, dir: 1, ph: Math.random(), water: 100, boost: 0, rest: 0, route: null, wi: 0, done: false, days: 0, cargo: [], silver: 0, lastStop: null, desertHorse: 0, stations: 0}; }
+function newGame(mode){
+  const d = city.dadu; G = {mode, t: 0, over: false, me: agent('me', '나', mode === 'race' ? 'horse' : 'camel', d.x + 10, d.y + 10), ais: [], cam: {x: d.x, y: d.y, z: 1}, input: {px: null, py: null, keys: new Set()}, storm: [], dust: [], toastAt: {}, price: {}, finished: [], log: []};
+  if (mode === 'race') {
+    G.goal = city.tabriz; G.limit = 300;
+    G.ais = [Object.assign(agent('envoy', '몽골 전령', 'horse', d.x - 14, d.y + 6), {route: via(['dadu', 'karakorum', 'almaliq', 'samarkand', 'tabriz']), skill: 1.02}),
+             Object.assign(agent('persian', '페르시아 상인', 'camel', d.x + 4, d.y - 14), {route: via(['dadu', 'dunhuang', 'khotan', 'kashgar', 'samarkand', 'tabriz']), skill: 1.03}),
+             Object.assign(agent('venetian', '베네치아 상인', 'camel', d.x - 6, d.y + 18), {route: via(['dadu', 'dunhuang', 'turfan', 'almaliq', 'samarkand', 'tabriz']), skill: .99})];
+  } else {
+    G.limit = 300; G.me.silver = 200;
+    for (const c in MARKET) G.price[c] = {buy: Object.assign({}, MARKET[c].buy), sell: Object.assign({}, MARKET[c].sell)};
+    G.ais = [Object.assign(agent('persian', '페르시아 상인', 'camel', city.tabriz.x, city.tabriz.y), {route: via(['tabriz', 'samarkand', 'kashgar', 'dunhuang', 'dadu', 'jingdezhen', 'hangzhou', 'dadu', 'karakorum', 'almaliq', 'samarkand', 'tabriz']), loop: true, skill: .8, silver: 200}),
+             Object.assign(agent('venetian', '베네치아 상인', 'camel', city.sarai.x, city.sarai.y), {route: via(['sarai', 'urgench', 'bukhara', 'samarkand', 'almaliq', 'turfan', 'dunhuang', 'dadu', 'dunhuang', 'turfan', 'almaliq', 'samarkand', 'tabriz', 'derbent', 'sarai']), loop: true, skill: .8, silver: 200})];
+  }
+  G.cam.z = camZoom(); G.cam.x = G.me.x; G.cam.y = G.me.y;
+  market.hidden = true; renderMount(); buildSide();
+}
+const camZoom = () => Math.max(.46, Math.min(1, Math.min(S.w / 1350, S.h / 820)));
+
+/* ---------- 옆 서랍: 역사 규칙 ---------- */
+function buildSide(){
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0">
+    <li><b>역참</b>: 길을 따라 늘어선 역. ${G.mode === 'race' ? '전령인 너는 <b>패자</b>가 있어 물·새 말을 공짜로 받는다.' : '상인인 너는 패자가 없어 역참에서 은 3냥을 낸다.'}</li>
+    <li><b>말</b>: 초원과 길에서 빠름. 사막에선 느리고 물을 세 배로 마신다.</li>
+    <li><b>쌍봉낙타</b>: 느리지만 사막·모래바람에 강하고 짐을 두 배(4짐) 싣는다.</li>
+    <li><b>산맥·고원</b>(톈산·파미르·쿤룬·티베트): 길이 지나는 고개로 넘어야 덜 느리다.</li>
+    <li><b>물</b>: 도시·오아시스·역참·강가에서 채운다. 다 떨어지면 기어가듯 느려진다.</li></ul>`);
+  if (G.mode === 'trade') app.panel('물건과 산지', Object.keys(GOODS).map(g => `<p style="margin:4px 0;font-size:13.5px"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${GOODS[g][1]};margin-right:6px"></span><b>${GOODS[g][0]}</b> — ${GOOD_NOTE[g]}</p>`).join(''));
+  app.panel('모형의 한계', '<p class="note-c" style="font-size:13px;line-height:1.55">칸국 경계, 역참 자리, 물건 값, 날수(1초 ≈ 2일)는 게임용 어림입니다. 해안선은 오늘날 지도(Natural Earth)이고, 황허 하류는 이 시대 물길(화이허 쪽)로 그렸습니다.</p>');
+}
+
+/* ---------- 탈것 단추 ---------- */
+function stopAt(a){ for (const k in city) { const c = city[k]; if (Math.hypot(c.x - a.x, c.y - a.y) < 46) return {type: 'city', c}; } for (const s of STATIONS) if (Math.hypot(s.x - a.x, s.y - a.y) < 34) return {type: 'station', s}; return null; }
+function renderMount(){ if (!G) return; const m = G.me.mount, other = m === 'horse' ? 'camel' : 'horse', here = stopAt(G.me), can = !!here && !(other === 'horse' && G.me.cargo.length > SPEED.horse.cap);
+  mountBtn.disabled = !can;
+  mountBtn.innerHTML = (m === 'horse' ? Figure.horse({size: 56, rider: LOOK.me}) : Figure.camel({size: 56, rider: LOOK.me})) + `<span>${m === 'horse' ? '말' : '낙타'} 타는 중<small>${can ? `[탈것] ${other === 'horse' ? '말' : '낙타'}로 바꾸기` : other === 'horse' && here && G.me.cargo.length > 2 ? '짐이 많아 말은 못 타요' : '역참·도시에서 바꿀 수 있어요'}</small></span>`;
+  mountBtn.setAttribute('aria-label', `탈것 바꾸기: 지금 ${m === 'horse' ? '말' : '낙타'}`); }
+mountBtn.onclick = () => { if (!G || mountBtn.disabled) return; const me = G.me; me.mount = me.mount === 'horse' ? 'camel' : 'horse'; me.boost = 2; app.sfx.pop(); app.toast(me.mount === 'horse' ? '새 말로 갈아탔어요 — 초원에서 빨라요' : '쌍봉낙타로 바꿨어요 — 사막에 강해요', 'good'); renderMount(); updateMarket(); };
+
+/* ---------- 시장 ---------- */
+let marketCity = null;
+function openMarket(c){ marketCity = c; market.hidden = false; renderMarket(); }
+function renderMarket(){ const c = marketCity; if (!c) return; const P = G.price[c.k], me = G.me, cap = SPEED[me.mount].cap;
+  const rows = []; for (const g in P.buy) rows.push(`<tr><td><span class="sw" style="background:${GOODS[g][1]}"></span>${GOODS[g][0]} <small>이곳 산물</small></td><td><span data-pb="${g}"></span>냥 <button type="button" data-buy="${g}">사기</button></td></tr>`);
+  for (const g in P.sell) rows.push(`<tr><td><span class="sw" style="background:${GOODS[g][1]}"></span>${GOODS[g][0]} <small data-n="${g}"></small></td><td><span data-ps="${g}"></span>냥 <button type="button" class="sell" data-sell="${g}">팔기</button></td></tr>`);
+  market.innerHTML = `<h4>${c.n} 시장</h4><div class="kh">${KH_NAME[c.kh]} · ${c.note || ''}</div><table>${rows.join('') || '<tr><td>이곳엔 큰 시장이 없어요</td></tr>'}</table><div class="cargo"></div>
+    <p class="tip">팔면 이 도시 값이 조금씩 떨어지고, 시간이 지나면 돌아옵니다.</p>`;
+  updateMarket(); }
+/* 값·단추 상태만 바꾼다(누르는 도중에 단추가 바뀌지 않게) */
+function updateMarket(){ const c = marketCity; if (!c || market.hidden) return; const P = G.price[c.k], me = G.me, cap = SPEED[me.mount].cap;
+  market.querySelectorAll('[data-pb]').forEach(e => e.textContent = Math.round(P.buy[e.dataset.pb]));
+  market.querySelectorAll('[data-ps]').forEach(e => e.textContent = Math.round(P.sell[e.dataset.ps]));
+  market.querySelectorAll('[data-buy]').forEach(b => b.disabled = me.silver < Math.round(P.buy[b.dataset.buy]) || me.cargo.length >= cap);
+  market.querySelectorAll('[data-sell]').forEach(b => b.disabled = !me.cargo.some(x => x.g === b.dataset.sell));
+  market.querySelectorAll('[data-n]').forEach(e => { const n = me.cargo.filter(x => x.g === e.dataset.n).length; e.textContent = n ? `가진 것 ${n}` : ''; });
+  market.querySelector('.cargo').innerHTML = `짐(${me.cargo.length}/${cap}) ${Array.from({length: cap}, (_, i) => me.cargo[i] ? `<span class="slot full" style="background:${GOODS[me.cargo[i].g][1]}" title="${GOODS[me.cargo[i].g][0]} (${me.cargo[i].p}냥에 삼)">${me.cargo[i].p}</span>` : '<span class="slot"></span>').join('')} · 은 <b>${Math.round(me.silver)}</b>냥`; }
+market.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || !marketCity || !G) return; const P = G.price[marketCity.k], me = G.me;
+  if (b.dataset.buy) { const g = b.dataset.buy, p = Math.round(P.buy[g]); if (me.silver < p || me.cargo.length >= SPEED[me.mount].cap) return; me.silver -= p; me.cargo.push({g, p}); P.buy[g] *= 1.06; app.sfx.click(); }
+  else if (b.dataset.sell) { const g = b.dataset.sell, i = me.cargo.findIndex(x => x.g === g); if (i < 0) return; const p = Math.round(P.sell[g]), gain = p - me.cargo[i].p; me.silver += p; me.cargo.splice(i, 1); P.sell[g] *= .94; app.sfx.ok(); app.toast(`${GOODS[g][0]} ${p}냥에 팔았어요 (${gain >= 0 ? '+' : ''}${gain})`, gain >= 0 ? 'good' : 'bad'); }
+  updateMarket(); renderMount(); });
+function aiTrade(a, c){ const P = G.price[c.k]; if (!P) return; for (let i = a.cargo.length - 1; i >= 0; i--) { const g = a.cargo[i].g; if (P.sell[g]) { a.silver += P.sell[g]; P.sell[g] *= .86; a.cargo.splice(i, 1); } }
+  const gs = Object.keys(P.buy); while (gs.length && a.cargo.length < 4 && a.silver > 40) { const g = gs[a.cargo.length % gs.length]; a.silver -= P.buy[g]; a.cargo.push({g, p: P.buy[g]}); P.buy[g] *= 1.06; } }
+
+/* ---------- 입력 ---------- */
+app.pointer({down(x, y){ if (G) { G.input.px = x; G.input.py = y; } }, move(x, y, held){ if (G && held) { G.input.px = x; G.input.py = y; } }, up(){ if (G) G.input.px = null; }});
+addEventListener('keydown', e => { if (!G || /input|button/i.test(document.activeElement.tagName) && e.key === ' ') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { G.input.keys.add(k); e.preventDefault(); } if (k === 'e' || k === 'enter' && document.activeElement === document.body) mountBtn.click(); });
+addEventListener('keyup', e => { if (G) G.input.keys.delete(e.key.toLowerCase()); });
+
+/* ---------- 움직임 ---------- */
+function moveAgent(a, dx, dy, dt, isMe){
+  const ter = terrain(a.x, a.y), sp = SPEED[a.mount], inStorm = G.storm.some(s => Math.hypot(s.x - a.x, s.y - a.y) < s.r);
+  let m = ter.t === 'desert' ? sp.desert : ter.road ? (ter.t === 'mtn' ? sp.roadMtn : sp.road) : sp[ter.t];
+  if (inStorm) m *= sp.storm; if (a.water <= 0) m *= .35; if (a.boost > 0) m *= 1.22;
+  const L = Math.hypot(dx, dy); let moving = false;
+  if (L > .01) { const v = sp.base * m * (a.skill || 1) * (G.mode === 'trade' ? 1.6 : 1), nx = a.x + dx / L * v * dt, ny = a.y + dy / L * v * dt;
+    if (onLand(nx, ny)) { a.x = nx; a.y = ny; moving = true; } else if (onLand(nx, a.y)) { a.x = nx; moving = true; } else if (onLand(a.x, ny)) { a.y = ny; moving = true; }
+    if (Math.abs(dx) > .2 * L) a.dir = dx > 0 ? 1 : -1; a.ph += dt * v * m / 70; }
+  /* 물: 사막에서 말은 세 배로 마신다(낙타는 덜 마신다) */
+  let drain = moving ? 1 : .2; if (ter.t === 'desert') drain *= a.mount === 'horse' ? 3.5 : .6; if (ter.t === 'mtn') drain *= 1.3; if (inStorm) drain *= 1.5;
+  a.water = Math.max(0, a.water - drain * dt);
+  if (ter.river) a.water = Math.min(100, a.water + 22 * dt);
+  if (isMe && ter.t === 'desert' && a.mount === 'horse' && moving) a.desertHorse += dt;
+  if (a.boost > 0) a.boost -= dt;
+  /* 쉬는 곳 */
+  const st = stopAt(a), id = st ? (st.type === 'city' ? st.c.k : st.s.x + ',' + st.s.y) : null;
+  if (st && id !== a.lastStop) { a.lastStop = id;
+    if (st.type === 'station') { if (G.mode === 'trade' && isMe) { if (a.silver >= 3) { a.silver -= 3; a.water = 100; app.toast('역참: 은 3냥을 내고 물을 채웠어요 (패자가 없어요)', 'info'); } else app.toast('은이 모자라 역참을 쓸 수 없어요', 'bad'); }
+      else { a.water = 100; a.boost = a.mount === 'horse' ? 3 : 1.5; a.stations++; if (isMe) { app.sfx.pop(); app.toast(a.mount === 'horse' ? '역참! 패자를 보이고 물·새 말을 받았어요' : '역참! 패자를 보이고 물을 받았어요', 'good'); } else a.rest = .3; } }
+    else { a.water = 100; if (isMe) { app.sfx.drip(); if (G.mode === 'trade' && MARKET[st.c.k]) openMarket(st.c); else app.toast(`${st.c.n} — ${KH_NAME[st.c.kh]}`, 'info'); } else { a.rest = G.mode === 'trade' ? 1.6 : .7; if (G.mode === 'trade') aiTrade(a, st.c); } } }
+  if (!st) { a.lastStop = null; if (isMe && !market.hidden) { market.hidden = true; marketCity = null; } }
+  if (isMe && G._here !== !!st) { G._here = !!st; renderMount(); }
+  return moving;
+}
+function stepAI(a, dt){ if (a.done) return; if (a.rest > 0) { a.rest -= dt; return; }
+  const tgt = a.route[a.wi]; if (!tgt) { if (a.loop) { a.wi = 0; return; } return; }
+  const dx = tgt[0] - a.x, dy = tgt[1] - a.y; if (Math.hypot(dx, dy) < 18) { a.wi++; return; }
+  /* AI도 땅을 읽는다: 길이 사막을 지나면 낙타, 초원이면 말(전령은 늘 말) */
+  if (a.who !== 'envoy' && G.mode === 'race') { const st = stopAt(a); if (st) { const desertAhead = a.route.slice(a.wi, a.wi + 5).some(q => terrain(q[0], q[1]).t === 'desert'); a.mount = desertAhead ? 'camel' : 'horse'; } }
+  /* 따라잡기 조절: 너무 앞서거나 뒤처지지 않게(레이스) */
+  if (G.mode === 'race') { const lead = progress(a) - progress(G.me); a.skill = (a.baseSkill || (a.baseSkill = a.skill)) * (lead > 700 ? .9 : lead < -700 ? 1.14 : 1); }
+  moveAgent(a, dx, dy, dt, false);
+  if (G.mode === 'race' && Math.hypot(G.goal.x - a.x, G.goal.y - a.y) < 50) { a.done = true; a.days = Math.round(G.t * DAYS_PER_S); G.finished.push(a); app.toast(`${a.name} 도착 (${a.days}일)`, 'info'); }
+}
+const progress = a => { const g = city.tabriz, d = city.dadu; return Math.hypot(g.x - d.x, g.y - d.y) - Math.hypot(g.x - a.x, g.y - a.y); };
+
+app.onStart = o => newGame(o.mode || 'race');
+app.onResize = () => { if (G) G.cam.z = camZoom(); };
+app.step = dt => { if (!G || G.over) return; G.t += dt; const me = G.me;
+  let dx = 0, dy = 0; const K = G.input.keys;
+  if (K.has('arrowleft') || K.has('a')) dx--; if (K.has('arrowright') || K.has('d')) dx++; if (K.has('arrowup') || K.has('w')) dy--; if (K.has('arrowdown') || K.has('s')) dy++;
+  if (G.input.px != null) { const sx = (me.x - G.cam.x) * G.cam.z + S.w / 2, sy = (me.y - G.cam.y) * G.cam.z + S.h / 2; dx = G.input.px - sx; dy = G.input.py - sy; if (Math.hypot(dx, dy) < 14) dx = dy = 0; }
+  if (G.auto) { const t = G.auto[G.autoI]; if (t) { dx = t[0] - me.x; dy = t[1] - me.y; if (Math.hypot(dx, dy) < 18) G.autoI++; } }
+  const was = me.water; moveAgent(me, dx, dy, dt, true);
+  if (me.water <= 0 && was > 0) { app.sfx.bad(); app.toast(me.mount === 'horse' ? '말이 목말라 지쳤어요! 물을 찾아요' : '물이 떨어졌어요!', 'bad'); }
+  if (me.water < 25 && was >= 25) app.toast('물이 얼마 안 남았어요 — 역참·도시·강을 찾아요', 'info');
+  G.ais.forEach(a => stepAI(a, dt));
+  /* 모래바람: 사막에서 생겼다 사라진다 */
+  if (Math.random() < dt * .5) { const zs = ZONE.filter(z => z.t === 'desert' && z.n), z = zs[Math.floor(Math.random() * zs.length)], a = Math.random() * TAU, r = Math.sqrt(Math.random()); G.storm.push({x: z.x + Math.cos(a) * z.rx * r * .8, y: z.y + Math.sin(a) * z.ry * r * .8, r: 120 + Math.random() * 110, life: 9 + Math.random() * 7, age: 0}); }
+  G.storm.forEach(s => s.age += dt); G.storm = G.storm.filter(s => s.age < s.life);
+  if (G.storm.some(s => Math.hypot(s.x - me.x, s.y - me.y) < s.r) && !G._stormT) { G._stormT = 1; app.toast(me.mount === 'camel' ? '모래바람! 낙타는 콧구멍을 닫고 버텨요' : '모래바람! 말이 앞으로 나아가지 못해요', 'info'); } else if (!G.storm.some(s => Math.hypot(s.x - me.x, s.y - me.y) < s.r)) G._stormT = 0;
+  /* 시장 값이 천천히 제자리로 */
+  if (G.mode === 'trade') { for (const c in G.price) { const P = G.price[c], B = MARKET[c]; for (const g in P.buy) P.buy[g] += (B.buy[g] - P.buy[g]) * dt * .03; for (const g in P.sell) P.sell[g] += (B.sell[g] - P.sell[g]) * dt * .03; } if (marketCity && Math.floor(G.t * 2) !== G._mt) { G._mt = Math.floor(G.t * 2); updateMarket(); } }
+  /* 먼지 */
+  [me, ...G.ais].forEach(a => { if (Math.random() < dt * 14 && !a.done && !(a.rest > 0)) G.dust.push({x: a.x - a.dir * 22, y: a.y + 4, age: 0}); }); G.dust.forEach(d => d.age += dt); G.dust = G.dust.filter(d => d.age < .9);
+  /* 카메라 */
+  G.cam.x += (me.x - G.cam.x) * Math.min(1, dt * 4); G.cam.y += (me.y - G.cam.y) * Math.min(1, dt * 4);
+  /* 끝 */
+  if (G.mode === 'race' && Math.hypot(G.goal.x - me.x, G.goal.y - me.y) < 50) endRace(true);
+  else if (G.t >= G.limit) G.mode === 'race' ? endRace(false) : endTrade();
+};
+function endRace(ok){ G.over = true; const me = G.me; me.days = Math.round(G.t * DAYS_PER_S); const rank = G.finished.length + 1;
+  const stars = !ok ? 0 : rank === 1 ? 3 : rank === 2 ? 2 : 1, tips = [];
+  if (me.desertHorse > 8) tips.push(`말을 타고 사막을 ${Math.round(me.desertHorse * DAYS_PER_S)}일 지났어요. 낙타로 바꾸면 물을 덜 마셔요.`);
+  if (me.stations < 4) tips.push('역참을 더 이어 쓰면 물·새 말 덕분에 빨라요(몽골 전령의 비결).');
+  app.finish({stars, title: ok ? `${rank}등으로 도착!` : '기한 안에 못 갔어요', best: ok ? `${me.days}일` : null, bestValue: me.days,
+    summary: ok ? `대도를 떠난 지 <b>${me.days}일</b>(게임 시간) 만에 타브리즈에 국서를 전했어요. 들른 역참 ${me.stations}곳.${tips.length ? '<br>' + tips.join('<br>') : ''}` : '타브리즈까지 가지 못했어요. 길과 역참을 이어 가 보세요.'}); }
+function endTrade(){ G.over = true; const me = G.me, v = Math.round(me.silver + me.cargo.reduce((s, c) => s + c.p * .5, 0)), stars = v >= 800 ? 3 : v >= 500 ? 2 : v >= 300 ? 1 : 0;
+  const rival = G.ais.map(a => `${a.name} ${Math.round(a.silver)}냥`).join(', ');
+  app.finish({stars, title: `은 ${v}냥`, best: `${v}냥`, bestValue: -v, summary: `처음 200냥 → <b>${v}냥</b>(남은 짐은 산 값의 절반으로 셈). 맞수: ${rival}.<br>먼 길을 갈수록 이익이 컸지요? 비단·청화 백자는 서쪽, 회회청·유리그릇은 동쪽으로!`}); }
+
+/* ---------- 그리기 ---------- */
+const DECO = (() => { const r = D.rng(7), peaks = [], dunes = [], tufts = [];
+  ZONE.forEach(z => { if (z.t === 'lake') return; const step = z.t === 'mtn' ? 46 : 70; for (let x = z.x - z.rx; x < z.x + z.rx; x += step) for (let y = z.y - z.ry; y < z.y + z.ry; y += step * .7) { const px = x + (r() - .5) * step * .8, py = y + (r() - .5) * step * .6; if (zoneHit(z, px, py) < .92 && onLand(px, py)) (z.t === 'mtn' ? peaks : dunes).push([px, py, .7 + r() * .6]); } });
+  for (let i = 0; i < 2600; i++) { const x = r() * 92 * KX, y = r() * 36 * KY; if (onLand(x, y) && !ZONE.some(z => zoneHit(z, x, y) < 1.05)) tufts.push([x, y, r()]); }
+  peaks.sort((a, b) => a[1] - b[1]); return {peaks, dunes, tufts}; })();
+let landGrad = null;
+function drawWorld(g, cam, w, h, t){
+  const z = cam.z; g.save(); g.fillStyle = '#5f8ea6'; g.fillRect(0, 0, w, h);
+  g.translate(w / 2, h / 2); g.scale(z, z); g.translate(-cam.x, -cam.y);
+  const vx0 = cam.x - w / 2 / z - 80, vx1 = cam.x + w / 2 / z + 80, vy0 = cam.y - h / 2 / z - 80, vy1 = cam.y + h / 2 / z + 80, inV = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+  /* 바다 물결 */
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2 / z; for (let y = Math.floor(vy0 / 60) * 60; y < vy1; y += 60) { g.beginPath(); for (let x = Math.floor(vx0 / 40) * 40; x < vx1; x += 40) { const o = (Math.floor(y / 60) % 2) * 20; g.moveTo(x + o, y); g.quadraticCurveTo(x + o + 10, y - 6, x + o + 20, y); } g.stroke(); }
+  /* 땅 */
+  if (!landGrad) { landGrad = g.createLinearGradient(0, 0, 0, 36 * KY); [[0, '#a9b47c'], [.2, '#bdbf86'], [.4, '#d6cc9a'], [.62, '#e3d4a8'], [.8, '#cdc996'], [1, '#bccb8f']].forEach(([o, c]) => landGrad.addColorStop(o, c)); }
+  const ring = r => { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); };
+  g.beginPath(); JAM_LAND.forEach(ring); JAM_WATER.forEach(ring); g.fillStyle = landGrad; g.fill('evenodd');
+  g.save(); g.clip('evenodd');
+  /* 사막·산 바탕 */
+  ZONE.forEach(zn => { if (zn.t === 'lake') return; g.save(); g.translate(zn.x, zn.y); g.rotate(zn.rot); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, zn.t === 'desert' ? 'rgba(236,204,134,.95)' : 'rgba(160,132,104,.75)'); gr.addColorStop(.8, zn.t === 'desert' ? 'rgba(236,204,134,.7)' : 'rgba(160,132,104,.45)'); gr.addColorStop(1, 'rgba(236,204,134,0)'); g.scale(zn.rx * 1.08, zn.ry * 1.08); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); });
+  g.restore();
+  g.strokeStyle = '#3e5f6e'; g.lineWidth = 2.5 / z; g.beginPath(); JAM_LAND.forEach(ring); JAM_WATER.forEach(ring); g.stroke();
+  /* 호수·강 */
+  ZONE.forEach(zn => { if (zn.t !== 'lake') return; g.save(); g.translate(zn.x, zn.y); g.rotate(zn.rot); g.scale(zn.rx, zn.ry); g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.restore(); g.fillStyle = '#5f8ea6'; g.fill(); g.strokeStyle = '#3e5f6e'; g.lineWidth = 2 / z; g.stroke(); });
+  g.lineCap = g.lineJoin = 'round'; RIVERS.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = '#5f8ea6'; g.lineWidth = 6; g.stroke(); });
+  /* 풀·모래 언덕·산봉우리 */
+  g.strokeStyle = 'rgba(92,110,58,.55)'; g.lineWidth = 2; g.beginPath(); DECO.tufts.forEach(([x, y, k]) => { if (!inV(x, y)) return; g.moveTo(x - 5, y); g.lineTo(x - 2, y - 7 - k * 3); g.moveTo(x, y); g.lineTo(x + 1, y - 9 - k * 3); g.moveTo(x + 4, y); g.lineTo(x + 6, y - 6); }); g.stroke();
+  g.strokeStyle = 'rgba(176,128,60,.55)'; g.lineWidth = 2.4; DECO.dunes.forEach(([x, y, k]) => { if (!inV(x, y)) return; g.beginPath(); g.moveTo(x - 22 * k, y + 4); g.quadraticCurveTo(x - 6 * k, y - 10 * k, x + 4 * k, y - 4 * k); g.quadraticCurveTo(x + 14 * k, y, x + 24 * k, y + 5); g.stroke(); });
+  DECO.peaks.forEach(([x, y, k]) => { if (!inV(x, y)) return; const hh = 34 * k, ww = 30 * k; g.beginPath(); g.moveTo(x - ww, y); g.lineTo(x - ww * .1, y - hh); g.lineTo(x + ww, y); g.closePath(); g.fillStyle = '#9b7d5e'; g.fill(); g.beginPath(); g.moveTo(x - ww * .1, y - hh); g.lineTo(x + ww, y); g.lineTo(x + ww * .2, y); g.closePath(); g.fillStyle = '#7d6148'; g.fill(); g.beginPath(); g.moveTo(x - ww * .1 - ww * .3, y - hh * .7); g.lineTo(x - ww * .1, y - hh); g.lineTo(x + ww * .3, y - hh * .62); g.lineTo(x + ww * .05, y - hh * .7); g.lineTo(x - ww * .12, y - hh * .6); g.closePath(); g.fillStyle = '#f4efe6'; g.fill(); g.strokeStyle = '#4f3b2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - ww, y); g.lineTo(x - ww * .1, y - hh); g.lineTo(x + ww, y); g.stroke(); });
+  /* 칸국 이름(넓은 글자) */
+  g.textAlign = 'center'; g.textBaseline = 'middle'; KHANATE.forEach(([n, lon, lat]) => { const [x, y] = W(lon, lat); g.font = `900 ${n === '고려' ? 54 : 92}px 'Noto Serif KR',serif`; g.fillStyle = 'rgba(90,50,24,.16)'; g.fillText(n, x, y); });
+  /* 지형 이름 */
+  g.font = "700 30px 'Noto Serif KR',serif"; g.fillStyle = 'rgba(80,50,30,.5)'; ZONE.forEach(zn => { if (zn.n && inV(zn.x, zn.y)) g.fillText(zn.n, zn.x, zn.y + (zn.t === 'lake' ? 0 : 6)); });
+  /* 길 */
+  ROADS.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.setLineDash([]); g.strokeStyle = 'rgba(255,248,230,.55)'; g.lineWidth = 12; g.stroke(); g.setLineDash([16, 12]); g.strokeStyle = '#7a4a26'; g.lineWidth = 5; g.stroke(); }); g.setLineDash([]);
+  /* 역참: 천막 + 깃발 */
+  STATIONS.forEach(s => { if (!inV(s.x, s.y)) return; const x = s.x, y = s.y; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y + 10, 24, 6, 0, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(x - 20, y + 8); g.lineTo(x - 20, y - 4); g.quadraticCurveTo(x, y - 24, x + 20, y - 4); g.lineTo(x + 20, y + 8); g.closePath(); g.fillStyle = '#f4ead6'; g.fill(); g.strokeStyle = '#2a1a12'; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.moveTo(x - 20, y - 2); g.quadraticCurveTo(x, y - 10, x + 20, y - 2); g.strokeStyle = '#b23a2c'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#5a3a22'; g.fillRect(x - 5, y - 2, 10, 10);
+    g.strokeStyle = '#2a1a12'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 14, y - 8); g.lineTo(x + 14, y - 40); g.stroke(); const wv = Math.sin(t * 4 + x) * 3; g.beginPath(); g.moveTo(x + 14, y - 40); g.quadraticCurveTo(x + 26, y - 38 + wv, x + 36, y - 36); g.lineTo(x + 14, y - 28); g.closePath(); g.fillStyle = '#e9b949'; g.fill(); g.stroke(); });
+  /* 도시: 성벽 + 문 + 지붕 */
+  for (const k in city) { const c = city[k]; if (!inV(c.x, c.y)) continue; const isMkt = G && G.mode === 'trade' && MARKET[k], goal = G && G.mode === 'race' && k === 'tabriz' || (!G && k === 'tabriz');
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(c.x, c.y + 14, 44, 10, 0, 0, TAU); g.fill();
+    const wall = c.kh === '일' ? '#d8c3a0' : c.kh === '차가타이' || c.kh === '킵차크' ? '#cdb48c' : '#b9a68a';
+    g.fillStyle = wall; g.strokeStyle = '#2a1a12'; g.lineWidth = 3; g.beginPath(); g.rect(c.x - 34, c.y - 14, 68, 28); g.fill(); g.stroke();
+    for (let i = -34; i < 34; i += 10) { g.fillRect(c.x + i, c.y - 20, 6, 6); g.strokeRect(c.x + i, c.y - 20, 6, 6); }
+    g.fillStyle = '#4a2e1c'; g.beginPath(); g.moveTo(c.x - 8, c.y + 14); g.lineTo(c.x - 8, c.y + 2); g.arc(c.x, c.y + 2, 8, Math.PI, 0); g.lineTo(c.x + 8, c.y + 14); g.closePath(); g.fill();
+    if (c.kh === '일' || c.kh === '차가타이' || c.kh === '킵차크') { g.fillStyle = k === 'tabriz' || k === 'samarkand' ? '#3f7fb0' : '#7fa9c2'; g.beginPath(); g.arc(c.x + 18, c.y - 22, 11, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = wall; g.fillRect(c.x - 26, c.y - 46, 6, 28); g.strokeRect(c.x - 26, c.y - 46, 6, 28); }
+    else { g.fillStyle = '#7a2e22'; g.beginPath(); g.moveTo(c.x - 26, c.y - 22); g.quadraticCurveTo(c.x, c.y - 30, c.x + 26, c.y - 22); g.lineTo(c.x + 18, c.y - 34); g.lineTo(c.x - 18, c.y - 34); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c0392b'; g.fillRect(c.x - 12, c.y - 22, 24, 8); g.strokeRect(c.x - 12, c.y - 22, 24, 8); }
+    if (goal) { const p = 1 + Math.sin(t * 4) * .08; g.strokeStyle = '#e9b949'; g.lineWidth = 6; g.beginPath(); g.arc(c.x, c.y, 62 * p, 0, TAU); g.stroke(); }
+    g.font = "900 26px 'Noto Serif KR',serif"; g.lineWidth = 7; g.strokeStyle = 'rgba(247,236,216,.95)'; g.strokeText(c.n, c.x, c.y + 36); g.fillStyle = '#2a1a12'; g.fillText(c.n, c.x, c.y + 36);
+    if (isMkt) { g.font = "700 18px 'IBM Plex Sans KR',sans-serif"; const lab = '시장'; g.fillStyle = '#e9b949'; D.rr(g, c.x - 24, c.y - 70, 48, 24, 10); g.fill(); g.strokeStyle = '#2a1a12'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#2a1a12'; g.fillText(lab, c.x, c.y - 58); } }
+  /* 모래바람 */
+  if (G) G.storm.forEach(s => { const a = Math.min(1, s.age / 1.5, (s.life - s.age) / 1.5); const gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r); gr.addColorStop(0, `rgba(214,170,100,${.55 * a})`); gr.addColorStop(1, 'rgba(214,170,100,0)'); g.fillStyle = gr; g.beginPath(); g.arc(s.x, s.y, s.r, 0, TAU); g.fill();
+    g.strokeStyle = `rgba(250,230,190,${.6 * a})`; g.lineWidth = 3; for (let i = 0; i < 9; i++) { const an = t * 1.6 + i * .7, rr = s.r * (.25 + (i % 4) * .17); g.beginPath(); g.arc(s.x, s.y, rr, an, an + .9); g.stroke(); } });
+  /* 먼지 */
+  if (G) G.dust.forEach(d => { g.fillStyle = `rgba(200,170,120,${.45 * (1 - d.age / .9)})`; g.beginPath(); g.arc(d.x - d.age * 10, d.y - d.age * 8, 5 + d.age * 12, 0, TAU); g.fill(); });
+  g.restore();
+}
+function drawAgent(g, a, cam, w, h, label){ const x = (a.x - cam.x) * cam.z + w / 2, y = (a.y - cam.y) * cam.z + h / 2, im = sprite(a.who, a.mount, a.ph), sz = Math.max(66, Math.min(96, 92 * cam.z + 16));
+  if (x < -100 || x > w + 100 || y < -100 || y > h + 100) return;
+  if (im.complete && im.naturalWidth) { const ih = sz * im.naturalHeight / im.naturalWidth; g.save(); g.translate(x, y); if (a.dir < 0) g.scale(-1, 1); g.drawImage(im, -sz / 2, -ih * .82, sz, ih); g.restore(); }
+  if (label) { g.font = "700 13px 'IBM Plex Sans KR',sans-serif"; const tw = g.measureText(label).width + 14; g.fillStyle = a.who === 'me' ? '#e9b949' : 'rgba(247,236,216,.92)'; D.rr(g, x - tw / 2, y - sz * 1.02 - 10, tw, 22, 11); g.fill(); g.strokeStyle = '#2a1a12'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1a12'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y - sz * 1.02 + 1); }
+}
+function hud(g, w, h){ const me = G.me, small = w < 600;
+  /* 물·날짜 */
+  const bx = 12, by = 12, bw = small ? 150 : 200; g.fillStyle = 'rgba(32,22,14,.84)'; D.rr(g, bx, by, bw + 20, 100, 14); g.fill();
+  D.text(g, `${G.mode === 'race' ? '' : `은 ${Math.round(me.silver)}냥 · `}${Math.round(G.t * DAYS_PER_S)}일째`, bx + 12, by + 16, {align: 'left', size: 14, weight: 700, color: '#f7ecd8'});
+  const wcol = me.water > 40 ? '#6fa6d6' : me.water > 15 ? '#e9b949' : '#d4553f'; g.fillStyle = '#4d3826'; D.rr(g, bx + 12, by + 32, bw - 4, 18, 9); g.fill(); g.fillStyle = wcol; D.rr(g, bx + 12, by + 32, Math.max(18, (bw - 4) * me.water / 100), 18, 9); g.fill();
+  D.text(g, `물 ${Math.round(me.water)}`, bx + 20, by + 41, {align: 'left', size: 12, weight: 700, color: '#1a0f08'});
+  const ter = terrain(me.x, me.y), tname = ter.road ? (ter.t === 'mtn' ? '산길(고개)' : '길') : {steppe: '초원·들', desert: '사막', mtn: '산·고원'}[ter.t];
+  D.text(g, `${KH_NAME[khAt(me.x, me.y)]} · ${tname}${ter.river ? ' · 강가' : ''}`, bx + 12, by + 66, {align: 'left', size: 13, weight: 700, color: '#f7ecd8'});
+  /* 남은 날 */
+  const left = Math.max(0, Math.ceil((G.limit - G.t) * DAYS_PER_S)); D.text(g, `남은 ${left}일`, bx + 12, by + 86, {align: 'left', size: 12.5, color: left < 60 ? '#ffb4a6' : '#cdb894'});
+  /* 작은 지도 */
+  const mw = small ? 120 : 210, mh = mw * (36 * KY) / (92 * KX), mx = w - mw - 12, my = 12, sc = mw / (92 * KX); g.save(); g.fillStyle = 'rgba(32,22,14,.82)'; D.rr(g, mx - 6, my - 6, mw + 12, mh + 12, 10); g.fill(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip(); g.fillStyle = '#5f8ea6'; g.fillRect(mx, my, mw, mh);
+  g.translate(mx, my); g.scale(sc, sc); g.beginPath(); const ring = r => { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); }; JAM_LAND.forEach(ring); JAM_WATER.forEach(ring); g.fillStyle = '#d9c99c'; g.fill('evenodd');
+  g.strokeStyle = '#7a4a26'; g.lineWidth = 1.2 / sc; ROADS.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); });
+  if (G.mode === 'race') { g.fillStyle = '#e9b949'; g.beginPath(); g.arc(G.goal.x, G.goal.y, 5 / sc, 0, TAU); g.fill(); }
+  else for (const k in MARKET) { g.fillStyle = '#e9b949'; g.beginPath(); g.arc(city[k].x, city[k].y, 2.6 / sc, 0, TAU); g.fill(); }
+  G.ais.forEach(a => { g.fillStyle = LOOK[a.who].robe; g.beginPath(); g.arc(a.x, a.y, 3.4 / sc, 0, TAU); g.fill(); });
+  g.fillStyle = '#fff'; g.strokeStyle = '#2a1a12'; g.lineWidth = 1.5 / sc; g.beginPath(); g.arc(me.x, me.y, 4.4 / sc, 0, TAU); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1 / sc; g.strokeRect(G.cam.x - w / 2 / G.cam.z, G.cam.y - h / 2 / G.cam.z, w / G.cam.z, h / G.cam.z); g.restore();
+  /* 순위(레이스) */
+  if (G.mode === 'race') { const all = [me, ...G.ais].map(a => ({a, p: a.done ? 1e6 - a.days : progress(a)})).sort((p, q) => q.p - p.p); const ry = my + mh + 16;
+    all.forEach((o, i) => { const y = ry + i * 24; g.fillStyle = o.a === me ? 'rgba(233,185,73,.95)' : 'rgba(32,22,14,.78)'; D.rr(g, w - (small ? 130 : 160) - 12, y, small ? 130 : 160, 21, 10); g.fill(); D.text(g, `${i + 1}. ${o.a.name}${o.a.done ? ' ✓' : ''}`, w - (small ? 130 : 160) - 2, y + 11, {align: 'left', size: 12.5, weight: 700, color: o.a === me ? '#2a1a12' : '#f7ecd8'}); });
+    /* 목적지 화살표 */
+    const gx = (G.goal.x - G.cam.x) * G.cam.z + w / 2, gy = (G.goal.y - G.cam.y) * G.cam.z + h / 2; if (gx < 0 || gx > w || gy < 0 || gy > h) { const a = Math.atan2(gy - h / 2, gx - w / 2), r = Math.min(w, h) / 2 - 46, ax = w / 2 + Math.cos(a) * r, ay = h / 2 + Math.sin(a) * r; g.save(); g.translate(ax, ay); g.rotate(a); g.fillStyle = '#e9b949'; g.strokeStyle = '#2a1a12'; g.lineWidth = 3; g.beginPath(); g.moveTo(18, 0); g.lineTo(-10, -13); g.lineTo(-4, 0); g.lineTo(-10, 13); g.closePath(); g.fill(); g.stroke(); g.restore(); D.text(g, '타브리즈', ax - Math.cos(a) * 30, ay - Math.sin(a) * 30 + 2, {size: 12, weight: 700, color: '#f7ecd8', stroke: '#2a1a12', strokeW: 4}); } }
+  /* 짐(교역) */
+  if (G.mode === 'trade' && market.hidden) { const cap = SPEED[me.mount].cap; for (let i = 0; i < cap; i++) { const x = (small ? 12 : 12) + i * 30, y = h - (small ? 118 : 100); g.fillStyle = me.cargo[i] ? GOODS[me.cargo[i].g][1] : 'rgba(32,22,14,.6)'; D.rr(g, x, y, 26, 26, 7); g.fill(); g.strokeStyle = '#f7ecd8'; g.lineWidth = 2; g.stroke(); } D.text(g, '짐', 12 + cap * 30 + 4, h - (small ? 105 : 87), {align: 'left', size: 13, weight: 700, color: '#f7ecd8', stroke: '#2a1a12', strokeW: 4}); }
+  /* 누르는 곳 표시 */
+  if (G.input.px != null) { g.strokeStyle = 'rgba(247,236,216,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(G.input.px, G.input.py, 16, 0, TAU); g.stroke(); }
+}
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000; drawWorld(g, G.cam, w, h, t);
+  const list = [...G.ais, G.me].sort((a, b) => a.y - b.y); list.forEach(a => drawAgent(g, a, G.cam, w, h, a === G.me ? '나' : a.name));
+  if (G.storm.some(s => Math.hypot(s.x - G.me.x, s.y - G.me.y) < s.r)) { g.fillStyle = 'rgba(214,170,100,.28)'; g.fillRect(0, 0, w, h); }
+  hud(g, w, h); };
+/* 살아 있는 타이틀: 대상이 비단길을 걷는다 */
+const att = {cam: {x: city.dunhuang.x - 200, y: city.dunhuang.y, z: .8}, a: [agent('me', '', 'camel', 0, 0), agent('persian', '', 'camel', 0, 0), agent('venetian', '', 'camel', 0, 0)], route: via(['ganzhou', 'dunhuang', 'hami', 'turfan']), s: 0};
+app.attract = (g, w, h, t) => { const z = Math.max(.55, Math.min(1, w / 1300)); att.cam.z = z; const R = att.route, total = R.reduce((s, p, i) => i ? s + Math.hypot(p[0] - R[i - 1][0], p[1] - R[i - 1][1]) : 0, 0);
+  const at = d => { d = ((d % total) + total) % total; for (let i = 1; i < R.length; i++) { const L = Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); if (d <= L) return [R[i - 1][0] + (R[i][0] - R[i - 1][0]) * d / L, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * d / L, Math.sign(R[i][0] - R[i - 1][0]) || 1]; d -= L; } return R[R.length - 1]; };
+  const s = t * 40; att.a.forEach((a, i) => { const [x, y, d] = at(s - i * 70); a.x = x; a.y = y; a.dir = d; a.ph = t * .9 + i * .3; });
+  att.cam.x = att.a[0].x - w * .18 / z; att.cam.y = att.a[0].y - 40; drawWorld(g, att.cam, w, h, t); att.a.slice().reverse().forEach(a => drawAgent(g, a, att.cam, w, h)); };
+
+/* ---------- 시범: 유령 손이 실제로 조작 ---------- */
+const meScr = () => [(G.me.x - G.cam.x) * G.cam.z + S.w / 2, (G.me.y - G.cam.y) * G.cam.z + S.h / 2];
+app.demo = [
+  {say: '가운데 파란 옷이 <b>나</b>예요. 목적지는 서쪽 끝 <b>타브리즈</b>(노란 화살표).'},
+  {say: '화면을 <b>누른 채</b> 가고 싶은 쪽을 가리키면 그쪽으로 가요.', drag: () => { const [x, y] = meScr(); return [[x - 30, y], [x - 170, y + 30]]; }, ms: 2600},
+  {say: '<b>점선 길</b>을 따라가면 빨라요. 깃발 천막은 <b>역참</b> — 들르면 물이 차고 새 말을 받아요.', drag: () => { const [x, y] = meScr(); return [[x - 40, y + 10], [x - 200, y + 60]]; }, ms: 2600},
+  {say: '역참·도시에 서 있을 때 왼쪽 아래 <b>[탈것]</b>으로 말 ⇄ 낙타를 바꿔요. <b>사막엔 낙타</b>!', do: () => { const s = STATIONS.concat(Object.values(city)).sort((p, q) => Math.hypot(p.x - G.me.x, p.y - G.me.y) - Math.hypot(q.x - G.me.x, q.y - G.me.y))[0]; G.me.x = s.x; G.me.y = s.y; G.me.lastStop = null; }, click: '#mountBtn'},
+  {say: '오른쪽 위 작은 지도로 길과 맞수를 보고, 물이 떨어지기 전에 쉬어 가요. 출발!', do: () => { G.me.mount = 'horse'; renderMount(); }}
+];
+app.onDemo = on => { if (!on && G) { newGame(G.mode); } };
+window.__jam = {get G(){ return G; }, via, city, STATIONS, terrain, onLand, step: dt => app.step(dt)};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

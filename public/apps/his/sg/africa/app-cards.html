@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 아프리카 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u4">← 사회(지리 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>아프리카 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"nature": {"name": "기후의 배열", "q": "장소를 알맞은 기후로 보내자.", "bins": [["열대 우림", ""], ["사바나", ""], ["사막", ""], ["고원 · 높은 산", ""]], "cards": [["콩고 분지", 0], ["브라자빌", 0], ["세렝게티", 1], ["서아프리카 초원", 1], ["사하라", 2], ["칼라하리", 2], ["킬리만자로 꼭대기", 3], ["에티오피아 고원", 3]]}, "culture": {"name": "문화와 잠재력", "q": "카드를 알맞은 상자로 보내자.", "bins": [["문화", ""], ["잠재력", ""]], "cards": [["젠네의 흙 사원", 0], ["커피 의식", 0], ["켄테 옷감", 0], ["젊은 인구", 1], ["엠페사", 1], ["햇빛 · 바람 에너지", 1], ["놀리우드 영화", 1]]}, "coop": {"name": "협력의 주체", "q": "사례를 알맞은 주체로 보내자.", "bins": [["아프리카 연합 · 정부", ""], ["시민 · 비정부 기구", ""], ["다른 나라 · 기업 · 나", ""]], "cards": [["그레이트 그린 월", 0], ["대륙 자유 무역 지대", 0], ["어젠다 2063", 0], ["그린벨트 운동", 1], ["공정 무역 초콜릿 고르기", 2], ["풍력 발전 투자", 2], ["한국 · 아프리카 정상 회의", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

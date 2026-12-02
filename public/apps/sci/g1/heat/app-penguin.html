@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>펭귄 마을 지키기 · 3D 타워 디펜스</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/vendor/three.min.js"></script>
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중1 [9과03-01] 온도와 열평형, [9과03-02] 열은 전도·대류·복사로 전달(모형으로 표현), [9과03-03] 비열.
+     펭귄 마을 지키기(2026-11-03): 3D 타워 디펜스. 규칙 = 열의 이동 방식.
+     전도 열은 금속 관(고체)을 따라, 대류 열은 데워진 공기 덩어리가 바람길을 따라, 복사 열은 햇빛처럼 곧장 날아온다.
+     단열재는 전도만, 덮개·칸막이는 대류만, 은박 반사판은 복사만 막는다. 얼음 블록은 열을 흡수해 0 ℃에서 녹는 동안 열을 붙잡아 두고(녹는 동안 온도 일정), 다 녹으면 사라지며,
+     물통은 비열이 커서 열을 많이 받아도 온도가 천천히 오른다(그래서 오래 버팀).
+     모형 한계: 실제 열은 눈에 보이는 덩어리가 아니라 에너지의 이동이다. 게임은 이해를 돕기 위해 열을 움직이는 '열 덩어리'로 그렸고, 탑이 한 가지 방식만 완전히 막는 것도 단순화다. 수치는 모의. -->
+<script>
+const TW = {ins: ['단열재', '🧱', 40, 'cond', '전도를 막아요 (스타이로폼·공기층)', 0xf4efe2], lid: ['덮개·칸막이', '🪟', 40, 'conv', '대류를 막아요 (공기 흐름 차단)', 0x8fc6ea], ref: ['은박 반사판', '🪞', 50, 'rad', '복사를 반사해요', 0xd9dde3], water: ['물통', '🛢️', 70, 'all', '비열이 커서 열을 많이 받아도 천천히 데워져요', 0x3f8fd8], ice: ['얼음 블록', '🧊', 25, 'all', '열을 흡수하며 녹아요(녹는 동안 0 ℃ 유지)', 0xcff2ff]};
+const TYPE = {cond: ['전도', 0xff7a2a], conv: ['대류', 0xff4a6a], rad: ['복사', 0xffd23f]};
+const GW = 14, GH = 9;
+const PATH = {cond: [[0, 1.5], [5.5, 1.5], [5.5, 4.5], [13, 4.5]], conv: [[0, 7.5], [8.5, 7.5], [8.5, 5.6], [13, 5.6]], rad: [[0.5, 0.5], [13, 4.5]]};
+const WAVES = [{cond: 6}, {rad: 6}, {conv: 6}, {cond: 5, rad: 4}, {conv: 5, cond: 4, rad: 3}, {cond: 6, conv: 6, rad: 6, boss: 1}];
+const app = AppKit({
+  id: 'penguin', title: '펭귄 마을 지키기', unit: '중1 · 03 열', back: '../../index.html#g1', sim: 'sim.html', theme: 'chalk', immersive: true,
+  intro: {mascot: {shape: 'drop', color: '#3a4250', face: 'worry', pose: 'wave', prop: 'cap'}, symbols: ['전도', '대류', '복사', '🧊', '℃', '🐧'],
+    say: ['도와줘! 나는 펭귄 마을 촌장 펭펭이야.\n열이 이글루를 녹이려고 몰려와!', '열은 세 가지 길로 와. 금속을 타고(전도),\n데운 공기를 타고(대류), 햇빛처럼 곧장(복사)!', '막는 방법도 달라. 맞는 탑을 맞는 자리에!\n이글루가 0 ℃가 되면 녹아 버려.']},
+  modes: [{key: 'camp', icon: '🐧', name: '캠페인', desc: '6웨이브: 전도 → 복사 → 대류 → 섞여서 → 큰 열 덩어리'}, {key: 'endless', icon: '♾️', name: '무한 웨이브', desc: '끝없이 강해지는 열, 몇 웨이브까지 버틸까?'}],
+  lead: '열이 <b>전도·대류·복사</b> 세 가지 길로 펭귄 마을에 몰려와요. 열의 이동 방식에 <b>맞는 탑</b>을 놓아 이글루를 지키세요.',
+  howto: ['아래 칸에서 탑을 고르고 눈밭 빈칸을 눌러 놓아요. 탑은 둘레 원 안의 열만 막아요.', '<b>단열재 → 전도</b>(주황, 금속 관 위), <b>덮개 → 대류</b>(분홍, 바람길), <b>반사판 → 복사</b>(노랑 빛줄기). 맞지 않는 탑은 소용없어요!', '얼음 블록은 열을 흡수하며 녹고, 물통은 비열이 커서 오래 버텨요. 이글루가 0 ℃가 되면 져요.'],
+  recap: '<b>전도</b>: 고체에서 입자의 진동이 이웃으로 전해지며 열이 이동 → 단열재로 막음. <b>대류</b>: 데워진 액체·기체가 직접 움직이며 열을 옮김 → 흐름을 막는 덮개. <b>복사</b>: 물질 없이 열이 직접 전달 → 반사판. 온도가 다른 두 물체는 열평형에 이를 때까지 열을 주고받고, 비열이 큰 물질은 온도가 천천히 변해요.',
+  startLabel: '마을 지키기'
+});
+const {S, sfx, toast} = app, T = window.THREE;
+let R3 = null, towers = [], heats = [], coins = 120, wave = 0, phase = 'build', temp = -12, sel = 'ins', spawnQ = [], spawnT = 0, auto = false, ui = {}, palette = [], hover = null, kills = 0, leaks = 0;
+const pathLen = P => P.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+function pathAt(P, s){ for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s <= d) return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * s / d, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * s / d]; s -= d; } return P[P.length - 1]; }
+function onPath(ix, iz){ const cx = ix + .5, cz = iz + .5, near = (P, r) => { for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], t = Math.max(0, Math.min(1, ((cx - ax) * (bx - ax) + (cz - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); if (Math.hypot(cx - (ax + t * (bx - ax)), cz - (az + t * (bz - az))) < r) return true; } return false; }; return near(PATH.cond, .7) || near(PATH.conv, .7) || ix > 10; }
+/* ---------- 3D ---------- */
+function tex(w, h, f){ const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+const W3 = (x, z) => new T.Vector3(x - GW / 2, 0, z - GH / 2);
+/* 펭귄: 검은 등·흰 배, 주황 부리와 발, 반짝이는 눈, 볼터치, 날개(앞지느러미) — 뒤뚱 걸음 */
+function penguin(scale){ const G = new T.Group(), blk = new T.MeshStandardMaterial({color: 0x232a35, roughness: .5}), wht = new T.MeshStandardMaterial({color: 0xf7f9fb, roughness: .6}), org = new T.MeshStandardMaterial({color: 0xff9a2a, roughness: .5});
+  const body = new T.Mesh(new T.SphereGeometry(.32, 20, 16), blk); body.scale.set(1, 1.25, .95); body.position.y = .42; G.add(body); const belly = new T.Mesh(new T.SphereGeometry(.27, 20, 16), wht); belly.scale.set(.95, 1.15, .8); belly.position.set(0, .38, .1); G.add(belly);
+  const head = new T.Mesh(new T.SphereGeometry(.22, 20, 16), blk); head.position.y = .86; G.add(head); const face = new T.Mesh(new T.SphereGeometry(.17, 18, 14), wht); face.scale.set(1.05, .9, .7); face.position.set(0, .84, .1); G.add(face);
+  [-1, 1].forEach(s => { const e = new T.Mesh(new T.SphereGeometry(.04, 10, 8), new T.MeshBasicMaterial({color: 0x111111})); e.position.set(s * .07, .88, .21); G.add(e); const hl = new T.Mesh(new T.SphereGeometry(.013, 6, 5), new T.MeshBasicMaterial({color: 0xffffff})); hl.position.set(s * .07 + .012, .895, .245); G.add(hl); const ck = new T.Mesh(new T.SphereGeometry(.03, 8, 6), new T.MeshBasicMaterial({color: 0xff9aa8})); ck.position.set(s * .12, .8, .19); G.add(ck);
+    const fl = new T.Mesh(new T.SphereGeometry(.12, 12, 10), blk); fl.scale.set(.35, 1, .7); fl.position.set(s * .32, .45, 0); fl.rotation.z = s * .3; G.add(fl); G.userData['f' + s] = fl; const ft = new T.Mesh(new T.SphereGeometry(.08, 10, 8), org); ft.scale.set(1, .35, 1.5); ft.position.set(s * .11, .03, .08); G.add(ft); });
+  const beak = new T.Mesh(new T.ConeGeometry(.05, .12, 10), org); beak.rotation.x = Math.PI / 2; beak.position.set(0, .82, .27); G.add(beak); G.scale.setScalar(scale || 1); return G; }
+function igloo(){ const G = new T.Group(), t = tex(256, 128, (g, w, h) => { g.fillStyle = '#f4f9ff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b8cde0'; g.lineWidth = 3; for (let r = 0; r < 6; r++) { g.beginPath(); g.moveTo(0, r * h / 6); g.lineTo(w, r * h / 6); g.stroke(); for (let c = 0; c < 10; c++) { const x = c * w / 10 + (r % 2) * w / 20; g.beginPath(); g.moveTo(x, r * h / 6); g.lineTo(x, (r + 1) * h / 6); g.stroke(); } } });
+  const dome = new T.Mesh(new T.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({map: t, roughness: .8})); G.add(dome); const door = new T.Mesh(new T.CylinderGeometry(.38, .38, .7, 20, 1, false, 0, Math.PI), new T.MeshStandardMaterial({map: t})); door.rotation.z = Math.PI / 2; door.rotation.y = Math.PI / 2; door.position.set(-1, .0, 0); G.add(door);
+  const hole = new T.Mesh(new T.CircleGeometry(.3, 20, 0, Math.PI), new T.MeshBasicMaterial({color: 0x1a2230})); hole.rotation.y = -Math.PI / 2; hole.position.set(-1.36, .0, 0); G.add(hole); return G; }
+function towerMesh(k){ const G = new T.Group(), c = TW[k][5];
+  if (k === 'ins') { for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(.7, .22, .5), new T.MeshStandardMaterial({color: c, roughness: .9})); b.position.y = .12 + i * .23; b.rotation.y = i * .15; G.add(b); } }
+  else if (k === 'lid') { const f = new T.Mesh(new T.BoxGeometry(.08, .9, .8), new T.MeshStandardMaterial({color: c, transparent: true, opacity: .7})); f.position.y = .45; G.add(f); const fr = new T.Mesh(new T.BoxGeometry(.12, .1, .9), new T.MeshStandardMaterial({color: 0x7a8794})); fr.position.y = .92; G.add(fr); }
+  else if (k === 'ref') { const p = new T.Mesh(new T.PlaneGeometry(.8, .7), new T.MeshStandardMaterial({color: 0xe8edf3, emissive: 0x556070, metalness: .35, roughness: .2, side: T.DoubleSide})); p.position.y = .65; p.rotation.x = -.5; G.add(p); const leg = new T.Mesh(new T.CylinderGeometry(.03, .03, .55, 6), new T.MeshStandardMaterial({color: 0x666666})); leg.position.y = .28; G.add(leg); }
+  else if (k === 'water') { const b = new T.Mesh(new T.CylinderGeometry(.32, .32, .7, 20), new T.MeshStandardMaterial({color: c, roughness: .3})); b.position.y = .35; G.add(b); const r = new T.Mesh(new T.TorusGeometry(.32, .03, 6, 20), new T.MeshStandardMaterial({color: 0x24527a})); r.rotation.x = Math.PI / 2; r.position.y = .5; G.add(r); }
+  else { const b = new T.Mesh(new T.BoxGeometry(.6, .6, .6), new T.MeshStandardMaterial({color: c, transparent: true, opacity: .85, roughness: .1})); b.position.y = .3; G.add(b); }
+  const ring = new T.Mesh(new T.RingGeometry(1.75, 1.82, 48), new T.MeshBasicMaterial({color: TW[k][3] === 'all' ? 0x9fd8ff : TYPE[TW[k][3]][1], transparent: true, opacity: .45, side: T.DoubleSide})); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; G.add(ring); G.userData.ring = ring; return G; }
+function heatMesh(type, big){ const G = new T.Group(), col = TYPE[type][1], s = big ? 1.6 : 1;
+  if (type === 'rad') { const m = new T.Mesh(new T.CapsuleGeometry(.09 * s, .5 * s, 4, 8), new T.MeshBasicMaterial({color: col})); m.rotation.z = Math.PI / 2; G.add(m); const glow = new T.Mesh(new T.SphereGeometry(.22 * s, 12, 10), new T.MeshBasicMaterial({color: col, transparent: true, opacity: .35})); G.add(glow); }
+  else { const m = new T.Mesh(new T.SphereGeometry(.26 * s, 16, 12), new T.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: .55, transparent: true, opacity: type === 'conv' ? .7 : .95})); G.add(m);
+    const ft = tex(128, 128, (g, w, h) => { g.fillStyle = '#3a1608'; [-1, 1].forEach(sd => { g.beginPath(); g.ellipse(w / 2 + sd * 22, 56, 9, 12, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#3a1608'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2 + sd * 34, 34); g.lineTo(w / 2 + sd * 12, 42); g.stroke(); }); g.lineWidth = 6; g.beginPath(); g.arc(w / 2, 92, 16, Math.PI + .3, -.3); g.stroke(); });
+    const f = new T.Mesh(new T.CircleGeometry(.2 * s, 20), new T.MeshBasicMaterial({map: ft, transparent: true})); f.position.z = .25 * s; f.rotation.y = 0; G.add(f); G.userData.face = f; }
+  return G; }
+function build3D(){ if (R3 || !T) return R3; const glc = document.createElement('canvas'); app.stage.insertBefore(glc, S.cv);
+  let renderer; try { renderer = new T.WebGLRenderer({canvas: glc, antialias: true}); } catch (e) { toast('이 기기에서는 3D 화면을 열 수 없어요', 'bad'); return null; }
+  const scene = new T.Scene(); scene.background = new T.Color(0xbfe0f5); scene.fog = new T.Fog(0xbfe0f5, 20, 45);
+  const cam = new T.PerspectiveCamera(45, 1, .1, 200); scene.add(new T.HemisphereLight(0xffffff, 0xb8c8d8, 1.35)); scene.add(new T.AmbientLight(0xffffff, .25)); const sun = new T.DirectionalLight(0xfff2d0, 1.1); sun.position.set(-8, 14, -6); scene.add(sun);
+  const snow = new T.Mesh(new T.PlaneGeometry(60, 40, 40, 30), new T.MeshStandardMaterial({color: 0xf6fbff, roughness: 1})); const pa = snow.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, (Math.sin(pa.getX(i) * .7) + Math.cos(pa.getY(i) * .9)) * .05); snow.geometry.computeVertexNormals(); snow.rotation.x = -Math.PI / 2; scene.add(snow);
+  const grid = new T.GridHelper(GW, GW, 0xd6e6f2, 0xd6e6f2); grid.scale.z = GH / GW; grid.position.y = .01; scene.add(grid);
+  // 전도 길: 금속 관(빛나는 띠), 대류 길: 바람길(파란 점선), 복사: 하늘의 해
+  const pipeM = new T.MeshStandardMaterial({color: 0x9aa4ae, metalness: .8, roughness: .3}); PATH.cond.slice(1).forEach((p, i) => { const a = W3(...PATH.cond[i]), b = W3(...p), len = a.distanceTo(b), m = new T.Mesh(new T.CylinderGeometry(.14, .14, len, 12), pipeM); m.position.copy(a.clone().add(b).multiplyScalar(.5)).setY(.14); m.lookAt(b.clone().setY(.14)); m.rotateX(Math.PI / 2); scene.add(m); });
+  const windM = new T.MeshBasicMaterial({color: 0x8fc6ea, transparent: true, opacity: .55}); PATH.conv.slice(1).forEach((p, i) => { const a = W3(...PATH.conv[i]), b = W3(...p), n = Math.floor(a.distanceTo(b) / .6); for (let k = 0; k < n; k++) { const d = new T.Mesh(new T.PlaneGeometry(.35, .12), windM); d.rotation.x = -Math.PI / 2; d.position.copy(a.clone().lerp(b, (k + .5) / n)).setY(.03); d.rotation.z = -Math.atan2(b.z - a.z, b.x - a.x); scene.add(d); } });
+  const sunM = new T.Mesh(new T.SphereGeometry(1.1, 24, 16), new T.MeshBasicMaterial({color: 0xffd23f})); sunM.position.copy(W3(-1.5, -2)).setY(6); scene.add(sunM); const halo = new T.Mesh(new T.SphereGeometry(1.6, 24, 16), new T.MeshBasicMaterial({color: 0xffe68a, transparent: true, opacity: .3})); halo.position.copy(sunM.position); scene.add(halo);
+  // 마을
+  const village = new T.Group(); scene.add(village); [[12.6, 4.5, 1], [12.2, 2.4, .7], [12.4, 6.7, .75]].forEach(([x, z, s]) => { const ig = igloo(); ig.scale.setScalar(s); ig.position.copy(W3(x, z)); village.add(ig); });
+  const pens = []; for (let i = 0; i < 6; i++) { const p = penguin(.8 + (i % 3) * .1); p.position.copy(W3(11 + (i % 3) * .55, 3.3 + Math.floor(i / 3) * 2.6)); p.rotation.y = -.7; p.userData.ph = i; scene.add(p); pens.push(p); }
+  for (let i = 0; i < 14; i++) { const tr = new T.Group(), c = new T.Mesh(new T.ConeGeometry(.4, 1.1, 8), new T.MeshStandardMaterial({color: 0x2f6a4a})); c.position.y = .8; tr.add(c); const sn = new T.Mesh(new T.ConeGeometry(.25, .4, 8), new T.MeshStandardMaterial({color: 0xffffff})); sn.position.y = 1.25; tr.add(sn); tr.position.copy(W3(i < 7 ? -1.2 : 15, i % 7 * 1.4)); scene.add(tr); }
+  const hl = new T.Mesh(new T.PlaneGeometry(.96, .96), new T.MeshBasicMaterial({color: 0x3fd27a, transparent: true, opacity: .45})); hl.rotation.x = -Math.PI / 2; hl.position.y = .03; hl.visible = false; scene.add(hl);
+  R3 = {glc, renderer, scene, cam, pens, hl, sunM, ray: new T.Raycaster(), plane: new T.Plane(new T.Vector3(0, 1, 0), 0)}; return R3; }
+/* ---------- 놀이 ---------- */
+function waveDef(n){ if (app.opts.mode === 'camp' && n < WAVES.length) return WAVES[n]; const k = n + 1; return {cond: 3 + k, conv: 2 + k, rad: 2 + k, boss: k % 3 === 0 ? 1 : 0}; }
+function nextWaveText(){ const d = waveDef(wave); return Object.keys(TYPE).filter(k => d[k]).map(k => `${TYPE[k][0]} ×${d[k]}`).join(' · ') + (d.boss ? ' · 큰 열 덩어리!' : ''); }
+function startWave(){ if (phase !== 'build') return; phase = 'wave'; const d = waveDef(wave); spawnQ = []; Object.keys(TYPE).forEach(k => { for (let i = 0; i < (d[k] || 0); i++) spawnQ.push(k); }); spawnQ.sort(() => Math.random() - .5); if (d.boss) spawnQ.push('cond!'); spawnT = 0; app.setLevel(wave, app.opts.mode === 'camp' ? WAVES.length : 0); sfx.whoosh(); }
+function spawn(k){ const big = k.endsWith('!'), type = big ? 'cond' : k, m = heatMesh(type, big), hp = (big ? 260 : 60) * (1 + wave * .18); R3.scene.add(m); heats.push({type, big, m, s: 0, hp, hp0: hp, sp: (type === 'rad' ? 2.6 : type === 'conv' ? 1.3 : 1.0) * (1 + wave * .05), slow: 0}); }
+app.onStart = () => { build3D(); if (!R3) return; towers.forEach(t => R3.scene.remove(t.m)); heats.forEach(h => R3.scene.remove(h.m)); towers = []; heats = []; coins = 120; wave = 0; temp = -12; phase = 'build'; kills = 0; leaks = 0;
+  ui.m = app.panel('다음 웨이브'); ui.m.className = 'mission'; app.panel('탑과 열', '<p>🧱 단열재 → <b>전도</b><br>🪟 덮개·칸막이 → <b>대류</b><br>🪞 반사판 → <b>복사</b><br>🧊 얼음: 열을 흡수하며 녹음(녹는 동안 0 ℃)<br>🛢️ 물통: 비열이 커서 오래 버팀</p>'); refresh(); };
+function refresh(){ if (ui.m) ui.m.innerHTML = `<b>${wave + 1}웨이브</b><p class="note-c">${nextWaveText()}</p><p class="note-c">어떤 열이 오나요? 맞는 탑을 먼저 놓고 [웨이브 시작]!</p>`; }
+function place(cx, cz){ const t = TW[sel]; if (!t) return; if (coins < t[2]) return toast('얼음 조각이 모자라요'); if (onPath(cx, cz) || towers.some(o => o.x === cx && o.z === cz) || cx < 0 || cz < 0 || cx >= GW || cz >= GH) return toast('여기에는 놓을 수 없어요');
+  const m = towerMesh(sel); m.position.copy(W3(cx + .5, cz + .5)); R3.scene.add(m); towers.push({k: sel, x: cx, z: cz, m, load: 0, cap: sel === 'water' ? 900 : sel === 'ice' ? 160 : Infinity}); coins -= t[2]; sfx.pop(); }
+function cellAt(px, py){ const r = R3, ndc = new T.Vector2(px / S.w * 2 - 1, -(py / S.h * 2 - 1)); r.ray.setFromCamera(ndc, r.cam); const p = new T.Vector3(); if (!r.ray.ray.intersectPlane(r.plane, p)) return null; return [Math.floor(p.x + GW / 2), Math.floor(p.z + GH / 2)]; }
+app.stage.addEventListener('pointerdown', e => { if (!R3) return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = palette.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h); if (b) { b.fn(); sfx.click(); return; } const c = cellAt(x, y); if (c) place(c[0], c[1]); });
+app.stage.addEventListener('pointermove', e => { if (!R3) return; const r = app.stage.getBoundingClientRect(); hover = cellAt(e.clientX - r.left, e.clientY - r.top); });
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]')) return; const k = ['ins', 'lid', 'ref', 'water', 'ice'][+e.key - 1]; if (k) sel = k; if (e.code === 'Space') { startWave(); e.preventDefault(); } });
+app.step = dt => { if (!R3) return; dt = Math.min(dt, .05);
+  if (auto && phase === 'build') { const need = Object.keys(TYPE).filter(k => waveDef(wave)[k]); const spots = {cond: [[4, 3], [7, 3], [2, 0]], conv: [[7, 6], [9, 6], [4, 6]], rad: [[6, 2], [9, 2], [2, 2]]}; need.forEach(k => { const tk = {cond: 'ins', conv: 'lid', rad: 'ref'}[k]; spots[k].forEach(([x, z]) => { if (coins >= TW[tk][2] && !towers.some(o => o.x === x && o.z === z)) { sel = tk; place(x, z); } }); }); startWave(); }
+  if (phase === 'wave') { spawnT -= dt; if (spawnQ.length && spawnT <= 0) { spawn(spawnQ.shift()); spawnT = .9; } }
+  heats.forEach(h => { const P = PATH[h.type], L = pathLen(P); h.slow = Math.max(0, h.slow - dt); h.s += h.sp * (h.slow > 0 ? .35 : 1) * dt; const [x, z] = pathAt(P, Math.min(h.s, L)), y = h.type === 'rad' ? 3.5 - 3.3 * (h.s / L) : h.type === 'conv' ? .7 + Math.sin(h.s * 3) * .15 : .45; h.x = x; h.z = z; h.m.position.copy(W3(x, z)).setY(y); h.m.scale.setScalar(.5 + .5 * h.hp / h.hp0);
+    if (h.type === 'rad') h.m.rotation.y = -Math.atan2(4, 12.5); if (h.s >= L) { h.dead = true; leaks++; temp += h.big ? 5 : 1.6; sfx.bad(); toast(`${TYPE[h.type][0]} 열이 마을에 닿았어요! 이글루 ${temp.toFixed(1)} ℃`, 'bad'); } });
+  towers.forEach(t => { const tx = t.x + .5, tz = t.z + .5; if (t.load >= t.cap) { t.load = Math.max(0, t.load - (t.k === 'water' ? 25 : 0) * dt); return; }
+    heats.forEach(h => { if (h.dead) return; const tk = TW[t.k][3]; if (tk !== 'all' && tk !== h.type) return; if (Math.hypot(h.x - tx, h.z - tz) > 1.8) return; const dps = t.k === 'water' ? 55 : t.k === 'ice' ? 45 : 70; const d = Math.min(h.hp, dps * dt); h.hp -= d; if (t.k === 'ins') h.slow = .3; if (t.cap < Infinity) t.load += d; if (h.hp <= 0) { h.dead = true; kills++; coins += h.big ? 40 : 8; app.addScore(h.big ? 100 : 20); sfx.drip(); } });
+    if (t.k === 'ice' && t.load >= t.cap) { t.melted = true; toast('얼음 블록이 열을 흡수해 다 녹았어요'); } });
+  towers = towers.filter(t => { if (t.melted) { R3.scene.remove(t.m); return false; } return true; });
+  heats = heats.filter(h => { if (h.dead) { R3.scene.remove(h.m); return false; } return true; });
+  if (temp >= 0 && phase !== 'end') { phase = 'end'; return finishAll(false); }
+  if (phase === 'wave' && !spawnQ.length && !heats.length) { wave++; coins += 40; app.addScore(100); sfx.win(); if (app.opts.mode === 'camp' && wave >= WAVES.length) { phase = 'end'; return finishAll(true); } phase = 'build'; toast(`웨이브 통과! 얼음 조각 +40 · 다음: ${nextWaveText()}`, 'good'); refresh(); }
+  // 이글루 온도: 아주 천천히 다시 차가워짐(주위 공기와 열평형)
+  if (temp > -12) temp = Math.max(-12, temp - .02 * dt); };
+function finishAll(win){ app.finish({stars: win ? (temp < -8 ? 3 : temp < -4 ? 2 : 1) : 1, title: win ? '펭귄 마을을 지켰어요!' : '이글루가 녹았어요…', summary: `${wave}웨이브 · 막은 열 ${kills}개 · 새어 들어온 열 ${leaks}개 · 이글루 ${temp.toFixed(1)} ℃<br>과학 한 줄: 전도는 고체를 타고(단열재로 막음), 대류는 데워진 공기가 직접 움직이며(흐름을 막음), 복사는 물질 없이 곧장(반사판으로 되돌림) 열을 옮겨요. 비열이 큰 물은 열을 많이 받아도 천천히 데워져요.`, best: wave + '웨이브', bestValue: wave * 1000 + kills}); }
+/* ---------- 그리기 ---------- */
+function draw3D(W, H){ const r = R3, d = devicePixelRatio || 1; if (r.glc.width !== Math.round(W * d) || r.glc.height !== Math.round(H * d)) { r.renderer.setPixelRatio(d); r.renderer.setSize(W, H, false); r.cam.aspect = W / H; r.cam.updateProjectionMatrix(); }
+  const tm = performance.now() / 1000, asp = W / H, port = asp < 1, fov = port ? 60 : 45; if (r.cam.fov !== fov) { r.cam.fov = fov; r.cam.updateProjectionMatrix(); } const dist = port ? 17 : asp < 1.25 ? 15 * 1.25 / asp : 15; if (port) { r.cam.position.set(dist * .5, dist * .86, .4); r.cam.lookAt(.3, 0, .4); } else { r.cam.position.set(-1.5, dist * .8, dist * .6); r.cam.lookAt(.6, 0, .4); } r.scene.fog.near = dist * 1.3; r.scene.fog.far = dist * 3.2;
+  r.pens.forEach(p => { const k = p.userData.ph, worry = temp > -5; p.rotation.z = Math.sin(tm * (worry ? 9 : 4) + k) * .12; p.rotation.y = (W / H < 1 ? Math.PI / 2 : -.7) + Math.sin(tm * .7 + k) * .25; p.position.y = Math.abs(Math.sin(tm * (worry ? 9 : 4) + k)) * .05; ['f-1', 'f1'].forEach((f, i) => p.userData[f].rotation.z = (i ? -1 : 1) * (.3 + Math.abs(Math.sin(tm * (worry ? 12 : 3) + k)) * (worry ? .9 : .2))); });
+  heats.forEach(h => { if (h.m.userData.face) h.m.userData.face.lookAt(r.cam.position); });
+  towers.forEach(t => { t.m.userData.ring.material.opacity = sel && TW[sel] ? .25 : .45; if (t.k === 'ice') t.m.children[0].scale.y = Math.max(.15, 1 - t.load / t.cap); if (t.k === 'water') t.m.children[0].material.color.setHSL(.58 - Math.min(1, t.load / t.cap) * .58, .6, .5); });
+  r.sunM.scale.setScalar(1 + Math.sin(tm * 2) * .04);
+  if (hover && phase !== 'end') { const ok = !onPath(...hover) && hover[0] >= 0 && hover[1] >= 0 && hover[0] < GW && hover[1] < GH && !towers.some(o => o.x === hover[0] && o.z === hover[1]); r.hl.visible = true; r.hl.position.copy(W3(hover[0] + .5, hover[1] + .5)).setY(.03); r.hl.material.color.setHex(ok ? 0x3fd27a : 0xff5a4a); } else r.hl.visible = false;
+  r.renderer.render(r.scene, r.cam); }
+function box(g, x, y, w, h, bg, line){ g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 10) : g.rect(x, y, w, h); g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = 3; g.stroke(); } }
+function txt(g, s, x, y, o){ o = o || {}; g.fillStyle = o.c || '#1b2433'; g.font = `${o.w || 700} ${o.s || 13}px sans-serif`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+app.draw = (g, W, H) => { g.clearRect(0, 0, W, H); if (!R3) return; draw3D(W, H); palette = []; const narrow = W < 600;
+  // 이글루 온도계
+  box(g, 10, 10, narrow ? 170 : 230, 54, 'rgba(255,255,255,.88)'); txt(g, `이글루 온도 ${temp.toFixed(1)} ℃`, 22, 26, {a: 'left', s: 14, c: temp > -4 ? '#d8463c' : '#1b4f8a'}); g.fillStyle = '#dde7f0'; g.fillRect(22, 40, (narrow ? 146 : 206), 12); g.fillStyle = temp > -4 ? '#ff6a4a' : '#5fb0ff'; g.fillRect(22, 40, (narrow ? 146 : 206) * Math.min(1, (temp + 12) / 12), 12); txt(g, '0 ℃ 녹음', 22 + (narrow ? 146 : 206), 58, {a: 'right', s: 10, c: '#a03a2a'});
+  box(g, W - (narrow ? 132 : 170), 10, narrow ? 122 : 160, 34, 'rgba(255,255,255,.88)'); txt(g, `🧊 ${coins}  ·  ${wave + (phase === 'wave' ? 1 : 0)}웨이브`, W - (narrow ? 71 : 90), 27, {s: 14});
+  // 탑 고르기 칸
+  const keys = Object.keys(TW), bw = Math.min(118, (W - 20 - (keys.length + 1) * 6) / (keys.length + 1)), bh = narrow ? 58 : 66, by = H - bh - 10; keys.forEach((k, i) => { const x = 10 + i * (bw + 6), on = sel === k, t = TW[k]; box(g, x, by, bw, bh, on ? 'rgba(255,248,220,.97)' : 'rgba(255,255,255,.85)', on ? '#ffb02e' : null); txt(g, `${t[1]} ${narrow ? '' : t[0]}`, x + bw / 2, by + 17, {s: narrow ? 18 : 13}); txt(g, `${t[3] === 'all' ? '모두' : TYPE[t[3]][0]} · 🧊${t[2]}`, x + bw / 2, by + (narrow ? 42 : 40), {s: 11, w: 600, c: t[3] === 'all' ? '#2f6fd0' : '#' + TYPE[t[3]][1].toString(16).padStart(6, '0')}); if (!narrow) txt(g, `${i + 1}`, x + 10, by + 10, {s: 10, c: '#8894a3'}); palette.push({x, y: by, w: bw, h: bh, fn: () => { sel = k; }}); });
+  const gx = 10 + keys.length * (bw + 6); box(g, gx, by, bw, bh, phase === 'build' ? '#3fae6a' : 'rgba(120,130,140,.6)'); txt(g, phase === 'build' ? '웨이브 시작 ▶' : '막는 중…', gx + bw / 2, by + bh / 2, {s: narrow ? 12 : 14, c: '#fff'}); palette.push({x: gx, y: by, w: bw, h: bh, fn: startWave});
+  if (sel && !narrow) txt(g, `${TW[sel][0]}: ${TW[sel][4]}`, W / 2, by - 14, {s: 13, c: '#1b2433', w: 700});
+  if (phase === 'build') { box(g, W / 2 - Math.min(W / 2 - 10, 230), 70, Math.min(W - 20, 460), 34, 'rgba(255,255,255,.9)'); txt(g, `다음: ${nextWaveText()}`, W / 2, 87, {s: narrow ? 12 : 14}); }
+  // 열 덩어리 이름표(처음 몇 초) — 무엇이 어떤 길로 오는지
+  if (phase === 'wave') { const v = new T.Vector3(); heats.slice(0, 4).forEach(h => { v.copy(h.m.position).project(R3.cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H - 24; txt(g, TYPE[h.type][0], x, y, {s: 11, c: '#' + TYPE[h.type][1].toString(16).padStart(6, '0')}); }); } };
+app.attract = (g, W, H, t) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#bfe0f5'); gr.addColorStop(1, '#f6fbff'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(W * .62, H * .2, 40, 0, 7); g.fill();
+  g.fillStyle = '#f4f9ff'; g.strokeStyle = '#b8cde0'; g.lineWidth = 3; g.beginPath(); g.arc(W * .82, H * .75, 90, Math.PI, 0); g.fill(); g.stroke();
+  for (let i = 0; i < 3; i++) { const x = W * (.6 + i * .06), y = H * .78 - Math.abs(Math.sin(t * 4 + i)) * 10; g.fillStyle = '#232a35'; g.beginPath(); g.ellipse(x, y, 16, 24, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y + 4, 11, 17, 0, 0, 7); g.fill(); g.fillStyle = '#ff9a2a'; g.beginPath(); g.moveTo(x - 4, y - 14); g.lineTo(x + 4, y - 14); g.lineTo(x, y - 8); g.fill(); }
+  for (let i = 0; i < 4; i++) { const p = (t * .25 + i / 4) % 1; g.fillStyle = ['#ff7a2a', '#ff4a6a', '#ffd23f', '#ff7a2a'][i]; g.beginPath(); g.arc(W * (.5 + p * .2), H * (.4 + i * .1), 12, 0, 7); g.fill(); } };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '먼저 <b>다음 웨이브</b>에 어떤 열이 오는지 봐요. 1웨이브는 <b>전도</b> — 금속 관을 타고 와요.', wait: 3000},
+  {say: '전도는 <b>단열재</b>로 막아요. 관 옆 눈밭에 놓으면 원 안을 지나는 전도 열을 막아요. (시범은 자동으로 놓았어요)', wait: 4200},
+  {say: '맞지 않는 탑은 소용없어요! 복사(햇빛)는 반사판, 대류(데워진 공기)는 덮개로.', wait: 4000},
+  {say: '얼음 블록은 열을 흡수하며 녹고, 물통은 비열이 커서 오래 버텨요.', wait: 3200}];
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제설차 출동 · 미로 운전 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sn{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.sn .lab{font-weight:800;font-size:12px;color:#dfefff;background:rgba(8,20,40,.85);border-radius:10px;padding:6px 8px}
+.sn button{font-weight:800;font-size:13px;line-height:1.15;font-family:inherit;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid #0b2340;background:#e8f2ff;color:#0b2340;box-shadow:0 3px 0 #0b2340;cursor:pointer}
+.sn button[aria-pressed="true"]{background:#ffd36b}
+.sn button.spray[aria-pressed="true"]{background:#7fdc9a}
+.sn button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.pad{position:absolute;left:10px;bottom:10px;z-index:3;display:grid;grid-template-columns:repeat(3,48px);gap:4px}
+.pad button{width:48px;height:44px;border-radius:12px;border:2px solid #0b2340;background:rgba(232,242,255,.9);font-size:18px;font-weight:900;color:#0b2340;touch-action:none}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+@media (min-width:900px) and (pointer:fine){.pad{display:none}}
+@media (max-width:560px){.sn button{min-height:40px;font-size:11px;padding:0 7px}.sn{max-width:58%}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과08-02] 순물질과 혼합물: 혼합물(소금물)은 순수한 용매(물)보다 어는점이 낮고, 성분 비율(녹은 소금의 양)에 따라 어는점이 달라진다.
+     제설차 출동(2026-11-03): 위에서 내려다보는 미로 운전 게임(골목을 도는 미로 추격 장르에서 '길을 따라 돌며 칸을 바꾼다'는 원리만 얻음). 규칙 = 혼합물의 어는점.
+     - 도로의 물웅덩이는 순수한 물이라 0 °C 아래에서 언다. 제설차가 소금을 뿌리면 소금물(혼합물)이 되어 어는점이 낮아진다: 조금 −2 °C, 보통 −5 °C, 많이 −10 °C
+       (염화 나트륨 수용액 약 3 % · 8 % · 14 %의 어는점에 가까운 값).
+     - 이미 언 길에 소금을 뿌려도, 기온이 그 소금물의 어는점보다 높으면 녹는다. 눈이 더 내리면 소금물이 묽어져 어는점이 다시 올라간다.
+     - 소금을 너무 많이 뿌리면 주변 땅·하천에 해가 되므로 '환경 점수'가 깎인다(필요한 만큼만).
+     모형 한계: 실제 도로는 차가 다니며 소금이 흩어지고, 햇빛·바람·도로 온도도 영향을 준다. 어는점은 소금 농도를 세 단계로 나눈 근삿값이다. -->
+<script>
+const MAP = [
+  '##############',
+  '#D...........#',
+  '#.##.####.##.#',
+  '#.##.####.##.#',
+  '#............#',
+  '#.##.#..#.##.#',
+  '#.##.#..#.##.#',
+  '#............#',
+  '##############'];
+const LEVELS = [{k: 0, n: '없음', fp: 0, c: '#9fd4ff'}, {k: 1, n: '조금', fp: -2, c: '#c8f0d8'}, {k: 2, n: '보통', fp: -5, c: '#f0f0c0'}, {k: 3, n: '많이', fp: -10, c: '#ffd8c8'}];
+const NIGHTS = [{n: '첫눈 오는 밤', T0: 2, T1: -4, snow: [.55], dur: 80}, {n: '한파 경보', T0: 0, T1: -9, snow: [.35, .7], dur: 95}];
+const app = AppKit({
+  id: 'snow', title: '제설차 출동', unit: '중2 · 01 물질의 특성 · 4차시', back: '../../index.html#g2', sim: 'sim.html#mix', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'vest', hat: 'beanie', hatColor: '#e8413a', shirt: '#2a4a7a', skin: '#f2c49b', hair: '#2b1d16', face: 'happy'}, symbols: ['❄', '°C', '소금물', '🚌', '🧂', '0 °C'],
+    say: ['밤새 기온이 떨어진대!\n나는 제설차 기사 한결이야.', '순수한 물은 0 °C에서 얼지만,\n소금을 녹이면 더 낮은 온도에서 얼어.', '버스가 미끄러지지 않게\n길마다 알맞은 만큼 소금을 뿌려 줘!']},
+  modes: [{key: 'night', icon: '🌙', name: '밤샘 제설', desc: '두 밤 · 기온이 점점 내려가요'}, {key: 'free', icon: '🔬', name: '어는점 연습', desc: '기온을 직접 바꿔 보기'}],
+  lead: '버스가 다니는 길의 물웅덩이가 얼지 않게 <b>소금</b>을 뿌려요. 소금물(혼합물)은 순수한 물보다 <b>어는점이 낮아요</b>. 기온 예보를 보고 소금 양(조금 −2 °C · 보통 −5 °C · 많이 −10 °C)을 고르세요!',
+  howto: ['방향키(WASD, 화면 아래 십자)로 제설차를 몰아요. 길을 따라 움직여요.', '스페이스(🧂 뿌리기)를 켜고 지나가면 그 길에 소금이 뿌려져요. 1·2·3 키로 양을 골라요.', '기온이 길의 어는점보다 낮아지면 그 길은 얼어요(파란 얼음). 버스가 지나가면 미끄러져요!', '눈이 더 오면 소금물이 묽어져 어는점이 올라가요. 소금은 차고(D)에서 다시 채워요. 너무 많이 뿌리면 환경 점수가 깎여요.'],
+  recap: '<b>순물질</b>은 한 가지 물질로만 되어 녹는점·어는점이 일정해요(물 0 °C). <b>혼합물</b>인 소금물은 물보다 <b>어는점이 낮고</b>, 녹은 소금이 많을수록 더 낮은 온도에서 얼어요. 그래서 눈 온 길에 염화 칼슘이나 소금을 뿌려요. 소금물은 얼기 시작한 뒤에도 온도가 조금씩 내려가며 얼어요.',
+  startLabel: '출동!', options: []
+});
+const {S, sfx, toast} = app;
+let night = 0, t = 0, grid = [], truck = null, buses = [], salt = 100, env = 100, slips = 0, phase = 'idle', say = null, spray = false, lv = 2, keys = {}, want = null, free = false, TF = 0, flakes = [], auto = false, snowed = new Set();
+const R = MAP.length, C = MAP[0].length, road = (r, c) => MAP[r] && MAP[r][c] && MAP[r][c] !== '#';
+const DRV = {}; ['happy', 'worry', 'wow'].forEach(f => DRV[f] = Person.img(Person.svg({outfit: 'vest', hat: 'beanie', hatColor: '#e8413a', shirt: '#2a4a7a', skin: '#f2c49b', hair: '#2b1d16', face: f, pose: f === 'happy' ? 'cheer' : 'point', size: 200})));
+/* ---------- 길 칸 ---------- */
+function setup(){ grid = MAP.map((row, r) => [...row].map((ch, c) => ch === '#' ? null : {salt: 0, ice: 0, puddle: (r * 7 + c * 3) % 4 !== 0})); truck = {r: 1, c: 1, x: 1, y: 1, dir: [0, 0], p: 0}; salt = 100; env = 100; slips = 0; t = 0; snowed = new Set();
+  buses = [{path: loop([[1, 1], [1, 12], [4, 12], [4, 1]]), i: 0, f: 0, sp: 1.6, col: '#2e86de', slip: 0}, {path: loop([[4, 4], [7, 4], [7, 9], [4, 9]]), i: 0, f: 0, sp: 1.3, col: '#27ae60', slip: 0}, {path: loop([[7, 1], [7, 12], [1, 12], [1, 9], [4, 9], [4, 1]]), i: 3, f: 0, sp: 1.45, col: '#e67e22', slip: 0}]; }
+function loop(pts){ const out = []; for (let k = 0; k < pts.length; k++) { const [r0, c0] = pts[k], [r1, c1] = pts[(k + 1) % pts.length]; const dr = Math.sign(r1 - r0), dc = Math.sign(c1 - c0); let r = r0, c = c0; while (r !== r1 || c !== c1) { out.push([r, c]); r += dr; c += dc; } } return out; }
+const fpOf = cell => LEVELS[cell.salt].fp;
+const airT = () => free ? TF : (() => { const N = NIGHTS[night], f = Math.min(1, t / N.dur); return N.T0 + (N.T1 - N.T0) * (f < .15 ? f / .15 * .3 : .3 + (f - .15) / .85 * .7); })();
+app.onStart = () => { free = app.opts.mode === 'free'; night = 0; totS = 0; totE = 0; TF = -3; phase = 'play'; setup(); app.setLevel(0, free ? 1 : NIGHTS.length); talk(free ? '어는점 연습: 아래 🌡 단추로 기온을 바꾸며 소금 양에 따라 언 길·안 언 길을 비교해 봐요.' : `${NIGHTS[0].n}! 버스가 다니는 길부터 소금을 뿌려요.`, 'happy', 6); ui();
+  app.panel('어는점', '<p>순수한 물: 0 °C<br>소금 조금: 약 −2 °C<br>소금 보통: 약 −5 °C<br>소금 많이: 약 −10 °C</p>'); app.panel('혼합물', '<p>소금물은 물보다 어는점이 낮아요. 소금이 많이 녹을수록 더 낮아요.</p>'); };
+/* ---------- 단추 ---------- */
+const sn = app.el('div', {class: 'sn'}); sn.innerHTML = `<span class="lab" id="tf" hidden>🌡 <button type="button" id="tm">−</button> <b id="tv"></b> <button type="button" id="tp">＋</button></span><span class="lab">🧂 양</span>${LEVELS.slice(1).map(L => `<button type="button" data-l="${L.k}">${L.n} ${L.fp} °C</button>`).join('')}<button type="button" class="spray" id="spray" aria-pressed="false">🧂 뿌리기</button>`;
+app.stage.appendChild(sn); sn.addEventListener('pointerdown', e => e.stopPropagation());
+const pad = app.el('div', {class: 'pad'}); pad.innerHTML = '<button class="u" data-d="u" aria-label="위">▲</button><button class="l" data-d="l" aria-label="왼쪽">◀</button><button class="d" data-d="d" aria-label="아래">▼</button><button class="r" data-d="r" aria-label="오른쪽">▶</button>'; app.stage.appendChild(pad); pad.addEventListener('pointerdown', e => e.stopPropagation());
+const DIRS = {u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1]};
+pad.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); want = DIRS[b.dataset.d]; }));
+sn.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lv = +b.dataset.l; sfx.click(); ui(); });
+sn.querySelector('#spray').onclick = () => { spray = !spray; sfx.click(); ui(); };
+sn.querySelector('#tm').onclick = () => { TF = Math.max(-14, TF - 1); ui(); }; sn.querySelector('#tp').onclick = () => { TF = Math.min(4, TF + 1); ui(); };
+function ui(){ sn.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.l === lv))); sn.querySelector('#spray').setAttribute('aria-pressed', String(spray)); sn.querySelector('#tf').hidden = !free; sn.querySelector('#tv').textContent = TF + ' °C'; }
+const KD = {ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'};
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || phase !== 'play') return; if (KD[e.code]) { want = DIRS[KD[e.code]]; e.preventDefault(); } if (e.code === 'Space' && !e.repeat) { spray = !spray; ui(); e.preventDefault(); } const n = {Digit1: 1, Digit2: 2, Digit3: 3}[e.code]; if (n) { lv = n; ui(); } });
+/* ---------- 진행 ---------- */
+function talk(tx, face, sec){ say = {t: tx, face: face || 'happy', life: sec || 4}; }
+app.step = dt => { if (phase !== 'play') return; dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (!free) t += dt; const T = airT();
+  if (auto) autoDrive();
+  /* 제설차: 칸 중심에서만 방향을 바꾸는 미로 운전(p = 다음 칸까지 간 비율) */ const tr = truck;
+  if (tr.p === 0) { if (want && road(tr.r + want[0], tr.c + want[1])) tr.dir = want; if (!road(tr.r + tr.dir[0], tr.c + tr.dir[1])) tr.dir = [0, 0]; }
+  if (tr.dir[0] || tr.dir[1]) { tr.p += 3.2 * dt; if (tr.p >= 1) { tr.r += tr.dir[0]; tr.c += tr.dir[1]; tr.p = 0; arrive(T); } }
+  tr.x = tr.c + tr.dir[1] * tr.p; tr.y = tr.r + tr.dir[0] * tr.p;
+  /* 얼고 녹기: 기온 < 그 길의 어는점이면 언다, 높으면 녹는다 */ grid.forEach(row => row.forEach(cell => { if (!cell || !cell.puddle) return; const fp = fpOf(cell); if (T < fp - .2) cell.ice = Math.min(1, cell.ice + dt * .5); else if (T > fp + .2) cell.ice = Math.max(0, cell.ice - dt * .7); }));
+  /* 눈: 소금물이 묽어짐 */ if (!free) NIGHTS[night].snow.forEach((at, k) => { if (!snowed.has(k) && t / NIGHTS[night].dur >= at) { snowed.add(k); grid.forEach(row => row.forEach(cell => { if (cell && cell.salt > 0) cell.salt--; })); talk('❄ 눈이 더 내려 소금물이 묽어졌어요 — 어는점이 다시 올라갔어요! 소금을 더 뿌려요.', 'wow', 4.5); sfx.whoosh(); } });
+  /* 버스 */ buses.forEach(b => { if (b.slip > 0) { b.slip -= dt; return; } b.f += b.sp * dt; while (b.f >= 1) { b.f -= 1; b.i = (b.i + 1) % b.path.length; const [r, c] = b.path[b.i], cell = grid[r][c]; if (cell && cell.ice > .6) { b.slip = 1.8; slips++; sfx.bad(); talk(`🚌 버스가 얼음길에서 미끄러졌어요! (기온 ${T.toFixed(1)} °C < 어는점 ${fpOf(cell)} °C)`, 'worry', 3); } } });
+  if (Math.random() < dt * 40) flakes.push({x: Math.random(), y: -0.02, v: .05 + Math.random() * .05, d: Math.random() * 6});
+  flakes.forEach(f => { f.y += f.v * dt; }); flakes = flakes.filter(f => f.y < 1.05);
+  if (!free && t >= NIGHTS[night].dur) { phase = 'between'; const ok = slips <= 2; sfx[ok ? 'win' : 'bad'](); talk(`${NIGHTS[night].n} 끝! 미끄러짐 ${slips}번 · 환경 점수 ${Math.round(env)}`, ok ? 'happy' : 'worry', 3); app.addScore(Math.max(0, 300 - slips * 60) + Math.round(env)); setTimeout(() => { if (night + 1 < NIGHTS.length) { night++; phase = 'play'; setup(); app.setLevel(night, NIGHTS.length); talk(`${NIGHTS[night].n}! 이번엔 −9 °C까지 내려간대요.`, 'worry', 5); } else finish(); }, 2600); totS += slips; totE += env; } };
+let totS = 0, totE = 0;
+function arrive(T){ const tr = truck, cell = grid[tr.r][tr.c];
+  if (spray && salt > 0 && cell.salt < lv) { salt = Math.max(0, salt - (lv - cell.salt) * 1.5); if (lv === 3) env = Math.max(0, env - 1.2); cell.salt = lv; }
+  if (spray && salt <= 0 && (!say || say.t.indexOf('소금이 떨어') < 0)) talk('소금이 떨어졌어요! 차고(D)로 가서 채워요.', 'worry', 2);
+  if (MAP[tr.r][tr.c] === 'D' && salt < 100) { salt = 100; sfx.ok(); talk('차고에서 소금을 가득 채웠어요.', 'happy', 1.5); } }
+function finish(){ phase = 'over'; app.finish({stars: totS <= 1 && totE >= 160 ? 3 : totS <= 4 ? 2 : 1, title: '밤샘 제설 끝!', summary: `버스 미끄러짐 <b>${totS}</b>번 · 환경 점수 ${Math.round(totE / 2)}<br>과학 한 줄: 소금물(혼합물)은 순수한 물보다 어는점이 낮고, 녹은 소금이 많을수록 더 낮아요. 하지만 눈이 더 오면 묽어져 어는점이 다시 올라가요.`, best: totS + '번', bestValue: -totS}); }
+let aT = 0; function autoDrive(){ aT -= 1 / 60; if (aT > 0) return; aT = .25; spray = true; lv = airT() < -4 ? 3 : 2; ui(); const tr = truck; if (tr.p !== 0) return; const opts = Object.values(DIRS).filter(d => road(tr.r + d[0], tr.c + d[1]) && !(d[0] === -tr.dir[0] && d[1] === -tr.dir[1])); if (salt < 10) { want = tr.r > 1 ? DIRS.u : DIRS.l; return; } if (opts.length) want = opts[Math.floor(Math.random() * opts.length)]; }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, narrow = W < 640, top = narrow ? 96 : 70, bot = narrow ? 150 : 74, ts = Math.min(W / C, (H - top - bot) / R), ox = (W - ts * C) / 2, oy = top, T = airT();
+  g.fillStyle = '#0b1830'; g.fillRect(0, 0, W, H);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const x = ox + c * ts, y = oy + r * ts, cell = grid[r][c];
+    if (!cell) { g.fillStyle = '#e8eef6'; g.fillRect(x, y, ts + .5, ts + .5); g.fillStyle = (r + c) % 3 ? '#2a3a5a' : '#3a2a4a'; rr(g, x + ts * .12, y + ts * .12, ts * .76, ts * .76, 4); g.fill(); g.fillStyle = 'rgba(255,220,120,.85)'; if ((r * 5 + c) % 2) { g.fillRect(x + ts * .25, y + ts * .3, ts * .14, ts * .14); g.fillRect(x + ts * .55, y + ts * .5, ts * .14, ts * .14); } g.fillStyle = '#f4f8ff'; g.fillRect(x + ts * .1, y + ts * .08, ts * .8, ts * .12); continue; }
+    g.fillStyle = '#3a4250'; g.fillRect(x, y, ts + .5, ts + .5); g.strokeStyle = 'rgba(255,230,120,.35)'; g.setLineDash([4, 5]); g.beginPath(); g.moveTo(x + ts / 2, y + 4); g.lineTo(x + ts / 2, y + ts - 4); g.stroke(); g.setLineDash([]);
+    if (cell.salt) { g.fillStyle = LEVELS[cell.salt].c; g.globalAlpha = .28; g.fillRect(x, y, ts, ts); g.globalAlpha = 1; g.fillStyle = '#fff'; for (let k = 0; k < cell.salt * 4; k++) g.fillRect(x + ((k * 13 + r * 7) % ts), y + ((k * 29 + c * 5) % ts), 2, 2); }
+    if (cell.puddle) { g.fillStyle = cell.ice > .5 ? `rgba(235,248,255,${.6 + cell.ice * .4})` : `rgba(150,200,255,${.35 + cell.ice * .5})`; g.beginPath(); g.ellipse(x + ts / 2, y + ts / 2, ts * .34, ts * .22, ((r + c) % 3) * .5, 0, 7); g.fill(); if (cell.ice > .1) { g.strokeStyle = `rgba(230,245,255,${cell.ice})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + ts * .3, y + ts * .45); g.lineTo(x + ts * .5, y + ts * .55); g.lineTo(x + ts * .7, y + ts * .42); g.stroke(); } if (cell.ice > .5) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x + ts * .4, y + ts * .42, ts * .1, ts * .04, -.4, 0, 7); g.fill(); g.strokeStyle = '#2e86de'; g.lineWidth = 2; g.beginPath(); g.ellipse(x + ts / 2, y + ts / 2, ts * .34, ts * .22, ((r + c) % 3) * .5, 0, 7); g.stroke(); } }
+    if (ts > 34 && cell.puddle) { g.fillStyle = cell.ice > .5 ? '#9fd4ff' : '#dfe8f2'; g.font = `700 ${ts * .2}px sans-serif`; g.textAlign = 'center'; g.fillText(`${fpOf(cell)}°`, x + ts / 2, y + ts * .92); }
+    if (MAP[r][c] === 'D') { g.fillStyle = '#ffd36b'; g.font = `900 ${ts * .3}px sans-serif`; g.textAlign = 'center'; g.fillText('차고', x + ts / 2, y + ts * .4); } }
+  /* 버스 */ buses.forEach(b => { const [r0, c0] = b.path[b.i], [r1, c1] = b.path[(b.i + 1) % b.path.length], x = ox + (c0 + (c1 - c0) * b.f + .5) * ts, y = oy + (r0 + (r1 - r0) * b.f + .5) * ts, ang = Math.atan2(r1 - r0, c1 - c0) + (b.slip > 0 ? Math.sin(tm * 14) * .6 : 0); g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, -ts * .36 + 2, -ts * .2 + 3, ts * .72, ts * .4, 5); g.fill(); g.fillStyle = b.col; rr(g, -ts * .36, -ts * .2, ts * .72, ts * .4, 5); g.fill(); g.fillStyle = '#cfe8ff'; for (let k = 0; k < 3; k++) g.fillRect(-ts * .26 + k * ts * .18, -ts * .14, ts * .12, ts * .28); g.fillStyle = '#ffe9a0'; g.fillRect(ts * .32, -ts * .16, 3, 5); g.fillRect(ts * .32, ts * .1, 3, 5); g.restore(); });
+  /* 제설차 */ const tx = ox + (truck.x + .5) * ts, ty = oy + (truck.y + .5) * ts, ta = truck.dir[0] || truck.dir[1] ? Math.atan2(truck.dir[0], truck.dir[1]) : 0; g.save(); g.translate(tx, ty); g.rotate(ta); g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, -ts * .38 + 2, -ts * .24 + 3, ts * .76, ts * .48, 6); g.fill(); g.fillStyle = '#ff9a2a'; rr(g, -ts * .38, -ts * .24, ts * .5, ts * .48, 6); g.fill(); g.fillStyle = '#ffb84a'; rr(g, ts * .08, -ts * .22, ts * .24, ts * .44, 5); g.fill(); g.fillStyle = '#9fd4ff'; g.fillRect(ts * .2, -ts * .16, ts * .08, ts * .32); g.fillStyle = '#d8dde4'; g.fillRect(ts * .32, -ts * .3, ts * .08, ts * .6); g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(-ts * .1, 0, ts * .06 + Math.abs(Math.sin(tm * 8)) * 2, 0, 7); g.fill();
+  if (spray && salt > 0 && (truck.dir[0] || truck.dir[1])) { g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) g.fillRect(-ts * .5 - Math.random() * ts * .3, (Math.random() - .5) * ts * .6, 2, 2); } g.restore();
+  /* 눈송이 */ g.fillStyle = 'rgba(255,255,255,.8)'; flakes.forEach(f => { g.beginPath(); g.arc(f.x * W + Math.sin(tm + f.d) * 8, f.y * H, 1.8, 0, 7); g.fill(); });
+  /* 머리판 */ const hw = narrow ? W - 20 : 520; g.fillStyle = 'rgba(8,20,40,.9)'; rr(g, 10, 10, hw, narrow ? 78 : 52, 12); g.fill(); g.fillStyle = '#dfefff'; g.textAlign = 'left'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`;
+  g.fillText(`${free ? '어는점 연습' : NIGHTS[night].n} · 🌡 기온 ${T.toFixed(1)} °C ${free ? '' : `· 남은 ${Math.max(0, Math.ceil(NIGHTS[night].dur - t))}초`}`, 22, 32); g.font = `600 ${narrow ? 11 : 13}px sans-serif`; g.fillText(`🧂 소금 ${Math.round(salt)}% · 🚌 미끄러짐 ${slips} · 🌿 환경 ${Math.round(env)}${free ? '' : ` · 예보: 곧 ${(NIGHTS[night].T1).toFixed(0)} °C까지`}`, 22, narrow ? 54 : 48);
+  if (narrow) g.fillText(`순수한 물 0 °C · 조금 −2 · 보통 −5 · 많이 −10 °C`, 22, 74);
+  const ms = narrow ? 56 : 80, im = DRV[say ? say.face : 'happy']; if (!narrow && im.complete) g.drawImage(im, W - ms - 16, 8, ms, ms * 1.31);
+  if (say) { const fs = narrow ? 12 : 14, bw = Math.min(W - 40, 560); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, by = oy + R * ts + 6; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, W / 2 - bw / 2, by, bw, bh, 12); g.fill(); g.fillStyle = '#0b2340'; g.textAlign = 'center'; ls.forEach((l, i) => g.fillText(l, W / 2, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0b1830'; g.fillRect(0, 0, W, H); for (let k = 0; k < 80; k++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc((k * 97) % W, ((k * 53) + tm * 40 * (1 + k % 3)) % H, 2, 0, 7); g.fill(); } };
+app.onDemo = on => { auto = on; if (!on) { want = null; } };
+app.demo = [
+  {say: '방향키(또는 아래 십자)로 제설차를 몰아요. 길을 따라 움직여요. (시범은 자동)', do: () => { auto = true; }, wait: 3200},
+  {say: '<b>🧂 뿌리기</b>를 켜고 지나가면 소금물이 돼요. 길 아래 숫자가 그 길의 <b>어는점</b>이에요.', wait: 3600},
+  {say: '기온이 어는점보다 낮아지면 얼어요. 순수한 물은 0 °C, 소금 많이는 −10 °C까지 버텨요!', wait: 3600},
+  {say: '눈이 더 오면 소금물이 묽어져 어는점이 올라가요. 소금은 차고에서 채워요.', wait: 3200}];
+</script>
+</body>
+</html>

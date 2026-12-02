@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사헬 초록 마을 · 지구 온난화와 사막화</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:14px;min-height:56px;flex:0 1 120px;min-width:0;padding:4px 6px;border-radius:14px;border:3px solid #3a2410;color:#3a2410;background:#fff4dc;box-shadow:0 4px 0 #3a2410;cursor:pointer}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb button[aria-pressed="true"]{background:#ffd23f;transform:translateY(2px);box-shadow:0 2px 0 #3a2410}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.tb[hidden]{display:none!important}
+@media (max-width:520px){.tb{flex-wrap:nowrap;gap:3px}.tb button{font-size:12px;padding:4px 1px}.tb button small{font-size:8px}}
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #3a2410;background:#fff;color:#3a2410;box-shadow:0 3px 0 #3a2410;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-02-04] 지구 온난화와 사막화, 기후 변화의 영향과 대응 — 지구 환경 변화 3차시 게임.
+     사헬 초록 마을(2026-11-07): 밭과 목장을 돌보며 철마다 수확하는 농장 경영 게임에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 3차시 표): 사막화 = 건조 지역의 토지가 기후 변화와 인간 활동으로 메말라 생산력을 잃는 현상.
+     자연적 원인 — 대기 대순환 변화에 따른 강수량 감소·가뭄의 장기화, 인위적 원인 — 과도한 방목·경작, 삼림 벌채, 지하수 과다 사용.
+     대처 — 나무 심기(방풍·토양 보호), 땅 쉬게 하기, 가뭄에 강한 작물(적응). 감축 = 원인(온실 기체) 줄이기, 적응 = 피할 수 없는 피해 줄이기.
+     모형 한계: 땅의 건강·수확량·가뭄 빈도는 게임용 값이며, 한 칸·한 철로 단순화했다. 실제 사막화는 지역마다 원인이 섞여 있고 회복에 수년~수십 년이 걸린다. -->
+<script>
+const USES = {farm: {n: '경작', ic: '🌾', d: -.1, food: 3}, graze: {n: '방목', ic: '🐐', d: -.16, food: 2.5}, rest: {n: '휴경', ic: '💤', d: +.07, food: 0}, tree: {n: '나무', ic: '🌳', d: +.09, food: 0}};
+const RW = 4, CL = 6, SEASON = 10;
+const YRS = [{dry: 0, need: 18, say: '첫해! 마을 사람들이 먹을 식량이 필요해요. 땅을 눌러 쓰임을 정해요.'}, {dry: 0, need: 20, say: '경작·방목을 계속하면 땅이 지쳐요. 갈색 땅은 쉬게 하거나 나무를 심어요.'},
+  {dry: 1, need: 20, say: '☀ 가뭄이 왔어요(자연적 원인)! 비가 적어 땅이 더 빨리 메말라요.'}, {dry: 0, need: 22, say: '벌목 상인이 왔어요. 나무를 베면 돈이 되지만…'}, {dry: 1, need: 22, say: '☀ 또 가뭄! 기후 변화로 가뭄이 잦아질 수 있어요.'}, {dry: 0, need: 24, say: '마지막 해! 식량과 초록 땅을 함께 지켜요.'}];
+const QS = [{q: '🏜 다음 중 사막화의 인위적 원인은?', o: ['과도한 방목·경작과 삼림 벌채', '대기 대순환 변화로 인한 강수량 감소', '가뭄의 장기화'], a: 0, ex: '사람의 활동(과도한 방목·경작, 벌채, 지하수 과다 사용)이 인위적 원인, 강수량 감소·가뭄은 자연적 원인이에요.'},
+  {q: '🌍 "가뭄에 강한 작물을 심는다"는 기후 변화 대응 중 무엇일까?', o: ['적응 — 피할 수 없는 피해를 줄이기', '감축 — 온실 기체를 줄이기', '둘 다 아니다'], a: 0, ex: '적응은 피해를 줄이는 것(방파제·폭염 대피소·가뭄에 강한 작물), 감축은 원인을 줄이는 것(재생 에너지·효율 향상).'},
+  {q: '🌡 파리 협정이 정한 목표는?', o: ['산업화 이전 대비 기온 상승을 2 ℃ 훨씬 아래, 가능하면 1.5 ℃로', '기온을 산업화 이전보다 낮추기', 'CO₂를 0 ppm으로'], a: 0, ex: '산업화 이전 대비 2 ℃ 훨씬 아래, 가능하면 1.5 ℃로 제한하자는 국제 약속이에요.'}];
+const app = AppKit({
+  id: 'sahel', title: '사헬 초록 마을', unit: '고1 · 통합과학2 · 04 지구 환경 변화 · 3차시', back: '../../index.html#hi2', sim: 'sim.html#warm', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#e8a030', shirt: '#2a6a3a', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'curly', hat: 'straw', hatColor: '#e8c870', face: 'happy', pose: 'wave', prop: 'can'}, say: ['사막 가장자리 사헬의 초록 마을에 온 걸 환영해요!', '밭을 갈고 염소를 키워야 먹고살지만, 땅을 너무 쓰면 사막이 돼요.', '식량도 지키고 초록 땅도 지키는 지혜로운 이장이 되어 주세요!'], symbols: ['🌾', '🐐', '🌳', '💤', '☀', '🏜']},
+  modes: [{key: 'std', icon: '🌳', name: '6년 마을 살림', desc: '가뭄·벌목 사건 + 퀴즈'}, {key: 'hard', icon: '☀', name: '가뭄 많은 해', desc: '6년 중 4년 가뭄'}],
+  lead: '아래에서 쓰임(🌾 경작 · 🐐 방목 · 💤 휴경 · 🌳 나무)을 고르고 <b>땅을 눌러</b> 정해요. 한 철(10초)마다 수확하고 땅의 건강이 바뀌어요. 경작·방목은 식량을 주지만 땅을 지치게 하고, 휴경·나무는 땅을 살려요. <b>식량 목표</b>와 <b>초록 땅</b>을 함께 지키세요!',
+  howto: ['땅 색: 초록 = 건강 · 갈색 = 지침 · 모래 = 사막화.', '모래가 된 땅은 아무것도 자라지 않아요. 옆 땅으로 번지기도 해요.', '나무는 바람을 막아 이웃 땅도 조금 살려요(방풍림).', '가뭄 해에는 땅이 더 빨리 메마르고 수확이 줄어요. 남은 식량은 창고에 비축돼요.'],
+  recap: '<b>사막화</b>는 건조 지역의 땅이 메말라 생산력을 잃는 현상이에요. <b>자연적 원인</b>: 대기 대순환 변화에 따른 강수량 감소, 가뭄의 장기화. <b>인위적 원인</b>: 과도한 방목·경작, 삼림 벌채, 지하수 과다 사용. 기후 변화 대응에는 원인을 줄이는 <b>감축</b>과 피해를 줄이는 <b>적응</b>이 있고, 파리 협정은 기온 상승을 <b>2 ℃ 훨씬 아래(가능하면 1.5 ℃)</b>로 제한하려 해요.',
+  startLabel: '마을 살림 시작', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'apron', color: '#e8a030', shirt: '#2a6a3a', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'curly', hat: 'straw', hatColor: '#e8c870'};
+const CH = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => CH[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'can', size: 130}))));
+let phase = 'idle', mode = 'std', yi = -1, Yr = null, season = 0, tl = 0, tiles = [], tool = 'farm', food = 0, fyear = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, money = 0, pops = [], cut = 0, stock = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const green = () => tiles.filter(t => t.h >= .4).length;
+/* ---------- 흐름 ---------- */
+function nextYear(){ yi++; if (yi >= YRS.length) return quiz(0); Yr = Object.assign({}, YRS[yi]); if (mode === 'hard') Yr.dry = [0, 1, 1, 0, 1, 1][yi]; season = 0; fyear = 0; app.setLevel(yi, YRS.length);
+  if (yi === 3) { phase = 'q'; tb.hidden = true; return choose({q: '🪓 벌목 상인: "나무를 다 베어 팔면 식량 10을 주겠소!" 어떻게 할까?', o: ['거절한다 — 나무가 바람과 모래를 막아 땅을 지켜 준다', '모두 베어 판다', '반만 벤다'], a: 0, ex: '삼림 벌채는 사막화의 인위적 원인이에요. 나무는 바람을 막고 흙이 날아가지 않게 붙잡아요.'}, k => { if (!k) { tiles.forEach(t => { if (t.u === 'tree') { t.u = 'rest'; t.h = Math.max(0, t.h - .25); cut++; } }); stock += 10; } startYear(); }); }
+  startYear(); }
+function startYear(){ phase = 'run'; tl = SEASON; tb.hidden = false; renderTB(); talk(`📅 ${yi + 1}년째${Yr.dry ? ' · ☀ 가뭄' : ''}: ${Yr.say} (올해 식량 목표 ${Yr.need})`, Yr.dry ? 'worry' : 'focus', 5); }
+function harvest(){ const dry = Yr.dry ? 1 : 0; let f = 0; pops = [];
+  tiles.forEach((t, i) => { const U = USES[t.u]; if (!U) { t.h = Math.max(0, t.h - (t.h < .3 ? .04 : .01) * (1 + dry)); return; } const sand = t.h < .15; const got = sand ? 0 : U.food * t.h * (dry ? .6 : 1); f += got; if (got > .2) pops.push({i, s: '+' + got.toFixed(1), t: 0});
+    let dh = U.d; if (dh < 0) dh *= (1 + dry * .6); else dh *= (dry ? .5 : 1); t.h = Math.max(0, Math.min(1, t.h + dh)); });
+  /* 나무: 이웃 방풍 · 모래: 이웃으로 번짐 */ tiles.forEach((t, i) => { const r = Math.floor(i / CL), c = i % CL; const nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && a < RW && b >= 0 && b < CL).map(([a, b]) => tiles[a * CL + b]); if (t.u === 'tree' && t.h > .3) nb.forEach(n => n.h = Math.min(1, n.h + .025)); if (t.h < .15) nb.forEach(n => { if (n.u !== 'tree') n.h = Math.max(0, n.h - .02 * (1 + dry)); }); });
+  /* 사막 쪽(윗줄) 모래바람 */ for (let c = 0; c < CL; c++) { const t = tiles[c]; if (t.u !== 'tree') t.h = Math.max(0, t.h - .015 * (1 + dry)); }
+  food += f; fyear += f; score += Math.round(f * 5); app.addScore(Math.round(f * 5)); sfx.ok && f > 3 && sfx.ok(); season++; if (season >= 3) return endYear(); tl = SEASON; }
+function endYear(){ phase = 'yend'; tb.hidden = true; tot++; const g = green(), avail = fyear + stock, pass = avail >= Yr.need && g >= RW * CL * .5; stock = Math.max(0, avail - Yr.need); if (pass) { ok++; app.confetti && app.confetti(16); } const sandN = tiles.filter(t => t.h < .15).length;
+  talk(`${pass ? '✅' : '⚠'} ${yi + 1}년째 끝 — 식량 ${fyear.toFixed(0)}/${Yr.need} · 초록 땅 ${g}/${RW * CL}칸 · 사막화 ${sandN}칸. ${avail < Yr.need ? '식량이 모자라요. ' : stock > 0 ? '남은 식량 ' + stock.toFixed(0) + '은 창고에 비축! ' : ''}${g < RW * CL * .5 ? '초록 땅이 절반보다 적어요 — 땅을 쉬게 하고 나무를 심어요.' : ''}`, pass ? 'wow' : 'worry', 5); setTimeout(nextYear, auto ? 600 : 5000); }
+function quiz(i){ if (i >= QS.length) return finish(); phase = 'q'; tb.hidden = true; choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; tb.hidden = true; const st = ok >= tot - 1 ? 3 : ok >= tot * .6 ? 2 : 1;
+  app.finish({stars: st, title: '마을 살림 6년 🌳', summary: `목표 달성 ${ok}/${tot} · 초록 땅 ${green()}칸 · 점수 ${score}<br>과학 한 줄: <b>과도한 방목·경작·벌채</b>(인위적 원인)와 <b>가뭄</b>(자연적 원인)이 겹치면 사막화가 빨라져요. 땅을 쉬게 하고 나무를 심으면 되살아나요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(() => cb(k), auto ? 300 : 4500); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderTB(){ tb.innerHTML = Object.keys(USES).map(k => `<button type="button" data-u="${k}" aria-pressed="${tool === k}">${USES[k].ic} ${USES[k].n}<small>${USES[k].food ? '식량 ' + USES[k].food + ' · 땅 지침' : '땅 회복'}</small></button>`).join(''); tb.querySelectorAll('button').forEach(b => b.onclick = () => { tool = b.dataset.u; sfx.click && sfx.click(); renderTB(); }); }
+function setTile(i){ if (phase !== 'run') return; const t = tiles[i]; if (t.u === tool) return; t.u = tool; sfx.click && sfx.click(); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'run') return; const rc = app.stage.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top, G = Lo(); const c = Math.floor((x - G.gx) / G.cs), r = Math.floor((y - G.gy) / G.cs); if (c >= 0 && c < CL && r >= 0 && r < RW) setTile(r * CL + c); });
+addEventListener('keydown', e => { const m = {'1': 'farm', '2': 'graze', '3': 'rest', '4': 'tree'}[e.key]; if (m && phase === 'run') { tool = m; renderTB(); } });
+app.onStart = o => { mode = o.mode || 'std'; yi = -1; score = 0; ok = 0; tot = 0; food = 0; cut = 0; stock = 0; tool = 'farm'; tiles = []; for (let i = 0; i < RW * CL; i++) { const r = Math.floor(i / CL); tiles.push({h: Math.min(1, .45 + r * .15 + Math.random() * .1), u: i % 3 === 0 ? 'farm' : i % 3 === 1 ? 'graze' : 'farm'}); } if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('사막화', '<p><b>자연적 원인</b>: 강수량 감소, 가뭄 장기화</p><p><b>인위적 원인</b>: 과도한 방목·경작, 삼림 벌채, 지하수 과다 사용</p><p><b>대처</b>: 나무 심기(방풍림), 땅 쉬게 하기, 가뭄에 강한 작물</p><p style="font-size:12px">키보드 1~4로 쓰임 고르기</p>'); phase = 'wait'; talk('마을 회의 시작!', 'happy', 2); setTimeout(nextYear, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .25) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase !== 'run') return; for (let i = 0; i < tiles.length; i++) { const t = tiles[i], r = Math.floor(i / CL); const want = r === 0 ? 'tree' : t.h < .45 ? 'rest' : t.h > .7 ? 'farm' : (i % 2 ? 'graze' : 'farm'); if (t.u !== want) { tool = want; renderTB(); return setTile(i); } } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.t += dt); if (auto) autoStep(dt); if (phase !== 'run') return; tl -= dt * (auto ? 2.5 : 1); if (tl <= 0) harvest(); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function Lo(){ const W = S.w, H = S.h, nar = W < 720, top = nar ? 200 : 200, bot = nar ? 160 : 90, cs = Math.min((W - 24) / CL, (H - top - bot) / RW, 120), gx = (W - cs * CL) / 2 + (nar ? 0 : -80), gy = top; return {W, H, nar, cs, gx, gy}; }
+const mixC = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+function tileArt(g, x, y, s, t){ const h = t.h; g.fillStyle = h < .15 ? '#e8c890' : h < .4 ? mixC('#c8a060', '#b8b060', (h - .15) / .25) : mixC('#a8b050', '#4a9a3a', (h - .4) / .6); rr(g, x + 2, y + 2, s - 4, s - 4, 8); g.fill(); g.strokeStyle = 'rgba(58,36,16,.35)'; g.lineWidth = 1.5; g.stroke();
+  if (h < .15) { g.strokeStyle = 'rgba(160,110,50,.5)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + 8, y + s * (.3 + k * .22)); g.quadraticCurveTo(x + s / 2, y + s * (.22 + k * .22), x + s - 8, y + s * (.3 + k * .22)); g.stroke(); } }
+  const u = t.u, cx = x + s / 2, cy = y + s / 2, k = s / 100; if (u === 'farm') { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const px = x + s * (.2 + i * .2), py = y + s * (.3 + j * .22); g.strokeStyle = h < .15 ? '#a08050' : '#d8a830'; g.lineWidth = 2.5 * k; g.beginPath(); g.moveTo(px, py + 10 * k); g.lineTo(px, py - 6 * k * (h + .3)); g.stroke(); g.fillStyle = h < .15 ? '#a08050' : '#f0c040'; g.beginPath(); g.ellipse(px, py - 8 * k * (h + .3), 3 * k, 6 * k, 0, 0, 7); g.fill(); } }
+  if (u === 'graze') { [[.35, .45], [.65, .6]].forEach(([a, b]) => { const gx = x + s * a, gy = y + s * b; g.fillStyle = '#f4f0e8'; g.beginPath(); g.ellipse(gx, gy, 14 * k, 9 * k, 0, 0, 7); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 1.5; g.stroke(); g.beginPath(); g.ellipse(gx + 13 * k, gy - 5 * k, 6 * k, 5 * k, 0, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#3a2410'; g.lineWidth = 2 * k; [-8, -2, 4, 9].forEach(dx => { g.beginPath(); g.moveTo(gx + dx * k, gy + 7 * k); g.lineTo(gx + dx * k, gy + 15 * k); g.stroke(); }); g.fillStyle = '#3a2410'; g.beginPath(); g.arc(gx + 15 * k, gy - 6 * k, 1.5 * k, 0, 7); g.fill(); }); }
+  if (u === 'tree') { [[.35, .6, 1], [.65, .5, .85]].forEach(([a, b, z]) => { const tx = x + s * a, ty = y + s * b; g.fillStyle = '#6a4020'; g.fillRect(tx - 3 * k, ty, 6 * k, 18 * k * z); const gr = g.createRadialGradient(tx - 5 * k, ty - 8 * k, 2, tx, ty - 4 * k, 20 * k * z); gr.addColorStop(0, '#8ad06a'); gr.addColorStop(1, '#2a7a3a'); g.fillStyle = gr; g.beginPath(); g.arc(tx, ty - 4 * k, 18 * k * z * (.6 + h * .4), 0, 7); g.fill(); }); }
+  if (u === 'rest') { g.fillStyle = 'rgba(58,36,16,.45)'; g.font = `900 ${18 * k}px sans-serif`; g.textAlign = 'center'; g.fillText('💤', cx, cy + 6 * k); }
+  g.fillStyle = 'rgba(255,255,255,.75)'; rr(g, x + 6, y + s - 14, s - 12, 6, 3); g.fill(); g.fillStyle = h < .15 ? '#c0392b' : h < .4 ? '#e8a030' : '#3fbf5a'; rr(g, x + 6, y + s - 14, (s - 12) * h, 6, 3); g.fill(); }
+app.draw = (g, W, H) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, Yr && Yr.dry ? '#ffd8a0' : '#bfe0ff'); sky.addColorStop(.3, '#f4d8a0'); sky.addColorStop(1, '#d8b070'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle' || !tiles.length) return; const G = Lo(), {cs, gx, gy, nar} = G;
+  /* 사막(위쪽) */ g.fillStyle = '#e8c890'; g.beginPath(); g.moveTo(0, gy - 6); for (let x = 0; x <= W; x += 40) g.lineTo(x, gy - 30 - Math.sin(x / 70 + 1) * 14); g.lineTo(W, gy - 6); g.closePath(); g.fill(); g.fillStyle = '#a07a40'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('↓ 사하라 사막 쪽 (모래바람)', gx + cs * CL / 2, gy - 12); if (Yr && Yr.dry) { g.fillStyle = 'rgba(255,170,60,.5)'; g.beginPath(); g.arc(W - 70, 110, 34 + Math.sin(tt * 3) * 3, 0, 7); g.fill(); }
+  tiles.forEach((t, i) => tileArt(g, gx + (i % CL) * cs, gy + Math.floor(i / CL) * cs, cs, t)); pops.forEach(p => { if (p.t > 1.5) return; const x = gx + (p.i % CL) * cs + cs / 2, y = gy + Math.floor(p.i / CL) * cs + cs / 2 - p.t * 30; g.globalAlpha = 1 - p.t / 1.5; g.fillStyle = '#fff'; g.strokeStyle = '#3a2410'; g.lineWidth = 3; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.strokeText(p.s, x, y); g.fillText(p.s, x, y); g.globalAlpha = 1; });
+  /* 마을판 */ const pw = nar ? W - 16 : 210, px = nar ? 8 : W - pw - 14, py = nar ? H - 150 : 200; g.fillStyle = 'rgba(58,36,16,.9)'; rr(g, px, py, pw, nar ? 64 : 150, 12); g.fill(); g.fillStyle = '#fff4dc'; g.textAlign = 'left'; g.font = '900 13px sans-serif'; const L1 = [`📅 ${yi + 1}년째 · ${season + 1}철 ${Yr && Yr.dry ? '☀가뭄' : ''}`, `🍚 올해 식량 ${fyear.toFixed(0)} / ${Yr ? Yr.need : 0} · 창고 ${stock.toFixed(0)}`, `🌿 초록 땅 ${green()} / ${RW * CL} (절반 이상)`, `⏳ 수확까지 ${Math.ceil(Math.max(0, tl))}초`]; if (nar) { g.fillText(L1[0] + ' · ' + L1[3], px + 10, py + 22); g.fillText(L1[1] + ' · ' + L1[2], px + 10, py + 46); } else L1.forEach((l, i) => g.fillText(l, px + 12, py + 28 + i * 32));
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 5), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,236,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.stroke(); const fi = CH[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#3a2410'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#f4d8a0'; g.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) tileArt(g, W * .45 + i * 70, H * .45, 68, {h: (Math.sin(tm + i) + 1) / 2, u: ['farm', 'graze', 'tree', 'rest', 'farm', 'tree'][i]}); };
+app.demo = [
+  {say: '아래에서 쓰임을 고르고 <b>땅을 눌러</b> 바꿔요. 땅 아래 막대 = 땅의 건강.', wait: 6000},
+  {say: '🌾·🐐은 식량을 주지만 땅을 지치게 하고, 💤·🌳은 땅을 살려요. 한 해 3철 — <b>식량 목표</b>와 <b>초록 땅 절반</b>을 지켜요!', wait: 6000}];
+</script>
+</body>
+</html>

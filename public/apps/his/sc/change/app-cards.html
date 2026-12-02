@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 사회 변동과 사회문제 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u12">← 사회(일반사회 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>사회 변동과 사회문제 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"change": {"name": "사회 변동", "q": "알맞은 사회 변동으로 보내자.", "bins": [["정보화", ""], ["저출산 · 고령화", ""], ["다문화적 변화", ""]], "cards": [["온라인 수업", 0], ["전자 결제", 0], ["학교 통폐합", 1], ["초고령 사회", 1], ["다양한 출신의 친구", 2], ["세계 음식점", 2]]}, "problem": {"name": "사회문제", "q": "알맞은 사회문제로 보내자.", "bins": [["기후 위기", ""], ["노동 문제", ""], ["팬데믹", ""]], "cards": [["폭염", 0], ["빙하 감소", 0], ["산업 재해", 1], ["임금 체불", 1], ["감염병 확산", 2], ["등교 중단", 2]]}, "answer": {"name": "대응", "q": "알맞은 대응으로 보내자.", "bins": [["바람직한 대응", ""], ["바람직하지 않은 대응", ""]], "cards": [["디지털 교육", 0], ["무장애 설계", 0], ["육아 · 돌봄 지원", 0], ["남 탓하기", 1], ["혐오 표현", 1], ["무관심", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

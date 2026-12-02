@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 실록을 지켜라</title>
+<meta name="description" content="1404년 사관이 되어 태종의 ‘사관이 알게 하지 말라’는 말까지 받아 적고, 1592년 임진왜란 때 안의 · 손홍록과 함께 전주 사고의 조선왕조실록 궤짝을 내장산으로 옮긴다 — 소나기를 피해 처마와 바위 밑에서 기다리며. 일어난 일이 기록으로 남고, 그 기록을 누군가 지켜야 역사가 된다는 것을 겪는 게임.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sl-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sl-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:70%}
+.sl-hud span{background:rgba(243,234,214,.94);color:#1c2430;border:1.5px solid #1c2430;border-radius:2px;padding:2px 8px;font:700 13px var(--f-body)}
+.sl-hud b{font:700 15px var(--f-display);color:#a8301e}.sl-hud .bad{background:#f2d6cc}
+.sl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,20,.7);z-index:6;padding:12px;pointer-events:auto}
+.sl-ev[hidden]{display:none}
+.sl-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:112px 1fr;gap:12px;color:#1c2430;border:1px solid #8a7a5a;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:radial-gradient(circle at 2px 2px,rgba(120,90,40,.08) 1px,transparent 1.5px) 0 0/6px 6px,#f6eedb;box-shadow:0 0 0 5px #e8c46a,0 0 0 7px #7a2418,0 14px 30px rgba(0,0,0,.6)}
+.sl-ev .art svg{width:112px;height:auto}
+.sl-ev h3{margin:0 0 4px;font:700 21px var(--f-display);color:#7a2418}
+.sl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.65}.sl-ev small{color:#5a4a3a}
+.sl-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sl-ev button{border:2px solid #1c2430;border-radius:3px;background:linear-gradient(#fffaf0,#ecdcb8);color:#1c2430;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1c2430;text-align:left}
+.sl-ev button small{display:block;font-weight:500;font-size:12px}.sl-ev button.go2{background:linear-gradient(#c8402a,#7a2418);color:#f6eedb}
+#stage .toast{top:auto;bottom:14%;font-size:15px;max-width:min(92%,540px);white-space:normal;text-align:center}
+@media (max-width:640px){.sl-hud{max-width:none;right:8px}.sl-hud span{font-size:11.5px;padding:1px 6px}.sl-hud b{font-size:13px}.sl-ev .c{grid-template-columns:1fr}.sl-ev .art{display:none}.sl-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 실록을 지켜라 (역사① 1단원 1차시 · 역사란 무엇인가) =====================
+   착안(원리만): 1막은 '스쳐 가는 것을 놓치지 않고 잡기'(말풍선을 눌러 받아 적기), 2막은 호위 · 수송 게임의 '갈 곳을 누르면 길을 따라 간다 + 날씨를 보고 기다릴 때를 고른다'(누르기 이동 · 시간 관리).
+   역사 지식이 곧 규칙:
+   · 1막 1404.2.8 『태종실록』: 사냥 중 말에서 떨어진 태종이 “사관이 알게 하지 말라” — 사관은 그 말까지 적는다(왕의 말이라도 빼면 기록이 아니다). 사초 · 실록 · 사고.
+   · 2막 1592 임진왜란: 춘추관 · 충주 · 성주 사고의 실록은 불탔다. 전주 사고본만 정읍의 선비 안의 · 손홍록이 내장산으로 옮겨 지켰다(1592.6~, 370일 넘게 번갈아 지키며 『수직상체일기』를 남김).
+     궤짝은 종이 책 — 비에 젖으면 상한다(처마 · 정자 · 바위굴 아래서 소나기를 피함). 웅치 · 이치에서 막는 동안(1592.7) 옮겨야 한다.
+   · 끝 카드: 전주 사고본으로 다시 찍어 다섯 사고(춘추관 · 태백산 · 오대산 · 묘향산→적상산 · 마니산→정족산), 1913 오대산본 도쿄 반출 · 1923 관동 대지진으로 대부분 불탐 · 2006 일부 돌아옴, 6·25 적상산본 북으로, 1997 세계 기록 유산.
+   모형의 한계: 궤짝 수 · 길 · 비는 게임용. 실제 이송은 6월에 여러 차례, 짐은 말에 실었다. 1막의 실록 문장은 원문을 우리말로 쉽게 옮김. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  taejong: {hat: 'ikseon', hair: '#1a1210', beard: 'short', coat: 'yuanling', robe: '#b8302a', trim: '#e8c46a', sash: '#e8c46a', skin: '#f0c8a0', boots: '#1a1410', face: 'smile'},
+  sagwan: {hat: 'samo', hair: '#1a1210', coat: 'yuanling', robe: '#2a6a5a', trim: '#e8dcc0', sash: '#1a1a1a', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  minister: {hat: 'samo', hair: '#1a1210', beard: 'long', coat: 'yuanling', robe: '#2a3a7a', trim: '#e8dcc0', sash: '#1a1a1a', skin: '#f0c8a0', boots: '#1a1410', face: 'worry'},
+  anui: {hat: 'gat', hair: '#1a1210', beard: 'long', coat: 'po', robe: '#f4f0e4', trim: '#f4f0e4', sash: '#5a3a7a', skin: '#e8c098', boots: '#2a2a2a', face: 'focus'},
+  son: {hat: 'gat', hair: '#1a1210', beard: 'short', coat: 'po', robe: '#e8e4d8', trim: '#e8e4d8', sash: '#2a5a8a', skin: '#f0c8a0', boots: '#2a2a2a', face: 'smile'},
+  porter: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'tunic', robe: '#c8b890', trim: '#8a7a5a', sash: '#6a4a2a', pants: '#a89870', skin: '#d8a878', boots: '#6a4a2a', face: 'focus'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose, face) => imgC[k + pose + (face || '')] || (imgC[k + pose + (face || '')] = Figure.img(Figure.person(Object.assign({size: 150}, P[k], {pose}, face ? {face} : {}))));
+const horseC = {}; const himg = (ph, rider, fall) => { const k = ph + '|' + (rider ? 1 : 0); return horseC[k] || (horseC[k] = Figure.img(Figure.horse({size: 200, phase: ph, color: '#7a4a2a', saddle: '#b8302a', rider: rider ? Object.assign({}, P.taejong, {pose: 'point'}) : null}))); };
+
+/* 1막: 받아 적을 말 — 실록 원문(태종 4년 2월 8일)을 쉽게 옮김 */
+const REC = [
+  {at: 1.2, who: 'taejong', t: '임금이 몸소 활과 화살을 들고 말을 달려 노루를 쏘았다.', han: '親御弓矢 馳馬射獐'},
+  {at: 6.5, who: 'taejong', t: '말이 거꾸러져 임금이 떨어졌으나, 다치지는 않았다.', han: '因馬仆而墜 不傷', fall: true},
+  {at: 11.5, who: 'taejong', t: '임금이 좌우를 돌아보며 말하였다. “사관이 알게 하지 말라.”', han: '顧左右曰 勿令史官知之', hush: true}];
+/* 2막: 길(마디) — 0~100 좌표, 지붕(비를 피하는 곳) */
+const NODES = {sago: {n: '전주 사고', x: 82, y: 16, roof: 1}, jumak: {n: '삼례 주막', x: 66, y: 27, roof: 1}, naru: {n: '나루', x: 54, y: 42, ferry: 1}, jeong: {n: '정자', x: 41, y: 53, roof: 1}, gogae: {n: '고갯길', x: 60, y: 62}, gul: {n: '바위굴', x: 30, y: 68, roof: 1}, cave: {n: '내장산 용굴암', x: 17, y: 84, roof: 1}};
+const EDGES = [['sago', 'jumak', 'road'], ['jumak', 'naru', 'road'], ['naru', 'jeong', 'road'], ['jeong', 'gul', 'road'], ['gul', 'cave', 'mount'], ['jumak', 'gogae', 'mount'], ['gogae', 'gul', 'mount']];
+const SP = {road: 15, mount: 10};
+
+const app = AppKit({
+  id: 'm1-sillok', theme: 'sillok', immersive: true, dark: true, back: '../index.html#u1', players: false,
+  title: '실록을 지켜라', unit: '역사① 1단원 1차시 · 역사란 무엇인가',
+  lead: '일어난 일은 저절로 역사가 되지 않는다. 누군가 <b>적고</b>, 누군가 <b>지켜야</b> 남는다. 1404년 사관이 되어 임금의 말까지 받아 적고, 1592년 임진왜란 때 <b>조선왕조실록</b>을 지키러 내장산으로!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.sagwan, {face: 'happy'})),
+    say: ['나는 사관.\n임금 곁에서 날마다 적는다.', '임금이 “적지 말라” 해도\n적는 것이 내 일.', '그리고 200년 뒤,\n그 기록을 지킨 사람들이 있었다.'],
+    symbols: ['사초', '실록', '사고', '1404', '1592', '史', '記', '錄']},
+  modes: [{key: 'story', name: '사관에서 수호자로', desc: '1404 사관의 붓 → 1592 전주 사고본을 내장산으로', icon: '📜'},
+          {key: 'rain', name: '긴 장마', desc: '2막만 — 구름이 많고 빨라요. 젖은 궤짝 3개면 끝', icon: '🌧'}],
+  howto: ['1막: 장면 속 <b>말풍선</b>을 눌러 사초에 받아 적어요. 사라지기 전에! 임금이 “적지 말라” 해도요.', '2막: 지도의 <b>마디</b>(주막 · 정자 · 바위굴 · 용굴암…)를 누르면 짐꾼 무리가 길을 따라 가요. 사고에서 궤짝을 싣고 용굴암에 내려요.', '<b>소나기 구름</b> 아래에서 지붕(⌂) 없는 곳에 있으면 실은 궤짝이 젖어요. 구름이 오면 지붕 아래서 기다려요.', '왜군이 전주에 닿기 전에(시간) 궤짝을 모두 옮기면 성공.'],
+  recap: '<b>역사의 두 뜻</b>: 일어난 일 그 자체(사실로서의 역사) ↔ 남은 흔적(사료)을 골라 엮은 이야기(기록으로서의 역사). 교과서는 쓰인 이야기.<br><b>실록이 믿을 만한 까닭</b>: 사관이 날마다 <b>사초</b>를 적고(임금의 “사관이 알게 하지 말라”까지, 1404), 임금이 죽은 뒤 <b>실록</b>을 엮었으며, 다음 임금도 함부로 볼 수 없었고(세종도 『태종실록』을 보지 않음), 여러 <b>사고</b>에 나누어 보관했다.<br><b>지킨 사람들</b>: 1592 임진왜란 — 춘추관 · 충주 · 성주 사고본이 불타고, 안의 · 손홍록이 전주 사고본을 내장산으로 옮겨 지킴 → 다섯 사고(산속) → 일제 강점기 반출 · 6·25 → 1997 세계 기록 유산.<br><b>유물도 사료</b>(주먹도끼), <b>이름도 해석</b>(‘발견’ ↔ ‘도착’).',
+  startLabel: '붓을 들다'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'sl-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="sl-hud"></div><div class="sl-ev" hidden></div>';
+const hudEl = ui.querySelector('.sl-hud'), evEl = ui.querySelector('.sl-ev');
+
+/* ---------- 1막: 사관의 붓 ---------- */
+function newAct1(){ G = {act: 1, t: 0, bub: REC.map(r => Object.assign({}, r, {state: 'wait'})), got: 0, miss: 0, over: false, pause: false, fx: [], fall: 0, glare: 0}; }
+function step1(dt){ G.t += dt; G.bub.forEach(b => { if (b.state === 'wait' && G.t >= b.at) { b.state = 'on'; b.on = G.t; if (b.fall) { G.fall = .01; app.sfx.bad(); } }
+    if (b.state === 'on' && G.t - b.on > 4.2) { b.state = 'miss'; G.miss++; app.sfx.bad(); app.toast(b.hush ? '적지 않았다 — 임금의 말이라도 빼면 기록이 아니다' : '놓쳤다 — 이 일은 기록에서 사라졌다', 'bad'); } });
+  if (G.fall > 0) G.fall = Math.min(1, G.fall + dt * 1.6); if (G.glare > 0) G.glare -= dt;
+  if (G.bub.every(b => b.state === 'got' || b.state === 'miss') && !G.endT) G.endT = G.t;
+  if (G.endT && G.t - G.endT > 1.4) return act1End();
+  hud(`<span><b>1404.2.8 사냥터</b></span><span>사초에 적음 <b>${G.got}</b>/3</span>${G.miss ? `<span class="bad">놓침 <b>${G.miss}</b></span>` : ''}`); }
+function tap1(x, y){ const L1 = L; G.bub.forEach((b, i) => { if (b.state !== 'on') return; const r = bubRect(i); if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { b.state = 'got'; G.got++; app.sfx.ok(); G.fx.push({k: 'ink', i, t: 0}); if (b.hush) { G.glare = 2.5; app.toast('임금이 사관을 쳐다본다… 그래도 적었다.', 'info'); } } }); }
+function act1End(){ G.over = true; const ok = G.miss === 0; RES.push({key: 'brush', ok, got: G.got});
+  card('sagwan', ok ? '사초에 남았다' : '빈칸이 생겼다', `<p>${ok ? '임금이 숨기고 싶어 한 말까지 적었다. 실제로 이 일은 『태종실록』 태종 4년(1404) 2월 8일에 그대로 남아 있다 — “사관이 알게 하지 말라”는 말까지.' : '실제 사관은 세 가지를 모두 적었다 — 『태종실록』 1404년 2월 8일에 “사관이 알게 하지 말라”는 말까지 남아 있다.'}</p><p><b>사초</b>: 사관이 임금 곁에서 날마다 적은 기록(집에도 한 부를 둠) → 임금이 세상을 떠나면 사초를 모아 <b>실록</b>을 엮음. 다음 임금도 함부로 볼 수 없었다(세종이 『태종실록』을 보려 하자 신하들이 막았다). 그리고 실록을 여러 <b>사고</b>에 나누어 두었다 — 왜 그랬을까?</p>`,
+    [['200년 뒤로 →', () => startAct2()]]); }
+
+/* ---------- 2막: 실록을 지켜라 ---------- */
+const nbr = n => EDGES.filter(e => e[0] === n || e[1] === n).map(e => ({to: e[0] === n ? e[1] : e[0], k: e[2]}));
+function route(a, b){ const prev = {[a]: null}, q = [a]; while (q.length) { const c = q.shift(); if (c === b) break; nbr(c).forEach(e => { if (!(e.to in prev)) { prev[e.to] = c; q.push(e.to); } }); } if (!(b in prev)) return []; const r = []; for (let c = b; c && c !== a; c = prev[c]) r.unshift(c); return r; }
+function newAct2(hard){ G = {act: 2, hard, t: 0, time: hard ? 175 : 185, at: 'sago', x: NODES.sago.x, y: NODES.sago.y, path: [], seg: null, load: 0, stock: hard ? 40 : 48, safe: 0, ruined: 0, wet: 0, ferry: 0, busy: 0, over: false, pause: false, fx: [],
+  clouds: Array.from({length: hard ? 4 : 3}, (_, i) => ({x: -10 - i * 40, y: 30 + i * 18, r: hard ? 19 : 17, sp: (hard ? 4.2 : 3.4) + i * .5})), sel: null, cap: 8}; G.busy = .9; }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function edgeKind(a, b){ const e = EDGES.find(e => (e[0] === a && e[1] === b) || (e[1] === a && e[0] === b)); return e ? e[2] : 'road'; }
+function go(n){ if (!G || G.act !== 2 || G.pause || G.over) return; if (n === G.at && !G.seg) { if (!G.busy) arriveCheck(); return; } const from = G.seg ? G.seg.to : G.at, r = route(from, n); if (G.seg) G.path = r; else { G.path = r; nextSeg(); } G.sel = n; app.sfx.click(); }
+function nextSeg(){ const to = G.path.shift(); if (!to) { G.seg = null; return; } G.seg = {from: G.at, to, k: edgeKind(G.at, to), d: 0, len: dist(NODES[G.at], NODES[to])}; G.at = null; }
+function underRoof(){ const n = Object.values(NODES).find(n => n.roof && Math.hypot(n.x - G.x, n.y - G.y) < 4.5); return !!n; }
+function inRain(){ return G.clouds.some(c => Math.hypot(c.x - G.x, (c.y - G.y) * 1.3) < c.r); }
+function step2(dt){ G.t += dt; G.time -= dt; if (G.time <= 0) return act2End(false, '왜군이 전주에 닿았다 — 사고에 남은 궤짝이 위험하다');
+  G.clouds.forEach((c, i) => { c.x += c.sp * dt; if (c.x - c.r > 110) { c.x = -c.r - Math.random() * 30; c.y = 22 + Math.random() * 56; c.sp = (G.hard ? 4.2 : 3.4) + Math.random() * 1.4; } });
+  if (G.busy > 0) { G.busy -= dt; if (G.busy <= 0) { G.busy = 0; arrive2(); } }
+  else if (G.seg) { const s = G.seg, a = NODES[s.from], b = NODES[s.to]; if (G.ferry > 0) { G.ferry -= dt; } else { s.d += SP[s.k] * dt * (G.load ? .85 : 1); const f = Math.min(1, s.d / s.len); G.x = a.x + (b.x - a.x) * f; G.y = a.y + (b.y - a.y) * f;
+      if (f >= 1) { G.at = s.to; G.seg = null; if (NODES[G.at].ferry) { G.ferry = 1.4; app.toast('나룻배를 기다린다…', 'info'); } if (G.path.length) nextSeg(); else arriveCheck(); } } }
+  /* 비 */ if (G.load && inRain() && !underRoof()) { G.wet += dt; if (G.wet > 1.3) { G.wet = 0; G.load--; G.ruined++; app.sfx.bad(); G.fx.push({k: 'wet', t: 0}); app.toast('궤짝 하나가 비에 젖었다 — 종이 책은 물에 약하다', 'bad'); if (G.ruined >= (G.hard ? 3 : 5)) return act2End(false, '젖은 궤짝이 너무 많다'); } } else G.wet = Math.max(0, G.wet - dt);
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.2);
+  hud(`<span><b>1592 임진왜란</b> · 전주 → 내장산</span><span class="${G.time < 25 ? 'bad' : ''}">왜군이 오기까지 <b>${Math.ceil(G.time)}</b>초</span><span>사고에 남음 <b>${G.stock}</b></span><span>싣고 감 <b>${G.load}</b></span><span>용굴암 <b>${G.safe}</b></span><span class="${G.ruined ? 'bad' : ''}">젖음 <b>${G.ruined}</b></span>`); }
+function arriveCheck(){ if (G.at === 'sago' || G.at === 'cave') { G.busy = .9; app.sfx.tick(); } }
+function arrive2(){ if (G.at === 'sago' && G.stock > 0 && G.load < G.cap) { const k = Math.min(G.cap - G.load, G.stock); G.stock -= k; G.load += k; app.toast(`궤짝 ${k}개를 실었다`, 'good'); }
+  else if (G.at === 'cave' && G.load) { G.safe += G.load; G.fx.push({k: 'safe', n: G.load, t: 0}); app.toast(`용굴암에 ${G.load}개를 내렸다`, 'good'); app.sfx.ok(); G.load = 0; if (G.stock === 0) return act2End(true); } }
+function act2End(ok, why){ if (G.over) return; G.over = true; const total = G.safe + G.ruined + G.stock + G.load, stars = ok ? (G.ruined === 0 ? 3 : G.ruined <= 2 ? 2 : 1) : 0; RES.push({key: 'guard', ok, safe: G.safe, ruined: G.ruined, stars, why, left: Math.round(G.time)});
+  if (ok) { app.addScore(G.safe * 10 + Math.round(G.time)); app.sfx.win(); app.confetti(80); }
+  card(ok ? 'anui' : 'son', ok ? '370일을 지키다' : '실록이 위험하다', ok ? `<p>궤짝 ${G.safe}개가 내장산 용굴암에 닿았다(젖음 ${G.ruined}). 실제로 안의(당시 64세)와 손홍록(56세)은 1592년 6월 실록과 태조 어진을 내장산으로 옮겨, 이듬해까지 370일 넘게 번갈아 지켰다. 그 날들을 『수직상체일기』에 적었다 — 기록을 지킨 일도 기록으로 남았다.</p><p>춘추관 · 충주 · 성주 사고의 실록은 불탔다. <b>전주 사고본 하나</b>로 1603~1606년 실록을 다시 찍어 다섯 사고(춘추관과 산속의 태백산 · 오대산 · 묘향산 · 마니산)에 나누어 두었다.</p>` : `<p>${why}.</p><p>지붕(⌂) 아래에서 구름이 지나가길 기다렸다가 움직여요. 고갯길은 짧지만 지붕이 없어요.</p>`,
+    ok ? [['그 뒤의 실록', () => finishAll()]] : [['다시', () => { CAMP.fails++; if (CAMP.fails >= 2) return finishAll(); startAct2(); }]]); }
+function startAct2(){ newAct2(CAMP.mode === 'rain'); app.setLevel(CAMP.mode === 'rain' ? 0 : 1, CAMP.mode === 'rain' ? 1 : 2);
+  card('anui', '1592년, 임진왜란', '<p>4월 부산에 상륙한 일본군이 북쪽으로 올라왔다. 한양의 춘추관, 충주 · 성주의 사고가 불탔다. 이제 남은 실록은 <b>전주 사고</b>뿐.</p><p>정읍의 선비 <b>안의 · 손홍록</b>이 짐꾼들과 함께 실록을 내장산 깊은 곳으로 옮기려 한다. 지도의 <b>마디</b>를 누르면 무리가 길을 따라 가요. 사고에서 궤짝을 싣고(8개씩) 용굴암에 내려요. <b>소나기</b>가 오면 지붕(⌂) 아래서 기다려요!</p>', [['길을 나서다', () => {}]]); }
+function finishAll(){ const b = RES.find(r => r.key === 'brush'), g = RES.filter(r => r.key === 'guard').pop(), stars = g && g.ok ? Math.min(g.stars, b ? (b.ok ? 3 : 2) : 3) : 0;
+  app.finish({stars, title: g && g.ok ? '실록이 남았다' : '실록을 지키지 못했다…', best: app.player.score, bestValue: app.player.score,
+    summary: `${b ? `1404 사관의 붓: 사초 ${b.got}/3<br>` : ''}${g ? `1592 내장산: ${g.ok ? `궤짝 ${g.safe}개 지킴 · 젖음 ${g.ruined}` : '실패 (' + g.why + ')'}<br>` : ''}<br>그 뒤의 실록: 1913년 오대산본이 도쿄로 반출되어 1923년 관동 대지진 때 대부분 불탔다(2006년 일부가 돌아옴). 6·25 때 적상산본은 북으로 갔다. 정족산본 · 태백산본이 오늘까지 남아 1997년 <b>세계 기록 유산</b>이 되었다.<br>일어난 일 → 적은 사람 → 지킨 사람 → 읽는 우리. 그래서 역사가 된다.`}); }
+
+/* ---------- 공통 ---------- */
+function hud(h){ const n = performance.now(); if (n - (hud.l || 0) < 180) return; hud.l = n; hudEl.innerHTML = h; }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>사관은 임금의 말도 적는다</b> — “사관이 알게 하지 말라”(1404)까지.</li><li><b>여러 사고에 나누어 둔다</b> — 한 곳이 불타도 남도록. 임진왜란 때 전주 사고본만 남았다.</li><li><b>기록은 지켜야 남는다</b> — 종이는 비 · 불 · 전쟁에 약하다. 안의 · 손홍록이 370일 넘게 지켰다.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">궤짝 수 · 길 · 비 · 시간은 게임용이에요. 실제 이송은 1592년 6월에 이루어졌고 짐은 말에 실었어요. 1막의 문장은 『태종실록』 원문을 쉽게 옮긴 것이에요. 지도는 전주에서 정읍 내장산까지를 그림처럼 줄인 것이에요.</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 70 : 46; const m = Math.min(w - 24, (h - top - 14) * (por ? 1 : 1.25)); L = {w, h, por, top, mx: (w - m) / 2, my: top, mw: m, mh: por ? Math.min(h - top - 12, m * 1.5) : Math.min(h - top - 12, m / 1.25)}; }
+const MX = x => L.mx + x / 100 * L.mw, MY = y => L.my + y / 100 * L.mh;
+function bubRect(i){ const w = Math.min(L.w * .44, 360), x = L.w * (L.por ? .5 : .62) - w / 2 + (L.por ? 0 : (i - 1) * 30), y = L.top + 14 + i * (L.por ? 70 : 64); return {x, y, w, h: L.por ? 60 : 54}; }
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+function tapAt(x, y){ if (!G || G.pause || G.over) return; if (G.act === 1) return tap1(x, y);
+  let best = null, bd = L.por ? 34 : 40; Object.entries(NODES).forEach(([k, n]) => { const d = Math.hypot(MX(n.x) - x, MY(n.y) - y); if (d < bd) { bd = d; best = k; } }); if (best) go(best); }
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.sl-ev, .demo-ov button')) return; const r = stageEl.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) tapAt(x, y); }});
+addEventListener('keydown', e => { if (!G || G.act !== 2 || !evEl.hidden || app.S.cv.offsetParent === null) return; const map = {'1': 'sago', '2': 'jumak', '3': 'naru', '4': 'jeong', '5': 'gogae', '6': 'gul', '7': 'cave'}; if (map[e.key]) go(map[e.key]); });
+
+/* ---------- 그리기 ---------- */
+const INK = '#1c2430';
+const fig = (g, key, x, y, h, pose, face) => { const im = pimg(key, pose || 'stand', face); if (im.complete && im.naturalWidth) g.drawImage(im, x - h * .38, y - h, h * .76, h); };
+function draw1(g, w, h, t){ /* 봄 사냥터: 먹 산수 + 말 탄 임금 + 사관 */ const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#e8dcc0'); sky.addColorStop(1, '#d8c8a0'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  [[.0, .55, '#9aa898'], [.3, .5, '#8a9888'], [.65, .52, '#a0ae9c']].forEach(([x0, y0, c]) => { g.fillStyle = c; g.beginPath(); g.moveTo(w * x0 - 40, h); for (let k = 0; k <= 8; k++) { const x = w * x0 - 40 + k * w * .06, y = h * y0 - Math.sin(k / 8 * Math.PI) * h * .22 + Math.sin(k * 2.3) * 10; g.lineTo(x, y); } g.lineTo(w * x0 + w * .5, h); g.fill(); });
+  g.fillStyle = '#c8b880'; g.fillRect(0, h * .74, w, h * .26); g.strokeStyle = 'rgba(60,50,30,.25)'; for (let k = 0; k < 30; k++) { const x = (k * 97) % w, y = h * .76 + (k * 37) % (h * .22); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y - 8); g.stroke(); }
+  const hx = w * (L.por ? .55 : .42) + Math.sin(t * .6) * w * .04, hy = h * .86, hh = Math.min(h * .34, 230), f = G.fall;
+  if (f <= 0) { const im = himg(Math.floor(t * 6) % 4 / 4, true); if (im.complete) g.drawImage(im, hx - hh * .6, hy - hh, hh * 1.2, hh); }
+  else { g.save(); g.translate(hx, hy); g.rotate(-f * .5); const im = himg(0, false); if (im.complete) g.drawImage(im, -hh * .6, -hh, hh * 1.2, hh); g.restore(); fig(g, 'taejong', hx + hh * .45 * f, hy - (1 - f) * hh * .5, hh * .55, f > .9 ? 'stand' : 'cheer', f > .9 && G.glare > 0 ? 'focus' : f > .9 ? 'worry' : 'wow'); }
+  fig(g, 'minister', hx + hh * 1.1, hy, hh * .5, 'stand', f > 0 ? 'wow' : 'smile');
+  /* 사관(나): 왼쪽 아래, 붓과 사초 */ const sx = L.por ? w * .14 : w * .12, sh = Math.min(h * (L.por ? .19 : .3), 190); fig(g, 'sagwan', sx, h - 6, sh, 'point', G.glare > 0 ? 'worry' : 'focus'); D.text(g, '사관(나)', sx, h - sh - 14, {size: 12, weight: 800, color: '#7a2418', stroke: '#f3ead6', strokeW: 3});
+  const px = sx + sh * .35, pw = Math.min(w * (L.por ? .5 : .3), 240), ph = Math.max(sh * .7, 110), py = h - ph - 10; g.fillStyle = '#f6eedb'; g.fillRect(px, py, pw, ph); g.strokeStyle = '#8a7a5a'; g.strokeRect(px, py, pw, ph);
+  G.bub.forEach((b, i) => { if (b.state !== 'got') return; g.save(); g.translate(px + pw - 16 - i * 22, py + 10); g.font = `700 13px 'Noto Serif KR',serif`; g.fillStyle = INK; [...b.han.replace(/ /g, '')].slice(0, Math.floor((ph - 20) / 14)).forEach((ch, k) => g.fillText(ch, 0, 12 + k * 14)); g.restore(); });
+  D.text(g, '史草', px + 22, py + ph - 14, {size: 13, weight: 800, color: 'rgba(122,36,24,.6)'});
+  /* 말풍선 */ G.bub.forEach((b, i) => { if (b.state !== 'on') return; const r = bubRect(i), left = 1 - (G.t - b.on) / 4.2; g.fillStyle = b.hush ? '#fbe8e0' : '#fffaf0'; D.rr(g, r.x, r.y, r.w, r.h, 10); g.fill(); g.strokeStyle = b.hush ? '#a8301e' : INK; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#c8402a'; g.fillRect(r.x + 8, r.y + r.h - 6, (r.w - 16) * left, 3);
+    g.save(); g.beginPath(); g.rect(r.x + 8, r.y + 4, r.w - 16, r.h - 12); g.clip(); const fs = L.por ? 12 : 13.5; g.font = `600 ${fs}px 'IBM Plex Sans KR',sans-serif`; g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; let line = '', yy = r.y + 8; for (const ch of b.t) { if (g.measureText(line + ch).width > r.w - 20) { g.fillText(line, r.x + 10, yy); line = ''; yy += fs + 4; } line += ch; } g.fillText(line, r.x + 10, yy); g.restore(); D.text(g, '눌러서 적기', r.x + r.w - 40, r.y - 8, {size: 11, weight: 800, color: '#7a2418', stroke: '#f3ead6', strokeW: 3}); });
+  G.fx.forEach(e => { e.t += 1 / 60; }); }
+function draw2(g, w, h, t){ g.fillStyle = '#1c2430'; g.fillRect(0, 0, w, h); const {mx, my, mw, mh} = L;
+  /* 한지 지도 */ g.fillStyle = '#efe4c8'; g.fillRect(mx, my, mw, mh); g.strokeStyle = '#8a7a5a'; g.lineWidth = 2; g.strokeRect(mx, my, mw, mh);
+  /* 산(먹 번짐) */ [[20, 70, 22], [12, 88, 16], [34, 82, 14], [62, 64, 14], [74, 76, 12], [46, 70, 10], [8, 54, 12], [90, 40, 10]].forEach(([x, y, r]) => { for (let k = 3; k >= 0; k--) { g.fillStyle = `rgba(70,80,70,${.08 + k * .04})`; g.beginPath(); g.moveTo(MX(x - r), MY(y + r * .4)); g.quadraticCurveTo(MX(x - r * .3), MY(y - r * (1 - k * .15)), MX(x), MY(y - r * (1.1 - k * .2))); g.quadraticCurveTo(MX(x + r * .3), MY(y - r * .8), MX(x + r), MY(y + r * .4)); g.fill(); } });
+  /* 강 */ g.strokeStyle = 'rgba(70,110,150,.55)'; g.lineWidth = Math.max(6, mw * .018); g.beginPath(); g.moveTo(MX(30), MY(20)); g.bezierCurveTo(MX(48), MY(34), MX(58), MY(44), MX(96), MY(50)); g.stroke();
+  /* 길 */ EDGES.forEach(([a, b, k]) => { g.strokeStyle = k === 'road' ? '#8a6a3a' : '#5a5a4a'; g.lineWidth = k === 'road' ? 5 : 3; g.setLineDash(k === 'road' ? [] : [6, 5]); g.beginPath(); g.moveTo(MX(NODES[a].x), MY(NODES[a].y)); g.lineTo(MX(NODES[b].x), MY(NODES[b].y)); g.stroke(); }); g.setLineDash([]);
+  D.text(g, '전주', MX(88), MY(8), {size: 15, weight: 800, color: '#5a3a1a'}); D.text(g, '내장산', MX(10), MY(94), {size: 15, weight: 800, color: '#2a4a3a'}); D.text(g, '↑ 웅치 · 이치에서 왜군을 막는 중', MX(80), MY(4), {size: 11, weight: 700, color: '#a8301e', align: 'right'});
+  /* 마디 */ Object.entries(NODES).forEach(([k, n]) => { const x = MX(n.x), y = MY(n.y), sel = G.sel === k; if (sel) D.glow(g, x, y, 26, '232,196,106', .6); g.fillStyle = n.roof ? '#7a2418' : '#5a5a4a'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.strokeStyle = '#f3ead6'; g.lineWidth = 2; g.stroke();
+    if (n.roof) { g.fillStyle = '#3a2a1a'; g.beginPath(); g.moveTo(x - 14, y - 10); g.quadraticCurveTo(x, y - 22, x + 14, y - 10); g.closePath(); g.fill(); }
+    D.text(g, n.n + (n.roof ? ' ⌂' : ''), x, y + 20, {size: L.por ? 11 : 12.5, weight: 800, color: INK, stroke: '#efe4c8', strokeW: 3});
+    if (k === 'sago') D.text(g, `궤 ${G.stock}`, x, y - 28, {size: 12, weight: 800, color: '#7a2418'}); if (k === 'cave') D.text(g, `지킴 ${G.safe}`, x, y - 28, {size: 12, weight: 800, color: '#2a5a3a'}); });
+  /* 무리: 짐꾼 + 안의 · 손홍록 + 궤짝 */ const gx = MX(G.x), gy = MY(G.y), fh = L.por ? 34 : 44, wob = (G.seg && G.ferry <= 0) ? Math.sin(t * 10) * 1.5 : 0; fig(g, 'anui', gx - fh * .5, gy + wob, fh, 'stand'); fig(g, 'porter', gx, gy - wob, fh * .9, 'stand'); fig(g, 'son', gx + fh * .5, gy + wob, fh, 'stand');
+  for (let k = 0; k < Math.min(G.load, 8); k++) { const bx = gx - 18 + (k % 4) * 9, by = gy - fh - 10 - Math.floor(k / 4) * 8; g.fillStyle = '#8a5a2a'; g.fillRect(bx, by, 8, 7); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(bx, by, 8, 7); }
+  if (G.wet > 0) { g.strokeStyle = '#3a7ac8'; g.lineWidth = 3; g.beginPath(); g.arc(gx, gy - fh - 26, 9, -Math.PI / 2, -Math.PI / 2 + TAU * G.wet / 2); g.stroke(); }
+  if (G.busy > 0) D.text(g, G.at === 'sago' ? '싣는 중…' : '내리는 중…', gx, gy - fh - 34, {size: 12, weight: 800, color: '#f3ead6', stroke: INK, strokeW: 3});
+  /* 비구름 */ g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip(); G.clouds.forEach(c => { const x = MX(c.x), y = MY(c.y), r = c.r / 100 * mw; g.fillStyle = 'rgba(60,70,90,.18)'; g.beginPath(); g.ellipse(x, y, r, r / 1.3, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(80,90,110,.8)'; [[-.4, -.3, .45], [0, -.45, .5], [.4, -.3, .42], [0, -.15, .55]].forEach(([dx, dy, rr]) => { g.beginPath(); g.arc(x + dx * r, y - r * .6 + dy * r * .4, rr * r * .5, 0, TAU); g.fill(); }); g.strokeStyle = 'rgba(90,140,200,.6)'; g.lineWidth = 1.5; for (let k = 0; k < 10; k++) { const rx = x + ((k * 37 + t * 60) % (r * 1.6)) - r * .8, ry = y - r * .4 + ((k * 23 + t * 120) % (r * .9)); g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 3, ry + 8); g.stroke(); } }); g.restore();
+  G.fx.forEach(e => { if (e.k === 'wet') D.text(g, '젖었다!', gx, gy - fh - 40 - e.t * 20, {size: 16, weight: 900, color: '#9ac8f0', stroke: INK, strokeW: 4}); if (e.k === 'safe') D.text(g, `+${e.n}`, MX(NODES.cave.x), MY(NODES.cave.y) - 40 - e.t * 20, {size: 18, weight: 900, color: '#e8c46a', stroke: INK, strokeW: 4}); }); }
+app.step = dt => { if (!G || G.over || G.pause) return; if (G.act === 1) step1(dt); else step2(dt); };
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.mw || L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; if (G.act === 1) draw1(g, w, h, t); else draw2(g, w, h, t); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#1c2430'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { const x = w * .55 + i * Math.min(60, w * .06), y = h * .5 + Math.sin(t + i) * 3; g.fillStyle = i % 2 ? '#c8a050' : '#d8b060'; g.fillRect(x, y - 70, Math.min(48, w * .05), 140); g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.strokeRect(x, y - 70, Math.min(48, w * .05), 140); D.text(g, '實錄', x + Math.min(24, w * .025), y - 40, {size: 13, weight: 800, color: '#3a2a1a'}); } };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', fails: 0}; buildSide(); evEl.hidden = true; layout();
+  if (CAMP.mode === 'rain') return startAct2();
+  newAct1(); app.setLevel(0, 2); card('sagwan', '1404년 2월 8일, 사냥터', '<p>조선의 세 번째 임금 태종이 사냥을 나섰다. 사관인 나는 임금 곁에서 일어난 일을 <b>사초</b>에 적는다.</p><p>장면에 뜨는 <b>말풍선</b>을 눌러 받아 적어요. 몇 초 뒤 사라져요!</p>', [['붓을 들다', () => {}]]); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', fails: 0}; RES = []; newAct2(false); layout(); G.time = 999; G.clouds.forEach(c => c.x = -80); } };
+app.demo = [
+  {say: '2막 미리 보기: 지도의 <b>마디</b>를 누르면 무리가 길을 따라 가요. 지금은 전주 사고 — 궤짝을 실어요.', do: () => { G.busy = .9; G.at = 'sago'; }, wait: 1800},
+  {say: '<b>삼례 주막</b>을 눌러 출발! (⌂ = 비를 피할 지붕)', tap: () => [MX(NODES.jumak.x), MY(NODES.jumak.y)], until: () => G.at === 'jumak', wait: 600},
+  {say: '소나기 구름이 오면 지붕 아래서 기다려요. 이제 <b>용굴암</b>을 누르면 정자 · 바위굴을 거쳐 가요.', do: () => { G.clouds[0].x = 40; G.clouds[0].y = 40; }, tap: () => [MX(NODES.cave.x), MY(NODES.cave.y)], wait: 2400},
+  {say: '용굴암에 궤짝을 내리고, 다시 사고로! 왜군이 오기 전에 모두 옮겨요.', wait: 2200}];
+window.__sl = {get G(){ return G; }, get L(){ return L; }, get RES(){ return RES; }, NODES, go, tap1: i => { const r = bubRect(i); tap1(r.x + 5, r.y + 5); }, startAct2: () => startAct2(),
+  step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

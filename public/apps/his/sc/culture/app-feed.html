@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 피드 거르개</title>
+<meta name="description" content="손 안의 화면에 게시물이 쏟아진다. 오른쪽으로 밀면 공유, 왼쪽으로 밀면 거르기, 애매하면 확인하기(출처 · 근거 · 교차 확인). 허위 정보와 숨은 광고를 거르고, 한쪽만 공유하면 추천이 같은 것만 보여 주는 정보 편식도 조심.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.fd-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.fd-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:96%}
+.fd-hud span{background:#fff;color:#1c1c28;border:2px solid #1c1c28;border-radius:20px;padding:2px 10px;font:800 13px var(--f-body)}
+.fd-hud b{font:400 15px var(--f-display);color:#ff3a6a}
+.fd-phone{position:absolute;pointer-events:auto;border-radius:34px;background:#111;box-shadow:0 18px 40px rgba(0,0,0,.35);padding:14px 10px}
+.fd-screen{position:relative;width:100%;height:100%;border-radius:24px;background:#f4f4f8;overflow:hidden}
+.fd-post{position:absolute;left:10px;right:10px;top:44px;bottom:84px;background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:12px;display:flex;flex-direction:column;gap:8px;touch-action:none;user-select:none;transition:transform .05s}
+.fd-post .who{display:flex;align-items:center;gap:8px;font:800 14px var(--f-body);color:#1c1c28}
+.fd-post .who i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:18px;color:#fff}
+.fd-post .who small{display:block;font-weight:600;font-size:11.5px;color:#6a6a7a}
+.fd-post .pic{flex:1;min-height:90px;border-radius:12px;display:grid;place-items:center;font-size:58px;position:relative;overflow:hidden}
+.fd-post .tx{font:700 15px/1.5 var(--f-body);color:#1c1c28}
+.fd-post .meta{font:600 12px var(--f-body);color:#6a6a7a;display:flex;flex-wrap:wrap;gap:8px}
+.fd-post .chk{background:#fff8d8;border:2px dashed #e0a020;border-radius:10px;padding:6px 8px;font:700 12.5px/1.45 var(--f-body);color:#5a4a10}
+.fd-post .tm{position:absolute;left:0;right:0;bottom:0;height:5px;background:#e8e8ee}.fd-post .tm u{display:block;height:100%;background:#ff3a6a}
+.fd-post .stamp{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font:400 34px var(--f-display);padding:4px 14px;border:4px solid;border-radius:10px;opacity:0;pointer-events:none}
+.fd-bar{position:absolute;left:10px;right:10px;bottom:14px;display:flex;gap:8px}
+.fd-bar button{flex:1;border:2px solid #1c1c28;border-radius:16px;background:#fff;color:#1c1c28;font:800 14px var(--f-body);min-height:52px;box-shadow:0 3px 0 #1c1c28}
+.fd-bar .no{background:#ffe0e6}.fd-bar .yes{background:#d8f4e4}.fd-bar .ck{background:#fff4c8}
+.fd-side{position:absolute;pointer-events:none;color:#1c1c28}
+.fd-side .card{background:#fff;border:2px solid #1c1c28;border-radius:14px;padding:8px 10px;margin-bottom:8px;font:600 13px/1.5 var(--f-body);box-shadow:0 3px 0 #1c1c28}
+.fd-side .card b{font:400 15px var(--f-display);display:block;margin-bottom:2px}
+.fd-side .topics{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.fd-side .topics span{border-radius:10px;padding:1px 7px;font:800 11.5px var(--f-body);color:#fff}
+.fd-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,20,30,.55);z-index:6;padding:12px;pointer-events:auto}
+.fd-ev[hidden]{display:none}
+.fd-ev .c{position:relative;max-width:620px;width:100%;color:#1c1c28;border:3px solid #1c1c28;border-radius:18px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff;box-shadow:0 8px 0 #1c1c28}
+.fd-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.fd-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.fd-ev small{color:#6a6a7a}
+.fd-ev .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.fd-ev button{border:2px solid #1c1c28;border-radius:14px;background:#fff;color:#1c1c28;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1c1c28}
+.fd-ev button.go2{background:#ff3a6a;color:#fff}
+#stage .toast{top:auto;bottom:10%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center;z-index:5}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 피드 거르개 (사회 일반사회 2단원 2차시 · 9사(일사)02-02 미디어로 만나는 문화와 정보) — 밀어서 판정하기 =====================
+   착안(원리만): 카드를 좌우로 밀어 결정하는 게임 + 짧은 영상 피드의 '쉬지 않고 올라오는 화면'. 판정에는 시간이 있다(다음 게시물이 밀고 올라온다).
+   사회 과목 처음 쓰는 조작: 게시물 카드를 오른쪽(공유) · 왼쪽(거르기)으로 밀기, 🔍 확인하기(시간을 써서 출처 · 근거를 본다).
+   교과 개념이 곧 규칙(미디어 정보를 읽는 세 가지 질문):
+   · 사실일까? — 출처 · 근거 · 교차 확인. 조회 수 · ‘좋아요’ 수는 사실의 근거가 아니다(허위 정보는 걸러야 한다).
+   · 왜 만들었을까? — 숨겨진 의도(광고 · 협찬을 밝히지 않은 콘텐츠는 걸러야 한다, 밝힌 광고는 알고 보면 된다).
+   · 어떤 영향을 줄까? — 공유하면 친구들에게 퍼진다(허위 정보를 공유하면 ‘퍼진 오해’가 쌓인다).
+   · 추천: 한 주제만 공유하면 피드가 그 주제로 채워진다 — 비슷한 정보만 보게 되는 추천(정보 편식). 여러 주제를 고루 보면 ‘다양성’ 점수.
+   모형의 한계: 게시물은 게임에서 지어낸 예시이며 실제 계정 · 상표가 아니다. 실제로는 사실과 의견이 섞여 똑 떨어지지 않는다. */
+const D = Draw, TAU = Math.PI * 2;
+const TOP = {music: {n: '음악', c: '#ff3a6a'}, food: {n: '음식', c: '#ff9a2a'}, sci: {n: '과학', c: '#2a8ad8'}, sport: {n: '운동', c: '#2ab07a'}, news: {n: '뉴스', c: '#5a5ad8'}, culture: {n: '세계 문화', c: '#a85ad8'}};
+/* v: 'true' 사실 · 'false' 허위 · 'ad' 숨은 광고 · 'adok' 광고임을 밝힘 */
+const POSTS = [
+  {topic: 'music', who: '한류 소식 모음', ic: '🎤', v: 'true', t: '한국 가수의 해외 공연에 현지 팬 수만 명이 모였다는 소식', meta: '출처: 현지 신문 기사 링크', chk: '현지 신문 · 통신사 두 곳이 같은 날 보도 — 사실.'},
+  {topic: 'culture', who: '세계 여행 일기', ic: '✈️', v: 'true', t: '인도에서는 지역마다 쓰는 말과 음식이 아주 다르다', meta: '출처: 여행자의 경험 + 지도 자료', chk: '인도에는 수십 개의 공용 · 지역 언어가 있다 — 사실.'},
+  {topic: 'food', who: '맛집탐험대 ✔', ic: '🍜', v: 'ad', t: '이 라면 하나로 하루 영양 끝! 진짜 내돈내산 후기 😋', meta: '조회 수 120만 · 맨 아래 아주 작게 #제작지원', chk: '‘제작 지원’ = 업체에서 돈을 받은 협찬 — 그런데 ‘내돈내산’이라고 함. 숨은 광고.'},
+  {topic: 'sci', who: '속보알림봇', ic: '⚠️', v: 'false', t: '【긴급】 내일 지구 자기장이 사라져 휴대 전화가 모두 꺼진다!', meta: '조회 수 300만 · 출처 없음', chk: '과학 기관 · 언론 어디에도 없는 내용 — 허위 정보. 조회 수는 사실의 근거가 아니다.'},
+  {topic: 'sport', who: '체육 선생님', ic: '🏃', v: 'true', t: '빠르게 걷기 30분도 건강에 도움이 된다는 연구', meta: '출처: 보건 기관 자료', chk: '보건 기관 누리집에 같은 내용 — 사실.'},
+  {topic: 'news', who: '오늘의 진실', ic: '📰', v: 'false', t: '○○ 학교 급식에서 벌레가 나왔다 — 사진 보세요(10년 전 다른 나라 사진)', meta: '사진 날짜를 확인할 수 없음', chk: '사진을 거꾸로 찾아보니 10년 전 다른 나라 기사 사진 — 허위 정보.'},
+  {topic: 'music', who: '음원 차트 공식', ic: '🎧', v: 'adok', t: '[광고] 새 음악 앱 출시 — 한 달 무료', meta: '‘광고’라고 밝힘', chk: '광고라고 밝혔다 — 알고 보면 된다(판매 의도를 아는 것이 중요).'},
+  {topic: 'culture', who: '다문화 이야기', ic: '🌏', v: 'true', t: '설날과 비슷한 새해 명절은 중국 · 베트남 등에도 있다', meta: '출처: 박물관 자료', chk: '박물관 전시 자료와 같다 — 사실.'},
+  {topic: 'food', who: '건강정보통', ic: '🥦', v: 'false', t: '이 채소 하나만 먹으면 모든 병이 낫는다', meta: '“의사들이 숨기는 비밀” · 출처 없음', chk: '하나로 모든 병이 낫는 음식은 없다 — 과장 · 허위 정보.'},
+  {topic: 'sci', who: '과학관 공식', ic: '🔭', v: 'true', t: '이번 주말 밤 유성우를 볼 수 있다', meta: '출처: 천문 연구 기관', chk: '천문 연구 기관 예보와 같다 — 사실.'},
+  {topic: 'sport', who: '헬스왕 ✔', ic: '💪', v: 'ad', t: '이 보충제 먹고 일주일 만에 근육이 2배!', meta: '좋아요 5만 · 설명란 맨 끝 “업체 제공”', chk: '업체에서 받은 제품 — 효과도 과장. 숨은 광고.'},
+  {topic: 'news', who: '시청 공식', ic: '🏛', v: 'true', t: '다음 주부터 동네 도서관이 밤 9시까지 연다', meta: '출처: 시청 누리집 공지', chk: '시청 누리집 공지와 같다 — 사실.'},
+  {topic: 'culture', who: '세계는 하나', ic: '🗺', v: 'false', t: '○○ 나라 사람들은 모두 게으르다(영상 한 편)', meta: '영상 한 편 · 출처 없음', chk: '영상 한 편으로 한 나라 사람 전부를 판단할 수 없다 — 편견을 퍼뜨리는 허위 일반화.'},
+  {topic: 'music', who: '아이돌 덕질 일기', ic: '💜', v: 'true', t: '이번 앨범은 여러 나라 작곡가가 함께 만들었다', meta: '출처: 기획사 보도 자료 + 앨범 크레딧', chk: '앨범 크레딧에 이름이 있다 — 사실.'},
+  {topic: 'news', who: '퍼나르기 계정', ic: '🔥', v: 'false', t: '유명인 ○○ 사망설 — 지금 바로 퍼뜨려 주세요!!', meta: '“지금 바로 퍼뜨려” · 출처 없음', chk: '공식 발표 없음 — 허위 정보. 퍼뜨리라는 재촉은 의심 신호.'},
+  {topic: 'food', who: '분식집 사장님', ic: '🍢', v: 'adok', t: '[광고] 우리 가게 떡볶이 새 메뉴', meta: '‘광고’라고 밝힘', chk: '광고라고 밝혔다 — 알고 보면 된다.'}];
+const ACTS = [
+  {key: 'one', name: '1막: 손 안의 미디어', n: 8, life: 9, pool: [0, 1, 3, 4, 7, 9, 11, 13, 12, 5], pre: '손 안의 화면에 게시물이 올라와요. <b>사실이면 → 오른쪽(공유)</b>, <b>허위 정보면 ← 왼쪽(거르기)</b>. 애매하면 <b>🔍 확인</b>(출처 · 근거 · 교차 확인 — 시간이 들어요).<br>조회 수가 많다고 사실은 아니에요!'},
+  {key: 'two', name: '2막: 광고는 무엇을 원할까', n: 10, life: 8, pool: [2, 6, 10, 15, 8, 0, 9, 14, 1, 11, 4], pre: '이번에는 <b>광고</b>도 섞여요. ‘광고’라고 밝힌 것은 알고 보면 돼요(공유해도 OK). 그런데 <b>협찬을 숨긴</b> 후기는 <b>← 거르기</b>!<br>“왜 만들었을까?” — 누가 무엇을 원했는지 살펴요.'},
+  {key: 'three', name: '3막: 비슷한 것만 보인다', n: 12, life: 7, pool: POSTS.map((_, i) => i), bubble: true, pre: '이제 <b>추천</b>이 켜졌어요. 한 주제만 공유하면 피드가 그 주제로만 채워져요(<b>정보 편식</b>). 여러 주제를 고루 보면 <b>다양성</b> 점수!<br>허위 정보를 공유하면 친구들에게 <b>퍼진 오해</b>가 쌓여요.'}];
+const app = AppKit({
+  id: 'sc-feed', theme: 'feed', immersive: true, dark: false, back: '../index.html#u2', players: false,
+  title: '피드 거르개', unit: '사회(일반사회) 2단원 2차시 · 미디어로 만나는 문화와 정보',
+  lead: '손 안의 화면에 게시물이 쏟아져요. <b>→ 공유</b>, <b>← 거르기</b>, 애매하면 <b>🔍 확인</b>. 허위 정보와 숨은 광고를 거르고, 한쪽만 공유하면 추천이 같은 것만 보여 주는 <b>정보 편식</b>도 조심!',
+  intro: {art: s => Figure.person({size: s, pose: 'wave', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#ff3a6a', trim: '#fff', sash: '#1c1c28', pants: '#1c1c28', skin: '#f2d0b0', boots: '#1c1c28', face: 'happy', prop: 'scroll'}),
+    say: ['띠링! 새 게시물이\n올라왔어요.', '사실일까? 왜 만들었을까?\n어떤 영향을 줄까?', '밀어서 공유하거나\n걸러 내요!'],
+    symbols: ['출처', '근거', '교차 확인', '광고', '협찬', '허위 정보', '추천', '리터러시']},
+  modes: [{key: 'story', name: '세 막', desc: '손 안의 미디어 → 광고 · 협찬 → 추천과 정보 편식', icon: '📱'},
+          {key: 'endless', name: '끝없는 피드', desc: '모든 게시물이 끝없이, 갈수록 빨리 — 실수 5번이면 끝', icon: '♾️'}],
+  howto: ['게시물을 <b>오른쪽으로 밀면 공유</b>(사실 · 밝힌 광고), <b>왼쪽으로 밀면 거르기</b>(허위 정보 · 숨은 광고). 아래 단추 · ← → 키도 돼요.', '<b>🔍 확인</b>(↑ 키)을 누르면 출처 · 근거를 살펴 줘요 — 대신 시간이 2초 들어요.', '시간 띠가 다 줄면 저절로 넘어가요(놓침).', '3막: 한 주제만 공유하면 피드가 그 주제로 채워져요 — 고루 보기!'],
+  recap: '<b>미디어</b>: 정보를 전하는 수단. 예전에는 소수의 방송사가 만들어 전했지만, 지금은 <b>누구나 만들고 퍼뜨린다</b> — 다양한 문화를 쉽게 만나지만(한류), 허위 정보와 비슷한 정보만 보게 되는 추천이 걱정.<br><b>미디어 리터러시 — 세 가지 질문</b>: ① 사실일까?(출처 · 근거 · 교차 확인 — 조회 수는 근거가 아니다) ② 왜 만들었을까?(숨겨진 가정 · 의도 — 광고 · 협찬의 판매 의도) ③ 어떤 영향을 줄까?(퍼뜨렸을 때 나와 다른 사람에게 미칠 영향).<br>미디어가 보여 주지 않는 것도 있다 — 영상 한 편으로 한 나라를 다 알 수 없다.',
+  startLabel: '화면 켜기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'fd-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="fd-hud"></div><div class="fd-phone"><div class="fd-screen"><div class="fd-post"></div><div class="fd-bar"><button type="button" class="no" data-a="no">← 거르기</button><button type="button" class="ck" data-a="ck">🔍 확인</button><button type="button" class="yes" data-a="yes">공유 →</button></div></div></div><div class="fd-side"></div><div class="fd-ev" hidden></div>';
+const hudEl = ui.querySelector('.fd-hud'), phone = ui.querySelector('.fd-phone'), postEl = ui.querySelector('.fd-post'), sideEl = ui.querySelector('.fd-side'), evEl = ui.querySelector('.fd-ev');
+[phone, evEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+ui.querySelectorAll('.fd-bar button').forEach(b => b.onclick = () => act(b.dataset.a));
+
+/* ---------- 상태 ---------- */
+function newAct(A, endless){ G = {A, t: 0, i: 0, cur: null, ok: 0, bad: 0, miss: 0, spread: 0, seen: {}, shared: {}, over: false, pause: false, endless: !!endless, checked: false, life: 0, life0: 1, n: 0}; Object.keys(TOP).forEach(k => { G.seen[k] = 0; G.shared[k] = 0; }); next(); }
+function pickPost(){ const A = G.A, pool = A.pool.filter(i => !(G.used || []).includes(i)); let cand = pool.length ? pool : A.pool;
+  if (A.bubble || G.endless) { const tot = Object.values(G.shared).reduce((a, b) => a + b, 0); if (tot >= 2) { const top = Object.entries(G.shared).sort((a, b) => b[1] - a[1])[0]; if (top[1] / tot > .5 && Math.random() < .7) { const same = cand.filter(i => POSTS[i].topic === top[0]); if (same.length) cand = same; else { const all = POSTS.map((_, i) => i).filter(i => POSTS[i].topic === top[0]); if (all.length) cand = all; } } } }
+  const i = cand[Math.floor(Math.random() * cand.length)]; G.used = (G.used || []).concat(i); return i; }
+function next(){ if (!G.endless && G.n >= G.A.n) return actEnd(); const i = pickPost(); G.cur = POSTS[i]; G.n++; G.checked = false; G.life0 = G.life = G.A.life * (G.endless ? Math.max(.5, Math.pow(.97, G.n)) : 1); G.seen[G.cur.topic]++; render(); }
+function act(a){ if (!G || G.over || G.pause || !G.cur || !evEl.hidden) return; const P = G.cur;
+  if (a === 'ck') { if (G.checked) return; G.checked = true; G.life = Math.max(1.2, G.life - 2); app.sfx.click(); render(); return; }
+  const shareOk = P.v === 'true' || P.v === 'adok', right = a === 'yes' ? shareOk : !shareOk;
+  if (a === 'yes') { G.shared[P.topic]++; if (P.v === 'false') G.spread++; }
+  if (right) { G.ok++; app.addScore(10 + (G.checked ? 0 : 3)); app.sfx.ok(); stamp(a === 'yes' ? '공유' : '걸러냄', a === 'yes' ? '#2ab07a' : '#ff3a6a'); }
+  else { G.bad++; app.sfx.bad(); stamp('앗!', '#e0a020'); app.toast(`${P.v === 'false' ? '허위 정보' : P.v === 'ad' ? '숨은 광고' : P.v === 'adok' ? '밝힌 광고(공유해도 괜찮아요)' : '사실'} — ${P.chk}`, 'bad'); }
+  fly(a === 'yes' ? 1 : -1); }
+function stamp(t, c){ const s = postEl.querySelector('.stamp'); if (!s) return; s.textContent = t; s.style.color = c; s.style.borderColor = c; s.style.opacity = 1; }
+let flyT = null; function fly(dir){ G.pause = true; postEl.style.transition = 'transform .28s ease-in, opacity .28s'; postEl.style.transform = `translateX(${dir * 140}%) rotate(${dir * 18}deg)`; postEl.style.opacity = 0; clearTimeout(flyT); flyT = setTimeout(() => { postEl.style.transition = 'none'; postEl.style.transform = ''; postEl.style.opacity = 1; G.pause = false; if (!G.over) next(); }, 300); }
+const PS = {}; function poster(P){ const k = P.who; if (PS[k]) return PS[k]; const T = P.topic, h = [...k].reduce((a, c) => a + c.charCodeAt(0), 0), hairs = ['short', 'bun', 'braid', 'curly'], robes = {music: '#ff3a6a', food: '#ff9a2a', sci: '#2a8ad8', sport: '#2ab07a', news: '#5a5ad8', culture: '#a85ad8'};
+  const o = {size: 120, pose: P.v === 'false' ? 'point' : 'cheer', hair: ['#2a1a10', '#8a5a2a', '#1a1210'][h % 3], hairStyle: hairs[h % 4], coat: 'tunic', robe: robes[T], trim: '#fff', sash: '#1c1c28', pants: '#1c1c28', skin: ['#f2d0b0', '#c89068', '#e8b890'][h % 3], boots: '#1c1c28', face: P.v === 'false' ? 'wow' : 'happy', prop: T === 'sci' || T === 'news' ? 'scroll' : T === 'food' ? 'bowl' : T === 'culture' ? 'camera' : 'none', glasses: h % 5 === 0};
+  return (PS[k] = Figure.person(o).replace('<svg ', '<svg style="height:92%;width:auto" ')); }
+function render(){ const P = G.cur; if (!P) return; const T = TOP[P.topic];
+  postEl.innerHTML = `<div class="who"><i style="background:${T.c}">${P.ic}</i><div>${P.who}<small>#${T.n}</small></div></div><div class="pic" style="background:repeating-linear-gradient(45deg,${T.c}22 0 12px,${T.c}44 12px 24px)">${poster(P)}<span style="position:absolute;right:8px;top:6px;font-size:26px">${P.ic}</span>${P.v === 'adok' ? '<span style="position:absolute;left:8px;top:8px;background:#1c1c28;color:#fff;font:800 12px sans-serif;padding:2px 8px;border-radius:8px">광고</span>' : ''}</div><div class="tx">${P.t}</div><div class="meta">${P.meta}</div>${G.checked ? `<div class="chk">🔍 ${P.chk}</div>` : ''}<div class="tm"><u></u></div><div class="stamp"></div>`;
+  renderSide(); tick(); }
+function renderSide(){ const tot = Object.values(G.seen).reduce((a, b) => a + b, 0) || 1, div = Object.values(G.seen).filter(v => v > 0).length;
+  sideEl.innerHTML = `<div class="card"><b>내 피드</b>본 주제: ${div}가지<div class="topics">${Object.entries(G.seen).filter(([, v]) => v).map(([k, v]) => `<span style="background:${TOP[k].c};opacity:${.4 + v / tot}">${TOP[k].n} ${v}</span>`).join('')}</div></div><div class="card"><b>퍼진 오해</b>${'🔥'.repeat(G.spread) || '없음'}<br><small>허위 정보를 공유하면 친구들에게 퍼져요</small></div><div class="card"><b>세 가지 질문</b>① 사실일까?(출처 · 근거)<br>② 왜 만들었을까?(의도)<br>③ 어떤 영향을 줄까?</div>`; }
+let lastT = 0; function tick(){ const u = postEl.querySelector('.tm u'); if (u) u.style.width = Math.max(0, G.life / G.life0 * 100) + '%'; }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause || !evEl.hidden) return; G.t += dt; G.life -= dt; if (G.life <= 0 && G.cur) { G.miss++; app.sfx.bad(); app.toast('시간이 지나 게시물이 지나갔다(놓침)', 'info'); fly(0); return; }
+  if (G.endless && G.bad + G.miss >= 5) return actEnd(); const n = performance.now(); if (n - lastT > 100) { lastT = n; tick(); renderHud(); } };
+function renderHud(){ hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 피드' : G.A.name}</b></span><span>바른 판정 <b>${G.ok}</b>${G.endless ? '' : '/' + G.A.n}</span><span>실수 <b>${G.bad}</b> · 놓침 <b>${G.miss}</b></span>`; }
+
+/* ---------- 끌기 ---------- */
+let drag = null;
+postEl.addEventListener('pointerdown', e => { if (!G || G.pause) return; postEl.setPointerCapture(e.pointerId); drag = {x: e.clientX, dx: 0}; postEl.style.transition = 'none'; });
+postEl.addEventListener('pointermove', e => { if (!drag) return; drag.dx = e.clientX - drag.x; postEl.style.transform = `translateX(${drag.dx}px) rotate(${drag.dx / 20}deg)`; });
+postEl.addEventListener('pointerup', () => { if (!drag) return; const dx = drag.dx; drag = null; if (Math.abs(dx) > 70) act(dx > 0 ? 'yes' : 'no'); else { postEl.style.transition = 'transform .15s'; postEl.style.transform = ''; } });
+addEventListener('keydown', e => { if (!G || app.S.cv.offsetParent === null || !evEl.hidden) return; if (e.key === 'ArrowRight') { e.preventDefault(); act('yes'); } if (e.key === 'ArrowLeft') { e.preventDefault(); act('no'); } if (e.key === 'ArrowUp') { e.preventDefault(); act('ck'); } });
+
+/* ---------- 진행 ---------- */
+function actEnd(){ if (G.over) return; G.over = true; const A = G.A, div = Object.values(G.seen).filter(v => v > 0).length;
+  if (G.endless) { RES.push({endless: true, n: G.ok}); return setTimeout(finishAll, 400); }
+  const ok = G.ok >= Math.ceil(A.n * .7) && G.spread < 3, stars = G.bad === 0 && G.miss === 0 && (!A.bubble || div >= 4) ? 3 : G.bad + G.miss <= 2 ? 2 : 1;
+  if (ok) { RES.push({key: A.key, name: A.name, ok, good: G.ok, bad: G.bad, div, spread: G.spread, stars}); app.sfx.win(); app.confetti(60);
+    return setTimeout(() => card(`${A.name} 끝`, `<p>${A.key === 'one' ? '누구나 만들고 퍼뜨리는 시대 — 조회 수가 아니라 <b>출처 · 근거 · 교차 확인</b>으로 사실을 가려요.' : A.key === 'two' ? '광고 · 협찬에는 <b>판매 의도</b>가 숨어 있을 수 있어요. 밝힌 광고는 알고 보면 되고, 숨긴 협찬은 걸러요.' : `추천은 내가 본 것과 비슷한 것을 더 보여 줘요. 이번에 본 주제는 <b>${div}가지</b> — ${div >= 4 ? '고루 봤어요!' : '한쪽으로 쏠렸어요(정보 편식).'}`}</p><p><small>바른 판정 ${G.ok}/${A.n} · 실수 ${G.bad} · 놓침 ${G.miss} · 퍼진 오해 ${G.spread}</small></p>`, [['계속', () => nextAct()]]), 400); }
+  RES.push({key: A.key, name: A.name, ok: false}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('다시 살펴봐요', `<p>${G.spread >= 3 ? '허위 정보를 3번 넘게 공유해 오해가 퍼졌어요.' : '바른 판정이 모자랐어요.'} 애매할 때는 🔍 확인 — 출처가 없거나, “지금 바로 퍼뜨려”, 조회 수만 내세우면 의심!</p>`, [['다시', () => startAct(CAMP.i)]]); }, 400); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ const A = ACTS[i]; newAct(A); app.setLevel(i, ACTS.length); layout(); G.pause = true; card(A.name, `<p>${A.pre}</p>`, [['시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 40 ? 3 : r.n >= 20 ? 2 : r.n ? 1 : 0, title: `게시물 ${r.n}개를 바르게 판정했다`, best: `${r.n}개`, bestValue: r.n, summary: '사실일까? 왜 만들었을까? 어떤 영향을 줄까?'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '똑똑한 피드 거르개' : '아직 연습이 필요해요', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `바른 판정 ${r.good} · 실수 ${r.bad} · 본 주제 ${r.div}가지` : '실패'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}`}); }
+function card(t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><h3>${t}</h3>${html}<div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('판정 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>공유 →</b>: 출처 · 근거가 있는 사실, ‘광고’라고 밝힌 광고.</li><li><b>← 거르기</b>: 허위 정보(출처 없음 · 과장 · 오래된 사진 · 퍼뜨리라는 재촉 · 한 편으로 일반화), 협찬을 숨긴 후기.</li><li><b>🔍 확인</b>: 교차 확인 결과를 보여 줘요(2초).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">게시물은 지어낸 예시예요(실제 계정 · 상표 아님). 실제로는 사실 · 의견 · 광고가 섞여 판단이 더 어려워요.</p>'); }
+
+/* ---------- 배치 · 그리기 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, ph = Math.min(h - (por ? 80 : 60), 640), pw = Math.min(ph * .54, w - 20); L = {w, h, por};
+  Object.assign(phone.style, {width: pw + 'px', height: ph + 'px', left: (por ? (w - pw) / 2 : w * .42 - pw / 2) + 'px', top: (por ? 64 : 48) + 'px'});
+  Object.assign(sideEl.style, por ? {display: 'none'} : {display: '', left: (w * .42 + pw / 2 + 24) + 'px', top: '60px', width: Math.min(280, w - (w * .42 + pw / 2) - 40) + 'px'}); }
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffe8f0'); gr.addColorStop(1, '#e0ecff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) { const x = (i * 173 + t * 20) % (w + 60) - 30, y = (i * 97) % h; g.fillStyle = Object.values(TOP)[i % 6].c + '22'; g.beginPath(); g.arc(x, y, 20 + (i % 4) * 10, 0, TAU); g.fill(); } };
+app.attract = (g, w, h, t) => { app.draw(g, w, h); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '끝없는 피드', life: 8, pool: POSTS.map((_, i) => i), bubble: true}, true); layout(); card('끝없는 피드', '<p>모든 게시물이 끝없이, 갈수록 빨리. 실수 · 놓침 5번이면 끝!</p>', [['시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; newAct(Object.assign({}, ACTS[0], {life: 99, pool: [3, 0]})); layout(); G.cur = POSTS[3]; G.used = [3]; render(); } };
+app.demo = [
+  {say: '“내일 휴대 전화가 모두 꺼진다!” — 조회 수 300만, 그런데 <b>출처가 없어요</b>.', wait: 2400},
+  {say: '애매하면 <b>🔍 확인</b> — 교차 확인 결과를 봐요.', click: '.fd-bar .ck', wait: 2200},
+  {say: '허위 정보! <b>← 왼쪽</b>으로 걸러요.', click: '.fd-bar .no', wait: 1600},
+  {say: '출처 · 근거가 있는 사실은 <b>공유 →</b>. 3막에서는 한 주제만 공유하면 피드가 그것만 보여 줘요(정보 편식).', wait: 2800}];
+window.__fd = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, POSTS, act, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

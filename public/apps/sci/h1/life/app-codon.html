@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>코돈 타자 공장 · 전사와 번역</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tq{position:absolute;left:0;right:0;bottom:6px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;user-select:none;-webkit-user-select:none}
+.tq button{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:900;font-size:20px;min-height:54px;min-width:62px;padding:4px 12px;border-radius:12px;border:3px solid #0a1a2a;background:#e8f8ff;color:#0a1a2a;box-shadow:0 4px 0 #0a1a2a;cursor:pointer;line-height:1.05;touch-action:manipulation}
+.tq button small{display:block;font-family:inherit;font-size:10px;font-weight:700;opacity:.75}
+.tq button.A{background:#ffd0d0}.tq button.U{background:#ffe8a0}.tq button.G{background:#c8f0c8}.tq button.C{background:#c8dcff}.tq button.stop{background:#ffb0a0;font-size:15px}
+.tq button.aa{font-family:inherit;font-size:14px;min-width:110px}
+.tq button:active{transform:translateY(3px);box-shadow:0 1px 0 #0a1a2a}
+.tq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.tq[hidden]{display:none!important}
+@media (max-width:560px){.tq button{min-width:52px;font-size:18px}.tq button.aa{min-width:30%;font-size:12.5px}}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-06] 생명 시스템의 유지에 필요한 세포 내 정보의 흐름을 유전자로부터 단백질이 만들어지는 과정을 중심으로 설명 — 4차시(유전자 발현).
+     해설: 전사와 번역을 통해 유전물질로부터 단백질이 만들어지는 과정, 세포 내 정보의 흐름이 체계적으로 구성되어 있음.
+     슬라이드 4차시 내용만: DNA →(전사, 핵) mRNA →(번역, 세포질의 라이보솜) 단백질, 주형 가닥 T→A, A→U, G→C, C→G, 코돈 = 염기 3개(64가지 → 20가지 아미노산),
+     AUG 메싸이오닌·시작, UAA·UAG·UGA 종결, 예제 3: 염기 하나가 바뀌면 아미노산이 바뀔 수 있음(UUU → UUA 페닐알라닌 → 류신).
+     코돈표: 슬라이드 4차시 표 + 시뮬레이션 표(모두 표준 유전 암호와 같음).
+     코돈 타자 공장(2026-11-06): 떨어지는 글자를 쳐서 막는 타자 연습 게임에서 원리만 얻음(베끼지 않음). 규칙 = 염기 짝과 유전 암호.
+     - 1단계 전사(핵): 주형 가닥의 염기가 떨어지면 짝이 되는 RNA 염기(A·U·G·C)를 친다. 틀리게 친 염기도 mRNA에 그대로 들어간다.
+     - 2단계 번역(라이보솜): mRNA 코돈이 들어오면 맞는 아미노산 카드(1·2·3)나 종결(S)을 고른다. 전사에서 틀린 염기는 다른 아미노산(또는 표에 없는 코돈)이 되어 목표 단백질과 달라진다.
+     - 라이벌 공장과 같은 유전자로 경쟁, 유전자 3개(점점 길고 빠르게).
+     모형 한계: 실제 전사·번역은 효소·tRNA 등 여러 분자가 함께하며 사람이 고르는 일이 아니다. 실제 세포에서 전사 오류는 아주 드물다. 코돈은 게임에 나온 일부만 다루며(64개 중 일부), 표에 없는 코돈은 '?'로 둔다. 염기가 떨어지는 모습과 속도는 놀이를 위한 것이다. -->
+<script>
+const CODON = {AUG: '메싸이오닌', UUU: '페닐알라닌', UUC: '페닐알라닌', UUA: '류신', CCC: '프롤린', CCG: '프롤린', GGC: '글라이신', GGG: '글라이신', GAA: '글루탐산', AAG: '라이신', AAA: '라이신', GCU: '알라닌', UGG: '트립토판', UCU: '세린', CAU: '히스티딘', UAA: '종결', UAG: '종결', UGA: '종결'};
+const AAS = [...new Set(Object.values(CODON).filter(a => a !== '종결'))];
+const PAIR = {T: 'A', A: 'U', G: 'C', C: 'G'};
+const GENES = [{n: '1번 유전자 · 짧은 펩타이드', codons: ['AUG', 'UUU', 'GGC', 'UAA'], speed: 30},
+  {n: '2번 유전자 · 효소 조각', codons: ['AUG', 'GAA', 'AAG', 'CCC', 'UGG', 'UAG'], speed: 40},
+  {n: '3번 유전자 · 호르몬 조각', codons: ['AUG', 'GCU', 'UCU', 'CAU', 'GGG', 'UUA', 'AAA', 'UGA'], speed: 52}];
+const ASK = {q: 'DNA 주형 가닥 TAC GGG를 전사한 mRNA는?', o: ['ATG CCC', 'AUG CCC', 'UAC GGG'], a: 1, ex: '주형 가닥과 짝이 되는 염기로 전사해요: T→A, A→U, C→G, G→C. RNA에는 T 대신 U가 있어요. 첫 코돈 AUG는 메싸이오닌을 지정하고 번역을 시작해요!'};
+const app = AppKit({
+  id: 'codon', title: '코돈 타자 공장', unit: '고1 · 통합과학1 07 생명 시스템 · 4차시', back: '../../index.html#hi1', sim: 'sim.html#gene', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'lab', color: '#2a8a8a', shirt: '#e8f4f0', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'pony', eyes: 'glasses', face: 'happy', prop: 'tablet'}, say: ['어서 와요, 세포 속 단백질 공장!', 'DNA 정보를 빠르게 옮겨 쳐서 단백질을 만들어요. 라이벌 공장보다 정확하게!'], symbols: ['🧬', 'A', 'U', 'G', 'C', '⌨']},
+  modes: [{key: 'std', icon: '⌨', name: '공장 3교대', desc: '유전자 3개 · 점점 빠르게'}, {key: 'slow', icon: '🐢', name: '천천히 연습', desc: '속도 절반, 라이벌 없음'}],
+  lead: '<b>1단계 전사</b>: 떨어지는 DNA 주형 가닥 염기에 짝이 되는 RNA 염기를 쳐요(<b>T→A, A→U, G→C, C→G</b>, 키보드 A·U·G·C). <b>2단계 번역</b>: mRNA 코돈 3개씩에 맞는 아미노산 카드를 골라요(1·2·3, 종결은 S). 전사에서 틀리면 다른 아미노산이 붙어 단백질이 달라져요!',
+  howto: ['전사: 염기가 바닥(핵막)에 닿기 전에 짝 염기를 쳐요. 틀린 염기도 mRNA에 들어가요.', '번역: 라이보솜에 들어온 코돈을 보고 아래 카드 셋 중 맞는 아미노산을, 종결 코돈이면 ⛔ 종결을 골라요. 옆 패널의 코돈표를 참고!', '목표 단백질과 똑같이 만들면 보너스. 라이벌 공장보다 먼저 끝내요.'],
+  recap: '유전 정보는 <b>DNA → (전사) → mRNA → (번역) → 단백질</b>로 흘러요. <b>전사</b>는 핵에서 DNA 주형 가닥의 염기와 짝이 되는 염기로 mRNA를 만드는 과정이에요(A→U, T→A, G→C, C→G, RNA에는 T 대신 U). <b>번역</b>은 세포질의 라이보솜에서 mRNA의 <b>코돈</b>(염기 3개)에 따라 아미노산을 연결하는 과정이에요. AUG는 메싸이오닌을 지정하며 번역을 시작하고, UAA·UAG·UGA는 종결 코돈이에요. 염기 하나가 바뀌면 아미노산이 바뀌어 단백질의 구조와 기능이 달라질 수 있어요.',
+  startLabel: '공장 출근', options: []
+});
+const {S, sfx, toast} = app;
+const TECH = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => TECH[f] = Person.img(Person.svg({outfit: 'lab', color: '#2a8a8a', shirt: '#e8f4f0', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'pony', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 130})));
+const RIVAL = Person.img(Person.svg({outfit: 'lab', color: '#8a3ab8', shirt: '#f4e8f8', skin: '#f2c49b', hair: '#c8a060', hairStyle: 'spiky', face: 'focus', pose: 'point', prop: 'flask', size: 110}));
+/* ---------- 상태 ---------- */
+let phase = 'idle', gi = 0, gene = null, tmpl = '', mrna = '', fall = [], spawnI = 0, spawnT = 0, combo = 0, best = 0, miss = 0, wrongT = 0, ci = 0, prot = [], opts = [], cT = 0, rival = 0, slow = false, auto = false, aw = 0, say = null, face = 'happy', score = 0, pred = 0, fx = [], tt = 0, perfect = 0, results = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const tq = app.el('div', {class: 'tq', hidden: ''}); app.stage.appendChild(tq); tq.addEventListener('pointerdown', e => e.stopPropagation());
+function bar(){ if (phase === 'tx') tq.innerHTML = ['A', 'U', 'G', 'C'].map(b => `<button type="button" class="${b}" data-b="${b}">${b}<small>${{A: '아데닌', U: '유라실', G: '구아닌', C: '사이토신'}[b]}</small></button>`).join('');
+  else if (phase === 'tl') tq.innerHTML = opts.map((o, i) => `<button type="button" class="aa" data-o="${i}">${i + 1}. ${o}</button>`).join('') + '<button type="button" class="stop" data-o="stop">⛔ 종결 (S)</button>';
+  else { tq.hidden = true; return; } tq.hidden = false; tq.querySelectorAll('[data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); type(b.dataset.b); })); tq.querySelectorAll('[data-o]').forEach(b => b.onclick = () => choose(b.dataset.o)); }
+/* ---------- 1단계: 전사 ---------- */
+function geneStart(){ where = 'nuc'; gene = GENES[gi]; app.setLevel(gi, GENES.length); const m = gene.codons.join(''); tmpl = [...m].map(b => ({A: 'T', U: 'A', G: 'C', C: 'G'})[b]).join(''); mrna = ''; fall = []; spawnI = 0; spawnT = 0; ci = 0; prot = []; rival = 0; phase = 'tx'; bar(); talk(`${gene.n} — 1단계 전사! 주형 가닥 ${tmpl.length}개 염기의 짝을 쳐요.`, 'focus', 3); }
+function laneX(i){ const W = S.w, nar = W < 720, n = 4; return W * (nar ? .14 : .3) + (i % n) * W * (nar ? .24 : .13); }
+function type(b){ if (phase !== 'tx') return; const tgt = fall.filter(f => !f.done).sort((a, c) => c.y - a.y)[0]; if (!tgt) return; tgt.done = true; tgt.typed = b; const ok = PAIR[tgt.base] === b; mrna += b;
+  if (ok) { combo++; best = Math.max(best, combo); score += 10 + Math.min(combo, 20); app.addScore(10 + Math.min(combo, 20)); sfx.pop(); } else { combo = 0; wrongT++; sfx.bad(); talk(`${tgt.base}의 짝은 ${PAIR[tgt.base]}! — 틀린 ${b}도 mRNA에 들어갔어요(번역에서 어떻게 될까?)`, 'worry', 2.6); }
+  fx.push({x: laneX(tgt.i), y: tgt.y, ok, t: 0, b}); }
+function stepTx(dt){ const H = S.h, floor = H * (S.w < 720 ? .62 : .66), sp = gene.speed * (slow ? .5 : 1); spawnT -= dt; if (spawnI < tmpl.length && spawnT <= 0) { fall.push({base: tmpl[spawnI], i: spawnI, y: 120, done: false}); spawnI++; spawnT = Math.max(.55, 1.5 - gi * .3) * (slow ? 1.6 : 1); }
+  for (const f of fall) if (!f.done) { f.y += sp * dt; if (f.y >= floor) { f.done = true; f.typed = '·'; const fill = 'AUGC'[Math.floor(Math.random() * 4)]; mrna += fill; miss++; combo = 0; sfx.bad(); talk(`놓쳤어요! 빈자리에 아무 염기(${fill})나 들어가 버렸어요.`, 'worry', 2); } }
+  fall = fall.filter(f => !f.done || f.y > -1); if (!slow) rival += dt * (.022 + gi * .006);
+  if (mrna.length >= tmpl.length) { phase = 'pause'; tq.hidden = true; setTimeout(tlStart, auto ? 100 : 1200); talk(`mRNA 완성! ${mrna.match(/.../g).join(' ')} — 핵공을 지나 라이보솜으로!`, 'wow', 2.4); } }
+/* ---------- 2단계: 번역 ---------- */
+function tlStart(){ where = 'cyto'; phase = 'tl'; ci = 0; nextCodon(); }
+function nextCodon(){ const c = mrna.slice(ci * 3, ci * 3 + 3); if (!c || c.length < 3) return geneEnd(); const right = CODON[c]; const pool = AAS.filter(a => a !== right).sort(() => Math.random() - .5).slice(0, right && right !== '종결' ? 2 : 3); opts = (right && right !== '종결' ? pool.concat(right) : pool).sort(() => Math.random() - .5); cT = 0; bar(); }
+function choose(o){ if (phase !== 'tl') return; const c = mrna.slice(ci * 3, ci * 3 + 3), right = CODON[c] || null, want = gene.codons[ci], pick = o === 'stop' ? '종결' : opts[+o];
+  if (!right) { /* 표에 없는 코돈 */ prot.push({aa: '?', c, bad: true}); talk(`${c}는 이 게임 코돈표에 없어요 — 전사 오류 때문에 목표와 다른 아미노산이 붙어요.`, 'worry', 3); sfx.bad(); ci++; return nextCodon(); }
+  if (pick !== right) { combo = 0; sfx.bad(); score -= 5; app.addScore(-5); talk(`${c}는 ${right}${right === '종결' ? ' 코돈' : ''}이에요 — 코돈표를 봐요.`, 'worry', 2.4); return; }
+  sfx.ok(); score += 15; app.addScore(15); if (right === '종결') { talk('종결 코돈! 단백질이 라이보솜에서 떨어져 나와요.', 'wow', 2.4); return geneEnd(); } prot.push({aa: right, c, bad: c !== want}); if (c !== want) talk(`목표 코돈은 ${want}(${CODON[want]})인데 ${c}(${right})가 됐어요 — 전사 오류가 단백질을 바꿨어요(돌연변이처럼).`, 'worry', 3.4); ci++; nextCodon(); }
+function geneEnd(){ phase = 'pause'; tq.hidden = true; const target = gene.codons.slice(0, -1).map(c => CODON[c]), got = prot.map(p => p.aa), same = target.length === got.length && target.every((a, i) => a === got[i]), early = got.length < target.length;
+  const won = slow || rival < 1; if (same) { perfect++; score += 120; app.addScore(120); sfx.win(); app.confetti && app.confetti(40); } results.push(same);
+  talk(same ? `목표 단백질 완성! ${got.join('–')} ${won ? '· 라이벌보다 먼저!' : ''}` : `만든 단백질 ${got.join('–') || '(없음)'} — 목표 ${target.join('–')}와 ${early ? '길이가' : '서열이'} 달라요.`, same ? 'wow' : 'worry', 4.5);
+  setTimeout(() => { gi++; if (gi >= GENES.length) return finish(); geneStart(); }, auto ? 200 : 3600); }
+function finish(){ phase = 'over'; tq.hidden = true; const stars = perfect >= 3 ? 3 : perfect >= 2 ? 2 : 1; app.finish({stars, title: perfect >= 3 ? '단백질 공장 에이스! 🧬' : '퇴근 시간!', summary: `목표 단백질 ${perfect}/3 · 전사 틀림 ${wrongT} · 놓침 ${miss} · 최고 연속 ${best} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: DNA 주형 가닥의 정보는 짝 염기로 mRNA에 전사되고(A→U, T→A, G→C, C→G), 라이보솜에서 코돈(염기 3개)마다 아미노산이 연결되어 단백질로 번역돼요. 염기 하나가 바뀌면 단백질이 달라질 수 있어요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+addEventListener('keydown', e => { const k = e.key.toUpperCase(); if (phase === 'tx' && 'AUGCT'.includes(k) && k.length === 1) { if (k === 'T') { toast('RNA에는 T 대신 U!'); return; } type(k); e.preventDefault(); } else if (phase === 'tl') { if ('123'.includes(k) && k.length === 1) choose(String(+k - 1)); else if (k === 'S') choose('stop'); } });
+app.onStart = o => { where = 'nuc'; slow = o.mode === 'slow'; gi = 0; score = 0; combo = 0; best = 0; miss = 0; wrongT = 0; perfect = 0; pred = 0; results = [];
+  app.panel('코돈표 (이 게임에 나오는 것)', '<table style="border-collapse:collapse;font-size:12px;width:100%">' + Object.entries(CODON).map(([c, a]) => `<tr><td style="font-family:monospace;padding:1px 6px;border-bottom:1px solid #ddd"><b>${c}</b></td><td style="padding:1px 6px;border-bottom:1px solid #ddd">${a}${c === 'AUG' ? ' (시작)' : ''}</td></tr>`).join('') + '</table>');
+  phase = 'ask'; tq.innerHTML = ASK.o.map((t2, i) => `<button type="button" class="aa" data-i="${i}">${t2}</button>`).join(''); tq.hidden = false;
+  tq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i === ASK.a) { pred = 1; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + ASK.ex, 'wow', 6); } else { sfx.bad(); talk('땡! ' + ASK.ex, 'worry', 6.5); } geneStart(); }); talk('먼저 예측해 보세요!', 'focus', 3); };
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } fx = fx.filter(f => (f.t += dt) < .6);
+  if (auto && phase === 'ask' && (aw += dt) > .8) { aw = 0; tq.querySelector(`[data-i="${ASK.a}"]`).click(); return; }
+  if (phase === 'tx') { stepTx(dt); if (auto) { const tgt = fall.filter(f => !f.done).sort((a, c) => c.y - a.y)[0]; if (tgt && tgt.y > S.h * .4 && (aw += dt) > .15) { aw = 0; type(PAIR[tgt.base]); } } }
+  if (phase === 'tl') { cT += dt; if (!slow) rival += dt * (.022 + gi * .006); if (auto && (aw += dt) > .5) { aw = 0; const c = mrna.slice(ci * 3, ci * 3 + 3), r = CODON[c]; if (!r) choose('0'); else if (r === '종결') choose('stop'); else choose(String(opts.indexOf(r))); } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const BC = {A: '#ff7a7a', T: '#a87aff', U: '#ffc83a', G: '#5ac85a', C: '#5a9aff', '·': '#888'};
+function baseTile(g, x, y, b, s, glow){ g.save(); g.translate(x, y); if (glow) Draw.glow(g, 0, 0, s * 1.3, '120,220,255', .5); g.fillStyle = BC[b] || '#888'; rr(g, -s / 2, -s / 2, s, s, s * .22); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; rr(g, -s / 2 + 3, -s / 2 + 3, s - 6, s * .3, s * .15); g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; rr(g, -s / 2, -s / 2, s, s, s * .22); g.stroke(); g.fillStyle = '#0a1a2a'; g.font = `900 ${Math.round(s * .55)}px "IBM Plex Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b, 0, 2); g.textBaseline = 'alphabetic'; g.restore(); }
+/* 무대: 전사 = 핵 안(염색질 실타래·풀린 DNA 이중 나선·아래쪽 두 겹 핵막과 핵공, 막 아래는 세포질) → 번역 = 세포질(소포체 주름·라이보솜 큰 소단위와 작은 소단위 사이로 mRNA 가 지나가고 위로 아미노산 사슬이 자람).
+   한계: tRNA·효소는 그리지 않음(통합과학1 범위 밖), 라이보솜·염기 크기 비율과 나선 모양은 실제와 다름 */
+function backdrop(g, W, H, nuc){ const bg = g.createLinearGradient(0, 0, 0, H); if (nuc) { bg.addColorStop(0, '#191740'); bg.addColorStop(1, '#27225a'); } else { bg.addColorStop(0, '#0a2a33'); bg.addColorStop(1, '#134650'); } g.fillStyle = bg; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+  if (nuc) { g.strokeStyle = 'rgba(175,155,255,.085)'; g.lineWidth = 7; for (let k = 0; k < 5; k++) { g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, x = W * (.03 + .94 * u), y = H * (.24 + .1 * k) + Math.sin(u * 9 + k * 2.1) * H * .045 + Math.sin(u * 23 + k) * 8; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+  else { g.strokeStyle = 'rgba(120,225,205,.09)'; g.lineWidth = 11; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(W + 50, H * .2, 110 + k * 36, Math.PI * .55, Math.PI * 1.05); g.stroke(); g.beginPath(); g.arc(-50, H * .25, 100 + k * 36, -.05 * Math.PI, Math.PI * .45); g.stroke(); } }
+  g.lineCap = 'butt'; for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(160,220,255,.06)'; g.beginPath(); g.arc((i * 151) % W, (i * 97 + tt * 8) % H, 2 + i % 4, 0, 7); g.fill(); } }
+function helix(g, x0, x1, y, a){ const f = x => Math.sin(x * .045 + tt * .8) * a; for (let x = x0 + 6; x < x1; x += 13) { g.strokeStyle = ['rgba(255,122,122,.5)', 'rgba(168,122,255,.5)', 'rgba(90,200,90,.5)', 'rgba(90,154,255,.5)'][(x - x0) / 13 % 4 | 0]; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + f(x)); g.lineTo(x, y - f(x)); g.stroke(); }
+  [1, -1].forEach(k => { g.strokeStyle = k > 0 ? '#8fb8e8' : '#b79be8'; g.lineWidth = 3.5; g.beginPath(); for (let x = x0; x <= x1; x += 6) x === x0 ? g.moveTo(x, y + k * f(x)) : g.lineTo(x, y + k * f(x)); g.stroke(); }); }
+function envelope(g, W, H, y, nar){ g.fillStyle = '#0f3a44'; g.fillRect(0, y + 5, W, H - y); g.fillStyle = 'rgba(236,160,110,.3)'; g.fillRect(0, y, W, 11); g.fillStyle = '#eca06e'; g.fillRect(0, y, W, 3); g.fillRect(0, y + 9, W, 3);
+  for (let x = W * .12; x < W; x += Math.max(150, W * .19)) { g.fillStyle = '#1b2f52'; g.fillRect(x - 13, y - 1, 26, 14); g.fillStyle = '#f3cf9a'; [-1, 1].forEach(k => { g.beginPath(); g.ellipse(x + k * 14, y + 6, 5, 9, 0, 0, 7); g.fill(); }); }
+  if (!nar) { g.fillStyle = '#f3cf9a'; g.font = '700 10px sans-serif'; g.textAlign = 'left'; g.fillText('핵막(두 겹)과 핵공', W * .12 + 24, y + 26); g.fillStyle = '#8fd8cc'; g.fillText('세포질', 16, y + 26); } }
+function ribosome(g, cx, y, bw){ const R = bw * 2.3; let gr = g.createLinearGradient(0, y - R * 1.3, 0, y); gr.addColorStop(0, '#d2bdf5'); gr.addColorStop(1, '#8a6cc4'); g.fillStyle = gr; g.strokeStyle = '#33205c'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(cx - R, y - bw * .62); g.bezierCurveTo(cx - R * 1.18, y - R * .9, cx - R * .5, y - R * 1.38, cx, y - R * 1.25); g.bezierCurveTo(cx + R * .6, y - R * 1.42, cx + R * 1.2, y - R * .8, cx + R, y - bw * .62); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(cx - R * .35, y - R * .95, R * .42, R * .16, -.3, 0, 7); g.fill();
+  gr = g.createLinearGradient(0, y, 0, y + R * .8); gr.addColorStop(0, '#f3cfa6'); gr.addColorStop(1, '#c58a54'); g.fillStyle = gr; g.strokeStyle = '#5c3a1c'; g.beginPath(); g.moveTo(cx - R * .95, y + bw * .62); g.bezierCurveTo(cx - R * 1.05, y + R * .78, cx + R * 1.05, y + R * .78, cx + R * .95, y + bw * .62); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#3a2a5c'; g.font = '800 9px sans-serif'; g.textAlign = 'center'; g.fillText('큰 소단위', cx, y - R * .72); g.fillStyle = '#4a2c10'; g.fillText('작은 소단위', cx, y + bw * .62 + R * .28); }
+let where = 'nuc';
+app.draw = (g, W, H) => { const nar = W < 720; backdrop(g, W, H, where === 'nuc'); if (phase === 'idle') return; if (gene && phase !== 'ask') {
+  const floor = H * (nar ? .62 : .66), s = nar ? 40 : 50;
+  if (phase === 'tx' || (phase === 'pause' && ci === 0 && !prot.length)) { /* 핵 안: 위쪽 DNA, 아래쪽 핵막 */ helix(g, W * .03, W * .97, nar ? 186 : 132, nar ? 7 : 10); g.fillStyle = '#b9c8ff'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText('핵 안 — 전사', 16, nar ? 212 : 158);
+    for (let i = 0; i < 4; i++) { g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(laneX(i), 110); g.lineTo(laneX(i), floor); g.stroke(); } g.strokeStyle = '#ff8a6a'; g.lineWidth = 2; g.setLineDash([10, 6]); g.beginPath(); g.moveTo(W * .05, floor + s / 2 + 4); g.lineTo(W * .95, floor + s / 2 + 4); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff8a6a'; g.font = '700 10px sans-serif'; g.textAlign = 'right'; g.fillText('이 선에 닿기 전에 짝 염기를', W * .95, floor + s / 2 - 2);
+    for (const f of fall) if (!f.done) { baseTile(g, laneX(f.i), f.y, f.base, s, f === fall.filter(q => !q.done).sort((a, c) => c.y - a.y)[0]); const fx0 = laneX(f.i), ty = f.y - s / 2; g.strokeStyle = '#d9c9a6'; g.lineWidth = 3; g.beginPath(); g.moveTo(fx0, ty); g.lineTo(fx0, ty - 4); g.stroke(); g.fillStyle = '#e3d2ae'; g.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 1.2566; g.lineTo(fx0 + Math.cos(a) * 8, ty - 11 + Math.sin(a) * 8); } g.fill(); g.strokeStyle = '#e3d2ae'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx0 + 6, ty - 14); g.lineTo(fx0 + 15, ty - 19); g.stroke(); g.fillStyle = '#f2a23c'; g.beginPath(); g.arc(fx0 + 16, ty - 20, 5, 0, 7); g.fill(); g.fillStyle = '#cfe8ff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('DNA 주형', fx0 - 6, ty - 26); } }
+  for (const f of fx) { g.globalAlpha = 1 - f.t / .6; baseTile(g, f.x, f.y - f.t * 40, f.b, s * .8); g.fillStyle = f.ok ? '#7aff9a' : '#ff6a5a'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText(f.ok ? '✓' : '✗', f.x + s * .6, f.y - f.t * 40); g.globalAlpha = 1; }
+  /* mRNA 띠 */ const my = nar ? floor + 56 : floor + 60, bw = nar ? 22 : 30, len = tmpl.length, mx0 = Math.max(10, W / 2 - len * bw / 2 - Math.floor(len / 3) * 3); const R = bw * 2.3, rcx = mx0 + ci * (bw * 3 + 6) + bw * 1.5, tlOn = phase === 'tl' || prot.length > 0; if (where === 'nuc') envelope(g, W, H, my + bw / 2 + 14, nar); if (tlOn) ribosome(g, rcx, my, bw); g.fillStyle = '#cfe8ff'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('mRNA', mx0, my - bw / 2 - 6); if (mrna.length) { g.strokeStyle = 'rgba(255,200,90,.55)'; g.lineWidth = 6; g.beginPath(); g.moveTo(mx0, my); g.lineTo(mx0 + (mrna.length - 1) * bw + Math.floor((mrna.length - 1) / 3) * 6 + bw, my); g.stroke(); }
+  for (let i = 0; i < len; i++) { const x = mx0 + i * bw + Math.floor(i / 3) * 6 + bw / 2, b = mrna[i]; if (b) { const wrong = b !== gene.codons.join('')[i]; baseTile(g, x, my, b, bw - 3); if (wrong) { g.strokeStyle = '#ff3a3a'; g.lineWidth = 3; g.strokeRect(x - bw / 2 + 1, my - bw / 2 + 1, bw - 5, bw - 5); } } else { g.strokeStyle = 'rgba(255,255,255,.25)'; g.strokeRect(x - bw / 2 + 2, my - bw / 2 + 2, bw - 7, bw - 7); } if (phase === 'tl' && Math.floor(i / 3) === ci) { g.strokeStyle = '#ffe14a'; g.lineWidth = 2; g.strokeRect(x - bw / 2, my - bw / 2 - 3, bw - 3, bw + 3); } }
+  if (tlOn) { /* 아미노산 사슬: 라이보솜 큰 소단위 위로 자라 나옴 */ g.fillStyle = '#e8d8ff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('라이보솜 — 번역', rcx, my - R * 1.36 - 6);
+    const py = H * .3, gap = nar ? 52 : 72, pr = nar ? 20 : 26, px = i => W / 2 - (prot.length - 1) * gap / 2 + i * gap; if (prot.length) { g.strokeStyle = '#c8b0ff'; g.lineWidth = 3; g.setLineDash([2, 6]); g.lineCap = 'round'; g.beginPath(); g.moveTo(rcx, my - R * 1.25); g.quadraticCurveTo(rcx, py + pr + 60, px(prot.length - 1), py + pr); g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; }
+    prot.forEach((p, i) => { const x = px(i); if (i) { g.strokeStyle = '#c8b0ff'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - gap + pr - 2, py); g.lineTo(x - pr + 2, py); g.stroke(); } const hue = p.aa === '?' ? null : AAS.indexOf(p.aa) * 47 % 360, bg2 = g.createRadialGradient(x - pr * .3, py - pr * .35, 2, x, py, pr); bg2.addColorStop(0, hue == null ? '#eee' : `hsl(${hue} 85% 88%)`); bg2.addColorStop(1, hue == null ? '#999' : `hsl(${hue} 62% 66%)`); g.fillStyle = bg2; g.beginPath(); g.arc(x, py, pr, 0, 7); g.fill(); g.strokeStyle = p.bad ? '#ff4a3a' : '#2a1a4a'; g.lineWidth = p.bad ? 4 : 2; g.stroke(); g.fillStyle = '#1a0a2a'; g.textAlign = 'center'; g.font = `800 ${nar ? 8 : 10}px sans-serif`; g.fillText(p.aa.length > 4 ? p.aa.slice(0, 3) : p.aa, x, py + (p.aa.length > 4 ? 0 : 4)); if (p.aa.length > 4) g.fillText(p.aa.slice(3), x, py + 11); });
+    if (!nar) { g.fillStyle = '#8fd8cc'; g.font = '700 10px sans-serif'; g.textAlign = 'left'; g.fillText('세포질 — 번역', 16, my + R); }
+    if (phase === 'tl') { const c = mrna.slice(ci * 3, ci * 3 + 3); g.fillStyle = 'rgba(6,28,36,.92)'; rr(g, W / 2 - 150, py + (nar ? 30 : 38), 300, nar ? 50 : 62, 12); g.fill(); g.fillStyle = '#ffe14a'; g.font = `900 ${nar ? 20 : 26}px "IBM Plex Mono",monospace`; g.fillText(`코돈 ${c}`, W / 2, py + (nar ? 52 : 66)); g.fillStyle = '#cfe8ff'; g.font = '700 12px sans-serif'; g.fillText('이 코돈이 지정하는 것은? (옆 패널 코돈표)', W / 2, py + (nar ? 72 : 90)); } }
+  /* 목표·라이벌 HUD */ const hx = nar ? 10 : W - 290, hy = nar ? 52 : 58, hw = nar ? W - 20 : 276; g.fillStyle = 'rgba(0,10,20,.7)'; rr(g, hx, hy, hw, 58, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText(`🎯 목표: ${gene.codons.slice(0, -1).map(c => CODON[c]).join('–')}`, hx + 10, hy + 18); g.fillText(`연속 ${combo} · 틀림 ${wrongT} · 놓침 ${miss}`, hx + 10, hy + 36);
+  if (!slow) { g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, hx + 10, hy + 44, hw - 60, 7, 3); g.fill(); g.fillStyle = '#c87aff'; rr(g, hx + 10, hy + 44, (hw - 60) * Math.min(1, rival), 7, 3); g.fill(); if (RIVAL.complete) g.drawImage(RIVAL, hx + hw - 44, hy + 4, 38, 50); }
+  } if (phase === 'ask') { const bw2 = Math.min(W - 24, 560), bx = (W - bw2) / 2, by = H * .32; g.fillStyle = 'rgba(0,20,30,.95)'; rr(g, bx, by, bw2, 90, 14); g.fill(); g.fillStyle = '#ffe14a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측', W / 2, by + 22); g.fillStyle = '#fff'; g.font = `900 ${nar ? 15 : 18}px sans-serif`; g.fillText(ASK.q, W / 2, by + 54); }
+  if (say) { const fs = nar ? 12 : 13.5, bw2 = nar ? W - 20 : Math.min(W - 340, 560), bx = nar ? 10 : 20, by = nar ? 116 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw2 - 60).slice(0, 4), bh = Math.max(54, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw2, bh, 12); g.fill(); const fi = TECH[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 44, Math.min(58, bh - 4)); g.fillStyle = '#0a1a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 52, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; backdrop(g, W, H, true); helix(g, W * .03, W * .97, H * .2, 12); 'AUGCAUGCUUAG'.split('').forEach((b, i) => baseTile(g, W * .1 + i * W * .07, (tm * 60 + i * 47) % H, b, 34)); };
+app.demo = [
+  {say: '1단계: 떨어지는 DNA 주형 염기에 짝이 되는 RNA 염기를 쳐요. <b>T→A, A→U, G→C, C→G</b>!', wait: 5000},
+  {say: '2단계: 라이보솜에 들어온 <b>코돈</b>(염기 3개)에 맞는 아미노산 카드를 골라요. 종결 코돈이면 ⛔!', wait: 5000}];
+</script>
+</body>
+</html>

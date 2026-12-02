@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 이스탄불 시장 협상</title>
+<meta name="description" content="16세기 이스탄불 그랜드 바자르의 가게 주인이 되어, 저울 위 추를 끌어 값을 부르고 손님의 얼굴빛을 읽으며 흥정하는 게임. 여러 종교 공동체(밀레트)의 손님과 다툼, 쉴레이만 시대 시장 감독관(무흐타십)의 정한 값(나르흐), 커피하우스 · 튤립 · 외국 상인의 관세가 규칙이 된다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.bz-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.bz-ui > *{pointer-events:auto}
+.bz-hud{position:absolute;left:10px;top:10px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.bz-hud span{background:rgba(248,246,240,.96);color:#14284a;border:2px solid #14284a;border-radius:8px;padding:3px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #c0392b}
+.bz-hud b{font:400 17px var(--f-display)}
+.bz-act{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+.bz-act button{min-height:52px;min-width:104px;border-radius:10px;border:3px solid #14284a;background:linear-gradient(#fff,#d8eef0);color:#14284a;font:400 18px var(--f-display);box-shadow:0 4px 0 #1e5a8a;padding:4px 12px}
+.bz-act button small{display:block;font:700 11.5px var(--f-body)}
+.bz-act button[hidden]{display:none}
+.bz-act .acc{background:linear-gradient(#e6f6d8,#a8d890)}
+.bz-say{position:absolute;left:50%;top:52px;transform:translateX(-50%);max-width:min(560px,calc(100% - 20px));pointer-events:none!important;background:#f8f6f0;color:#14284a;border:2px solid #14284a;border-radius:10px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.bz-say.on{opacity:1}.bz-say.bad{background:#fbd8cc}.bz-say.good{background:#e0f2d8}
+.bz-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,16,32,.6);z-index:6;padding:14px}
+.bz-ev[hidden]{display:none}
+.bz-ev .c{max-width:600px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#14284a;border:3px solid #14284a;border-radius:12px;padding:16px 18px;background:radial-gradient(circle at 92% 10%,rgba(64,176,168,.25) 0 26px,transparent 27px),radial-gradient(circle at 8% 92%,rgba(216,72,58,.18) 0 20px,transparent 21px),#fbfaf4;box-shadow:0 0 0 4px #40b0a8,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.bz-ev .art svg{width:110px;height:auto}
+.bz-ev h3{margin:0 0 6px;font:400 23px var(--f-display);color:#c0392b}
+.bz-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.bz-ev .ups{display:grid;gap:6px;margin:6px 0}
+.bz-ev .ups button{text-align:left;border:2px solid #14284a;border-radius:8px;background:#fff;padding:9px 11px;font:700 14.5px var(--f-body);color:#14284a;box-shadow:0 3px 0 #1e5a8a;min-height:46px}
+.bz-ev .ups button small{display:block;font-weight:400;font-size:12.5px;color:#4a4a5a}
+.bz-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:8px;background:#c0392b;color:#fff;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #5a1010}
+@media (max-width:640px){.bz-hud span{font-size:11.5px;padding:2px 6px}.bz-hud b{font-size:15px}.bz-ev .c{grid-template-columns:1fr}.bz-ev .art{display:none}.bz-say{top:84px;font-size:13px}.bz-act button{min-width:84px;min-height:48px;font-size:16px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 이스탄불 시장 협상 (역사① 4단원 5차시 · 오스만 제국, 9역04-03) — 저울 추 흥정 =====================
+   착안(원리만): 가게 · 흥정 게임의 '상대 얼굴빛을 읽으며 값을 밀고 당기는' 긴장 + 줄 선 손님의 참을성(시간 압박) + 감시자가 지나갈 때의 위험 판단.
+   역사① 다른 게임과 조작이 겹치지 않게: 저울대 위 추를 좌우로 끌어 값을 부르고(끄는 동안 손님 얼굴이 바뀜) 떼면 제안 — 2-5 백가쟁명(카드) · 4-1(누르기 요리)과 다르다.
+   역사 지식이 곧 규칙(지시 14):
+   · 1막 1460~1480년대 메흐메트 2세: 1453년 정복 뒤 그랜드 바자르(베데스텐)를 세웠다. 손님은 무슬림 · 그리스 정교회 · 아르메니아 · 유대 공동체 사람.
+     밀레트: 비무슬림 공동체는 지즈야를 내고 혼인 · 상속 · 교육 같은 일을 스스로 처리했다(공동체 지도자가 술탄 정부에 책임). 무슬림과 비무슬림 사이의 다툼은 카디(이슬람 재판관) 법정 → 다툼 카드에서 바른 곳으로 보내기.
+   · 2막 1550년대 쉴레이만 1세(카누니 = 입법자): 시장 감독관(무흐타십)과 카디가 빵 · 고기 같은 생필품의 정한 값(나르흐)을 매겼다 → 저울에 붉은 선, 감독관이 지나갈 때 넘기면 벌금.
+     예니체리(데브시르메로 뽑힌 술탄의 상비군)도 손님.
+   · 3막 1555년 뒤: 이스탄불에 커피하우스가 문을 열고(예멘 커피), 튤립이 유럽으로 전해졌다(합스부르크 사절). 프랑스(1569 통상 특권) · 베네치아 상인에게 팔면 관세가 술탄의 금고로.
+   모형의 한계: 값 · 손님의 마음 · 벌금은 게임용이다. ‘밀레트 제도’는 처음부터 하나로 정해진 제도가 아니고 19세기에 정리되었다는 연구도 있다. 비무슬림도 카디 법정을 쓸 수 있었다(단순화).
+   16세기 옷차림 규정(공동체마다 모자 · 옷 색이 달랐다)은 모자 색으로만 대강 나타냈다. 페즈 모자는 19세기 것이라 쓰지 않았다. */
+const D = Draw;
+const LOOK = {
+  mus: {n: '무슬림 상인', c: '무슬림', look: {hat: 'turban', hatColor: '#f6f2e6', coat: 'caftan', robe: '#2a6a5a', trim: '#e8b850', sash: '#8a3a1a', beard: 'long', skin: '#e0b088'}},
+  gre: {n: '그리스 정교회 선주', c: '그리스 정교회', look: {hat: 'kalpak', hatColor: '#2a3a6a', coat: 'caftan', robe: '#3a3a4a', trim: '#c9a14a', sash: '#6a2a2a', beard: 'long', skin: '#f0c8a0'}},
+  arm: {n: '아르메니아 비단 상인', c: '아르메니아 교회', look: {hat: 'kalpak', hatColor: '#4a2a2a', coat: 'caftan', robe: '#6a4a2a', trim: '#e8dcc0', sash: '#2a5a3a', beard: 'short', skin: '#e8b890'}},
+  jew: {n: '유대 의사', c: '유대교', look: {hat: 'kalpak', hatColor: '#c8a030', coat: 'caftan', robe: '#4a3a5a', trim: '#e8dcc0', sash: '#3a3a3a', beard: 'long', skin: '#eec4a0'}},
+  jan: {n: '예니체리', c: '무슬림(데브시르메 출신)', look: {hat: 'bork', coat: 'caftan', robe: '#8a2a2a', trim: '#e9b949', sash: '#2a3a6a', beard: 'short', skin: '#f0c8a0'}},
+  ven: {n: '베네치아 상인', c: '외국 상인', look: {hat: 'venice', coat: 'caftan', robe: '#5a2340', trim: '#e9b949', sash: '#2a2a2a', beard: 'short', skin: '#f4d0b0', hair: '#6a4a2a'}},
+  fra: {n: '프랑스 상인', c: '외국 상인(1569 특권)', look: {hat: 'brim', coat: 'tunic', robe: '#2a3a6a', trim: '#e8dcc0', sash: '#c0392b', beard: 'short', skin: '#f4d0b0', hair: '#8a5a2a'}},
+  aus: {n: '합스부르크 사절', c: '외국 사절', look: {hat: 'brim', hatColor: '#3a2a2a', coat: 'caftan', robe: '#1e1e2a', trim: '#e8dcc0', sash: '#c9a14a', beard: 'short', skin: '#f4d0b0', hair: '#6a4a2a'}}};
+const ITEM = {silk: {n: '부르사 비단', b: 120, ic: 'silk'}, spice: {n: '후추 · 계피', b: 80, ic: 'spice'}, carpet: {n: '아나톨리아 양탄자', b: 160, ic: 'carpet'}, tile: {n: '이즈니크 타일', b: 100, ic: 'tile'},
+  bread: {n: '빵', b: 20, ic: 'bread', narh: 1}, meat: {n: '양고기', b: 40, ic: 'meat', narh: 1}, coffee: {n: '예멘 커피', b: 70, ic: 'coffee'}, tulip: {n: '튤립 구근', b: 90, ic: 'tulip'}};
+const ACTS = [
+  {n: '1막 · 정복 뒤의 바자르', y: '1460~1480년대 · 메흐메트 2세', T: 100, goal: 680, who: ['mus', 'gre', 'arm', 'jew'], items: ['silk', 'spice', 'carpet'], gap: 6, disputes: [30, 64],
+    card: ['그랜드 바자르가 문을 열다', '<p>1453년 콘스탄티노폴리스를 차지한 <b>메흐메트 2세</b>는 도시를 다시 일으키려 여러 곳의 사람을 불러 모으고 큰 시장(베데스텐)을 세웠다. 그대는 바자르의 가게 주인!</p><p>손님은 무슬림, 그리스 정교회, 아르메니아, 유대 공동체 사람들. <b>저울대 위 추를 끌어</b> 값을 부르고, 손님 <b>얼굴빛</b>을 보며 맞춰요. 손을 떼면 그 값을 불러요.</p><p>너무 싸면 손해, 너무 비싸면 손님이 화나서 가요. 공동체끼리의 <b>다툼</b>도 맡게 될 거예요.</p>']},
+  {n: '2막 · 입법자의 시장', y: '1550년대 · 쉴레이만 1세', T: 100, goal: 360, who: ['mus', 'gre', 'jew', 'jan', 'arm'], items: ['bread', 'meat', 'tile', 'silk'], gap: 5.5, narh: 1,
+    card: ['카누니 — 정한 값(나르흐)', '<p>오스만은 <b>쉴레이만 1세</b>를 ‘카누니(입법자)’라 불렀다(유럽에서는 ‘대제’). 법을 가다듬은 술탄의 시장에서는 <b>시장 감독관(무흐타십)</b>이 저울을 살피고, 빵 · 고기 같은 생필품은 <b>정한 값(나르흐)</b>보다 비싸게 팔 수 없다.</p><p>생필품의 저울에는 <b>붉은 선</b> — 감독관이 지나갈 때 넘겨 팔면 벌금! 술탄의 상비군 <b>예니체리</b>도 빵을 사러 온다.</p>']},
+  {n: '3막 · 커피와 튤립', y: '1555년 뒤 · 갈라타', T: 100, goal: 750, who: ['mus', 'ven', 'fra', 'aus', 'gre', 'arm'], items: ['coffee', 'tulip', 'silk', 'spice', 'bread'], gap: 5, narh: 1, tariff: 1,
+    card: ['커피하우스와 바다 건너 상인', '<p>1555년 무렵 이스탄불에 <b>커피하우스</b>가 생겨 사람들이 모여 이야기했다. 오스만에서 사랑받던 <b>튤립</b>은 합스부르크 사절을 거쳐 유럽으로 건너갔다.</p><p>오스만은 아시아와 유럽을 잇는 길목을 쥐고 <b>관세</b>로 이익을 얻었다. 베네치아 · 프랑스(1569 통상 특권) 상인에게 팔면 값의 일부가 <b>술탄의 금고</b>로 가요 — 그만큼 더 받아야 남아요.</p>']}];
+const DISPUTES = [
+  {q: '그리스 정교회 신자 두 집안이 <b>혼인 · 지참금</b> 문제로 다툰다. 어디로 보낼까?', o: ['그리스 정교회 총대주교(공동체 지도자)', '카디(이슬람 재판관) 법정', '술탄의 궁전'], a: 0, ex: '혼인 · 상속 · 교육 같은 공동체 안의 일은 <b>공동체가 스스로</b> 처리했다. 공동체 지도자가 술탄 정부에 책임을 졌다(밀레트).'},
+  {q: '유대 상인과 무슬림 상인이 <b>빌려준 돈</b> 때문에 다툰다. 어디로 보낼까?', o: ['유대 공동체의 랍비', '카디(이슬람 재판관) 법정', '그냥 둘이 싸우게 둔다'], a: 1, ex: '서로 다른 공동체 — 특히 무슬림이 낀 다툼은 <b>카디 법정</b>에서 다루었다. 비무슬림도 스스로 카디 법정을 찾기도 했다.'},
+  {q: '아르메니아 사람들이 공동체 <b>학교와 교회</b>를 꾸리려 한다. 누가 맡을까?', o: ['아르메니아 공동체가 스스로', '예니체리 장교', '무슬림 이맘'], a: 0, ex: '비무슬림은 <b>지즈야</b>를 내고, 대신 자기 신앙 · 학교 · 교회를 공동체 안에서 꾸렸다. 모두 개종시킨 것이 아니다.'}];
+const ME = {hat: 'turban', hatColor: '#f6f2e6', coat: 'caftan', robe: '#c0392b', trim: '#f0c050', sash: '#1e5a8a', beard: 'short', skin: '#e8b890', prop: 'scale', face: 'happy'};
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-bazaar', theme: 'iznik', immersive: true, dark: true, back: '../index.html#u4',
+  title: '이스탄불 시장 협상', unit: '역사① 4단원 5차시 · 오스만 제국',
+  lead: '16세기 이스탄불 그랜드 바자르의 가게 주인이 되어 저울 추를 끌어 값을 부르고, 손님 얼굴빛을 읽으며 흥정해요. 여러 공동체(밀레트) · 정한 값(나르흐) · 관세가 시장의 규칙이에요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['어서 오시오, 바자르에서 제일 정직한 가게라오!', '값은 저울 추로 부르지 — 손님 얼굴을 잘 보게.', '빵값은 감독관이 정해 두었으니 조심하고!'],
+    symbols: ['☪', '✡', '☦', '₳', 'آقچه', '☕', '🌷', '⚖']},
+  modes: [{key: 'story', name: '바자르의 세 시대', desc: '메흐메트 2세 → 쉴레이만 → 커피와 튤립', icon: '⚖️'}, {key: 'rush', name: '장날', desc: '끝없는 손님 · 셋이 화나서 가면 끝', icon: '🧺'}],
+  howto: ['손님이 오면 <b>저울대 위 추를 끌어</b> 값을 정해요. 끄는 동안 손님 <b>얼굴</b>이 바뀌어요(웃음 → 생각 → 걱정 → 깜짝).', '손을 <b>떼면</b> 그 값을 불러요. 받아들이거나, 값을 깎아 되부르거나(<b>수락</b> 단추), 화나서 가요.', '판 값 − 사 온 값 = 이익. 줄 선 손님도 기다려요(참을성).', '생필품(빵 · 고기)은 <b>붉은 선(나르흐)</b>을 넘기면 감독관에게 벌금. 외국 상인에게 팔면 <b>관세</b>가 빠져요.'],
+  recap: '<b>오스만 제국</b>(1299~1922): 아나톨리아에서 일어나 큰 대포로 <b>1453년 콘스탄티노폴리스</b>를 차지하고 이스탄불로 삼았다(성 소피아 성당 → 아야소피아 모스크). 발칸 · 서아시아 · 북아프리카까지 다스렸다.<br><b>다양한 사람을 다스리는 법</b>: 발칸 크리스트교도 소년을 뽑아 키운 <b>예니체리</b>(데브시르메) — 강제였지만 재상까지 오른 사람도 있었다. 비무슬림은 지즈야를 내고 종교 공동체별로 혼인 · 상속 · 교육을 스스로 처리했다(<b>밀레트</b> — 19세기에 정리되었다는 연구도 있다).<br><b>쉴레이만 1세</b>: 땅이 가장 넓었던 때, 법을 가다듬어 ‘카누니(입법자)’ — 유럽에서는 ‘대제’. 1529년 빈 포위, 프랑스와는 손잡음(종교만으로 편이 갈리지 않음).<br><b>교역</b>: 아시아와 유럽을 잇는 길목을 차지해 관세로 이익, 16세기 커피하우스, 유럽으로 건너간 튤립. ‘오스만이 길을 막아 유럽이 바다로 나갔다’는 설명은 지나치게 단순하다는 비판이 많다.',
+  startLabel: '가게 문 열기'
+});
+/* ---------- 상태 ---------- */
+let G = null, cid = 0;
+const ui = app.el('div', {class: 'bz-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'bz-hud'}); ui.appendChild(hud);
+const say = app.el('div', {class: 'bz-say'}); ui.appendChild(say);
+const act = app.el('div', {class: 'bz-act'}); act.innerHTML = '<button type="button" class="acc" id="bzAcc" hidden>수락<small>되부른 값에 팔기</small></button>'; ui.appendChild(act);
+const ev = app.el('div', {class: 'bz-ev', hidden: ''}); ui.appendChild(ev);
+[ev, act].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+act.querySelector('#bzAcc').onclick = () => accept();
+let sayT = 0; function tell(m, k, s){ say.innerHTML = m; say.className = 'bz-say on ' + (k || ''); sayT = s || 3.2; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 160}, o))); pimgC.set(key, im); } return im; }
+function newGame(mode){ G = {mode, n: 0, total: 0, log: [], over: false, pause: true, retry: 0, angryAll: 0, fines: 0, tariff: 0, disp: 0}; startAct(0); }
+function startAct(i){ const A = G.mode === 'rush' ? Object.assign({}, ACTS[2], {n: '장날', y: '1560년대 · 이스탄불', T: 1e9, goal: 0, gap: 5}) : ACTS[i]; G.n = i; G.A = A;
+  Object.assign(G, {t: 0, money: 0, cur: null, q: [], next: 1.5, price: 0, drag: false, counter: null, fx: [], angry: 0, mt: {on: false, t: 9 + Math.random() * 6, x: -.2}, dq: (A.disputes || []).slice(), deals: 0});
+  buildSide(); renderHud(); card(G.mode === 'rush' ? '장날 — 끝없는 손님' : `${A.n} · ${A.card[0]}`, G.mode === 'rush' ? '<p>바자르의 장날! 손님이 끝없이 와요. 화가 나서 간 손님이 <b>셋</b>이면 끝 — 생필품의 정한 값과 관세도 잊지 마요.</p>' : A.card[1], ME); }
+function card(t, html, look, next, ups, upFn){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${ups ? `<div class="ups">${ups.map((u, k) => `<button type="button" class="bz-up" data-k="${k}"><b>${u}</b></button>`).join('')}</div>` : ''}</div>${ups ? '' : '<button type="button" class="ok" id="bzOk">계속</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (ups) ev.querySelectorAll('.bz-up').forEach(b => b.onclick = () => { app.sfx.click(); upFn(+b.dataset.k); }); else { const ok = ev.querySelector('#bzOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* ---------- 손님 ---------- */
+function spawn(){ const A = G.A, w = A.who[Math.floor(Math.random() * A.who.length)], L = LOOK[w]; let it = A.items[Math.floor(Math.random() * A.items.length)];
+  if (w === 'jan' && Math.random() < .7) it = 'bread'; if (w === 'aus') it = 'tulip'; if ((w === 'ven' || w === 'fra') && it === 'bread') it = 'silk';
+  const I = ITEM[it], foreign = w === 'ven' || w === 'fra' || w === 'aus', hot = (it === 'coffee' || it === 'tulip') ? 1.15 : 1, M = Math.round(I.b * (I.narh ? 1.1 + Math.random() * .4 : (1 + Math.random() * .4) * hot * (foreign ? 1.12 : 1)));
+  G.q.push({id: ++cid, w, it, M, pat: 1, tries: 0, foreign, in: 0, poker: (Math.random() - .5) * .16}); }
+const cost = c => Math.round(ITEM[c.it].b * .6), narhP = c => Math.round(ITEM[c.it].b * 1.1), pMax = c => Math.round(ITEM[c.it].b * 2.2);
+function faceFor(c, p){ const r = p / (c.M * (1 + (c.poker || 0)));   /* 손님마다 얼굴빛이 조금 일찍 · 늦게 바뀜 */ return r <= .8 ? 'happy' : r <= 1 ? 'smile' : r <= 1.15 ? 'focus' : r <= 1.35 ? 'worry' : 'wow'; }
+function offer(){ const c = G.cur; if (!c || G.pause || c.out) return; const p = Math.round(G.price), r = p / c.M; c.tries++; G.counter = null; act.querySelector('#bzAcc').hidden = true;
+  if (r <= 1) return sell(c, p);
+  if (r > 1.35) { leave(c, '“말도 안 되는 값이오!” — 화가 나서 가 버렸다', 'bad'); return; }
+  c.pat -= .18; const cv = Math.round(c.M * (.7 + Math.random() * .12) + (c.tries - 1) * c.M * .05); G.counter = Math.min(cv, c.M); act.querySelector('#bzAcc').hidden = false; app.sfx.tick();
+  tell(`${LOOK[c.w].n}: “${p}악체는 비싸오. <b>${G.counter}악체</b>면 사겠소.” — 수락하거나 다시 불러요`); }
+function accept(){ const c = G.cur; if (!c || G.counter == null || G.pause) return; sell(c, G.counter); }
+function sell(c, p){ const A = G.A, I = ITEM[c.it]; let gain = p - cost(c), note = '';
+  if (A.narh && I.narh && p > narhP(c)) { const caught = G.mt.on || Math.random() < .25; if (caught) { const fine = (p - narhP(c)) * 3 + 10; gain -= fine; G.fines += fine; note = ` · <b>무흐타십: 정한 값(${narhP(c)})을 넘겼다! 벌금 ${fine}</b>`; app.sfx.bad(); G.fx.push({txt: `벌금 −${fine}`, t: 0, life: 1.6, col: '#ffb0a0'}); } }
+  if (A.tariff && c.foreign) { const tx = Math.round(p * .05); gain -= tx; G.tariff += tx; note += ` · 관세 ${tx} → 술탄의 금고`; }
+  G.money += gain; G.deals++; G.counter = null; act.querySelector('#bzAcc').hidden = true; c.out = 'sold'; c.face = 'happy'; c.ot = 0; G.fx.push({txt: `${gain >= 0 ? '+' : ''}${gain}`, t: 0, life: 1.3, col: gain >= 0 ? '#ffe08a' : '#ffb0a0'});
+  tell(`${ITEM[c.it].n} ${p}악체에 팔았다 (이익 ${gain})${note}`, gain > 0 ? 'good' : 'bad', note ? 4.5 : 2.6); if (!note.includes('벌금')) app.sfx.ok(); renderHud(); }
+function leave(c, msg, k){ c.out = 'angry'; c.face = 'worry'; c.ot = 0; G.angry++; G.angryAll++; G.counter = null; act.querySelector('#bzAcc').hidden = true; tell(`${LOOK[c.w].n}: ${msg}`, k || 'bad'); app.sfx.bad(); renderHud(); }
+/* ---------- 흐름 ---------- */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'bz-say'; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); if (G.pause) return; G.t += dt; const A = G.A;
+  const gap = G.mode === 'rush' ? Math.max(2.6, A.gap - G.t / 50) : A.gap; if ((G.next -= dt) <= 0 && G.t < A.T - 8) { G.next = gap * (.75 + Math.random() * .5); if (G.q.length < 3) spawn(); }
+  if (!G.cur && G.q.length) { G.cur = G.q.shift(); G.cur.in = 0; G.price = ITEM[G.cur.it].b * (.9 + Math.random() * .3); G.counter = null; act.querySelector('#bzAcc').hidden = true; renderHud(); }
+  const c = G.cur; if (c) { c.in = Math.min(1, c.in + dt * 2.5); if (!c.out) { c.pat -= dt / 16; if (c.pat <= 0) leave(c, '“너무 오래 기다렸소!” — 가 버렸다'); } else if ((c.ot += dt) > .9) { G.cur = null; } }
+  G.q.forEach(w => { w.pat -= dt / 34; }); const gone = G.q.filter(w => w.pat <= 0); if (gone.length) { G.q = G.q.filter(w => w.pat > 0); gone.forEach(w => { G.angry++; G.angryAll++; tell(`줄 서 있던 ${LOOK[w.w].n}이(가) 기다리다 갔다`, 'bad'); }); }
+  if (A.narh) { const m = G.mt; m.t -= dt; if (m.on) { m.x += dt / 9; if (m.x > 1.2) { m.on = false; m.t = 10 + Math.random() * 8; } } else if (m.t <= 0) { m.on = true; m.x = -.2; tell('시장 감독관(<b>무흐타십</b>)이 저울을 살피며 지나간다!'); } }
+  if (G.mode !== 'rush' && G.dq.length && G.t >= G.dq[0] && !G.cur) { G.dq.shift(); dispute(); return; }
+  if (G.mode === 'rush') { if (G.angry >= 3) return endAct(); } else if (G.t >= A.T && !G.cur) return endAct(); else if (G.t >= A.T + 10) return endAct();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function dispute(){ const D0 = DISPUTES[G.disp % DISPUTES.length]; G.disp++; const ord = D0.o.map((_, i) => i).sort(() => Math.random() - .5);
+  card('바자르의 다툼', `<p>${D0.q}</p>`, LOOK.mus.look, null, ord.map(i => D0.o[i]), k => { const ok = ord[k] === D0.a; if (ok) { G.money += 30; G.disOk = (G.disOk || 0) + 1; } else G.money = Math.max(0, G.money - 10);
+    card(ok ? '바르게 보냈다 — 이웃의 믿음 +30' : '다른 곳이 맞았다 — 믿음 −10', `<p>${D0.ex}</p>`, LOOK.mus.look); renderHud(); }); }
+function endAct(){ G.pause = true; G.cur = null; const A = G.A;
+  if (G.mode === 'rush') { G.over = true; const n = G.money, stars = n >= 700 ? 3 : n >= 400 ? 2 : n >= 150 ? 1 : 0, prev = app.store.get('m1-bazaar:best-rush', 0); if (n > prev) app.store.set('m1-bazaar:best-rush', n);
+    return app.finish({stars, best: `장날 ${n}악체`, bestValue: n, title: stars >= 3 ? '바자르의 큰 상인' : stars >= 2 ? '단골이 많은 가게' : '손님이 등을 돌렸다', summary: `${Math.round(G.t)}초 · 이익 ${n}악체 · 판 횟수 ${G.deals} · 벌금 ${G.fines} · 관세 ${G.tariff}(최고 ${Math.max(prev, n)})<br>여러 공동체가 섞여 살던 이스탄불은 아시아와 유럽을 잇는 교역의 중심이었어요.`}); }
+  const win = G.money >= A.goal; G.log.push({n: A.n, money: G.money, win, angry: G.angry});
+  if (win) { app.sfx.win(); app.confetti(40); if (G.n < 2) return card(`${A.n} — 이익 ${G.money}악체`, `<p>목표 ${A.goal} · 판 횟수 ${G.deals} · 화나서 간 손님 ${G.angry}${G.fines ? ` · 벌금 모두 ${G.fines}` : ''}</p>`, ME, () => startAct(G.n + 1)); }
+  else if (!G.retry) { G.retry = 1; G.log.pop(); return card(`${A.n} — 이익이 모자랐다`, `<p>${G.money} / 목표 ${A.goal}악체 · 화나서 간 손님 ${G.angry}.</p><p>${G.n === 1 ? '빵 · 고기는 붉은 선(정한 값)을 넘기지 마요 — 감독관이 지나갈 때는 특히!' : G.n === 2 ? '외국 상인은 관세가 빠지니 조금 더 불러도 돼요. 커피 · 튤립은 인기가 많아요.' : '손님 얼굴이 웃으면 조금 더, 걱정하면 조금 덜. 되부른 값을 수락해도 이익이 나요.'}</p><p>한 번 더 해 볼 수 있어요.</p>`, ME, () => startAct(G.n)); }
+  finish(); }
+function finish(){ G.over = true; const won = G.log.filter(l => l.win).length; G.total = G.log.reduce((a, l) => a + l.money, 0); const stars = won >= 3 && !G.retry ? 3 : won >= 3 ? 2 : won ? 1 : 0, prev = app.store.get('m1-bazaar:best-story', 0); if (G.total > prev) app.store.set('m1-bazaar:best-story', G.total);
+  setTimeout(() => app.finish({stars, best: `세 시대 ${G.total}악체`, bestValue: G.total, title: won >= 3 ? '이스탄불 바자르의 큰 상인' : won ? '흥정을 해 냈다' : '가게를 접었다', summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.win ? '✔' : '✘'} ${l.money}`).join(' · ')} · 다툼 바르게 ${G.disOk || 0}/${G.disp} · 벌금 ${G.fines} · 관세 ${G.tariff}<br>여러 공동체가 스스로 일을 처리하고(밀레트), 법으로 시장을 살피고(카누니 · 나르흐), 교역로의 관세로 부유했던 오스만.`}), 400); }
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G) return; const A = G.A, c = G.cur;
+  hud.innerHTML = `<span><b>${A.n}</b> ${A.y}</span><span>이익 <b>${G.money}</b>${A.goal ? ` / ${A.goal}` : ''} 악체</span>${G.mode === 'rush' ? `<span>화나서 간 손님 ${G.angry}/3</span>` : `<span>남은 때 <b>${Math.max(0, Math.ceil(A.T - G.t))}</b>초</span>`}${c ? `<span>${LOOK[c.w].c} · ${ITEM[c.it].n} (사 온 값 ${cost(c)})</span>` : ''}`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 시장의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>밀레트</b>: 비무슬림 공동체는 지즈야를 내고 혼인 · 상속 · 교육을 스스로. 공동체가 다른 다툼은 카디 법정.</li>${G.n >= 1 || G.mode === 'rush' ? '<li><b>나르흐</b>: 빵 · 고기는 정한 값보다 비싸게 못 판다 — 무흐타십(시장 감독관).</li><li><b>예니체리</b>: 데브시르메로 뽑힌 술탄의 상비군.</li>' : '<li>1453년 정복 뒤 메흐메트 2세가 바자르(베데스텐)를 세웠다.</li>'}${G.n >= 2 || G.mode === 'rush' ? '<li><b>관세</b>: 외국 상인(베네치아 · 프랑스)의 거래 일부는 술탄의 금고로.</li><li>커피하우스(1555 무렵) · 유럽으로 간 튤립.</li>' : ''}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">값 · 손님의 마음 · 벌금 · 관세율은 게임용이에요. ‘밀레트 제도’는 19세기에 정리되었다는 연구도 있고, 비무슬림도 카디 법정을 쓸 수 있었어요. 공동체마다 다른 옷차림 규정은 모자 색으로만 대강 나타냈어요(페즈 모자는 19세기 것이라 쓰지 않았어요).</p>'); }
+/* ---------- 그리기 ---------- */
+let LY = null;
+function layout(w, h){ const por = h > w * 1.05, barY = h - (por ? 150 : 118), bx0 = por ? 26 : Math.max(40, w * .18), bx1 = por ? w - 26 : Math.min(w - 40, w * .82 - (por ? 0 : 60)); LY = {por, barY, bx0, bx1, cx: por ? w * .5 : w * .42, fy: barY - (por ? 300 : 330), fh: por ? 230 : 270}; }
+const pToX = (c, p) => LY.bx0 + (LY.bx1 - LY.bx0) * D.clamp(p / pMax(c), 0, 1), xToP = (c, x) => D.clamp((x - LY.bx0) / (LY.bx1 - LY.bx0), 0, 1) * pMax(c);
+function tile(g, x, y, s, k){ g.fillStyle = '#fbfaf4'; g.fillRect(x, y, s, s); g.strokeStyle = 'rgba(20,40,74,.35)'; g.lineWidth = 1; g.strokeRect(x, y, s, s); const c = x + s / 2, m = y + s / 2;
+  g.fillStyle = '#1e4a9a'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.ellipse(c + Math.cos(a) * s * .26, m + Math.sin(a) * s * .26, s * .1, s * .05, a, 0, 7); } g.fill();
+  g.fillStyle = k % 2 ? '#40b0a8' : '#d8483a'; g.beginPath(); g.arc(c, m, s * .12, 0, 7); g.fill(); g.fillStyle = '#40b0a8'; [[0, 0], [s, 0], [0, s], [s, s]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx, y + dy, s * .14, 0, 7); g.fill(); }); }
+function bazaar(g, w, h, t){ g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h);
+  /* 둥근 천장 줄 */ const n = Math.ceil(w / 260) + 1; for (let k = 0; k < n; k++) { const x = k * 260 - 40; g.fillStyle = k % 2 ? '#d8c8a4' : '#ccb894'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 260, 0); g.lineTo(x + 260, h * .34); g.quadraticCurveTo(x + 130, h * .02, x, h * .34); g.closePath(); g.fill();
+    for (let j = 0; j < 9; j++) { const a = Math.PI + j / 8 * Math.PI; g.fillStyle = j % 2 ? '#c0392b' : '#f8f6f0'; g.beginPath(); g.arc(x + 130 + Math.cos(a) * 128, h * .34 + Math.sin(a) * h * .3, 7, 0, 7); g.fill(); }   /* 붉고 흰 홍예돌 */
+    g.strokeStyle = '#8a6a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 130, 0); g.lineTo(x + 130, h * .12); g.stroke(); const ly = h * .12 + Math.sin(t * 1.3 + k) * 2; g.fillStyle = '#c9a14a'; g.beginPath(); g.moveTo(x + 118, ly); g.lineTo(x + 142, ly); g.lineTo(x + 136, ly + 22); g.lineTo(x + 124, ly + 22); g.closePath(); g.fill(); D.glow(g, x + 130, ly + 14, 46, '255,210,120', .35); }   /* 매단 등 */
+  /* 벽 타일 띠 */ const ty = h * .36, ts = Math.max(26, Math.min(40, w / 26)); for (let x = 0, k = 0; x < w; x += ts, k++) { tile(g, x, ty, ts, k); tile(g, x, ty + ts, ts, k + 1); }
+  /* 선반 · 물건 */ const sy = ty + ts * 2 + 8; g.fillStyle = '#6a4a2a'; g.fillRect(0, sy, w, h - sy); g.fillStyle = '#7a5a36'; for (let r = 0; r < 3; r++) g.fillRect(0, sy + 34 + r * 46, w, 6);
+  const items = Object.keys(ITEM); for (let r = 0; r < 3; r++) for (let x = 20 + r * 14, k = 0; x < w; x += 70, k++) itemIcon(g, items[(k + r * 3) % items.length], x, sy + 30 + r * 46, 13);
+  /* 계산대 */ g.fillStyle = '#5a3a20'; g.fillRect(0, LY.barY - 40, w, h - LY.barY + 40); g.fillStyle = '#7a5030'; g.fillRect(0, LY.barY - 40, w, 8); }
+function itemIcon(g, k, x, y, r){ g.save(); g.translate(x, y); g.strokeStyle = '#2a1a10'; g.lineWidth = 1.2;
+  if (k === 'silk') { ['#c0392b', '#e8b850', '#2a6a9a'].forEach((c, i) => { g.fillStyle = c; D.rr(g, -r + i * r * .5, -r * .8 - i * 3, r * 1.4, r * 1.6, 3); g.fill(); g.stroke(); }); }
+  else if (k === 'spice') { g.fillStyle = '#c9a070'; g.beginPath(); g.moveTo(-r, r * .8); g.quadraticCurveTo(-r * 1.1, -r * .6, 0, -r * .7); g.quadraticCurveTo(r * 1.1, -r * .6, r, r * .8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#7a3a1a'; g.beginPath(); g.ellipse(0, -r * .6, r * .8, r * .3, 0, 0, 7); g.fill(); }
+  else if (k === 'carpet') { g.fillStyle = '#9a2a2a'; g.fillRect(-r * 1.2, -r * .8, r * 2.4, r * 1.6); g.strokeRect(-r * 1.2, -r * .8, r * 2.4, r * 1.6); g.strokeStyle = '#e8b850'; g.strokeRect(-r * .9, -r * .55, r * 1.8, r * 1.1); g.fillStyle = '#1e3a6a'; g.beginPath(); g.moveTo(0, -r * .4); g.lineTo(r * .5, 0); g.lineTo(0, r * .4); g.lineTo(-r * .5, 0); g.fill(); }
+  else if (k === 'tile') { tile(g, -r, -r, r * 2, 1); }
+  else if (k === 'bread') { g.fillStyle = '#d8a050'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0d090'; g.beginPath(); g.arc(0, 0, r * .45, 0, 7); g.fill(); g.fillStyle = '#2a1a10'; for (let i = 0; i < 6; i++) { const a = i; g.fillRect(Math.cos(a) * r * .7, Math.sin(a) * r * .7, 1.5, 1.5); } }   /* 깨 뿌린 고리 빵(시미트) */
+  else if (k === 'meat') { g.fillStyle = '#c0504a'; g.beginPath(); g.ellipse(0, 0, r, r * .7, -.3, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f6eee0'; g.beginPath(); g.arc(r * .7, -r * .4, r * .25, 0, 7); g.fill(); g.stroke(); }
+  else if (k === 'coffee') { g.fillStyle = '#b08030'; g.beginPath(); g.moveTo(-r * .6, r); g.lineTo(-r * .4, -r * .3); g.lineTo(r * .4, -r * .3); g.lineTo(r * .6, r); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-r * .4, -r * .3); g.lineTo(-r * .2, -r); g.lineTo(r * .9, -r * .9); g.stroke(); g.fillStyle = '#3a2010'; g.beginPath(); g.ellipse(0, -r * .3, r * .4, r * .1, 0, 0, 7); g.fill(); }   /* 제즈베(커피 주전자) */
+  else if (k === 'tulip') { g.strokeStyle = '#2a7a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, r); g.lineTo(0, -r * .2); g.stroke(); g.fillStyle = '#d8283a'; g.strokeStyle = '#2a1a10'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-r * .55, -r * .2); g.lineTo(-r * .6, -r * 1.1); g.lineTo(-r * .2, -r * .7); g.lineTo(0, -r * 1.2); g.lineTo(r * .2, -r * .7); g.lineTo(r * .6, -r * 1.1); g.lineTo(r * .55, -r * .2); g.quadraticCurveTo(0, r * .2, -r * .55, -r * .2); g.fill(); g.stroke(); }
+  g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000; bazaar(g, w, h, t);
+  /* 줄 선 손님 */ G.q.slice(0, 3).forEach((c, i) => { const fh = LY.fh * .55, x = LY.por ? w * (.12 + i * .1) : w * (.74 + i * .09), y = LY.fy + LY.fh - fh - 10; g.globalAlpha = .9; g.drawImage(pimg(c.w + ':smile', Object.assign({face: 'smile'}, LOOK[c.w].look)), x - fh * .38, y, fh * 200 / 262, fh); g.globalAlpha = 1; g.strokeStyle = c.pat > .4 ? '#9be3b5' : '#ff7a5a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 6, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.pat); g.stroke(); });
+  /* 감독관 */ if (G.A.narh && G.mt.on) { const mx = w * G.mt.x, fh = LY.fh * .7; g.drawImage(pimg('mt', {hat: 'turban', hatColor: '#ffffff', coat: 'caftan', robe: '#1e3a6a', trim: '#e8b850', sash: '#c0392b', beard: 'long', face: 'focus', prop: 'scale'}), mx - fh * .38, LY.fy + LY.fh - fh - 30, fh * 200 / 262, fh); D.text(g, '무흐타십(시장 감독관)', mx, LY.fy + LY.fh - fh - 40, {size: 13, weight: 900, color: '#fff', stroke: '#c0392b', strokeW: 4}); }
+  /* 손님 */ const c = G.cur; if (c) { const face = c.face && c.out ? c.face : faceFor(c, G.price), im = pimg(c.w + ':' + face, Object.assign({}, LOOK[c.w].look, {face, pose: c.out === 'sold' ? 'cheer' : 'stand'})), fh = LY.fh, slide = c.out ? -Math.min(1, c.ot / .9) * 80 : (1 - c.in) * 60;
+    g.globalAlpha = c.out ? Math.max(0, 1 - c.ot / .9) : c.in; g.drawImage(im, LY.cx - fh * .38 + slide, LY.fy, fh * 200 / 262, fh); g.globalAlpha = 1;
+    const bx = LY.por ? w - 180 : Math.min(w - 180, LY.cx + fh * .45), by = LY.por ? LY.fy - 26 : LY.fy + 20; { g.fillStyle = 'rgba(251,250,244,.96)'; D.rr(g, bx, by, 170, 64, 10); g.fill(); g.strokeStyle = '#14284a'; g.lineWidth = 2; g.stroke(); itemIcon(g, c.it, bx + 30, by + 34, 15); D.text(g, ITEM[c.it].n, bx + 104, by + 22, {size: 13.5, weight: 700, color: '#14284a'}); D.text(g, LOOK[c.w].c, bx + 104, by + 44, {size: 11.5, color: '#4a4a5a'}); }
+    g.strokeStyle = c.pat > .4 ? '#9be3b5' : '#ff7a5a'; g.lineWidth = 5; g.beginPath(); g.arc(LY.cx, LY.fy - 8, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, c.pat)); g.stroke();
+    /* 저울대 */ const y = LY.barY, x0 = LY.bx0, x1 = LY.bx1; g.fillStyle = '#c9a14a'; D.rr(g, x0 - 10, y - 7, x1 - x0 + 20, 14, 7); g.fill(); g.strokeStyle = '#2a1a10'; g.lineWidth = 2; g.stroke();
+    for (let k = 0; k <= 10; k++) { const xx = x0 + (x1 - x0) * k / 10; g.strokeStyle = '#5a3a10'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xx, y + 7); g.lineTo(xx, y + 14); g.stroke(); if (k % 2 === 0) D.text(g, String(Math.round(pMax(c) * k / 10)), xx, y + 26, {size: 11.5, weight: 700, color: '#f8f6f0'}); }
+    const cxp = pToX(c, cost(c)); g.fillStyle = 'rgba(20,40,74,.85)'; g.fillRect(cxp - 1.5, y - 22, 3, 30); D.text(g, '사 온 값', cxp, y - 30, {size: 11.5, weight: 700, color: '#14284a', stroke: '#f8f6f0', strokeW: 3});
+    if (G.A.narh && ITEM[c.it].narh) { const nx = pToX(c, narhP(c)); g.fillStyle = '#d8283a'; g.fillRect(nx - 2, y - 26, 4, 36); D.text(g, `정한 값 ${narhP(c)}`, nx, y - 34, {size: 12, weight: 900, color: '#fff', stroke: '#d8283a', strokeW: 4}); }
+    if (G.counter != null) { const qx = pToX(c, G.counter); g.fillStyle = 'rgba(64,176,168,.85)'; g.beginPath(); g.moveTo(qx, y - 10); g.lineTo(qx - 9, y - 26); g.lineTo(qx + 9, y - 26); g.closePath(); g.fill(); D.text(g, `되부름 ${G.counter}`, qx, y + 44, {size: 12.5, weight: 900, color: '#40b0a8', stroke: '#14284a', strokeW: 4}); }
+    /* 추(값) */ const px = pToX(c, G.price); g.strokeStyle = '#2a1a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, y - 2); g.lineTo(px, y + 16); g.stroke(); const wg = g.createLinearGradient(px - 16, 0, px + 16, 0); wg.addColorStop(0, '#f0d890'); wg.addColorStop(.5, '#c9a14a'); wg.addColorStop(1, '#7a5a20'); g.fillStyle = wg; g.beginPath(); g.moveTo(px - 12, y + 16); g.lineTo(px + 12, y + 16); g.lineTo(px + 17, y + 44); g.lineTo(px - 17, y + 44); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(px, y + 12, 5, 0, 7); g.stroke();
+    D.text(g, `${Math.round(G.price)}악체`, px, y - (G.A.narh && ITEM[c.it].narh ? 54 : 30) - 10, {size: 18, weight: 900, color: '#fff', stroke: '#14284a', strokeW: 5}); if (!G.drag && !c.out && G.t % 2 < 1) D.text(g, '◀ 끌어서 값 정하기 ▶', px, y + 62, {size: 12, weight: 700, color: '#f8f6f0'}); }
+  for (const f of G.fx) { g.globalAlpha = 1 - f.t / f.life; D.text(g, f.txt, LY.cx, LY.fy + 40 - f.t * 40, {size: 26, weight: 900, color: f.col || '#ffe08a', stroke: '#14284a', strokeW: 5}); g.globalAlpha = 1; } };
+/* ---------- 조작 ---------- */
+app.pointer({down(x, y){ if (!G || G.pause || !G.cur || G.cur.out || !LY) return; if (y > LY.barY - 70) { G.drag = true; G.price = Math.round(xToP(G.cur, x)); app.sfx.tick(); } },
+  move(x, y, dn){ if (!G || !G.drag || !dn || !G.cur) return; const np = Math.round(xToP(G.cur, x)); if (Math.abs(np - G.price) >= 1) { G.price = np; } },
+  up(){ if (!G || !G.drag) return; G.drag = false; offer(); }});
+addEventListener('keydown', e => { if (!G || G.pause || !G.cur) return; const st = Math.max(1, Math.round(pMax(G.cur) / 60)); if (e.key === 'ArrowLeft') G.price = Math.max(0, G.price - st); if (e.key === 'ArrowRight') G.price = Math.min(pMax(G.cur), G.price + st); if (e.key === ' ' || e.key === 'Enter') { offer(); e.preventDefault(); } if (e.key === 'a') accept(); });
+app.onStart = o => newGame(o.mode || 'story');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('story'); ev.hidden = true; G.pause = false; app._ag = 1; } if (!ev.hidden) { ev.hidden = true; G.pause = false; } app.step(1 / 60); const c = G.cur; if (c && !c.out) { G.price += ((c.M * .95) - G.price) * .02; c.at = (c.at || 0) + 1 / 60; if (c.at > 3) { offer(); } } if (G.t > 90) app._ag = 0; app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { app._ag = 0; newGame('story'); ev.hidden = true; G.pause = false; G.next = 999; G.q = []; G.cur = {id: ++cid, w: 'arm', it: 'silk', M: 150, pat: 1, tries: 0, in: 1}; G.price = 110; G.dq = []; } else if (G && !G.over) { G.next = 1; G.dq = (G.A.disputes || []).slice(); } };
+const atP = p => () => [pToX(G.cur, p), LY.barY + 30];
+app.demo = [
+  {say: '아르메니아 비단 상인이 <b>부르사 비단</b>을 사러 왔어요. 사 온 값은 72악체.', do: () => { G.cur.pat = 1; }, wait: 2400},
+  {say: '저울 추를 끌어 값을 올려 봐요 — 손님 얼굴이 <b>걱정</b>으로 바뀌면 너무 비싼 거예요.', drag: () => [atP(G.price)(), atP(190)()], ms: 1800, wait: 300, do: () => { G.cur.pat = 1; }},
+  {say: '비싸다며 <b>되부른 값</b>(청록 화살)을 말해요. 수락해도 되고, 다시 불러도 돼요.', do: () => { G.cur.pat = 1; }, wait: 2600},
+  {say: '이번엔 손님이 <b>웃는</b> 값까지 내려서 손을 떼요 — 팔았다!', drag: () => [atP(G.price)(), atP(146)()], ms: 1400, wait: 2000},
+  {say: '2막엔 빵 · 고기의 <b>정한 값(나르흐)</b>과 감독관, 3막엔 커피 · 튤립 · 외국 상인의 <b>관세</b>!', wait: 3000}];
+window.__bz = {get G(){ return G; }, offer, accept, cost, narhP, pMax, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#bzOk'); if (b) { b.click(); return true; } return false; }, pick: right => { const bs = [...document.querySelectorAll('.bz-up')]; if (!bs.length) return false; const q = DISPUTES[(G.disp - 1) % DISPUTES.length]; const b = bs.find(x => (x.textContent === q.o[q.a]) === right) || bs[0]; b.click(); return true; }};   /* 점검용 */
+</script>
+</body>
+</html>

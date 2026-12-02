@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 훈민정음 글자 블록</title>
+<meta name="description" content="떨어지는 자음·모음 블록을 훈민정음 제자 원리(가획·천지인·모아쓰기·8종성)대로 합쳐 낱말을 만드는 퍼즐 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.jm-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.jm-ui > *{pointer-events:auto}
+.jm-ctl{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px}
+.jm-ctl button{width:62px;height:54px;border:2px solid #0b1022;border-radius:12px;background:#f4efe2;color:#16213f;font:900 22px var(--f-body);box-shadow:0 4px 0 #0b1022;touch-action:none}
+.jm-ctl button.drop{background:#e3b94a;width:84px;font-size:15px}
+.jm-ctl button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1022}
+@media (pointer:fine) and (min-width:900px){.jm-ctl{display:none}}
+.jm-card{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,30,.55);padding:14px}
+.jm-card .box{max-width:540px;width:100%;background:#f4efe2;color:#16213f;border:3px solid #0b1022;border-radius:6px;box-shadow:0 0 0 6px #16213f,0 0 0 8px #e3b94a,0 14px 30px rgba(0,0,0,.4);padding:16px 18px;max-height:calc(100% - 24px);overflow:auto}
+.jm-card h3{margin:0 0 4px;font:900 23px var(--f-display);letter-spacing:1px}
+.jm-card .tag{display:inline-block;background:#c8402f;color:#fff;padding:1px 8px;font:700 12.5px var(--f-body);margin-bottom:6px;border-radius:3px}
+.jm-card p{margin:0 0 8px;line-height:1.6;font-size:15px}
+.jm-card .eg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.jm-card .eg span{border:2px solid #16213f;border-radius:6px;padding:2px 8px;font:700 17px var(--f-display);background:#fff}
+.jm-card button{display:block;margin:6px auto 0;border:3px solid #0b1022;background:#16213f;color:#f4efe2;font:900 17px var(--f-display);padding:8px 24px;border-radius:8px;box-shadow:0 4px 0 #0b1022;min-height:48px}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+.side table.oh{width:100%;border-collapse:collapse;font-size:13.5px}
+.side table.oh td{border-top:1px solid var(--board-3);padding:4px 3px}
+.side table.oh i{display:inline-block;width:12px;height:12px;border:1.5px solid #000;border-radius:3px;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 훈민정음 글자 블록 (역사② 4단원 3차시 · 9역11-01) — 떨어지는 블록 퍼즐 =====================
+   착안(원리만): 떨어지는 블록 퍼즐의 '쌓이는 압박·다음 조각 미리 보기·연쇄', 낱말 퍼즐의 '글자를 이어 낱말 만들기'.
+   역사(훈민정음 해례본) 지식이 곧 규칙:
+   · 자음 기본자 ㄱㄴㅁㅅㅇ은 발음 기관 모양을 본떴다. 획을 더하면(가획) ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ. ㄹ은 모양을 달리한 글자(이체자).
+   · 모음 기본자 ·(하늘)·ㅡ(땅)·ㅣ(사람). ·이 ㅣ 오른쪽이면 ㅏ, 왼쪽이면 ㅓ, ㅡ 위면 ㅗ, 아래면 ㅜ. 두 번이면 ㅑ·ㅕ·ㅛ·ㅠ.
+   · 모아쓰기: 자음이 세로 모음(ㅏㅓㅣ…) 왼쪽, 가로 모음(ㅗㅜㅡ…) 위에 오면 한 글자가 된다. 받침은 글자 아래.
+   · 8종성: 해례본 "ㄱㆁㄷㄴㅂㅁㅅㄹ 여덟 자만으로 받침을 쓰기에 넉넉하다" → 받침은 이 여덟 소리(ㆁ은 오늘날 ㅇ)만.
+   · 오방색: 해례본은 어금닛소리=나무(봄), 혓소리=불(여름), 입술소리=흙, 잇소리=쇠(가을), 목구멍소리=물(겨울)로 짝지었다 → 나무 청·불 적·흙 황·쇠 백·물 흑.
+   모형의 한계: 블록이 떨어지는 방식과 합쳐지는 순서는 게임을 위한 것이며, 실제 글자를 만든 과정이 아니다. 아래아(·)로 이루어진 옛 글자는 다루지 않는다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const DOT = 'ㆍ', YH = 'ㆆ';
+const compose = (c, v, j) => String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(j || ''));
+const split = ch => { const x = ch.charCodeAt(0) - 0xAC00; return [CHO[Math.floor(x / 588)], JUNG[Math.floor(x % 588 / 28)], JONG[x % 28]]; };
+const GAHOEK = {'ㄱ': 'ㅋ', 'ㄴ': 'ㄷ', 'ㄷ': 'ㅌ', 'ㅁ': 'ㅂ', 'ㅂ': 'ㅍ', 'ㅅ': 'ㅈ', 'ㅈ': 'ㅊ', 'ㅇ': YH, [YH]: 'ㅎ'};
+const BASE = {'ㅋ': ['ㄱ', 1], 'ㄷ': ['ㄴ', 1], 'ㅌ': ['ㄴ', 2], 'ㅂ': ['ㅁ', 1], 'ㅍ': ['ㅁ', 2], 'ㅈ': ['ㅅ', 1], 'ㅊ': ['ㅅ', 2], 'ㅎ': ['ㅇ', 2]};
+const VERT = 'ㅏㅑㅓㅕㅣ', HORI = 'ㅗㅛㅜㅠㅡ', JONG8 = 'ㄱㄴㄷㄹㅁㅂㅅㅇ';
+const VBASE = {'ㅏ': ['ㅣ', 1], 'ㅑ': ['ㅣ', 2], 'ㅓ': ['ㅣ', 1], 'ㅕ': ['ㅣ', 2], 'ㅗ': ['ㅡ', 1], 'ㅛ': ['ㅡ', 2], 'ㅜ': ['ㅡ', 1], 'ㅠ': ['ㅡ', 2]};
+/* 오방색: 소리 나는 곳 → 오행 → 색 */
+const GROUP = c => 'ㄱㅋ'.includes(c) ? 0 : 'ㄴㄷㅌㄹ'.includes(c) ? 1 : 'ㅁㅂㅍ'.includes(c) ? 2 : 'ㅅㅈㅊ'.includes(c) ? 3 : 4;
+const OBANG = [['#2f6fb0', '#fff', '어금닛소리', '나무·봄·청'], ['#c8402f', '#fff', '혓소리', '불·여름·적'], ['#e3b94a', '#2a1a05', '입술소리', '흙·황'], ['#f4f1ea', '#16213f', '잇소리', '쇠·가을·백'], ['#1b1b22', '#f4efe2', '목구멍소리', '물·겨울·흑']];
+const SHAPE = {'ㄱ': '혀뿌리가 목구멍을 막는 모양', 'ㄴ': '혀끝이 윗잇몸에 닿는 모양', 'ㅁ': '입 모양', 'ㅅ': '이 모양', 'ㅇ': '목구멍 모양', 'ㄹ': '혓소리를 달리 쓴 글자(이체자)'};
+
+/* 낱말(그림을 떠올리기 쉬운 쉬운 말, 쓸 수 있는 자모만) */
+const W1 = '달 별 산 물 불 비 눈 코 입 손 발 집 밥 문 강 말 소 길 옷 차 공 돈 몸 밤 봄 금 솜 줄 글 해'.split(' ').filter(w => ![...w].some(c => 'ㅐㅔ'.includes(split(c)[1])));
+const W2 = '나무 바다 하늘 사람 가방 자두 나비 거미 오리 우유 아기 고기 나라 다리 머리 허리 소리 모자 바지 치마 기차 도로 구두 두부 포도 하마 사자 여우 부모 누나 친구 마음 바람 구름 한글 정음 글자 바른 강물 하루 노을 아침 저녁 우리 마을 시장 학교 공부 우산 사과 오이 호수 노루 거북 두루미 고구마 바나나 라디오 토마토 피아노 아버지 어머니 무지개'.split(' ').filter(w => [...w].every(c => { const [a, v, j] = split(c); return 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.includes(v) && (!j || JONG8.includes(j)) && 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.includes(a); }));
+const DICT = new Set([...W1, ...W2]);
+const MISSIONS = [
+  {key: 'base', title: '첫째 과제 · 기본자', jamo: 'ㄱㄴㅁㅅㅇㄹ', vowels: 'ready', stroke: false, words: ['나무', '나라', '소리', '머리', '오리'], need: 4,
+    text: '자음 기본자 <b>ㄱ ㄴ ㅁ ㅅ ㅇ</b>은 소리 낼 때의 <b>발음 기관 모양</b>을 본떴다. 자음을 모음 <b>왼쪽</b>(ㅏ·ㅓ·ㅣ) 또는 <b>위</b>(ㅗ·ㅜ·ㅡ)에 떨어뜨리면 한 글자로 모인다.', eg: ['ㄱ = 혀뿌리', 'ㄴ = 혀끝', 'ㅁ = 입', 'ㅅ = 이', 'ㅇ = 목구멍']},
+  {key: 'stroke', title: '둘째 과제 · 획을 더하라(가획)', jamo: 'ㄱㄴㅁㅅㅇ', vowels: 'ready', stroke: true, words: ['바다', '하마', '포도', '치마', '기차', '자두', '코'], need: 4,
+    text: '소리가 세지면 <b>획을 더했다</b>. 금빛 <b>획</b> 조각을 자음 위에 떨어뜨리면 ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ.', eg: ['ㄱ+획 = ㅋ', 'ㄴ+획 = ㄷ', 'ㄷ+획 = ㅌ', 'ㅁ+획 = ㅂ', 'ㅇ+획+획 = ㅎ']},
+  {key: 'cji', title: '셋째 과제 · 하늘·땅·사람(천지인)', jamo: 'ㄱㄴㅁㅅㅇㄹ', vowels: 'cji', stroke: false, words: ['나무', '오리', '우유', '여우', '누나', '고기'], need: 4,
+    text: '모음은 <b>·(하늘) ㅡ(땅) ㅣ(사람)</b> 세 가지로 만든다. ·을 ㅣ <b>오른쪽</b>에 두면 ㅏ, <b>왼쪽</b>이면 ㅓ, ㅡ <b>위</b>면 ㅗ, ㅡ를 · 위에 덮으면 ㅜ. 두 번 더하면 ㅑ·ㅕ·ㅛ·ㅠ.', eg: ['ㅣ·= ㅏ', '·ㅣ = ㅓ', '·/ㅡ = ㅗ', 'ㅡ/· = ㅜ']},
+  {key: 'jong', title: '넷째 과제 · 받침과 8종성', jamo: 'ㄱㄴㅁㅅㅇㄹㄷㅂㅈㅎ', vowels: 'ready', stroke: false, words: ['한글', '정음', '강물', '마음', '바람', '구름', '산', '달'], need: 4,
+    text: '글자 <b>아래</b>에 자음이 오면 <b>받침</b>이 된다. 해례본은 <b>ㄱ ㆁ ㄷ ㄴ ㅂ ㅁ ㅅ ㄹ 여덟 자</b>면 받침으로 넉넉하다고 했다(8종성). 다른 자음은 받침이 되지 않는다!', eg: ['가/ㄴ = 간', '그/ㄹ = 글', '저/ㅇ = 정', 'ㅈ·ㅊ·ㅎ 받침 ✕']}
+];
+
+/* ---------- 앱 ---------- */
+const GUIDE = {hat: 'samo', coat: 'po', robe: '#2b3b6b', trim: '#e3b94a', sash: '#c8402f', face: 'happy', beard: 'short', prop: 'scroll'};
+const app = AppKit({
+  id: 'm2-jamo', theme: 'indigo', immersive: true, dark: true, back: '../index.html#u4',
+  title: '훈민정음 글자 블록', unit: '역사② 4단원 3차시 · 세종과 훈민정음',
+  lead: '1443년 세종은 백성이 쉽게 익혀 쓰도록 훈민정음을 만들었습니다. 떨어지는 자음·모음을 만든 원리대로 합쳐 낱말을 완성해요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 집현전 학사야. 해례본에 글자 만든 원리를 적었지!', '자음은 발음 기관을 본뜨고, 획을 더해 만들었어.', '모음은 하늘·땅·사람! 블록을 합쳐 낱말을 만들어 봐.'],
+    symbols: ['ㄱ', 'ㄴ', 'ㅁ', 'ㅅ', 'ㅇ', 'ㆍ', 'ㅡ', 'ㅣ']},
+  modes: [{key: 'mission', name: '세종의 과제', desc: '기본자 → 가획 → 천지인 → 8종성, 네 과제를 차례로', icon: '📘'},
+          {key: 'free', name: '끝없는 글자판', desc: '모든 원리를 섞어 점수를 겨룬다. 점점 빨라진다', icon: '♾️'}],
+  howto: ['← → 로 옮기고, ↓ 는 빨리, <b>스페이스</b>(또는 ⤓)는 바로 떨어뜨려요. 화면의 칸을 눌러도 그 칸으로 옮겨요.', '자음을 모음 <b>왼쪽</b>(ㅏ·ㅓ·ㅣ)이나 <b>위</b>(ㅗ·ㅜ·ㅡ)에 놓으면 한 글자가 돼요. 글자 <b>아래</b>에 자음이 있으면 받침.', '글자를 <b>왼쪽에서 오른쪽으로</b> 이어 낱말을 만들면 사라지며 점수! 위쪽 <b>오늘의 낱말</b>은 점수가 더 커요.', '블록이 맨 위까지 쌓이면 끝나요.'],
+  recap: '<b>훈민정음(1443년 창제, 1446년 반포)</b>: 세종은 "백성을 가르치는 바른 소리"를 만들었다. 『훈민정음 해례본』에 따르면 자음 기본자 ㄱㄴㅁㅅㅇ은 <b>발음 기관의 모양</b>을 본뜨고 소리가 세지면 <b>획을 더했으며</b>(가획), 모음은 <b>하늘(·)·땅(ㅡ)·사람(ㅣ)</b>을 본떠 합쳐 만들었다. 글자는 초성·중성·종성을 <b>모아 쓰고</b>, 받침은 8종성으로 넉넉하다고 했다. 해례본은 국보이자 유네스코 세계기록유산이다.<br><small>모형의 한계: 블록이 떨어지고 합쳐지는 방식은 게임을 위한 것입니다. 아래아(·)가 들어간 옛 글자와 ㆁ·ㅿ 같은 옛 자음은 다루지 않았습니다.</small>',
+  startLabel: '집현전으로!'
+});
+const S = app.S;
+
+/* ---------- 판 ---------- */
+const COLS = 7, ROWS = 12;
+let G = null;
+const ui = app.el('div', {class: 'jm-ui'}); app.stage.appendChild(ui);
+const ctl = app.el('div', {class: 'jm-ctl'}); ctl.innerHTML = '<button type="button" id="bL" aria-label="왼쪽">◀</button><button type="button" id="bD" aria-label="빨리">▼</button><button type="button" id="bR" aria-label="오른쪽">▶</button><button type="button" class="drop" id="bH" aria-label="바로 떨어뜨리기">⤓ 놓기</button>'; ui.appendChild(ctl);
+[['bL', () => shift(-1)], ['bR', () => shift(1)], ['bD', () => soft()], ['bH', () => hard()]].forEach(([id, f]) => { const b = ctl.querySelector('#' + id); let rep = null; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); if (id !== 'bH') rep = setInterval(f, 120); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearInterval(rep))); });
+let card = null;
+
+function newGame(mode){ G = {mode, mi: 0, score: 0, grid: [], cur: null, next: [], fallT: 0, speed: .85, over: false, fx: [], texts: [], targets: [], cleared: 0, combo: 0, lines: 0, seen: {}, face: 'smile', faceT: 0, paused: true, done: 0};
+  buildSide(); if (mode === 'mission') startMission(0); else { setupBoard(); G.targets = pickTargets(3); G.paused = false; spawn(); } }
+function setupBoard(){ G.grid = Array.from({length: ROWS}, () => Array(COLS).fill(null)); G.cur = null; G.next = []; G.fx = []; G.texts = []; G.combo = 0; }
+function M(){ return G.mode === 'mission' ? MISSIONS[G.mi] : null; }
+function startMission(i){ G.mi = i; setupBoard(); const m = M(); G.targets = m.words.slice(0, 3); G.pool = m.words.slice(3); G.cleared = 0; G.paused = true; showCard(`<span class="tag">${m.title}</span><h3>${['기본자', '가획', '천지인', '8종성'][i]}</h3><p>${m.text}</p><div class="eg">${m.eg.map(e => `<span>${e}</span>`).join('')}</div><p style="font-size:14px">오늘의 낱말 <b>${m.need}개</b>를 만들면 다음 과제로!</p>`, '시작', () => { G.paused = false; spawn(); }); buildSide(); }
+function showCard(html, label, go){ card && card.remove(); card = app.el('div', {class: 'jm-card'}); card.innerHTML = `<div class="box">${html}<button type="button" id="jmGo">${label}</button></div>`; ui.appendChild(card);
+  card.addEventListener('pointerdown', e => e.stopPropagation()); card.querySelector('#jmGo').onclick = () => { card.remove(); card = null; app.sfx.ok(); go(); }; }
+function pickTargets(n){ const all = [...W2, ...W1.slice(0, 10)]; const out = []; while (out.length < n) { const w = all[Math.floor(Math.random() * all.length)]; if (!out.includes(w)) out.push(w); } return out; }
+
+/* ---------- 조각 만들기: 오늘의 낱말에 필요한 자모를 자주 ---------- */
+function needs(){ const m = M(), out = []; G.targets.forEach(w => [...w].forEach(ch => { const [c, v, j] = split(ch);
+    const cons = x => { if (!x) return; if (m && m.stroke && BASE[x]) { out.push({t: 'C', v: BASE[x][0]}); for (let k = 0; k < BASE[x][1]; k++) out.push({t: 'H'}); } else out.push({t: 'C', v: x}); };
+    cons(c); if (m && m.vowels === 'cji' && VBASE[v]) { out.push({t: 'V', v: VBASE[v][0]}); for (let k = 0; k < VBASE[v][1]; k++) out.push({t: 'V', v: DOT}); } else out.push({t: 'V', v}); if (j) cons(j); })); return out; }
+function gen(){ const m = M(); if (Math.random() < .72) { const n = needs(); if (n.length) return Object.assign({}, n[Math.floor(Math.random() * n.length)]); }
+  const r = Math.random(); if (m) { if (m.stroke && r < .18) return {t: 'H'}; if (r < .55) return {t: 'C', v: m.jamo[Math.floor(Math.random() * m.jamo.length)]}; return m.vowels === 'cji' ? {t: 'V', v: [DOT, DOT, 'ㅡ', 'ㅣ'][Math.floor(Math.random() * 4)]} : {t: 'V', v: 'ㅏㅓㅗㅜㅣㅡ'[Math.floor(Math.random() * 6)]}; }
+  if (r < .1) return {t: 'H'}; if (r < .5) return {t: 'C', v: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅎ'[Math.floor(Math.random() * 11)]}; if (r < .62) return {t: 'V', v: DOT}; return {t: 'V', v: 'ㅏㅓㅗㅜㅣㅡㅑㅕ'[Math.floor(Math.random() * 8)]}; }
+function spawn(){ while (G.next.length < 2) G.next.push(gen()); const p = G.next.shift(); G.next.push(gen()); G.cur = Object.assign(p, {x: 3, y: 0, fy: 0});
+  if (G.grid[0][3]) return gameOver(); seeJamo(p); }
+function seeJamo(p){ if (p.t !== 'C' || G.seen[p.v]) return; G.seen[p.v] = 1; if (SHAPE[p.v]) app.toast(`${p.v} — ${SHAPE[p.v]}`, 'info'); }
+
+/* ---------- 움직이기 ---------- */
+const free = (x, y) => x >= 0 && x < COLS && y < ROWS && (y < 0 || !G.grid[y][x]);
+function shift(d){ if (!live()) return; if (free(G.cur.x + d, G.cur.y)) { G.cur.x += d; app.sfx.tick(); } }
+function soft(){ if (!live()) return; if (free(G.cur.x, G.cur.y + 1)) { G.cur.y++; G.fallT = 0; G.score += 1; } else land(); }
+function hard(){ if (!live()) return; while (free(G.cur.x, G.cur.y + 1)) { G.cur.y++; G.score += 2; } land(); }
+const live = () => G && G.cur && !G.over && !G.paused && !card;
+addEventListener('keydown', e => { if (!G || app.S.cv.closest('#sPlay').hidden) return; const k = e.key; if (k === 'ArrowLeft') shift(-1); else if (k === 'ArrowRight') shift(1); else if (k === 'ArrowDown') soft(); else if (k === ' ' || k === 'ArrowUp') hard(); else return; e.preventDefault(); });
+let geo = {cs: 40, ox: 0, oy: 0};
+app.pointer({tap(x){ if (!live()) return; const c = Math.floor((x - geo.ox) / geo.cs); if (c < 0 || c >= COLS) return; if (c === G.cur.x) return hard(); const d = Math.sign(c - G.cur.x); while (G.cur.x !== c && free(G.cur.x + d, G.cur.y)) G.cur.x += d; app.sfx.tick(); },
+  down(x, y){ if (G) G.drag = {x, y, cx: G.cur ? G.cur.x : 0}; }, move(x, y, held){ if (!held || !G || !G.drag || !live()) return; const c = D.clamp(G.drag.cx + Math.round((x - G.drag.x) / geo.cs), 0, COLS - 1); while (G.cur.x < c && free(G.cur.x + 1, G.cur.y)) G.cur.x++; while (G.cur.x > c && free(G.cur.x - 1, G.cur.y)) G.cur.x--; if (y - G.drag.y > geo.cs * 2.2) { G.drag = null; hard(); } }, up(){ if (G) G.drag = null; }});
+
+/* ---------- 내려앉고 합치기 ---------- */
+function land(){ const p = G.cur; G.cur = null; if (p.y < 0) return gameOver(); G.grid[p.y][p.x] = {t: p.t, v: p.v}; app.sfx.pop(); G.combo = 0; settle(); if (!G.over) spawn(); }
+const cell = (x, y) => (x >= 0 && x < COLS && y >= 0 && y < ROWS) ? G.grid[y][x] : null;
+function put(x, y, v){ G.grid[y][x] = v; }
+function gravity(){ let moved = false; for (let y = ROWS - 2; y >= 0; y--) for (let x = 0; x < COLS; x++) if (G.grid[y][x] && !G.grid[y + 1][x]) { let yy = y; while (yy + 1 < ROWS && !G.grid[yy + 1][x]) yy++; G.grid[yy][x] = G.grid[y][x]; G.grid[y][x] = null; moved = true; } return moved; }
+function merge(){ for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const a = cell(x, y); if (!a) continue; const b = cell(x, y + 1), r = cell(x + 1, y);
+    /* 가획: 획이 자음 위에 */
+    if (a.t === 'H' && b && b.t === 'H') continue;   /* 획이 겹치면 아래 획부터 */
+    if (a.t === 'H') { if (b && b.t === 'C' && GAHOEK[b.v]) { const was = b.v; b.v = GAHOEK[b.v]; spark(x, y + 1, `${was}+획 → ${b.v}`, '#e3b94a'); app.sfx.zap(); } else spark(x, y, '획이 흩어졌다', '#aeb6cf'); put(x, y, null); return true; }
+    /* 천지인: 위아래 */
+    if (a.t === 'V' && b && b.t === 'V') { const pr = a.v + b.v, mp = {[DOT + 'ㅡ']: 'ㅗ', [DOT + 'ㅗ']: 'ㅛ', ['ㅡ' + DOT]: 'ㅜ', ['ㅜ' + DOT]: 'ㅠ'}[pr]; if (mp) { b.v = mp; put(x, y, null); spark(x, y + 1, `${pr[0] === DOT ? '하늘이 땅 위' : '하늘이 땅 아래'} → ${mp}`, '#7fc6b4'); app.sfx.ok(); return true; } }
+    /* 천지인: 옆 */
+    if (a.t === 'V' && r && r.t === 'V') { const mp = {['ㅣ' + DOT]: ['ㅏ', 0], ['ㅏ' + DOT]: ['ㅑ', 0], [DOT + 'ㅣ']: ['ㅓ', 1], [DOT + 'ㅓ']: ['ㅕ', 1]}[a.v + r.v]; if (mp) { if (mp[1]) { r.v = mp[0]; put(x, y, null); spark(x + 1, y, `하늘이 사람 왼쪽 → ${mp[0]}`, '#7fc6b4'); } else { a.v = mp[0]; put(x + 1, y, null); spark(x, y, `하늘이 사람 오른쪽 → ${mp[0]}`, '#7fc6b4'); } app.sfx.ok(); return true; } }
+    /* 모아쓰기: 자음 + 세로 모음(오른쪽) */
+    if (a.t === 'C' && CHO.includes(a.v) && r && r.t === 'V' && VERT.includes(r.v)) { put(x, y, {t: 'S', c: a.v, v: r.v, j: ''}); put(x + 1, y, null); spark(x, y, compose(a.v, r.v), '#fff'); app.sfx.ok(); return true; }
+    /* 모아쓰기: 자음 + 가로 모음(아래) */
+    if (a.t === 'C' && CHO.includes(a.v) && b && b.t === 'V' && HORI.includes(b.v)) { put(x, y + 1, {t: 'S', c: a.v, v: b.v, j: ''}); put(x, y, null); spark(x, y + 1, compose(a.v, b.v), '#fff'); app.sfx.ok(); return true; }
+    /* 받침(8종성): 글자 아래 자음 */
+    if (a.t === 'S' && !a.j && b && b.t === 'C') { if (JONG8.includes(b.v)) { put(x, y + 1, {t: 'S', c: a.c, v: a.v, j: b.v}); put(x, y, null); spark(x, y + 1, `받침 ${b.v} → ${compose(a.c, a.v, b.v)}`, '#fff'); app.sfx.ok(); return true; }
+      else if (!G.seen['j8' + b.v]) { G.seen['j8' + b.v] = 1; app.toast(`${b.v}은(는) 8종성이 아니라 받침이 될 수 없어요 (ㄱㄴㄷㄹㅁㅂㅅㅇ만)`, 'bad'); } }
+  } return false; }
+function words(){ /* 줄마다 왼쪽→오른쪽 글자 줄을 사전과 맞춤(긴 것 먼저) */ const hits = [];
+  for (let y = 0; y < ROWS; y++) { let x = 0; while (x < COLS) { if (!cell(x, y) || cell(x, y).t !== 'S') { x++; continue; } let e = x; while (e < COLS && cell(e, y) && cell(e, y).t === 'S') e++;
+      const run = []; for (let k = x; k < e; k++) { const s = cell(k, y); run.push(compose(s.c, s.v, s.j)); }
+      for (let i = 0; i < run.length;) { let found = 0; for (let L = Math.min(4, run.length - i); L >= 1; L--) { const w = run.slice(i, i + L).join(''); if (DICT.has(w) && (L > 1 || G.targets.includes(w)))   /* 한 글자 낱말은 '오늘의 낱말'일 때만 — 소·차가 바로 사라져 소리·기차를 못 만드는 일 막기 */ { hits.push({y, x: x + i, L, w}); found = L; break; } } i += found || 1; }
+      x = e; } }
+  return hits; }
+function settle(){ let guard = 0; while (guard++ < 60) { if (gravity()) continue; if (merge()) continue; const hs = words(); if (!hs.length) break;
+    G.combo++; hs.forEach(h => { const tgt = G.targets.indexOf(h.w), pts = (h.L * h.L * 60 + (tgt >= 0 ? 400 : 0)) * G.combo; G.score += pts; for (let k = 0; k < h.L; k++) { boom(h.x + k, h.y); put(h.x + k, h.y, null); }
+      G.texts.push({x: (h.x + h.L / 2) * geo.cs + geo.ox, y: h.y * geo.cs + geo.oy, s: `${h.w}! +${pts}`, c: tgt >= 0 ? '#e3b94a' : '#f4efe2', t: 0, life: 1.4, big: tgt >= 0});
+      if (tgt >= 0) { G.cleared++; G.face = 'wow'; G.faceT = 1.6; app.sfx.win(); const nw = G.mode === 'mission' ? (G.pool.shift() || null) : pickTargets(4).find(w => !G.targets.includes(w)); if (nw) G.targets[tgt] = nw; else G.targets.splice(tgt, 1); }
+      else { app.sfx.ok(); G.face = 'happy'; G.faceT = 1; } });
+    if (G.combo > 1) app.toast(`${G.combo}연쇄!`, 'good'); }
+  if (G.mode === 'mission' && G.cleared >= M().need) missionDone();
+  if (G.mode === 'free') G.speed = Math.max(.28, .85 - Math.floor(G.score / 1500) * .06); }
+function spark(x, y, s, c){ G.texts.push({x: (x + .5) * geo.cs + geo.ox, y: y * geo.cs + geo.oy, s, c, t: 0, life: 1.2}); for (let k = 0; k < 8; k++) G.fx.push({x: (x + .5) * geo.cs + geo.ox, y: (y + .5) * geo.cs + geo.oy, vx: Math.cos(k / 8 * TAU) * 90, vy: Math.sin(k / 8 * TAU) * 90, c, t: 0, life: .45}); }
+function boom(x, y){ for (let k = 0; k < 12; k++) G.fx.push({x: (x + .5) * geo.cs + geo.ox, y: (y + .5) * geo.cs + geo.oy, vx: (Math.random() - .5) * 260, vy: (Math.random() - .8) * 260, c: ['#2f6fb0', '#c8402f', '#e3b94a', '#f4f1ea', '#1b1b22'][k % 5], t: 0, life: .8, sq: true}); }
+function missionDone(){ G.paused = true; G.done = G.mi + 1; G.cur = null; app.confetti(90);
+  if (G.mi >= MISSIONS.length - 1) return setTimeout(() => finish(true), 500);
+  showCard(`<span class="tag">과제 완료</span><h3>${MISSIONS[G.mi].title.split('·')[1]} 통과!</h3><p>점수 ${G.score}. 다음 과제로 가요.</p>`, '다음 과제 ▶', () => startMission(G.mi + 1)); }
+function gameOver(){ if (G.over) return; G.over = true; G.cur = null; app.sfx.bad(); setTimeout(() => finish(false), 700); }
+function finish(ok){ const best = app.store.get('m2-jamo:best-' + G.mode, 0); if (G.score > best) app.store.set('m2-jamo:best-' + G.mode, G.score);
+  if (G.mode === 'mission') app.finish({stars: G.done >= 4 ? 3 : G.done >= 3 ? 2 : G.done >= 1 ? 1 : 0, title: ok ? '네 과제를 모두 풀었다!' : `${MISSIONS[G.mi].title.split('·')[0].trim()}에서 블록이 가득 찼어요`, summary: `점수 <b>${G.score}</b> · 끝낸 과제 ${G.done}/4.<br>기본자 → 가획 → 천지인 → 8종성, 훈민정음은 몇 개의 원리로 많은 소리를 적을 수 있게 만든 글자예요.`});
+  else app.finish({stars: G.score >= 6000 ? 3 : G.score >= 3000 ? 2 : 1, title: `점수 ${G.score}`, summary: `최고 기록 ${Math.max(best, G.score)}. 연쇄로 낱말을 이어 지우면 점수가 곱으로 늘어요.`}); }
+
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; for (const f of G.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 400 * dt; } G.fx = G.fx.filter(f => f.t < f.life); for (const f of G.texts) f.t += dt; G.texts = G.texts.filter(f => f.t < f.life); if (G.faceT > 0 && (G.faceT -= dt) <= 0) G.face = 'smile';
+  if (!live()) return; G.fallT += dt; if (G.fallT >= G.speed) { G.fallT = 0; if (free(G.cur.x, G.cur.y + 1)) G.cur.y++; else land(); }
+  if (G.cur) G.cur.fy = D.lerp(G.cur.fy, G.cur.y, Math.min(1, dt * 18)); };
+
+/* ---------- 그리기 ---------- */
+const PIMG = {};   /* Figure.person 은 부를 때마다 id 가 달라 이름으로 캐시 */
+const FONT = "'Noto Serif KR','Gowun Batang',serif";
+function tile(g, x, y, s, o, ghost){ const pad = s * .06, r = s * .16; g.save(); if (ghost) g.globalAlpha = .28;
+  let bg = '#f4efe2', fg = '#16213f', txt = o.v, edge = '#0b1022', small = '';
+  if (o.t === 'C') { const k = o.v === YH ? 4 : GROUP(o.v); [bg, fg] = OBANG[k]; small = OBANG[k][2]; }
+  else if (o.t === 'V') { bg = o.v === DOT ? '#2b3b6b' : '#fbf8f0'; fg = o.v === DOT ? '#e3b94a' : '#16213f'; small = o.v === DOT ? '하늘' : o.v === 'ㅡ' ? '땅' : o.v === 'ㅣ' ? '사람' : ''; }
+  else if (o.t === 'H') { bg = '#e3b94a'; fg = '#2a1a05'; txt = '획'; }
+  else if (o.t === 'S') { bg = '#fbf8f0'; fg = '#16213f'; txt = compose(o.c, o.v, o.j); edge = OBANG[GROUP(o.c)][0] === '#f4f1ea' ? '#8a8f9a' : OBANG[GROUP(o.c)][0]; }
+  g.fillStyle = 'rgba(0,0,0,.35)'; D.rr(g, x + pad, y + pad + s * .05, s - pad * 2, s - pad * 2, r); g.fill();
+  const gr = g.createLinearGradient(x, y, x, y + s); gr.addColorStop(0, Figure.mix(bg, '#ffffff', .22)); gr.addColorStop(1, Figure.mix(bg, '#000000', .12)); g.fillStyle = gr; D.rr(g, x + pad, y + pad, s - pad * 2, s - pad * 2, r); g.fill();
+  g.lineWidth = o.t === 'S' ? s * .07 : s * .045; g.strokeStyle = edge; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.28)'; D.rr(g, x + pad * 2.2, y + pad * 1.8, s * .5, s * .12, s * .06); g.fill();
+  if (o.t === 'H') { g.strokeStyle = '#2a1a05'; g.lineWidth = s * .11; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + s * .26, y + s * .5); g.lineTo(x + s * .74, y + s * .5); g.stroke(); D.text(g, '획', x + s * .5, y + s * .78, {size: s * .2, weight: 700, color: '#2a1a05'}); }
+  else if (o.t === 'V' && o.v === DOT) { g.fillStyle = fg; g.beginPath(); g.arc(x + s / 2, y + s * .42, s * .13, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(x + s * .46, y + s * .38, s * .04, 0, TAU); g.fill(); D.text(g, small, x + s / 2, y + s * .82, {size: Math.max(8, s * .15), weight: 700, color: fg}); }
+  else { g.font = `900 ${s * (o.t === 'S' ? .56 : .6)}px ${FONT}`; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x + s / 2, y + s * (small ? .45 : .53)); if (small) D.text(g, small, x + s / 2, y + s * .82, {size: Math.max(8, s * .15), weight: 700, color: fg}); }
+  g.restore(); }
+function layout(w, h){ const por = h > w * 1.05, top = por ? 132 : 64, bottom = (matchMedia('(pointer:fine) and (min-width:900px)').matches ? 16 : 76), cs = Math.floor(Math.min((h - top - bottom) / ROWS, (por ? w - 24 : w * .5) / COLS));
+  geo = {cs, ox: Math.round((w - cs * COLS) / 2), oy: top, por}; return geo; }
+app.draw = (g, w, h) => { if (!G) return; const L = layout(w, h), {cs, ox, oy} = L, t = performance.now() / 1000;
+  /* 바탕: 쪽빛 책 표지와 금박 테두리 */
+  const bg = g.createRadialGradient(w / 2, h * .4, 50, w / 2, h / 2, Math.max(w, h)); bg.addColorStop(0, '#22305e'); bg.addColorStop(1, '#0f1730'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(227,185,74,.18)'; g.lineWidth = 1; for (let x = -h; x < w; x += 46) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h * .5, h); g.stroke(); }
+  /* 판: 해례본 지면(계선) */
+  g.fillStyle = '#efe6d0'; g.fillRect(ox - 10, oy - 10, cs * COLS + 20, cs * ROWS + 20); g.strokeStyle = '#c8402f'; g.lineWidth = 3; g.strokeRect(ox - 6, oy - 6, cs * COLS + 12, cs * ROWS + 12); g.lineWidth = 1.2; g.strokeRect(ox - 2, oy - 2, cs * COLS + 4, cs * ROWS + 4);
+  g.strokeStyle = 'rgba(200,64,47,.25)'; for (let k = 1; k < COLS; k++) { g.beginPath(); g.moveTo(ox + k * cs, oy); g.lineTo(ox + k * cs, oy + cs * ROWS); g.stroke(); }
+  g.fillStyle = 'rgba(200,64,47,.08)'; g.fillRect(ox, oy, cs * COLS, cs);
+  /* 쌓인 블록 */
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const c = G.grid[y][x]; if (c) tile(g, ox + x * cs, oy + y * cs, cs, c); }
+  /* 떨어지는 블록 + 떨어질 자리 */
+  if (G.cur) { let gy = G.cur.y; while (free(G.cur.x, gy + 1)) gy++; tile(g, ox + G.cur.x * cs, oy + gy * cs, cs, G.cur, true); g.fillStyle = 'rgba(227,185,74,.12)'; g.fillRect(ox + G.cur.x * cs, oy, cs, cs * ROWS); tile(g, ox + G.cur.x * cs, oy + G.cur.fy * cs, cs, G.cur); }
+  /* 옆(또는 위) 정보 */
+  const sideX = L.por ? 12 : ox + cs * COLS + 26, sideY = L.por ? 8 : oy, leftX = L.por ? 12 : Math.max(12, ox - 26 - Math.min(230, ox - 40));
+  const lw = L.por ? w - 24 : Math.min(230, ox - 40);
+  /* 오늘의 낱말 */
+  const ty = L.por ? 8 : oy; D.text(g, G.mode === 'mission' ? `${M().title}  (${G.cleared}/${M().need})` : '오늘의 낱말', L.por ? w / 2 : leftX + lw / 2, ty + 12, {size: L.por ? 13 : 15, weight: 700, color: '#e3b94a'});
+  const tw = L.por ? Math.min(110, (w - 40) / 3) : lw, th = L.por ? 40 : 52;
+  G.targets.forEach((wd, i) => { const bx = L.por ? 12 + i * (tw + 8) + (w - 24 - 3 * tw - 16) / 2 : leftX, by = L.por ? ty + 26 : ty + 30 + i * (th + 28);
+    g.fillStyle = '#f4efe2'; D.rr(g, bx, by, tw, th, 8); g.fill(); g.strokeStyle = '#e3b94a'; g.lineWidth = 2; g.stroke(); D.text(g, wd, bx + tw / 2, by + th / 2 + 1, {size: L.por ? 20 : 26, weight: 900, color: '#16213f', display: false});
+    if (!L.por) D.text(g, [...wd].map(c => split(c).filter(Boolean).join('')).join(' · '), bx + tw / 2, by + th + 4, {size: 11, color: '#aeb6cf', base: 'top'}); });
+  /* 점수·다음 */
+  if (!L.por) { const nx = sideX, nw = Math.min(200, w - nx - 16);
+    D.text(g, '점수', nx + nw / 2, oy + 12, {size: 14, weight: 700, color: '#aeb6cf'}); D.text(g, String(G.score), nx + nw / 2, oy + 40, {size: 28, weight: 900, color: '#f4efe2'});
+    D.text(g, '다음', nx + nw / 2, oy + 80, {size: 14, weight: 700, color: '#aeb6cf'}); G.next.forEach((p, i) => tile(g, nx + nw / 2 - cs * .5 + (i ? cs * .15 : 0), oy + 94 + i * cs * 1.05, cs * (i ? .7 : 1), p));
+    /* 학사 */
+    const im = PIMG[G.face] || (PIMG[G.face] = Figure.img(Figure.person(Object.assign({size: 200}, GUIDE, {face: G.face, pose: G.face === 'wow' ? 'cheer' : 'stand'})))), ih = Math.min(170, h - oy - 300); if (im.complete && ih > 80) g.drawImage(im, nx + nw / 2 - ih * .38, h - ih - 24, ih * .76, ih); }
+  else { D.text(g, `점수 ${G.score}`, w - 14, 112, {size: 14, weight: 700, color: '#f4efe2', align: 'right'}); D.text(g, '다음', 14, 112, {size: 13, color: '#aeb6cf', align: 'left'}); G.next.forEach((p, i) => tile(g, 50 + i * 34, 98, 28, p)); }
+  /* 효과 */
+  for (const f of G.fx) { g.globalAlpha = 1 - f.t / f.life; g.fillStyle = f.c; if (f.sq) g.fillRect(f.x - 4, f.y - 4, 8, 8); else { g.beginPath(); g.arc(f.x, f.y, 3.5, 0, TAU); g.fill(); } } g.globalAlpha = 1;
+  for (const f of G.texts) { g.globalAlpha = Math.min(1, (1 - f.t / f.life) * 2); D.text(g, f.s, D.clamp(f.x, 80, w - 80), f.y - f.t * 30, {size: f.big ? 26 : 16, weight: 900, color: f.c, stroke: '#0b1022', strokeW: 5}); } g.globalAlpha = 1;
+  if (G.over) { g.fillStyle = 'rgba(11,16,34,.6)'; g.fillRect(ox, oy, cs * COLS, cs * ROWS); D.text(g, '가득 찼다!', ox + cs * COLS / 2, oy + cs * ROWS / 2, {size: 28, weight: 900, color: '#f4efe2'}); } };
+
+/* ---------- 서랍 ---------- */
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('합쳐지는 규칙(해례본)', `<ul class="rules" style="padding-left:18px;margin:0">
+    <li><b>가획</b>: 금빛 획을 자음 위에 → ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ</li>
+    <li><b>천지인</b>: ㅣ 오른쪽 · = ㅏ, 왼쪽 · = ㅓ, ㅡ 위 · = ㅗ, · 위에 ㅡ = ㅜ (한 번 더 → ㅑㅕㅛㅠ)</li>
+    <li><b>모아쓰기</b>: 자음은 세로 모음의 왼쪽, 가로 모음의 위</li>
+    <li><b>8종성</b>: 글자 아래 ㄱㄴㄷㄹㅁㅂㅅㅇ만 받침</li>
+    <li><b>낱말</b>: 글자를 왼쪽→오른쪽으로 이으면 사라진다</li></ul>`);
+  app.panel('자음 색 = 오방색', `<table class="oh">${OBANG.map(o => `<tr><td><i style="background:${o[0]}"></i>${o[2]}</td><td>${o[3]}</td></tr>`).join('')}</table><p class="note-c" style="font-size:12.5px;margin-top:6px">해례본 제자해는 소리 나는 자리를 오행·계절과 짝지었어요.</p>`); }
+
+app.onStart = o => newGame(o.mode || 'mission');
+app.onResize = () => {};
+
+/* ---------- 살아 있는 타이틀: 떨어지는 자모 ---------- */
+const rain = Array.from({length: 26}, (_, i) => ({x: Math.random(), y: Math.random(), s: .6 + Math.random() * .7, v: 'ㄱㄴㅁㅅㅇㆍㅡㅣ한글정음'[i % 12], sp: .03 + Math.random() * .05}));
+app.attract = (g, w, h, t) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1f2d55'); bg.addColorStop(1, '#0f1730'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  rain.forEach((r, i) => { r.y += r.sp * .016; if (r.y > 1.1) { r.y = -.1; r.x = Math.random(); } const s = 54 * r.s, o = 'ㄱㄴㅁㅅㅇ'.includes(r.v) ? {t: 'C', v: r.v} : r.v.length && 'ㆍㅡㅣ'.includes(r.v) ? {t: 'V', v: r.v} : {t: 'S', c: split(r.v)[0], v: split(r.v)[1], j: split(r.v)[2]};
+    g.globalAlpha = .55; tile(g, r.x * w, r.y * h, s, o); g.globalAlpha = 1; }); };
+
+/* ---------- 시범 ---------- */
+const colAt = c => () => [geo.ox + (c + .5) * geo.cs, geo.oy + geo.cs * 2];
+app.demo = [
+  {say: '첫째 과제: 기본자. 자음을 <b>모음 왼쪽</b>에 놓으면 한 글자가 돼요.', do: () => { if (card) card.querySelector('#jmGo').click(); setupBoard(); G.grid[ROWS - 1][3] = {t: 'V', v: 'ㅏ'}; G.grid[ROWS - 1][5] = {t: 'V', v: 'ㅜ'}; G.next = [{t: 'C', v: 'ㅁ'}, {t: 'C', v: 'ㄱ'}]; G.cur = {t: 'C', v: 'ㄴ', x: 3, y: 0, fy: 0}; G.paused = false; G.targets = ['나무', '오리', '소리']; }, wait: 1800},
+  {say: '칸을 누르면 그 칸으로 옮겨요. ㄴ을 ㅏ 왼쪽 칸으로!', tap: colAt(2), wait: 900},
+  {say: '같은 칸을 한 번 더 누르면 바로 떨어져요 → <b>나</b>', tap: colAt(2), until: () => G.grid[ROWS - 1][2] && G.grid[ROWS - 1][2].t === 'S', wait: 1400},
+  {say: 'ㅁ은 가로 모음 ㅜ <b>위</b>에 떨어뜨려요 → <b>무</b>. 나·무가 나란히 서면 <b>나무</b>!', do: () => { G.grid[ROWS - 1][3] = null; G.grid[ROWS - 1][4] = null; G.grid[ROWS - 1][3] = {t: 'V', v: 'ㅜ'}; G.grid[ROWS - 1][5] = null; settle(); }, tap: colAt(3), wait: 700},
+  {say: '낱말이 되면 사라지며 점수!', until: () => !G.grid[ROWS - 1][2], wait: 1800},
+  {say: '<b>가획</b>: 금빛 획을 자음 위에 → ㄱ이 ㅋ로! <b>천지인</b>: ·을 ㅣ 오른쪽에 → ㅏ. 받침은 여덟 소리(8종성)만!', wait: 3400}
+];
+window.__jm = {get G(){ return G; }, compose, split, W1, W2, MISSIONS, settle, land, setupBoard, words};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

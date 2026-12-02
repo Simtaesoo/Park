@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>롤러코스터 기관사 · 역학적 에너지 보존</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.kb{position:absolute;left:0;right:0;bottom:10px;z-index:3;display:flex;gap:14px;justify-content:center;padding:0 8px;pointer-events:none}
+.kb[hidden]{display:none!important}
+.kb button{pointer-events:auto;font:inherit;font-weight:900;font-size:17px;min-width:136px;min-height:60px;padding:4px 12px;border-radius:18px;border:3px solid #2a1650;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 5px 0 #2a1650}
+.kb button small{display:block;font-size:10.5px;font-weight:700;opacity:.85}
+.kb .bo{background:linear-gradient(#7af0ff,#2f8fd8);color:#08183a}
+.kb .br{background:linear-gradient(#ffb0a0,#e2543a);color:#2a0808}
+.kb button.on{transform:translateY(4px);box-shadow:0 1px 0 #2a1650;filter:brightness(1.15)}
+.kb button.idle{opacity:.5}
+.kb button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (max-width:520px){.kb button{min-width:118px;font-size:15px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리01-05] 역학적 에너지 보존 — 에너지와 열 1차시 게임 '롤러코스터 기관사'(2026-11-07).
+     착안: 놀이공원 운영·롤러코스터 탑승 게임에서 '운행을 직접 맡는다'는 틀과 실시간 가속·제동 조작만 얻음 — 인물·그림·코스는 모두 새로 만듦.
+     과학 규칙(슬라이드 1차시): 중력만 일을 하면 역학적 에너지 E = ½mv² + mgh 가 보존된다.
+       열차(승객 포함) 1000 kg → 1 kJ = 1 J/kg 이라서 화면의 kJ 수 = ½v² + 9.8h.
+       '에너지 높이선' = E ÷ (mg): 열차는 레일이 이 선보다 낮은 곳까지만 갈 수 있고, 어디서든 v = √(2g × (에너지 높이 − h)).
+       선보다 높은 언덕은 넘지 못하고 같은 높이까지 올라갔다가 되돌아온다(되밀림).
+       에너지를 바꾸는 것은 따로 표시한 구간뿐: 체인 리프트·발사 장치(모터가 일을 해 E 증가), 브레이크(E 가 줄어 열로 — 2차시 내용).
+       예: 42 m 꼭대기에서 거의 멈춘 열차가 5 m 골짜기에 오면 v = √(2 × 9.8 × 37) ≈ 26.9 m/s(약 97 km/h).
+     값: 실제 대형 롤러코스터 첫 낙하 40~60 m, 최고 속력 25~35 m/s. 발사 장치 가속도 10 m/s² 는 실제(약 1 g 안팎)에 가까움.
+     모형 한계: 기본 모드는 마찰·공기 저항을 뺐다(실제 레일에서는 조금씩 에너지가 열로 빠져나감 — '실제 레일' 모드에서 μ = 0.02 로 보여 줌). 열차를 한 점(질점)으로 보고 레일의 굽은 정도는 매끄럽게 단순화했다. -->
+<script>
+const G = 9.8, MASS = 1000, BOOST = 10, BRAKE = 6;
+const RIDES = [
+  {n: '체인 리프트 클래식', pts: [[0, 4], [24, 4], [72, 42], [112, 5], [152, 30], [186, 5], [222, 22], [252, 4], [345, 4]], zones: [[24, 72, 'lift'], [180, 192, 'photo', 24, 29], [252, 322, 'brake'], [322, 345, 'station']], end: 345, start: [8, 0], tip: '체인 리프트가 42 m 까지 올려 줘요. 그다음은 아무것도 안 해도 에너지가 보존돼요 — 브레이크 구간에서 멈추기만!'},
+  {n: '발사형 탑햇', pts: [[0, 4], [100, 4], [150, 48], [190, 3], [228, 22], [262, 12], [292, 4], [398, 4]], zones: [[30, 100, 'boost'], [184, 196, 'photo', 30, 32.5], [184, 196, 'limit', 0, 33], [292, 372, 'brake'], [372, 398, 'station']], end: 398, start: [10, 0], tip: '발사 장치로 에너지를 넣어요! 48 m 탑햇을 넘을 만큼, 하지만 바닥에서 33 m/s 를 넘지 않게. 에너지 높이선을 48 m 위·58 m 아래로!'},
+  {n: '두 번째 발사', pts: [[0, 4], [22, 4], [64, 36], [100, 3], [124, 3], [168, 46], [208, 6], [246, 26], [278, 4], [370, 4]], zones: [[22, 64, 'lift'], [100, 124, 'boost'], [202, 214, 'photo', 27, 30], [278, 346, 'brake'], [346, 370, 'station']], end: 370, start: [8, 0], tip: '36 m 리프트로는 46 m 언덕을 못 넘어요(에너지 높이선이 언덕보다 낮음). 골짜기 발사 장치에서 에너지를 보태요!'}];
+const MODES = {std: {line: true, mu: 0}, calc: {line: false, mu: 0}, real: {line: true, mu: .02}};
+const app = AppKit({
+  id: 'coaster', title: '롤러코스터 기관사', unit: '고2 · 물리학 · 에너지와 열 · 1차시', back: '../../index.html', sim: 'sim.html#mech', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#6a2aa8', shirt: '#fff6d8', skin: '#f0c8a0', hair: '#c0302a', hairStyle: 'pony', hat: 'cap', hatColor: '#ffd23f', face: 'happy', pose: 'wave'}, say: ['안녕! 놀이공원 롤러코스터 기관사 연수에 온 걸 환영해. 나는 선임 기관사 다온.', '레일 위 열차는 중력만 일을 하면 역학적 에너지 ½mv² + mgh 가 그대로야.', '점선 "에너지 높이선"보다 높은 언덕은 못 넘어! 발사 장치로 에너지를 넣고, 브레이크로 역에 딱 세워 줘.'], symbols: ['½mv²', 'mgh', 'E', '🎢', '⚡', '🛑']},
+  modes: [{key: 'std', icon: '🎢', name: '연수 운행', desc: '에너지 높이선이 보여요'}, {key: 'calc', icon: '🧮', name: '계산 운행', desc: '선 없이 kJ 숫자로'}, {key: 'real', icon: '🔩', name: '실제 레일', desc: '마찰로 에너지가 조금씩 줄어요'}],
+  lead: '중력만 일을 하는 동안 열차의 <b>역학적 에너지(운동 + 퍼텐셜)</b>는 변하지 않아요. 높이 h 에서의 속력은 <b>v = √(2g × (에너지 높이 − h))</b>. 언덕을 넘으려면 <b>에너지 높이선이 언덕보다 높아야</b> 해요. 파란 <b>발사 구간</b>에서만 에너지를 넣고, 빨간 <b>브레이크 구간</b>에서 역에 세워요!',
+  howto: ['⚡ 발사(→ 키)는 파란 구간에서만, 🛑 브레이크(← 키·스페이스)는 빨간 구간에서만 작동해요.', '점선 = 에너지 높이선(E ÷ mg). 레일이 이 선보다 높은 곳은 못 가요.', '📸 사진 지점은 정해진 속력 범위로 지나가야 해요. 🚦 속도 제한 표지도 지켜요.', '노란 역 구간 안에서 1 m/s 이하로 멈추면 운행 완료!'],
+  recap: '<b>역학적 에너지 보존</b>: 중력만 일을 하면 ½mv² + mgh = 일정. 높이가 낮아지면 퍼텐셜 에너지가 운동 에너지로 바뀌어 빨라지고, 올라가면 다시 퍼텐셜 에너지로. 속력은 <b>질량과 상관없이</b> 높이 차이로만 정해져요: v = √(2gΔh). 처음 에너지보다 높은 곳에는 갈 수 없어요. 모터(리프트·발사)가 일을 하면 E 가 늘고, 브레이크·마찰이 일을 하면 E 가 줄어 열이 돼요.',
+  startLabel: '운행 시작', options: []
+});
+const {S, sfx} = app;
+const DAON = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => DAON[f] = Person.img(Person.svg({outfit: 'uniform', color: '#6a2aa8', shirt: '#fff6d8', skin: '#f0c8a0', hair: '#c0302a', hairStyle: 'pony', hat: 'cap', hatColor: '#ffd23f', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+const RIDERS = [{skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', color: '#2f8fd8'}, {skin: '#f4d8b8', hair: '#d8b070', hairStyle: 'long', color: '#ff5ab4'}, {skin: '#8a5a3a', hair: '#141010', hairStyle: 'curly', color: '#2fae6a'}, {skin: '#e8b48a', hair: '#5a3a1a', hairStyle: 'bob', color: '#f0a020'}];
+const RF = {}; ['wow', 'happy', 'worry'].forEach(f => RF[f] = RIDERS.map(o => Person.img(Person.svg(Object.assign({outfit: 'tee', face: f, pose: 'cheer', size: 90}, o)))));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ri = -1, R = null, x = 0, v = 0, ctl = {bo: false, br: false}, score = 0, stars = 0, photo = null, limitBad = false, rollbacks = 0, heat = 0, stuckT = 0, maxH = 0, msgCool = 0, camx = 0, trail = [];
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 레일 ---------- */
+function seg(x0){ const p = R.pts; let i = 0; while (i < p.length - 2 && x0 > p[i + 1][0]) i++; return i; }
+function hAt(x0){ const p = R.pts, i = seg(x0), a = p[i], b = p[i + 1], t = Math.max(0, Math.min(1, (x0 - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2; }
+function dhAt(x0){ const p = R.pts, i = seg(x0), a = p[i], b = p[i + 1], t = Math.max(0, Math.min(1, (x0 - a[0]) / (b[0] - a[0]))); return (b[1] - a[1]) * Math.PI * Math.sin(Math.PI * t) / 2 / (b[0] - a[0]); }
+const zoneAt = (x0, k) => R.zones.find(z => z[2] === k && x0 >= z[0] && x0 <= z[1]);
+const E = () => .5 * v * v + G * hAt(x), Eh = () => E() / G;
+/* ---------- 흐름 ---------- */
+const kb = app.el('div', {class: 'kb', hidden: ''}); kb.innerHTML = '<button type="button" class="br" data-k="br">🛑 브레이크<small>← · 스페이스 · 빨간 구간</small></button><button type="button" class="bo" data-k="bo">⚡ 발사<small>→ · 파란 구간</small></button>'; app.stage.appendChild(kb); kb.addEventListener('pointerdown', e => e.stopPropagation());
+kb.querySelectorAll('button').forEach(b => { const k = b.dataset.k, on = q => { ctl[k] = q; b.classList.toggle('on', q); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); on(true); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => on(false))); b.addEventListener('contextmenu', e => e.preventDefault()); });
+const KEY = {ArrowRight: 'bo', ArrowLeft: 'br', ' ': 'br'};
+addEventListener('keydown', e => { const k = KEY[e.key]; if (k && phase === 'ride') { e.preventDefault(); ctl[k] = true; kb.querySelector(`[data-k="${k}"]`).classList.add('on'); } });
+addEventListener('keyup', e => { const k = KEY[e.key]; if (k) { ctl[k] = false; kb.querySelector(`[data-k="${k}"]`).classList.remove('on'); } });
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; ri = -1; score = 0; stars = 0; rollbacks = 0;
+  app.panel('에너지 장부 (열차 1000 kg)', `<p>운동 에너지 ½mv², 퍼텐셜 에너지 mgh</p><p><b>합(역학적 에너지)이 일정</b> — 중력만 일할 때</p><p>1000 kg 이라 kJ 숫자 = ½v² + 9.8h</p><p>에너지 높이 = E ÷ mg</p><p>v = √(2 × 9.8 × (에너지 높이 − h))</p>${P.mu ? '<p>🔩 실제 레일: 마찰 μ = 0.02 → 에너지가 열로 조금씩</p>' : ''}`); nextRide(); };
+function nextRide(){ ri++; if (ri >= RIDES.length) return finish(); R = RIDES[ri]; x = R.start[0]; v = R.start[1]; photo = null; limitBad = false; heat = 0; stuckT = 0; maxH = 0; camx = 0; trail = []; phase = 'ride'; kb.hidden = false; app.setLevel(ri, RIDES.length); talk(`🎢 ${ri + 1}번 코스 「${R.n}」 — ${R.tip}`, 'focus', 7); }
+function finish(){ if (phase === 'over') return; phase = 'over'; kb.hidden = true; const st = stars >= RIDES.length * 3 - 1 ? 3 : stars >= RIDES.length * 2 - 1 ? 2 : 1;
+  app.finish({stars: st, title: st === 3 ? '정식 기관사 임명 🎢' : '운행 연수 끝', summary: `별 ${stars}/${RIDES.length * 3} · 되밀림 ${rollbacks}번 · 점수 ${score}<br>과학 한 줄: 중력만 일하면 <b>½mv² + mgh = 일정</b>. 속력은 높이 차이로만 정해지고(v = √(2gΔh)), 처음 에너지보다 높은 곳에는 못 가요.`, best: score + '점', bestValue: score}); }
+function rideEnd(ok, why){ if (phase !== 'ride') return; phase = 'done'; kb.hidden = true; ctl.bo = ctl.br = false; let s = 0; if (ok) s++; if (photo && photo.ok) s++; if (ok && !limitBad && (!R.zones.some(z => z[2] === 'photo') || photo)) s++; stars += s; const pts = s * 80 + (ok ? 60 : 0); score += pts; app.addScore(pts);
+  if (ok) { sfx.win(); app.confetti && app.confetti(16); } else sfx.bad(); talk(`${ok ? '✅ 역에 멈췄어요! ' : '⚠ ' + why + ' '}별 ${s}개. ${photo ? `📸 사진 지점 ${photo.v.toFixed(1)} m/s(목표 ${photo.lo}~${photo.hi}) ${photo.ok ? '✓' : '✗'}.` : ''}${P.mu ? ` 마찰로 열이 된 에너지 ${heat.toFixed(0)} kJ.` : ''}`, ok ? 'wow' : 'worry', 6); setTimeout(nextRide, auto ? 1500 : 5200); }
+/* ---------- 물리 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } msgCool -= dt; if (phase !== 'ride') return; if (auto) autoStep();
+  const bz = zoneAt(x, 'boost'), brz = zoneAt(x, 'brake') || zoneAt(x, 'station'), lz = zoneAt(x, 'lift');
+  kb.querySelector('.bo').classList.toggle('idle', !bz); kb.querySelector('.br').classList.toggle('idle', !brz);
+  const n = 8, h = dt / n; for (let k = 0; k < n; k++) { const s = dhAt(x), c = 1 / Math.sqrt(1 + s * s); let a = -G * s * c;
+    if (bz && ctl.bo) a += BOOST; if (brz && ctl.br && Math.abs(v) > .02) a -= Math.sign(v) * BRAKE; if (P.mu && Math.abs(v) > .02) { const fr = P.mu * G * c; a -= Math.sign(v) * fr; heat += fr * Math.abs(v) * h; }
+    if (brz && ctl.br && Math.abs(v) < BRAKE * h * 1.5 && Math.abs(-G * s * c) < BRAKE) { v = 0; a = 0; }
+    v += a * h; if (lz && v < 5 && x < lz[1] - .3) v = 5; if (x < R.zones[0][0] && v < 4) v = 4; x += v * c * h; }
+  if (x < .5) { x = .5; v = Math.max(0, v); }
+  if (x >= R.end - .8) { x = R.end - .8; const sp = Math.abs(v); v = 0; return rideEnd(false, `${sp.toFixed(1)} m/s 로 역 끝 완충기에 부딪혔어요! 브레이크 구간에서 더 일찍 줄여요.`); }
+  maxH = Math.max(maxH, hAt(x)); trail.push([x, hAt(x)]); if (trail.length > 50) trail.shift();
+  const pz = R.zones.find(z => z[2] === 'photo'); if (pz && !photo && x >= (pz[0] + pz[1]) / 2) { const sp = Math.abs(v); photo = {v: sp, lo: pz[3], hi: pz[4], ok: sp >= pz[3] && sp <= pz[4]}; sfx.pop(); talk(`📸 찰칵! ${sp.toFixed(1)} m/s ${photo.ok ? '— 딱 좋은 속력!' : `(목표 ${pz[3]}~${pz[4]} m/s)`} 이때 높이 ${hAt(x).toFixed(1)} m: ½v² = ${(sp * sp / 2).toFixed(0)}, 9.8h = ${(G * hAt(x)).toFixed(0)} → 합 ${E().toFixed(0)} kJ`, photo.ok ? 'wow' : 'focus', 5); }
+  const lim = R.zones.find(z => z[2] === 'limit'); if (lim && x >= lim[0] && x <= lim[1] && Math.abs(v) > lim[4] && !limitBad) { limitBad = true; sfx.bad(); talk(`🚦 ${Math.abs(v).toFixed(1)} m/s — 속도 제한 ${lim[4]} m/s 넘음! 에너지 높이선이 너무 높았어요(${Eh().toFixed(1)} m).`, 'worry', 4.5); }
+  if (v < -.5 && msgCool <= 0 && !zoneAt(x, 'boost')) { msgCool = 6; rollbacks++; talk(`↩ 되밀림! 언덕 꼭대기가 에너지 높이선(${Eh().toFixed(1)} m)보다 높아서 넘지 못했어요. 발사 구간에서 에너지를 더 넣어요.`, 'worry', 5); }
+  const st = zoneAt(x, 'station'); if (st && Math.abs(v) < 1 && x > st[0] + 2) { stuckT += dt; if (stuckT > .6) { v = 0; return rideEnd(true); } } else if (Math.abs(v) < .3 && !st && !zoneAt(x, 'boost') && !zoneAt(x, 'lift') && x > 30) { stuckT += dt; if (stuckT > 4) return rideEnd(false, '역 앞에서 멈춰 버렸어요. 견인차가 끌고 갑니다.'); } else stuckT = 0; };
+/* ---------- 자동 ---------- */
+function targetEh(){ if (ri === 1) return 53; if (ri === 2) return 50; return 0; }
+function autoStep(){ ctl.bo = ctl.br = false; const bz = zoneAt(x, 'boost'), brz = zoneAt(x, 'brake') || zoneAt(x, 'station');
+  if (bz && (Eh() < targetEh() || v < 0)) ctl.bo = true;
+  if (brz) { const st = R.zones.find(z => z[2] === 'station'), xs = (st[0] + st[1]) / 2; if (v * v / (2 * BRAKE) > xs - x - 1.5 || x > xs) ctl.br = true; } }
+app.onDemo = on => { auto = on; if (!on) ctl.bo = ctl.br = false; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ri, x: +x.toFixed(1), v: +v.toFixed(2), Eh: +Eh().toFixed(2), phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const ZC = {lift: '#8a6aff', boost: '#2fb8ff', brake: '#e2543a', station: '#f0c020', photo: '#ff5ab4', limit: '#ff9a3c'};
+app.draw = (g, W, H) => { const nar = W < 720, top = nar ? 170 : 110, bot = 96, vw = nar ? 90 : 170, sc = W / vw, hs = Math.min(sc, (H - top - bot) / 62); if (!R || phase === 'idle') { g.fillStyle = '#9ad8ff'; g.fillRect(0, 0, W, H); return; }
+  camx += ((x - vw * .38) - camx) * .12; camx = Math.max(-5, Math.min(R.end - vw + 5, camx)); const X = q => (q - camx) * sc, gy = H - bot, Y = h => gy - h * hs;
+  const sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#5ab0ff'); sky.addColorStop(1, '#d8f0ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 6; i++) { const cx = ((i * 260 - camx * sc * .2) % (W + 300) + W + 300) % (W + 300) - 150, cy = 40 + (i % 3) * 30 + top * .4; g.beginPath(); g.ellipse(cx, cy, 50, 16, 0, 0, 7); g.ellipse(cx + 30, cy - 8, 30, 14, 0, 0, 7); g.fill(); }
+  /* 먼 관람차 */ const fx = W * .8 - camx * sc * .15 % W, fy = gy - 120; g.strokeStyle = 'rgba(120,90,180,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(fx, fy, 80, 0, 7); g.stroke(); for (let k = 0; k < 10; k++) { const a = k / 10 * 7 + tt * .1; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + Math.cos(a) * 80, fy + Math.sin(a) * 80); g.stroke(); g.fillStyle = ['#ff5ab4', '#ffd23f', '#5ae0ff'][k % 3] + '88'; g.fillRect(fx + Math.cos(a) * 80 - 6, fy + Math.sin(a) * 80, 12, 10); }
+  g.fillStyle = '#7ac86a'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#5aa84a'; for (let i = 0; i < W; i += 30) { const tx = i - (camx * sc % 30); g.beginPath(); g.arc(tx, gy + 2, 12, Math.PI, 0); g.fill(); }
+  /* 높이 눈금 */ g.fillStyle = 'rgba(20,30,60,.5)'; g.font = '700 10px sans-serif'; g.textAlign = 'left'; for (let h = 10; h <= 50; h += 10) { g.fillRect(0, Y(h), 8, 1.5); g.fillText(h + ' m', 10, Y(h) + 3); }
+  /* 구간 띠 */ R.zones.forEach(z => { if (z[2] === 'limit') return; const a = X(z[0]), b = X(z[1]); if (b < 0 || a > W) return; g.fillStyle = ZC[z[2]] + '33'; g.fillRect(a, top - 10, b - a, gy - top + 10); g.fillStyle = ZC[z[2]]; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText({lift: '⛓ 체인 리프트', boost: '⚡ 발사 구간', brake: '🛑 브레이크 구간', station: '🚉 역', photo: `📸 ${z[3]}~${z[4]} m/s`}[z[2]], (a + b) / 2, top + 4); });
+  const lim = R.zones.find(z => z[2] === 'limit'); if (lim) { const lx = X(lim[0]) - 18; g.fillStyle = '#fff'; g.beginPath(); g.arc(lx, Y(hAt(lim[0])) - 30, 15, 0, 7); g.fill(); g.strokeStyle = '#e2543a'; g.lineWidth = 4; g.stroke(); g.fillStyle = '#1a1a1a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(lim[4], lx, Y(hAt(lim[0])) - 26); g.fillRect(lx - 1, Y(hAt(lim[0])) - 15, 2, 15); }
+  /* 기둥·레일 */ const x0 = Math.max(0, camx - 2), x1 = Math.min(R.end, camx + vw + 2); g.strokeStyle = '#9a8ab8'; g.lineWidth = 2; for (let q = Math.ceil(x0 / 6) * 6; q <= x1; q += 6) { const hh = hAt(q); if (hh > 1) { g.beginPath(); g.moveTo(X(q), Y(hh) + 4); g.lineTo(X(q), gy); g.stroke(); if (hh > 10) { g.beginPath(); g.moveTo(X(q), Y(hh * .5)); g.lineTo(X(q + 6), Y(hAt(q + 6) * .5)); g.stroke(); } } }
+  g.lineCap = 'round'; [[7, '#3a2a5a'], [4, '#e84a8a']].forEach(([w, c]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let q = x0; q <= x1; q += .5) { const yy = Y(hAt(q)); q === x0 ? g.moveTo(X(q), yy) : g.lineTo(X(q), yy); } g.stroke(); }); g.lineCap = 'butt';
+  g.strokeStyle = '#3a2a5a'; g.lineWidth = 1.5; for (let q = Math.ceil(x0 / 2) * 2; q <= x1; q += 2) { const yy = Y(hAt(q)); g.beginPath(); g.moveTo(X(q), yy); g.lineTo(X(q), yy + 6); g.stroke(); }
+  /* 역 건물 */ const st = R.zones.find(z => z[2] === 'station'); if (st) { const a = X(st[0]), b = X(st[1]), yy = Y(4); g.fillStyle = '#ffd23f'; g.fillRect(a, yy - 46, b - a, 8); g.fillStyle = '#ff5ab4'; for (let k = a; k < b; k += 16) { g.beginPath(); g.moveTo(k, yy - 38); g.lineTo(k + 16, yy - 38); g.lineTo(k + 8, yy - 30); g.fill(); } g.fillStyle = '#5a4a7a'; g.fillRect(a + 4, yy - 38, 4, 38); g.fillRect(b - 8, yy - 38, 4, 38); g.fillStyle = '#2a1a12'; g.fillRect(X(R.end) - 4, yy - 16, 8, 16); if (DAON.smile.complete && X(R.end) < W + 50) g.drawImage(DAON[phase === 'done' ? 'wow' : 'smile'], b - 40, yy - 88, 40, 48); }
+  /* 에너지 높이선 */ if (P.line) { const ey = Y(Eh()); g.strokeStyle = '#ffd23f'; g.setLineDash([10, 6]); g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, ey); g.lineTo(W, ey); g.stroke(); g.setLineDash([]); g.fillStyle = '#2a1650'; g.font = '900 12px sans-serif'; g.textAlign = 'right'; g.lineWidth = 4; g.strokeStyle = '#ffd23f'; g.strokeText(`에너지 높이 ${Eh().toFixed(1)} m`, W - 8, ey - 6); g.fillText(`에너지 높이 ${Eh().toFixed(1)} m`, W - 8, ey - 6);
+    const cx = X(x), hy = Y(hAt(x)); g.strokeStyle = 'rgba(255,140,40,.9)'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx - 22, hy - 4); g.lineTo(cx - 22, ey); g.stroke(); g.fillStyle = '#ff8a2a'; g.font = '800 10px sans-serif'; g.textAlign = 'right'; if (ey < hy - 14) g.fillText('½v²/g', cx - 26, (hy + ey) / 2); }
+  /* 열차 */ const ang = Math.atan(dhAt(x) * hs / sc), cx = X(x), cy = Y(hAt(x)); const fc = Math.abs(v) > 22 ? 'wow' : v < -.3 ? 'worry' : 'happy'; g.save(); g.translate(cx, cy); g.rotate(-ang);
+  for (let car = 0; car < 2; car++) { const ox = -car * 34 - 4; RF[fc].slice(car * 2, car * 2 + 2).forEach((im, i) => { if (im.complete) g.drawImage(im, ox - 2 + i * 14 - 14, -48, 26, 30); }); g.fillStyle = car ? '#2f8fd8' : '#ff5ab4'; rr(g, ox - 16, -24, 32, 18, 6); g.fill(); g.strokeStyle = '#2a1650'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(ox - 14, -20, 28, 3); g.fillStyle = '#2a1650'; [-9, 9].forEach(w => { g.beginPath(); g.arc(ox + w, -4, 4, 0, 7); g.fill(); }); }
+  g.restore(); g.fillStyle = '#2a1650'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fff'; const lbl = `${Math.abs(v).toFixed(1)} m/s · ${hAt(x).toFixed(1)} m`; g.strokeText(lbl, cx, cy - 58); g.fillText(lbl, cx, cy - 58);
+  hud(g, W, H, nar, top); };
+function hud(g, W, H, nar, top){ const K = .5 * v * v, U = G * hAt(x), Et = K + U; const bx = 8, by = 8, bw = nar ? W - 16 : 380, bh = nar ? 72 : 88; g.fillStyle = 'rgba(255,255,255,.94)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#2a1650'; g.lineWidth = 2; g.stroke();
+  const mx = 70 * G, bar = (val, c, y, lab) => { g.fillStyle = '#eee'; g.fillRect(bx + 110, y, bw - 124, 12); g.fillStyle = c; g.fillRect(bx + 110, y, (bw - 124) * Math.min(1, val / mx), 12); g.fillStyle = '#2a1650'; g.font = `800 ${nar ? 10.5 : 11.5}px sans-serif`; g.textAlign = 'left'; g.fillText(lab, bx + 8, y + 10); g.textAlign = 'right'; g.fillText(`${val.toFixed(0)} kJ`, bx + bw - 16, y + 10); };
+  bar(K, '#ff8a2a', by + 10, '운동 ½mv²'); bar(U, '#2f8fd8', by + 30, '퍼텐셜 mgh'); bar(Et, '#6a2aa8', by + 50, '합(역학적)'); if (!nar) { g.fillStyle = '#6a2aa8'; g.font = '700 11px sans-serif'; g.textAlign = 'left'; g.fillText(P.mu ? `🔩 마찰로 열이 된 에너지 ${heat.toFixed(0)} kJ — 합이 조금씩 줄어요` : '발사·리프트·브레이크 구간 밖에서는 합이 그대로!', bx + 8, by + 80); }
+  /* 코스 지도 */ if (!nar) { const mw = Math.min(300, W - bw - 40), mx0 = W - mw - 10, my0 = 8, mh = 60; g.fillStyle = 'rgba(255,255,255,.88)'; rr(g, mx0, my0, mw, mh, 10); g.fill(); g.strokeStyle = '#2a1650'; g.lineWidth = 1.5; g.stroke(); g.strokeStyle = '#e84a8a'; g.lineWidth = 2; g.beginPath(); for (let q = 0; q <= R.end; q += 3) { const px = mx0 + 6 + q / R.end * (mw - 12), py = my0 + mh - 6 - hAt(q) / 55 * (mh - 14); q ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); if (P.line) { g.strokeStyle = '#d8a000'; g.setLineDash([4, 3]); const ey = my0 + mh - 6 - Eh() / 55 * (mh - 14); g.beginPath(); g.moveTo(mx0 + 6, ey); g.lineTo(mx0 + mw - 6, ey); g.stroke(); g.setLineDash([]); } g.fillStyle = '#ff5ab4'; g.beginPath(); g.arc(mx0 + 6 + x / R.end * (mw - 12), my0 + mh - 6 - hAt(x) / 55 * (mh - 14), 4, 0, 7); g.fill(); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .5, 560), sx = nar ? 8 : (W - sw2) / 2, sy = nar ? by + bh + 6 : by + bh + 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,224,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1650'; g.lineWidth = 2; g.stroke(); const fi = DAON[face] || DAON.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1650'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#5ab0ff'); sky.addColorStop(1, '#d8f0ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H); const f = q => H * .75 - (Math.sin(q * .012) * .5 + .5) * H * .45 - q * 0; g.strokeStyle = '#e84a8a'; g.lineWidth = 5; g.beginPath(); for (let q = 0; q < W; q += 4) q ? g.lineTo(q, f(q)) : g.moveTo(q, f(q)); g.stroke(); const cx = (tm * 120) % W; g.fillStyle = '#ff5ab4'; g.beginPath(); g.arc(cx, f(cx) - 10, 10, 0, 7); g.fill(); };
+app.demo = [
+  {say: '1번 코스: 체인 리프트가 끌어올리는 동안 <b>에너지 높이선(노란 점선)</b>이 올라가요 — 모터가 일을 해서 에너지가 늘어요.', until: () => x > 74, wait: 300},
+  {say: '리프트를 지나면 버튼을 안 눌러도 <b>합(보라 막대)</b>이 그대로! 내려가면 파랑(퍼텐셜)이 주황(운동)으로 바뀌어요.', until: () => x > 190, wait: 300},
+  {say: '빨간 구간에서 🛑 <b>브레이크</b>를 눌러 역(노랑)에 세워요. 브레이크는 에너지를 열로 바꿔요(다음 차시!).', until: () => phase === 'done', wait: 2500},
+  {say: '이제 직접! 2번 코스부터는 ⚡ 발사 구간에서 에너지를 알맞게 넣어야 해요.', wait: 2000}];
+</script>
+</body>
+</html>

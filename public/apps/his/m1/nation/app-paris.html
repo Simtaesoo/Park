@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 혁명의 골목</title>
+<meta name="description" content="1789년 베르사유와 파리의 골목을 위에서 내려다보며 사람을 모아 달리는 골목 추격 게임. 삼부회에서 국민 의회 · 테니스코트의 서약, 앵발리드의 총과 바스티유, 여성들의 베르사유 행진, 1792년 의용군과 발미까지 — 프랑스 혁명과 국민 국가.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.fr-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.fr-ui > *{pointer-events:auto}
+.fr-hud{position:absolute;left:8px;top:8px;right:8px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fr-hud span{background:#f6efdc;color:#1d1a16;border:2px solid #1d1a16;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body);box-shadow:3px 3px 0 #1f3a8a}
+.fr-hud b{font:900 15px var(--f-display)}
+.fr-hud .gl{background:#1d1a16;color:#f6efdc;box-shadow:3px 3px 0 #c8102e}
+.fr-hud .hp{letter-spacing:1px;color:#c8102e}
+.fr-pad{position:absolute;right:10px;bottom:10px;display:none;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:2px;opacity:.86}
+.fr-pad button{border:2px solid #1d1a16;border-radius:8px;background:#f6efdc;font:900 18px var(--f-body);color:#1d1a16;box-shadow:0 3px 0 #1d1a16;touch-action:none}
+.fr-pad .u{grid-column:2;grid-row:1}.fr-pad .l{grid-column:1;grid-row:2}.fr-pad .r{grid-column:3;grid-row:2}.fr-pad .d{grid-column:2;grid-row:3}
+@media (pointer:coarse){.fr-pad{display:grid}}
+.fr-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,16,12,.6);z-index:6;padding:14px}
+.fr-ev[hidden]{display:none}
+.fr-ev .c{position:relative;max-width:600px;width:100%;display:grid;grid-template-columns:118px 1fr;gap:12px;color:#1d1a16;border:3px solid #1d1a16;border-radius:2px;padding:16px 18px 16px 24px;max-height:calc(100% - 8px);overflow:auto;
+  background:linear-gradient(90deg,#1f3a8a 0 6px,#f6efdc 6px 10px,#c8102e 10px 14px,transparent 14px),repeating-linear-gradient(115deg,rgba(29,26,22,.04) 0 1px,transparent 1px 5px),#f3ead2;box-shadow:8px 8px 0 rgba(0,0,0,.45)}
+.fr-ev .art svg{width:118px;height:auto}
+.fr-ev h3{margin:0 0 4px;font:900 21px var(--f-display);color:#1f3a8a}
+.fr-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.fr-ev small{color:#4a3a2a}
+.fr-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.fr-ev button{border:2px solid #1d1a16;border-radius:3px;background:#fffaf0;color:#1d1a16;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:3px 3px 0 #1d1a16;text-align:left}
+.fr-ev button small{display:block;font-weight:500;font-size:12px}
+.fr-ev button.go2{background:#1f3a8a;color:#f6efdc}
+.fr-ev button:disabled{opacity:.45;text-decoration:line-through}
+.fr-ev .fb{grid-column:1/-1;margin:0;padding:8px 10px;border-left:4px solid #c8102e;background:#fff3ea;font-size:13.5px}
+@media (max-width:640px){.fr-hud span{font-size:11.5px;padding:2px 6px}.fr-hud b{font-size:13px}.fr-ev .c{grid-template-columns:1fr}.fr-ev .art{display:none}.fr-ev p{font-size:13.5px}}
+#stage .toast{top:auto;bottom:18px;font-size:17px;max-width:min(92%,560px);white-space:normal;text-align:center;border-radius:4px;border:2px solid #1d1a16;box-shadow:4px 4px 0 rgba(0,0,0,.4)}
+@media (pointer:coarse){#stage .toast{bottom:168px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 혁명의 골목 (역사① 5단원 2차시 · 9역05-01 프랑스 혁명과 국민 국가) — 위에서 본 골목 추격 =====================
+   착안(원리만): 미로 추격 게임의 '골목을 미끄러지듯 달리며 줍고, 쫓는 이를 피하다가 힘을 얻으면 뒤집는다',
+   잠입 게임의 '보초의 시선(노란 띠)을 읽고 피한다', 군중 꼬리 게임의 '모은 사람이 뒤를 따라 길어진다'.
+   조작: 지금까지의 역사① 게임(끌어 놓기 · 타일 돌리기 · 선 긋기 · 진자 · 저울 · 고리 누르기 · 조각 끼우기 · 카드)과 다르게 —
+     밀기(스와이프) · 화살표 · 방향 단추로 '다음 갈림목에서 꺾을 방향'을 미리 정해 두는 골목 달리기.
+   지도: 튀르고의 파리 조감도(1739) 같은 동판화풍 — 슬레이트 지붕 · 빗금 · 센강 · 다리. 길은 막마다 새로 짜지만 이름난 곳의 자리는 실제 위치를 따른다
+     (파리: 센강 북쪽 팔레 루아얄 · 시청 · 동쪽 바스티유, 남쪽 서편 앵발리드 · 샹드마르스).
+   역사 지식이 곧 규칙:
+   · 1막 1789.5~6 베르사유: 175년 만의 삼부회, 신분마다 한 표 → 제3신분 대표를 모아 회의장(므뉘 플레지르)에서 표결 방법 고르기(머릿수) → 6.17 국민 의회 →
+     6.20 회의장이 닫혀 실내 테니스장(죄 드 폼)으로 → 테니스코트의 서약. 상대: 근위병(시선에 들면 쫓아옴).
+   · 2막 1789.7.12~14 파리: 네케르 해임 · 팔레 루아얄 데물랭 → 앵발리드에서 총(약 3만 정) → 바스티유의 화약. 상대: 샹드마르스 진영에서 나오는 왕의 외국인 연대 기병.
+     프랑스 근위대가 시민 편에 섬 → 잠깐 동안 기병을 물리침(진영으로 돌아감 — 실제로 샹드마르스의 군대는 나서지 않고 물러났다). 바스티유에 갇힌 사람은 7명.
+   · 3막 1789.10.5 베르사유 행진: 빵값 · 왕이 8월 법령과 인권 선언 승인을 미룸 → 시청에서 비를 맞으며 세브르 다리를 건너 약 20km → 의회에서 요구(빵 + 승인) 고르기 →
+     국민 방위대(라파예트) → 궁전. 상대: 궁전 둘레의 근위대. 웅덩이(비)는 느려짐.
+   · 4막 1792 조국이 위험하다: 4월 오스트리아와 전쟁, 프로이센이 함께 침입 → 의용병을 모아 리옹 · 파리(7.30 마르세유 의용병의 노래 = 라 마르세예즈) →
+     적군이 롱위(8.23) · 베르됭(9.2)을 지나 파리로 → 그보다 먼저 발미(9.20)에. 9.21 왕정 폐지 · 공화정. 끝 카드: 공포 정치 두 시각, 1793 국민 총동원령, 나폴레옹 법전 · 미터법, 아이티.
+   모형의 한계: 근위병이 대표를 뒤쫓은 일은 없다(회의장을 막은 왕의 힘을 나타낸 규칙). 사람 수 · 시간 · 거리는 크게 줄였고, 골목은 실제 거리가 아니다.
+     4막에서 한 사람이 리옹 · 파리 · 발미를 모두 거치는 것은 여러 지방 의용병의 움직임을 한 길로 묶은 것이다(마르세유 의용병은 발미에 가지 않았다). */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  deputy: {hat: 'tricorn', wig: '#e8e2d6', hatColor: '#1a1816', coat: 'caftan', robe: '#24221f', trim: '#f4f0e6', sash: '#24221f', skin: '#f0c8a0', boots: '#1a1410', prop: 'scroll', face: 'focus'},
+  deputy2: {hat: 'tricorn', wig: '#c8b89a', hatColor: '#1a1816', coat: 'caftan', robe: '#2a2622', trim: '#f4f0e6', sash: '#2a2622', skin: '#e8b890', boots: '#1a1410'},
+  deputy3: {hat: 'none', hair: '#5a3a20', coat: 'caftan', robe: '#1e1c1a', trim: '#f4f0e6', sash: '#1e1c1a', skin: '#f2d0b0', boots: '#1a1410', beard: 'none', face: 'happy'},
+  guard: {hat: 'bicorne', hatColor: '#1a1816', trim: '#e8dcc0', coat: 'tunic', robe: '#b8241a', sash: '#f4f0e6', pants: '#2a3a6a', skin: '#efc8a6', hair: '#4a2a18', boots: '#1a1410', prop: 'spear', face: 'focus'},
+  citizen: {hat: 'tricorn', cockade: true, wig: '#6a4a2a', hatColor: '#2a221a', coat: 'tunic', robe: '#7a4a2a', trim: '#e8dcc0', sash: '#c8102e', pants: '#d8ceb8', skin: '#e8b890', boots: '#3a2a1a', face: 'focus'},
+  cit2: {hat: 'none', hair: '#2a1a12', coat: 'tunic', robe: '#4a5a3a', trim: '#e8dcc0', sash: '#1f3a8a', pants: '#8a7a5a', skin: '#c89070', boots: '#3a2a1a', face: 'happy'},
+  cit3: {hat: 'mobcap', cockade: true, hair: '#6a4020', hairStyle: 'bun', coat: 'caftan', robe: '#8a3a3a', trim: '#f4f0e6', sash: '#f4f0e6', skin: '#f2c8a4', boots: '#3a2a1a', face: 'smile'},
+  gf: {hat: 'bicorne', hatColor: '#1a1816', trim: '#f4f0e6', coat: 'tunic', robe: '#1f3a8a', sash: '#f4f0e6', pants: '#f4f0e6', skin: '#e8b890', hair: '#3a2a1a', boots: '#1a1410', prop: 'spear', face: 'happy'},
+  cav: {hat: 'tricorn', wig: '#e8e2d6', hatColor: '#1a1816', coat: 'tunic', robe: '#2a3a6a', trim: '#c8102e', sash: '#e0b24a', pants: '#e8dcc0', skin: '#f2d0b0', boots: '#1a1410', face: 'focus'},
+  woman: {hat: 'mobcap', cockade: true, band: '#1f3a8a', hair: '#5a3a20', hairStyle: 'bun', coat: 'caftan', robe: '#c8102e', trim: '#f4f0e6', sash: '#f4f0e6', skin: '#f0c8a0', boots: '#3a2a1a', face: 'focus'},
+  wom2: {hat: 'mobcap', band: '#c8102e', hair: '#2a1a12', hairStyle: 'bun', coat: 'caftan', robe: '#5a6a8a', trim: '#f4f0e6', sash: '#e8dcc0', skin: '#c89070', boots: '#3a2a1a', face: 'happy'},
+  wom3: {hat: 'mobcap', band: '#3a6a3a', hair: '#8a5a30', hairStyle: 'bun', coat: 'caftan', robe: '#a8804a', trim: '#f4f0e6', sash: '#7a3a2a', skin: '#f2d0b0', boots: '#3a2a1a', face: 'smile'},
+  gdc: {hat: 'tricorn', wig: '#f2eee6', hatColor: '#1a1816', coat: 'tunic', robe: '#1e2a5a', trim: '#c8102e', sash: '#f4f0e6', pants: '#c8102e', skin: '#f2d0b0', boots: '#1a1410', prop: 'spear', face: 'focus'},
+  ng: {hat: 'bicorne', hatColor: '#1a1816', trim: '#c8102e', coat: 'tunic', robe: '#1f3a8a', sash: '#f4f0e6', pants: '#f4f0e6', skin: '#f0c8a0', hair: '#7a4a2a', boots: '#1a1410', prop: 'spear', face: 'happy'},
+  volunteer: {hat: 'phrygian', hair: '#3a2a1a', coat: 'tunic', robe: '#1f3a8a', trim: '#c8102e', sash: '#f4f0e6', pants: '#f4f0e6', skin: '#e8b890', boots: '#1a1410', prop: 'spear', face: 'focus'},
+  vol2: {hat: 'phrygian', hair: '#1a1210', coat: 'tunic', robe: '#4a3a2a', trim: '#e8dcc0', sash: '#c8102e', pants: '#d8ceb8', skin: '#b07a58', boots: '#1a1410', face: 'happy'},
+  vol3: {hat: 'bicorne', hatColor: '#1a1816', trim: '#e8dcc0', hair: '#7a4a2a', coat: 'tunic', robe: '#1f3a8a', sash: '#f4f0e6', pants: '#f4f0e6', skin: '#f2d0b0', boots: '#1a1410', face: 'smile'},
+  prus: {hat: 'tricorn', wig: '#f2eee6', hatColor: '#1a1816', coat: 'tunic', robe: '#1c2f5a', trim: '#c8102e', sash: '#e8dcc0', pants: '#e8dcc0', skin: '#f2d0b0', boots: '#1a1410', face: 'focus'},
+  aus: {hat: 'bicorne', hatColor: '#1a1816', trim: '#e0b24a', coat: 'tunic', robe: '#efece2', sash: '#c8102e', pants: '#efece2', skin: '#f2d0b0', hair: '#5a3a20', boots: '#1a1410', face: 'focus'},
+  louis: {hat: 'periwig', wig: '#f2eee6', coat: 'caftan', robe: '#2a3a8a', trim: '#e0b24a', sash: '#e0b24a', skin: '#f6d6bc', boots: '#1a1410', face: 'worry'},
+  bailly: {hat: 'periwig', wig: '#e8e2d6', coat: 'caftan', robe: '#24221f', trim: '#f4f0e6', sash: '#24221f', skin: '#f0c8a0', boots: '#1a1410', pose: 'cheer', face: 'happy'},
+  desmoulins: {hat: 'none', hair: '#3a2416', coat: 'tunic', robe: '#4a5a3a', trim: '#e8dcc0', sash: '#3a8a3a', pants: '#d8ceb8', skin: '#f0c8a0', boots: '#1a1410', pose: 'cheer', face: 'wow'},
+  olympe: {hat: 'mobcap', band: '#7a5a8a', hair: '#8a6a40', hairStyle: 'bun', coat: 'caftan', robe: '#6a4a7a', trim: '#f4f0e6', sash: '#f4f0e6', skin: '#f2d0b0', boots: '#2a1a10', prop: 'scroll', face: 'focus'},
+  napoleon: {hat: 'bicorne', hatColor: '#1a1816', trim: '#e0b24a', hair: '#3a2a1a', coat: 'caftan', robe: '#1f3a8a', sash: '#f4f0e6', skin: '#f0d0b0', boots: '#1a1410', prop: 'scroll', face: 'focus'},
+  toussaint: {hat: 'bicorne', hatColor: '#1a1816', trim: '#e0b24a', hair: '#141010', coat: 'caftan', robe: '#1f3a8a', sash: '#c8102e', skin: '#6a4028', boots: '#1a1410', face: 'focus'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 118, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, pose) => imgC[k + pose] || (imgC[k + pose] = Figure.img(Figure.person(Object.assign({size: 160}, P[k], {pose}))));
+const horseC = {}; const himg = (k, ph) => horseC[k + ph] || (horseC[k + ph] = Figure.img(Figure.horse({size: 180, phase: ph / 4, color: k === 'cav' ? '#3a2a20' : '#8a5a36', saddle: '#2a3a6a', rider: Object.assign({}, P[k], {face: 'focus'})})));
+
+/* ---------- 막 ---------- */
+const LM = {   /* 이름난 곳: 그림 종류 · 이름 */
+  lodge: ['house', '대표들의 숙소'], palaceV: ['palace', '베르사유 궁전'], menus: ['hall', '므뉘 플레지르 회의장'], paume: ['paume', '죄 드 폼 (실내 테니스장)'],
+  royal: ['arcade', '팔레 루아얄'], tuil: ['garden', '튈르리'], invalides: ['dome', '앵발리드'], champ: ['camp', '샹드마르스 진영'], hdv: ['hall', '시청'], bastille: ['bastille', '바스티유'], notre: ['church', '노트르담'],
+  hdv3: ['hall', '파리 시청'], sevres: ['bridgeL', '세브르 다리'], menus3: ['hall', '의회 (므뉘 플레지르)'], palace3: ['palace', '베르사유 궁전'],
+  marseille: ['port', '마르세유'], lyon: ['town', '리옹'], paris: ['city', '파리'], valmy: ['mill', '발미'], longwy: ['fort', '롱위'], verdun: ['fort', '베르됭'], strasbourg: ['town', '스트라스부르']};
+const ACTS = [
+  {key: 'etats', name: '1789.6 베르사유', title: '삼부회에서 국민 의회로', W: 23, H: 15, time: 110, seed: 11, player: 'deputy', foll: ['deputy2', 'deputy3', 'deputy2'], word: '대표', pellet: .5,
+    lm: {lodge: [11, 13], palaceV: [11, 5], menus: [19, 9], paume: [3, 7]}, start: 'lodge', block: [[7, 1, 15, 3]], parks: [[1, 1, 5, 3], [17, 1, 21, 3]],
+    enemies: [{k: 'guard', ai: 'sentry', at: [11, 5]}, {k: 'guard', ai: 'sentry', at: [17, 7]}, {k: 'guard', ai: 'sentry', at: [7, 9]}, {k: 'guard', ai: 'sentry', at: [15, 11]}, {k: 'guard', ai: 'sentry', at: [5, 3]}],
+    goals: [{lm: 'menus', need: 22, say: '므뉘 플레지르 회의장으로 — 표결 방법을 정하자', card: 'vote'}, {lm: 'paume', need: 0, say: '회의장 문이 닫혔다! 죄 드 폼(실내 테니스장)으로', final: true}],
+    caught: '근위병에게 붙잡혀 숙소로 돌려보내졌다',
+    pre: ['deputy', '175년 만의 삼부회', '1789년 5월, 나라 빚과 흉년으로 빵값이 치솟자 왕 루이 16세는 175년 만에 <b>삼부회</b>를 열었다. 성직자(제1신분) · 귀족(제2신분)은 인구의 2% 남짓인데도 땅을 많이 가지고 세금을 거의 내지 않았고, 세금은 나머지 모두인 <b>제3신분</b>이 짊어졌다. 그런데 표결은 신분마다 한 표 — 제3신분은 늘 1 : 2로 진다.<br>베르사유 골목에서 <b>제3신분 대표</b>를 모아 회의장으로 가자. 근위병의 <b>노란 시선</b>에 들면 쫓아온다!'],
+    post: ['bailly', '테니스코트의 서약 (6월 20일)', '회의장이 닫히자 대표들은 근처 실내 테니스장에 모여 바이이를 따라 손을 들고 맹세했다 — “<b>헌법을 만들 때까지 흩어지지 않는다.</b>” 6월 27일 왕은 성직자 · 귀족 대표에게도 국민 의회에 합치라고 명령했다.<br>그러나 왕은 동시에 파리 둘레로 군대를 모으고 있었다…<br><small>사료: 화가 다비드는 이 장면을 혁명의 출발로 그리려 했다(그림은 끝내 완성하지 못했고 판화가 널리 퍼졌다). 모두 한 방향으로 손을 뻗은 구도는 ‘하나 된 국민’을 보여 주려 한 것.</small>']},
+  {key: 'bastille', name: '1789.7 파리', title: '앵발리드의 총, 바스티유의 화약', W: 23, H: 15, time: 100, seed: 23, player: 'citizen', foll: ['cit2', 'cit3', 'cit2', 'citizen'], word: '시민', pellet: .55,
+    lm: {royal: [9, 3], tuil: [5, 5], hdv: [15, 5], bastille: [21, 3], invalides: [5, 11], champ: [1, 13]}, isle: [13, 7], start: 'royal', river: {row: 7, bridges: [5, 11, 17]}, parks: [[3, 4, 7, 4], [1, 9, 3, 12]],
+    enemies: [{k: 'cav', ai: 'chase', at: [1, 13], wait: 2}, {k: 'cav', ai: 'ambush', at: [3, 13], wait: 6}, {k: 'cav', ai: 'chase', at: [1, 11], wait: 12}],
+    power: {k: 'gf', n: 3, dur: 8, name: '프랑스 근위대'},
+    goals: [{lm: 'invalides', need: 20, say: '앵발리드로 — 총을 구하자', toast: '7월 14일 아침 — 앵발리드에서 총 약 3만 정을 손에 넣었다! 화약은 바스티유에…'}, {lm: 'bastille', need: 38, say: '바스티유로 — 화약을 구하자', final: true}],
+    caught: '기병이 덮쳐 사람들이 흩어졌다',
+    pre: ['desmoulins', '“무기를 들라!” (7월 12일)', '7월 11일 왕이 인기 있던 재무 장관 네케르를 내쫓고 파리 둘레에 군대를 모았다. 12일 <b>팔레 루아얄</b>에서 카미유 데물랭이 외쳤다 — “무기를 들라!” 튈르리에서는 왕의 외국인 연대 기병이 군중에게 달려들었다.<br>시민을 모아 <b>앵발리드</b>에서 총을, <b>바스티유</b>에서 화약을 구하자. 기병은 <b>샹드마르스</b> 진영에서 나온다. <b>프랑스 근위대</b>(파란 깃발)를 만나면 잠깐 동안 기병을 몰아낼 수 있다 — 근위대는 시민 편에 섰다.'],
+    post: ['citizen', '바스티유가 무너지다 (7월 14일)', '오후에 근위대가 대포를 끌고 오자 바스티유 사령관이 항복했다. 갇혀 있던 사람은 <b>일곱 명</b>뿐이었지만, 왕의 절대 권력을 상징하던 감옥이 무너졌다 — 오늘 프랑스의 국경일. 샹드마르스의 왕의 군대는 끝내 나서지 않고 물러났다.<br>농촌에서는 농민들이 영주의 문서를 불태웠고, 8월 4일 의회는 <b>봉건적 특권</b>을 없앴다. 8월 26일 「<b>인간과 시민의 권리 선언</b>」 — 사람은 자유롭고 권리에서 평등하게 태어난다 · 주권은 국민에게 있다 · 재산권은 신성하다.<br><small>그러나 처음 선거권은 세금을 내는 남성에게만 주었다.</small>']},
+  {key: 'october', name: '1789.10 베르사유 행진', title: '빵과 왕을 파리로', W: 31, H: 15, time: 110, seed: 37, player: 'woman', foll: ['wom2', 'wom3', 'wom2', 'cit3'], word: '함께 걷는 사람', pellet: .5, rain: .1,
+    lm: {hdv3: [29, 7], sevres: [19, 11], menus3: [7, 11], palace3: [3, 3]}, start: 'hdv3', riverCol: {col: 19, bridges: [3, 11]}, parks: [[1, 5, 3, 9], [21, 1, 25, 3]], east: 19,
+    enemies: [{k: 'gdc', ai: 'zone', at: [5, 3], zone: 6}, {k: 'gdc', ai: 'zone', at: [3, 7], zone: 6}, {k: 'gdc', ai: 'zone', at: [9, 5], zone: 6, wait: 6}],
+    power: {k: 'ng', n: 2, dur: 8, name: '국민 방위대', after: 0, near: 'palace3'},
+    goals: [{lm: 'menus3', need: 42, say: '세브르 다리를 건너 의회로 — 요구를 전하자', card: 'demand'}, {lm: 'palace3', need: 0, say: '궁전으로 — 왕의 약속을 받아 내자', final: true}],
+    caught: '근위대에 막혀 사람들이 흩어졌다',
+    pre: ['woman', '“빵을 달라!” (10월 5일)', '가을이 되어도 빵값은 내리지 않았고, 왕은 8월의 법령과 인권 선언에 서명을 미루었다. 10월 5일 아침, 파리 시장의 여성들이 <b>시청</b> 앞에 모였다. 비를 맞으며 베르사유까지 약 20km.<br>함께 걸을 사람을 모아 <b>세브르 다리</b>로 센강을 건너 <b>의회</b>로, 그리고 <b>궁전</b>으로. 빗물 웅덩이에서는 느려지고, 궁전 둘레에는 왕의 근위대가 지킨다.'],
+    post: ['louis', '“빵 장수 가족”을 파리로 (10월 6일)', '그날 밤 왕은 8월 법령과 인권 선언을 승인했다. 이튿날 군중은 왕 가족을 파리 <b>튈르리 궁</b>으로 데려왔다 — “빵 장수, 빵 장수 아내, 빵 장수 아이를 데려간다!” 의회도 파리로 옮겼다.<br><small>사료 비판: ‘1789년 10월 5일 파리 여성들의 용기’라는 판화는 혁명 지지자에게 팔려고 만들었고, 반대쪽은 같은 사람들을 ‘폭도’로 그렸다.<br>빠진 목소리: 1791년 올랭프 드 구주는 「여성과 여성 시민의 권리 선언」을 써서 남성만의 권리를 비판했지만 1793년 처형되었다. 프랑스 여성의 투표는 1944년에야.</small>']},
+  {key: 'patrie', name: '1792 조국이 위험하다', title: '의용군과 발미', W: 23, H: 19, time: 120, seed: 53, player: 'volunteer', foll: ['vol2', 'vol3', 'vol2', 'volunteer'], word: '의용병', pellet: .5, france: true,
+    lm: {marseille: [15, 17], lyon: [15, 11], paris: [9, 5], valmy: [13, 5], verdun: [17, 5], longwy: [19, 3], strasbourg: [21, 7]}, start: 'marseille',
+    enemies: [{k: 'prus', ai: 'army', at: [19, 3]}, {k: 'aus', ai: 'army', at: [21, 9], wait: 4}, {k: 'prus', ai: 'army', at: [21, 5], wait: 9}],
+    power: {k: 'song', n: 3, dur: 7, name: '「라 마르세예즈」', after: 1},
+    goals: [{lm: 'lyon', need: 12, say: '리옹으로 — 의용병을 모으자', toast: '리옹의 의용병들이 합류했다!'}, {lm: 'paris', need: 26, say: '파리로', card: 'patrie'}, {lm: 'valmy', need: 46, say: '적군보다 먼저 발미로!', final: true}],
+    caught: '적군에 부딪혀 의용병이 흩어졌다',
+    pre: ['volunteer', '“조국이 위험하다!” (1792)', '1791년 왕 가족이 몰래 나라 밖으로 달아나다 바렌에서 붙잡혔다. 1792년 4월 프랑스는 오스트리아와 전쟁을 시작했고 프로이센이 함께 쳐들어왔다. 7월 의회가 선언했다 — “<b>조국이 위험하다!</b>” 왕의 군대가 아니라 <b>국민</b>이 스스로 나섰다.<br>의용병을 모아 <b>리옹 · 파리</b>를 거쳐 <b>발미</b>로. 파리에 닿으면 적군이 롱위 · 베르됭을 지나 파리로 밀려온다 — 적군이 파리에 들어오기 전에 발미에서 막자!'],
+    post: ['napoleon', '국민 국가가 서다', '9월 20일 <b>발미</b>에서 프랑스군이 프로이센군을 막아 냈다. 이튿날 왕정을 없애고 <b>공화정</b>을 선포했다(1793 루이 16세 처형). 외국 군대와 반란에 맞선다며 로베스피에르 등이 반대파를 대거 처형한 <b>공포 정치</b>에는 ‘혁명을 지키려는 선택’과 ‘이상을 배반한 폭력’이라는 두 시각이 있다. 1793년 <b>국민 총동원령</b>으로 국민이 곧 군대가 되었다(국민 개병).<br>1799년 권력을 잡은 나폴레옹은 1804년 황제가 되어 <b>나폴레옹 법전</b>(법 앞의 평등 · 재산권 — 그러나 아내는 남편을 따르게 함)을 펴냈다. <b>미터법</b>, 삼색기와 「라 마르세예즈」 — 같은 법 · 같은 자 · 같은 깃발 아래의 <b>국민 국가</b>. 나폴레옹의 정복으로 이 생각이 유럽에 퍼졌고, 정복당한 나라에서도 민족주의가 일어났다.']}];
+const CARDS = {
+  vote: {who: 'deputy', t: '표결 방법을 정하자', q: '제3신분 대표 수는 성직자 · 귀족 대표를 합친 수와 비슷했다(약 600 : 600). 어떻게 표결해야 제3신분의 목소리가 제대로 셀까?',
+    ch: [['신분마다 한 표씩', '그러면 성직자 · 귀족이 늘 2 : 1로 이겨요 — 이것이 구제도의 방식이에요.'], ['의원 한 사람마다 한 표(머릿수)', null], ['왕이 정한다', '왕은 신분별 표결을 고집했어요. 제3신분은 바로 이것을 바꾸려 했죠.']],
+    ok: '6월 17일 — 제3신분 대표들은 스스로 <b>국민 의회</b>라 선언했다. 그런데 6월 20일 아침, 회의장 문이 닫혀 있다! 근처 실내 테니스장으로!'},
+  demand: {who: 'woman', t: '의회에 들어간 여성들', q: '여성 대표들이 의회에서 요구한 것은 무엇이었을까?',
+    ch: [['빵(곡물)을 달라 — 그리고 왕이 8월 법령과 인권 선언을 승인하라', null], ['왕을 몰아내고 공화국을 세우자', '공화정은 3년 뒤 1792년의 일이에요. 이때는 왕을 파리로 데려오려 했어요.'], ['여성에게도 투표권을 달라', '이 행진의 요구는 빵이었어요. 여성의 권리를 요구한 선언은 1791년 올랭프 드 구주가 썼어요.']],
+    ok: '대표들이 왕에게 갔고, 밤늦게 <b>라파예트의 국민 방위대</b>도 도착했다(파란 깃발 — 잡으면 잠깐 근위대가 물러나요). 이제 궁전으로!'},
+  patrie: {who: 'volunteer', t: '「라 마르세예즈」 (7월 30일)', q: '마르세유 의용병들이 스트라스부르에서 지어진 군가를 부르며 파리에 들어왔다 — 「라 마르세예즈」. 의용병들이 지키려 한 것은 무엇이었을까?',
+    ch: [['왕의 영토', '왕은 오히려 적국과 통한다고 의심받았어요(8월 10일 왕권이 멈춤).'], ['조국 — 국민 모두의 나라', null], ['영주의 특권', '봉건적 특권은 이미 1789년 8월에 없앴어요.']],
+    ok: '<b>「라 마르세예즈」 악보</b>(붉은 깃발)를 잡으면 잠깐 동안 적군이 물러나요. 그런데 적군이 국경을 넘었다 — 롱위 · 베르됭을 지나 파리로!'}};
+const UPG = [{k: 'sabot', n: '나막신', d: '더 빨리 달려요 (+8%)'}, {k: 'cockade', n: '삼색 모표', d: '막마다 한 번은 붙잡혀도 사람을 잃지 않아요'}, {k: 'tract', n: '격문', d: '옆 칸 사람까지 함께 모여요'}, {k: 'cheer', n: '긴 함성', d: '근위대 · 방위대 · 노래의 힘이 1.5배 오래'}, {k: 'heart', n: '굳센 마음', d: '기운 ♥ +1'}];
+const ALLEY = {key: 'alley', name: '파리의 골목', W: 23, H: 15, player: 'citizen', foll: ['cit2', 'cit3', 'citizen'], word: '시민', pellet: .55, lm: ACTS[1].lm, start: 'royal', river: ACTS[1].river, parks: ACTS[1].parks, power: {k: 'gf', n: 3, dur: 7, name: '프랑스 근위대'}, caught: '기병이 덮쳐 사람들이 흩어졌다'};
+
+/* ---------- 지도 짜기: 격자 길 → 길 토막을 빼서 블록을 키우되 막다른 골목은 없게 ---------- */
+const DV = {U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0]}, OPP = {U: 'D', D: 'U', L: 'R', R: 'L'}, DIRS = ['U', 'L', 'D', 'R'];
+const FRANCE = [[.40, 0], [.62, .04], [.80, .12], [1, .26], [.95, .52], [.88, .62], [1, .84], [.78, .97], [.56, .93], [.42, 1], [.18, .95], [.24, .70], [.14, .52], [0, .42], [.02, .30], [.28, .24], [.30, .10]];
+function inPoly(x, y, poly){ let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function genMap(A, seed){ const R = D.rng(seed), W = A.W, H = A.H, g = Array.from({length: H}, () => Array(W).fill(1)), keep = new Set(), K = (x, y) => x + ',' + y;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (x % 2 || y % 2) if (!(x % 2 === 0 && y % 2 === 0)) g[y][x] = 0;
+  if (A.france) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!inPoly((x + .5) / W, (y + .5) / H, FRANCE)) g[y][x] = 3;
+  (A.block || []).forEach(([x0, y0, x1, y1]) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[y][x] = 1; });
+  if (A.river) { const r = A.river.row; for (let x = 0; x < W; x++) { if (A.river.bridges.includes(x)) { keep.add(K(x, r)); keep.add(K(x, r - 1)); keep.add(K(x, r + 1)); continue; } g[r][x] = 2; if (g[r - 1][x] === 0 && x % 2) g[r - 1][x] = 1; if (g[r + 1][x] === 0 && x % 2) g[r + 1][x] = 1; } }
+  if (A.riverCol) { const c = A.riverCol.col; for (let y = 0; y < H; y++) { if (A.riverCol.bridges.includes(y)) { keep.add(K(c, y)); keep.add(K(c - 1, y)); keep.add(K(c + 1, y)); continue; } g[y][c] = 2; if (g[y][c - 1] === 0 && y % 2) g[y][c - 1] = 1; if (g[y][c + 1] === 0 && y % 2) g[y][c + 1] = 1; } }
+  Object.values(A.lm).forEach(([x, y]) => { g[y][x] = 0; keep.add(K(x, y)); DIRS.forEach(d => { const nx = x + DV[d][0], ny = y + DV[d][1]; if (g[ny] && g[ny][nx] === 0) keep.add(K(nx, ny)); }); });   /* 이름난 곳은 막다른 곳이 되지 않게 */
+  /* 시작점과 이어지지 않은 길은 막음 */ { const s0 = A.lm[A.start], seen = new Set([K(...s0)]), q = [s0]; while (q.length) { const [x, y] = q.pop(); DIRS.forEach(d => { const nx = x + DV[d][0], ny = y + DV[d][1]; if (g[ny] && g[ny][nx] === 0 && !seen.has(K(nx, ny))) { seen.add(K(nx, ny)); q.push([nx, ny]); } }); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === 0 && !seen.has(K(x, y))) { if (keep.has(K(x, y)) && Object.values(A.lm).some(p => p[0] === x && p[1] === y)) console.warn('끊긴 이름난 곳', A.key, x, y); g[y][x] = A.france ? 3 : 1; } }
+  const open = (x, y) => g[y] && g[y][x] === 0, deg = (x, y) => DIRS.filter(d => open(x + DV[d][0], y + DV[d][1])).length;
+  const conn = () => { const s = A.lm[A.start], seen = new Set([K(...s)]), q = [s]; let n = 0; while (q.length) { const [x, y] = q.pop(); n++; DIRS.forEach(d => { const nx = x + DV[d][0], ny = y + DV[d][1]; if (open(nx, ny) && !seen.has(K(nx, ny))) { seen.add(K(nx, ny)); q.push([nx, ny]); } }); } let tot = 0; g.forEach(r => r.forEach(v => { if (v === 0) tot++; })); return n === tot; };
+  /* 막다른 길 없애기(반복) */ const prune = () => { let ch = true; while (ch) { ch = false; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y) && deg(x, y) <= 1 && !keep.has(K(x, y))) { g[y][x] = 1; ch = true; } } };
+  prune();
+  const segs = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y) && (x % 2) !== (y % 2) && !keep.has(K(x, y))) segs.push([x, y]);
+  segs.sort(() => R() - .5);
+  segs.forEach(([x, y]) => { if (!open(x, y) || R() > (y % 2 ? .3 : .5)) return; g[y][x] = 1; const ends = y % 2 ? [[x - 1, y], [x + 1, y]] : [[x, y - 1], [x, y + 1]];
+    if (ends.some(([ex, ey]) => open(ex, ey) && deg(ex, ey) < 2 && !keep.has(K(ex, ey))) || !conn()) g[y][x] = 0; });
+  prune(); return g; }
+
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-paris', theme: 'tricolore', immersive: true, dark: true, back: '../index.html#u5',
+  title: '혁명의 골목', unit: '역사① 5단원 2차시 · 프랑스 혁명과 국민 국가',
+  lead: '1789년, 태어난 신분에 따라 권리와 세금이 달랐던 나라. 베르사유와 파리의 골목을 달리며 <b>사람을 모아</b> 회의장 · 바스티유 · 궁전 · 발미로! 근위병 · 기병 · 적군을 피하고, 시민 편에 선 군대를 만나면 뒤집어요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.citizen, {face: 'happy'})),
+    say: ['나는 파리의 시민. 모자에 삼색 모표를 달았지.', '세금은 우리가 내는데, 표는 왜 신분마다 한 표일까?', '골목마다 사람을 모아 달려 보자 —\n신분의 나라에서 국민의 나라로!'],
+    symbols: ['삼부회', '국민 의회', '1789', '바스티유', '인권 선언', '자유 · 평등', '라 마르세예즈', '국민 국가']},
+  modes: [{key: 'story', name: '혁명의 네 장면', desc: '삼부회 → 바스티유 → 베르사유 행진 → 발미, 막마다 힘을 키워요', icon: '🇫🇷'},
+          {key: 'alley', name: '파리의 골목', desc: '파리에서 끝없이 — 판마다 기병이 늘어요, 기운이 다하면 끝', icon: '🏃'}],
+  howto: ['<b>밀어서(스와이프)</b> 또는 <b>화살표 · WASD · 방향 단추</b>로 방향을 정해요. 미리 정해 두면 다음 갈림목에서 꺾어요.', '골목의 <b>사람</b>을 지나가면 함께 모여 뒤를 따라요. 목표(깜빡이는 곳)에 가려면 정해진 사람 수가 필요해요.', '근위병 · 기병 · 적군에게 닿으면 기운 ♥ 이 줄고 사람이 흩어져요. 근위병은 <b>노란 시선</b>에 든 사람만 쫓아요.', '<b>파란 깃발</b>(시민 편에 선 군대)이나 <b>붉은 악보</b>를 잡으면 잠깐 동안 상대가 달아나요 — 그때 닿으면 진영으로 돌려보내요.'],
+  recap: '<b>구제도</b>: 성직자(제1신분) · 귀족(제2신분)은 인구의 2% 남짓이면서 세금을 거의 내지 않았고, 제3신분이 세금을 짊어졌다. 계몽사상 · 미국 혁명 소식, 나라 빚 · 흉년 · 빵값.<br><b>1789</b>: 5월 175년 만의 <b>삼부회</b>(신분마다 한 표 → 제3신분은 머릿수 표결 요구) → 6월 17일 <b>국민 의회</b> → 6월 20일 <b>테니스코트의 서약</b>(헌법을 만들 때까지) → 7월 14일 <b>바스티유 습격</b>(앵발리드의 총 · 바스티유의 화약, 근위대가 시민 편) → 8월 4일 봉건적 특권 폐지 → 8월 26일 <b>인권 선언</b>(자유 · 평등 · 국민 주권 · 재산권) → 10월 5~6일 <b>베르사유 행진</b>(빵 · 승인 요구, 왕 가족을 파리로).<br><b>1792~1804</b>: 전쟁 · “조국이 위험하다” · 의용군 · 발미 → <b>공화정</b> → 공포 정치(두 시각) → 나폴레옹 — <b>국민 국가의 도구</b>: 국민 개병(1793 총동원령) · 나폴레옹 법전(법 앞의 평등) · 미터법 · 삼색기와 「라 마르세예즈」.<br><b>빠진 사람들</b>: 처음 선거권은 세금 내는 남성만. 여성(올랭프 드 구주, 1791 여성의 권리 선언 → 1793 처형, 여성 투표 1944), 식민지 노예(생도맹그 1791 봉기 → 1794 노예제 폐지 → 1802 나폴레옹이 되살림 → 1804 <b>아이티</b> 독립, 최종 폐지 1848). <b>프랑스 혁명이 만든 ‘국민’은 누구였을까?</b>',
+  startLabel: '골목으로!'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'fr-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="fr-hud"></div><div class="fr-pad" aria-label="방향 단추"><button class="u" data-d="U" aria-label="위">▲</button><button class="l" data-d="L" aria-label="왼쪽">◀</button><button class="r" data-d="R" aria-label="오른쪽">▶</button><button class="d" data-d="D" aria-label="아래">▼</button></div><div class="fr-ev" hidden></div>';
+const hudEl = ui.querySelector('.fr-hud'), evEl = ui.querySelector('.fr-ev');
+ui.querySelectorAll('.fr-pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setWant(b.dataset.d); }));
+
+function newAct(A, up, round){ up = up || {}; round = round || 0; const g = genMap(A, A.seed ? A.seed + (CAMP.tries || 0) * 7 : Math.floor(Math.random() * 1e6)), R = D.rng((A.seed || 5) + 99 + round);
+  const st = A.lm[A.start], pel = new Set(), K = (x, y) => x + ',' + y, lmSet = new Set(Object.values(A.lm).map(p => K(...p)));
+  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (g[y][x] === 0 && !lmSet.has(K(x, y)) && Math.hypot(x - st[0], y - st[1]) > 1.5) { const p = A.east != null ? (x > A.east ? .78 : .22) : A.pellet; if (R() < p) pel.add(K(x, y)); }
+  const rain = new Set(); if (A.rain) for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (g[y][x] === 0 && !lmSet.has(K(x, y)) && R() < A.rain) rain.add(K(x, y));
+  const en = (A.enemies || []).map((e, i) => ({i, k: e.k, ai: e.ai, home: e.at.slice(), x: e.at[0], y: e.at[1], d: null, wait: e.wait || 0, zone: e.zone || 0, alert: 0, fright: 0, gone: 0, look: 'L', wp: 0, stop: 0, ph: R() * 4}));
+  G = {A, up, g, pel, rain, pel0: pel.size, en, round, p: {x: st[0], y: st[1], d: null, want: null, trail: [], inv: 1.5, cp: st.slice(), face: 1}, crowd: 0, lives: 3 + (up.heart ? 1 : 0), shield: !!up.cockade, gi: 0,
+    time: A.time || 999, time0: A.time || 999, seedKey: Math.random(), t: 0, over: false, pause: false, fx: [], pw: [], pT: 0, guns: false, invade: false, caughtN: 0, pushed: 0, mode: 0, modeT: 0};
+  if (A.power && A.power.after == null) spawnPower(A.power.n);
+  layout(); }
+function spawnPower(n){ const A = G.A, K = (x, y) => x + ',' + y, cand = []; for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (G.g[y][x] === 0 && Math.hypot(x - G.p.x, y - G.p.y) > 4 && (!A.power.near || Math.hypot(x - A.lm[A.power.near][0], y - A.lm[A.power.near][1]) < 8) && !Object.values(A.lm).some(p => p[0] === x && p[1] === y)) cand.push([x, y]);
+  for (let k = 0; k < n && cand.length; k++) { let best = null, bd = -1; for (let t = 0; t < 30; t++) { const c = cand[Math.floor(Math.random() * cand.length)], dm = Math.min(99, ...G.pw.map(q => Math.hypot(q.x - c[0], q.y - c[1]))); if (dm > bd) { bd = dm; best = c; } } G.pw.push({x: best[0], y: best[1], k: A.power.k}); G.pel.delete(K(...best)); } }
+
+/* ---------- 칸 · 화면 배치 ---------- */
+let L = {cs: 30, ox: 0, oy: 0};
+function layout(){ if (!G) return; const w = S.w, h = S.h, A = G.A, top = w < 640 ? 64 : 48; let cs = Math.min(w / A.W, (h - top - 8) / (A.H + .5));
+  const minCs = (matchMedia('(pointer:coarse)').matches || w < 640) ? 34 : 30; L.scroll = cs < minCs; if (L.scroll) cs = D.clamp((h - top - 8) / (A.H + .5), minCs, 50); L.cs = Math.floor(cs); L.top = top; L.mw = L.cs * A.W; L.mh = L.cs * A.H; L.key = null; L.ox = L.oy = null; }
+const open = (x, y) => G.g[y] && G.g[y][x] === 0;
+const wpos = (x, y) => [L.ox + (x + .5) * L.cs, L.oy + (y + .5) * L.cs];
+function camera(){ const w = S.w, h = S.h; if (!L.scroll) { L.ox = Math.round((w - L.mw) / 2); L.oy = Math.round(L.top + (h - L.top - L.mh) / 2 + L.cs * .25); return; }
+  const tx = w / 2 - (G.p.x + .5) * L.cs, ty = (L.top + h) / 2 - (G.p.y + .5) * L.cs; const cx = L.mw < w ? (w - L.mw) / 2 : D.clamp(tx, w - L.mw, 0), cy = L.mh < h - L.top ? L.top + (h - L.top - L.mh) / 2 : D.clamp(ty, h - L.mh - 4, L.top + L.cs * .4);
+  L.ox = L.ox == null || !isFinite(L.ox) ? cx : D.lerp(L.ox, cx, .18); L.oy = L.oy == null || !isFinite(L.oy) ? cy : D.lerp(L.oy, cy, .18); }
+app.onResize = () => { if (G) layout(); };
+
+/* ---------- 움직임 ---------- */
+function setWant(d){ if (!G || G.over || G.pause) return; const p = G.p; p.want = d; if (p.d && OPP[p.d] === d) p.d = d; }
+function moveEnt(e, sp, dt, choose){ let rem = sp * dt, guard = 0;
+  while (rem > 1e-6 && guard++ < 8) { const cx = Math.round(e.x), cy = Math.round(e.y), at = Math.abs(e.x - cx) < 1e-4 && Math.abs(e.y - cy) < 1e-4;
+    if (at) { e.x = cx; e.y = cy; const nd = choose(e, cx, cy); if (!nd) { e.d = null; return; } e.d = nd; }
+    if (!e.d) return; const [dx, dy] = DV[e.d], ax = dx ? 'x' : 'y', s = dx || dy, v = e[ax], next = s > 0 ? Math.floor(v + 1e-4) + 1 : Math.ceil(v - 1e-4) - 1, dist = Math.abs(next - v);
+    if (rem >= dist) { e[ax] = next; rem -= dist; } else { e[ax] += s * rem; rem = 0; } } }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function playerChoose(e, cx, cy){ if (e.want && open(cx + DV[e.want][0], cy + DV[e.want][1])) return e.want; if (e.d && open(cx + DV[e.d][0], cy + DV[e.d][1])) return e.d; return null; }
+function enemyChoose(e, cx, cy){ const opts = DIRS.filter(d => open(cx + DV[d][0], cy + DV[d][1]) && d !== OPP[e.d]); const list = opts.length ? opts : DIRS.filter(d => open(cx + DV[d][0], cy + DV[d][1])); if (!list.length) return null;
+  const T = e.tgt; if (!T) return list[Math.floor(Math.random() * list.length)];
+  const sc = d => Math.hypot(cx + DV[d][0] - T[0], cy + DV[d][1] - T[1]) * (e.flee ? -1 : 1) + Math.random() * (e.noise || 0); return list.slice().sort((a, b) => sc(a) - sc(b))[0]; }
+function sees(e){ const p = G.p, ex = Math.round(e.x), ey = Math.round(e.y), px = Math.round(p.x), py = Math.round(p.y); if (dist(e, p) < 1.3) return true; const d = e.d || e.look, [dx, dy] = DV[d];
+  for (let k = 1; k <= 5; k++) { const x = ex + dx * k, y = ey + dy * k; if (!open(x, y)) return false; if (x === px && y === py) return true; } return false; }
+const goal = () => G.A.goals ? G.A.goals[G.gi] : G.rg;
+
+app.step = dt => { if (!G || G.over || G.pause) return; const A = G.A, p = G.p, K = (x, y) => x + ',' + y; G.t += dt;
+  if (A.time) { G.time -= dt; if (G.time <= 0) return actLose('시간이 다 되었다 — 사람들이 흩어졌다'); }
+  if (p.inv > 0) p.inv -= dt; if (G.pT > 0) G.pT -= dt;
+  /* 플레이어 */ const sp = 4.4 * (G.up.sabot ? 1.08 : 1) * (G.rain.has(K(Math.round(p.x), Math.round(p.y))) ? .55 : 1);
+  const ox = p.x, oy = p.y; moveEnt(p, sp, dt, playerChoose); if (p.d === 'L') p.face = -1; if (p.d === 'R') p.face = 1;
+  if (p.x !== ox || p.y !== oy) { const l = p.trail[0]; if (!l || Math.hypot(l[0] - p.x, l[1] - p.y) > .12) { p.trail.unshift([p.x, p.y]); if (p.trail.length > 90) p.trail.pop(); } }
+  const pc = [Math.round(p.x), Math.round(p.y)];
+  const take = (x, y) => { if (G.pel.delete(K(x, y))) { G.crowd++; app.addScore(1); if (G.crowd % 4 === 0) app.sfx.pop(); else app.sfx.tick(); } };
+  if (Math.abs(p.x - pc[0]) < .3 && Math.abs(p.y - pc[1]) < .3) { take(...pc); if (G.up.tract) DIRS.forEach(d => { const nx = pc[0] + DV[d][0], ny = pc[1] + DV[d][1]; if (open(nx, ny)) take(nx, ny); }); }
+  G.pw = G.pw.filter(q => { if (Math.hypot(q.x - p.x, q.y - p.y) < .5) { G.pT = (A.power || ALLEY.power).dur * (G.up.cheer ? 1.5 : 1); app.sfx.win(); app.toast(`${(A.power || ALLEY.power).name}가 함께한다! 지금은 상대가 달아나요`, 'good'); app.addScore(5); G.en.forEach(e => { if (!e.gone && e.wait <= 0) { e.d = e.d ? OPP[e.d] : e.d; } }); return false; } return true; });
+  /* 목표 */ const gl = goal(); if (gl) { const at = A.lm[gl.lm] || gl.at; if (at && pc[0] === at[0] && pc[1] === at[1]) reachGoal(gl); }
+  /* 상대 */ G.modeT += dt; if (G.modeT > (G.mode ? 3.5 : 7)) { G.modeT = 0; G.mode = 1 - G.mode; }
+  G.en.forEach(e => { e.ph += dt * 6; if (e.wait > 0) { e.wait -= dt; return; } if (e.gone > 0) { e.gone -= dt; if (e.gone <= 0) { e.x = e.home[0]; e.y = e.home[1]; e.d = null; e.wp = 0; } return; }
+    const fr = G.pT > 0 && e.ai !== 'sentry'; let s;
+    e.flee = false; e.noise = 0;
+    if (fr) { e.tgt = [p.x, p.y]; e.flee = true; s = 2.3; }
+    else if (e.ai === 'sentry') { if (sees(e) && p.inv <= 0) { if (e.alert <= 0) { app.sfx.zap(); } e.alert = 2.6; } if (e.alert > 0) { e.alert -= dt; e.tgt = [p.x, p.y]; s = 3.6; } else { e.tgt = Math.hypot(e.x - e.home[0], e.y - e.home[1]) > 3 ? e.home : null; s = 1.9; } }
+    else if (e.ai === 'zone') { const near = dist(e, p) < 6 && Math.hypot(p.x - e.home[0], p.y - e.home[1]) < e.zone + 2; e.tgt = near ? [p.x, p.y] : Math.hypot(e.x - e.home[0], e.y - e.home[1]) > e.zone ? e.home : null; s = near ? 3.6 : 2.2; }
+    else if (e.ai === 'army') { if (G.invade) { const T = [A.lm.longwy, A.lm.verdun, A.lm.paris]; if (e.stop > 0 && !fr) { e.stop -= dt; return; } const tg = T[Math.min(e.wp, 2)]; if (e.wp < 2 && Math.round(e.x) === tg[0] && Math.round(e.y) === tg[1]) { e.wp++; e.stop = 4; if (!G['fort' + e.wp]) { G['fort' + e.wp] = 1; app.toast(e.wp === 1 ? '롱위가 함락되었다 (8월 23일) — 적군이 잠시 머문다' : '베르됭이 함락되었다 (9월 2일) — 파리가 위험하다!', 'bad'); } }
+        e.tgt = dist(e, p) < 4 ? [p.x, p.y] : tg; e.noise = .6; s = 2.3; if (Math.round(e.x) === A.lm.paris[0] && Math.round(e.y) === A.lm.paris[1]) return actLose('적군이 파리에 들어왔다'); }
+      else { const near = dist(e, p) < 5 && Math.hypot(p.x - e.home[0], p.y - e.home[1]) < 6; e.tgt = near ? [p.x, p.y] : Math.hypot(e.x - e.home[0], e.y - e.home[1]) > 3 ? e.home : null; s = near ? 2.8 : 2; } }   /* 침입 전: 국경 둘레에만 */
+    else { const ah = e.ai === 'ambush' && p.d ? [p.x + DV[p.d][0] * 3, p.y + DV[p.d][1] * 3] : [p.x, p.y]; e.tgt = G.mode ? e.home : ah; s = (A.key === 'alley' ? 3.4 + Math.min(.8, G.round * .1) : 3.7); }
+    moveEnt(e, s, dt, enemyChoose); if (e.d) e.look = e.d;
+    if (dist(e, p) < .62) { if (fr) { e.gone = 4; e.x = -9; app.sfx.whoosh(); app.addScore(20); G.pushed++; app.toast(e.ai === 'army' ? '적군을 국경 쪽으로 밀어냈다!' : '진영으로 물러났다!', 'good'); } else if (p.inv <= 0) caught(); } });
+  G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1.4);
+  renderHud(); };
+function caught(){ const A = G.A, p = G.p; G.caughtN++; G.lives--; app.sfx.bad(); const lost = G.shield ? 0 : Math.ceil(G.crowd * .35); if (G.shield) { G.shield = false; app.toast('삼색 모표 덕에 사람들이 흩어지지 않았다!', 'info'); } else app.toast(`${A.caught} (−${lost})`, 'bad');
+  G.crowd -= lost; G.fx.push({x: p.x, y: p.y, txt: `−${lost}`, col: '#c8102e', t: 0});
+  if (G.lives <= 0) return actLose(A.caught);
+  p.x = p.cp[0]; p.y = p.cp[1]; p.d = p.want = null; p.trail = []; p.inv = 2; G.en.forEach(e => { if (e.ai !== 'army') { e.x = e.home[0]; e.y = e.home[1]; e.d = null; e.alert = 0; if (e.wait <= 0) e.wait = 1.2; } }); }
+function reachGoal(gl){ const A = G.A, p = G.p; if (G.crowd < gl.need) { if (!G.needT || G.t - G.needT > 2.5) { G.needT = G.t; app.toast(`${A.word || '사람'}이 더 필요해요 (${G.crowd}/${gl.need})`, 'info'); app.sfx.bad(); } return; }
+  app.addScore(30); app.sfx.ok(); p.cp = (A.lm[gl.lm] || gl.at).slice(); G.fx.push({x: p.x, y: p.y, txt: '+30', col: '#1f3a8a', t: 0});
+  if (A.key === 'alley') return roundWin();
+  if (gl.final) return actWin();
+  G.gi++; if (gl.toast) app.toast(gl.toast, 'good');
+  if (gl.lm === 'invalides') G.guns = true;
+  if (gl.card) return quizCard(CARDS[gl.card], () => { if (A.power && A.power.after === G.gi - 1) spawnPower(A.power.n); if (A.key === 'patrie' && gl.lm === 'paris') { G.invade = true; G.en.forEach(e => { e.wait = Math.min(e.wait, 2); }); } }); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 140) return; lastHud = n; const A = G.A, gl = goal(), need = gl ? gl.need : 0;
+  hudEl.innerHTML = `<span><b>${A.name}</b></span>${A.time ? `<span>⏱ <b>${Math.ceil(G.time)}</b></span>` : ''}<span>${A.word} <b>${G.crowd}</b>${need ? `/${need}` : ''}</span><span class="hp">${'♥'.repeat(Math.max(0, G.lives))}${G.shield ? ' <small style="color:#1f3a8a">●모표</small>' : ''}</span>${gl ? `<span class="gl">→ ${gl.say || LM[gl.lm][1]}</span>` : ''}${G.pT > 0 ? `<span style="background:#1f3a8a;color:#f6efdc">${(A.power || ALLEY.power).name} <b>${Math.ceil(G.pT)}</b></span>` : ''}${A.key === 'alley' ? `<span>판 <b>${G.round + 1}</b></span>` : ''}`; }
+
+/* ---------- 진행 ---------- */
+function actWin(){ if (G.over) return; G.over = true; const A = G.A, bonus = Math.round(G.time); app.addScore(60 + bonus); app.sfx.win(); app.confetti(120);
+  const stars = G.caughtN === 0 ? 3 : G.caughtN === 1 ? 2 : 1; RES.push({name: A.name, ok: true, stars, left: Math.round(G.time), crowd: G.crowd, caught: G.caughtN});
+  setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p>`, [['계속', () => nextAct()]]), 900); }
+function actLose(why){ if (G.over) return; G.over = true; app.sfx.bad(); app.toast(why, 'bad'); RES.push({name: G.A.name, ok: false, stars: 0, why, crowd: G.crowd, caught: G.caughtN});
+  if (CAMP.mode === 'alley') return setTimeout(finishAll, 1200);
+  CAMP.fails++; CAMP.tries = (CAMP.tries || 0) + 1; setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(G.A.pre[0], '다시 모이자', `<p>${why}.</p><p>${G.A.key === 'etats' ? '근위병의 노란 시선을 피해 돌아가 보자.' : G.A.key === 'patrie' ? '적군이 파리에 닿기 전에 발미로 — 악보로 적군을 밀어낼 수도 있어요.' : '쫓는 이가 멀리 있을 때 사람을 모으고, 파란 깃발을 아껴 써 보자.'} 골목도 새로 짜여요 — 한 번 더!</p>`, [['다시', () => startAct(CAMP.i)]]); }, 1300); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return card('toussaint', '‘모든 사람’에 노예도 들어갈까?', '<p>프랑스의 식민지 <b>생도맹그</b>(지금의 아이티)에서는 노예 수십만 명이 사탕수수 농장에서 일했다. 1791년 노예들이 일어섰고 투생 루베르튀르 등이 이끌었다. 프랑스는 1794년 노예제를 없앴지만 1802년 나폴레옹이 되살리려 군대를 보냈고, 패했다. <b>1804년 아이티</b>가 독립했다 — 노예였던 사람들이 스스로 세운 첫 나라. 인권 선언의 ‘사람’을 가장 넓게 해석한 사람들이었다.</p><p><small>미국 · 프랑스 · 아이티 혁명의 영향 속에 19세기 초 볼리바르 등이 이끈 라틴 아메리카 여러 나라가 독립했다.</small></p>', [['정리 보기', () => finishAll()]]);
+  const picks = UPG.filter(u => !CAMP.up[u.k]).sort(() => Math.random() - .5).slice(0, 3);
+  card('citizen', '힘을 키우자', '<p>다음 장면을 위해 하나를 고르세요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = 1; CAMP.fails = 0; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p><p><small>${A.title} · ⏱ ${A.time}초 · 목표: ${A.goals.map(g => LM[g.lm][1] + (g.need ? ` (${A.word} ${g.need})` : '')).join(' → ')}</small></p>`, [['출발', () => {}]]); }
+function alleyRound(r){ const lmK = ['bastille', 'invalides', 'hdv', 'tuil', 'royal', 'champ'].filter(k => k !== (G && G.rgK)); const k = lmK[Math.floor(Math.random() * lmK.length)];
+  const nE = Math.min(5, 2 + Math.floor(r / 2)), homes = [[1, 13], [3, 13], [1, 11], [21, 13], [21, 1]], A = Object.assign({}, ALLEY, {enemies: homes.slice(0, nE).map((h, i) => ({k: 'cav', ai: i % 2 ? 'ambush' : 'chase', at: h, wait: 2 + i * 3}))});
+  const keepLives = G ? G.lives : 3, keepCrowd = 0; newAct(A, CAMP.up, r); G.lives = keepLives; G.crowd = keepCrowd; G.rgK = k; G.rg = {lm: k, need: 10 + r * 3, say: `${LM[k][1]}로 (${10 + r * 3}명)`}; if (G.rg.lm === A.start) G.rg.lm = 'bastille'; }
+function roundWin(){ G.over = true; app.sfx.win(); CAMP.rounds++; const r = G.round + 1; setTimeout(() => { alleyRound(r); app.toast(`${r + 1}판 — 기병이 늘었다!`, 'info'); }, 700); }
+function finishAll(){ const ok = RES.filter(r => r.ok).length, score = app.player.score;
+  const stars = CAMP.mode === 'alley' ? (CAMP.rounds >= 6 ? 3 : CAMP.rounds >= 3 ? 2 : CAMP.rounds ? 1 : 0) : ok < ACTS.length ? (ok ? 1 : 0) : Math.min(...RES.filter(r => r.ok).map(r => r.stars));
+  app.finish({stars, title: CAMP.mode === 'alley' ? `파리의 골목 ${CAMP.rounds}판` : ok >= ACTS.length ? '신분의 나라에서 국민의 나라로' : '혁명은 아직 골목에…', best: score, bestValue: score,
+    summary: (CAMP.mode === 'alley' ? `넘긴 판 ${CAMP.rounds}<br>` : RES.map(r => `${r.name}: ${r.ok ? `성공 · 남은 시간 ${r.left}초 · 모은 사람 ${r.crowd}` : '실패 (' + r.why + ')'} · 붙잡힘 ${r.caught}`).join('<br>') + '<br>') + `점수 ${score}<br>프랑스 혁명이 만든 ‘국민’은 누구였을까? — 세금 내는 남성에서 시작해, 여성 · 노예였던 사람들이 그 칸을 넓혀 갔다.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who, {pose: P[who].pose || 'point'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function quizCard(C, after){ if (G) G.pause = true; evEl.hidden = false; const ord = C.ch.map((_, i) => i).sort(() => Math.random() - .5);
+  evEl.innerHTML = `<div class="c"><div class="art">${psvg(C.who)}</div><div><h3>${C.t}</h3><p>${C.q}</p></div><div class="acts" style="flex-direction:column;align-items:stretch">${ord.map(i => `<button type="button" data-q="${i}">${C.ch[i][0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const i = +b.dataset.q, why = C.ch[i][1]; if (why) { app.sfx.bad(); b.disabled = true; if (G.A.time) G.time = Math.max(5, G.time - 8); let fb = evEl.querySelector('.fb'); if (!fb) { fb = app.el('p', {class: 'fb'}); evEl.querySelector('.c').appendChild(fb); } fb.innerHTML = '✗ ' + why + ' <small>(시간 −8초)</small>'; return; }
+    app.sfx.ok(); app.addScore(15); evEl.querySelector('.acts').innerHTML = '<button type="button" class="go2" data-i="0">계속 달리기</button>'; const fb = evEl.querySelector('.fb'); if (fb) fb.remove(); evEl.querySelector('.c > div:nth-child(2)').insertAdjacentHTML('beforeend', `<p>✔ <b>${C.ch[i][0]}</b></p><p>${C.ok}</p>`);
+    evEl.querySelector('[data-i]').onclick = () => { app.sfx.click(); evEl.hidden = true; G.pause = false; after && after(); }; }); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>삼부회</b>는 신분마다 한 표 → 제3신분은 <b>머릿수 표결</b>을 요구 → <b>국민 의회</b> · 회의장이 닫혀 <b>테니스코트의 서약</b>.</li><li>7월 14일: <b>앵발리드</b>에서 총을 먼저, 화약은 <b>바스티유</b>에. 기병은 <b>샹드마르스</b>에서 나오고, <b>프랑스 근위대</b>가 시민 편에 섬.</li><li>10월 5일: 시청 → <b>세브르 다리</b> → 의회(빵 · 인권 선언 승인 요구) → 궁전. 국민 방위대(라파예트).</li><li>1792: 의용병 · 「라 마르세예즈」, 적군은 <b>롱위 · 베르됭</b>을 지나 파리로 → <b>발미</b>에서 막음 → 공화정.</li><li>모은 사람 수 = 그 일에 함께한 사람들(실제로는 수천 ~ 수만 명).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">골목은 막마다 새로 짠 것이고 실제 거리 모양이 아니에요(이름난 곳의 자리만 실제 방향을 따라요). 근위병이 대표를 뒤쫓은 일은 없어요 — 회의장을 막은 왕의 힘을 나타낸 규칙이에요. 사람 수 · 시간 · 거리는 크게 줄였고, 4막의 한 길(마르세유 → 리옹 → 파리 → 발미)은 여러 지방 의용병의 움직임을 묶은 것이에요(마르세유 의용병은 발미에 가지 않았어요).</p>'); }
+
+/* ---------- 입력 ---------- */
+let sw0 = null;
+app.pointer({down(x, y){ sw0 = [x, y, false]; },
+  move(x, y, dn){ if (!dn || !sw0) return; const dx = x - sw0[0], dy = y - sw0[1]; if (Math.hypot(dx, dy) > 22) { setWant(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); sw0 = [x, y, true]; } },
+  up(x, y){ if (sw0 && !sw0[2] && G && !G.over) { const [px, py] = wpos(G.p.x, G.p.y), dx = x - px, dy = y - py; if (Math.hypot(dx, dy) > L.cs * .6) setWant(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); } sw0 = null; }});
+addEventListener('keydown', e => { const m = {ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R', W: 'U', S: 'D', A: 'L', D: 'R'}[e.key]; if (m && G && !sPlayHidden()) { setWant(m); e.preventDefault(); } });
+const sPlayHidden = () => document.getElementById('sPlay').hidden;
+
+/* ---------- 그리기: 동판화 조감도 ---------- */
+const INK = '#1d1a16', PAPER = '#efe5c8';
+function hatch(g, x, y, w, h, gap, col, ang){ g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); const k = ang == null ? 1 : ang; for (let i = -h; i < w + h; i += gap) { g.moveTo(x + i, y); g.lineTo(x + i - h * k, y + h); } g.stroke(); g.restore(); }
+function mapCanvas(){ const A = G.A, cs = L.cs, key = A.key + cs + G.seedKey; if (L.key === key && L.mc) return L.mc; const d = devicePixelRatio || 1, c = document.createElement('canvas'); c.width = Math.ceil(L.mw * d); c.height = Math.ceil((L.mh + cs) * d); const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, cs);
+  const W = A.W, H = A.H, M = G.g, R = D.rng(7), park = (x, y) => (A.parks || []).some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  g.fillStyle = PAPER; g.fillRect(0, -cs, L.mw, L.mh + cs);
+  /* 길: 종이 + 돌 점 */ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M[y][x] === 0) { g.fillStyle = '#f4ecd6'; g.fillRect(x * cs, y * cs, cs + .5, cs + .5); g.fillStyle = 'rgba(29,26,22,.10)'; for (let k = 0; k < 3; k++) g.fillRect(x * cs + R() * cs, y * cs + R() * cs, 1.5, 1.5); }
+  /* 바깥(4막: 바다 · 이웃 나라) */ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M[y][x] === 3) { const sea = y > H * .6 || x < W * .3; g.fillStyle = sea ? '#c8d4d0' : '#e0d6bc'; g.fillRect(x * cs, y * cs, cs + .5, cs + .5); hatch(g, x * cs, y * cs, cs + .5, cs + .5, sea ? 5 : 8, sea ? 'rgba(31,58,138,.18)' : 'rgba(29,26,22,.12)', sea ? 0 : 1); }
+  /* 강 */ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M[y][x] === 2) { g.fillStyle = '#9fb4b8'; g.fillRect(x * cs, y * cs, cs + .5, cs + .5); g.strokeStyle = 'rgba(20,40,60,.35)'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { const yy = y * cs + (k + .5) * cs / 3; g.beginPath(); g.moveTo(x * cs, yy); g.quadraticCurveTo(x * cs + cs / 4, yy - 2, x * cs + cs / 2, yy); g.quadraticCurveTo(x * cs + cs * .75, yy + 2, x * cs + cs, yy); g.stroke(); } }
+  /* 시테섬 · 노트르담 */ if (A.isle) { const [ix, iy] = A.isle, X = ix * cs + cs / 2, Y = iy * cs + cs / 2; g.fillStyle = '#e8dcbc'; g.beginPath(); g.ellipse(X, Y, cs * 1.25, cs * .36, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#efe2c0'; g.fillRect(X - cs * .5, Y - cs * .32, cs * .7, cs * .4); g.strokeRect(X - cs * .5, Y - cs * .32, cs * .7, cs * .4); [-.5, -.32].forEach(dx => { g.fillRect(X + dx * cs, Y - cs * .6, cs * .16, cs * .32); g.strokeRect(X + dx * cs, Y - cs * .6, cs * .16, cs * .32); }); D.text(g, '노트르담', X + cs * .1, Y + cs * .5, {size: Math.max(9, cs * .26), weight: 700, color: INK, stroke: '#f4ecd6', strokeW: 3}); }
+  /* 다리 */ const isB = (x, y) => M[y][x] === 0 && ((A.river && y === A.river.row) || (A.riverCol && x === A.riverCol.col)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isB(x, y)) { g.fillStyle = '#d8ccb0'; g.fillRect(x * cs - 2, y * cs, cs + 4, cs); g.strokeStyle = INK; g.lineWidth = 1.6; const v = A.riverCol; if (v) { g.strokeRect(x * cs, y * cs + 2, cs, cs - 4); } else { g.strokeRect(x * cs + 2, y * cs, cs - 4, cs); } g.fillStyle = 'rgba(29,26,22,.25)'; for (let k = 1; k < 4; k++) v ? g.fillRect(x * cs + k * cs / 4, y * cs + 3, 1, cs - 6) : g.fillRect(x * cs + 3, y * cs + k * cs / 4, cs - 6, 1); }
+  /* 건물: 지붕(슬레이트)을 위로 밀어 그리고 아래가 길이면 앞면(돌 · 창)을 보임 — 위에서 아래로 그려 앞 건물이 뒤를 가림 */ const hgt = cs * .34, wall = (x, y) => y >= H || (M[y] && M[y][x] === 1 && !park(x, y));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (M[y][x] !== 1) continue; const X = x * cs, Y = y * cs;
+    if (A.france) { const h2 = ((x >> 1) * 7 + (y >> 1) * 13) % 4; g.fillStyle = ['#d8d0a0', '#c9d0a0', '#e0cc98', '#bfc890'][h2]; g.fillRect(X, Y, cs + .5, cs + .5); hatch(g, X, Y, cs + .5, cs + .5, 5, 'rgba(90,70,30,.16)', h2 % 2 ? 0 : 1.2); if (R() < .22) { const tx = X + cs * (.3 + R() * .4), ty = Y + cs * (.3 + R() * .4); g.fillStyle = '#6a8a3a'; g.beginPath(); g.arc(tx, ty, cs * .14, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); } continue; }
+    if (park(x, y)) { g.fillStyle = '#c9d0a0'; g.fillRect(X, Y, cs + .5, cs + .5); hatch(g, X, Y, cs + .5, cs + .5, 4, 'rgba(60,80,30,.18)', 0); for (let k = 0; k < 2; k++) { const tx = X + cs * (.28 + k * .44), ty = Y + cs * (.35 + (k % 2) * .3); g.fillStyle = 'rgba(29,26,22,.25)'; g.beginPath(); g.ellipse(tx + 2, ty + 4, cs * .16, cs * .08, 0, 0, TAU); g.fill(); g.fillStyle = '#7a9a4a'; g.beginPath(); g.arc(tx, ty - 2, cs * .15, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke(); } continue; }
+    g.fillStyle = '#8f9aa4'; g.fillRect(X, Y - hgt, cs + .5, cs + .5); hatch(g, X, Y - hgt, cs + .5, cs + .5, 4, 'rgba(29,26,22,.2)', .6);
+    if (!wall(x, y + 1)) { g.fillStyle = '#e2d6b6'; g.fillRect(X, Y + cs - hgt, cs + .5, hgt); g.fillStyle = '#3a3a44'; for (let k = 0; k < 3; k++) g.fillRect(X + cs * (.14 + k * .3), Y + cs - hgt * .78, cs * .12, hgt * .46); g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X, Y + cs); g.lineTo(X + cs, Y + cs); g.moveTo(X, Y + cs - hgt); g.lineTo(X + cs, Y + cs - hgt); g.stroke(); }
+    g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); if (!wall(x, y - 1)) { g.moveTo(X, Y - hgt); g.lineTo(X + cs, Y - hgt); } if (!wall(x - 1, y)) { g.moveTo(X, Y - hgt); g.lineTo(X, Y + cs); } if (!wall(x + 1, y)) { g.moveTo(X + cs, Y - hgt); g.lineTo(X + cs, Y + cs); } g.stroke();
+    if (R() < .3) { g.fillStyle = '#b8806a'; const cx = X + cs * (.2 + R() * .5), cy = Y - hgt + cs * (.2 + R() * .4); g.fillRect(cx, cy, cs * .1, cs * .14); g.lineWidth = 1; g.strokeRect(cx, cy, cs * .1, cs * .14); } }
+  /* 베르사유 궁전 본채(막힌 구역) */ (A.block || []).forEach(([x0, y0, x1, y1]) => { const X = x0 * cs + 4, Y = y0 * cs - hgt + 4, Wd = (x1 - x0 + 1) * cs - 8, Hd = (y1 - y0 + 1) * cs + hgt - 8; g.fillStyle = '#e8dcbc'; g.fillRect(X, Y, Wd, Hd); hatch(g, X, Y, Wd, Hd, 6, 'rgba(29,26,22,.08)', 0);
+    g.fillStyle = '#d8ccae'; g.fillRect(X + Wd * .28, Y + Hd * .34, Wd * .44, Hd * .66); g.strokeStyle = INK; g.lineWidth = 1.2; g.strokeRect(X + Wd * .28, Y + Hd * .34, Wd * .44, Hd * .66); for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(X + Wd * .28, Y + Hd * (.34 + i * .11)); g.lineTo(X + Wd * .72, Y + Hd * (.34 + i * .11)); g.strokeStyle = 'rgba(29,26,22,.15)'; g.stroke(); } D.text(g, '대리석 안뜰', X + Wd / 2, Y + Hd * .7, {size: Math.max(9, cs * .24), weight: 700, color: 'rgba(29,26,22,.55)'});
+    const wing = (wx, wy, ww, wh) => { g.fillStyle = '#7f8c98'; g.fillRect(wx, wy, ww, wh * .45); hatch(g, wx, wy, ww, wh * .45, 4, 'rgba(29,26,22,.22)', .6); g.fillStyle = '#f2e8cc'; g.fillRect(wx, wy + wh * .45, ww, wh * .55); g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(wx, wy, ww, wh); g.fillStyle = '#3a3a44'; for (let i = wx + 5; i < wx + ww - 5; i += cs * .32) g.fillRect(i, wy + wh * .58, cs * .1, wh * .3); g.fillStyle = '#d8a83a'; for (let i = wx + 8; i < wx + ww - 6; i += cs * .64) g.fillRect(i, wy - 3, 3, 4); };
+    wing(X, Y, Wd * .28, Hd); wing(X + Wd * .72, Y, Wd * .28, Hd); wing(X, Y, Wd, Hd * .34); });   /* 안뜰은 아래(동쪽 시내 쪽)로 열림 */
+  /* 테두리 */ g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(1.5, -cs + 1.5, L.mw - 3, L.mh + cs - 3);
+  L.mc = c; L.key = key; return c; }
+function drawLM(g, k, x, y, cs, t, hot){ const [kind, name] = LM[k], X = x, Y = y - cs * .5, s = cs / (kind === 'bastille' || kind === 'dome' || kind === 'palace' ? 30 : 34); g.save(); g.translate(X, Y);
+  if (hot) { g.strokeStyle = `rgba(200,16,46,${.5 + .5 * Math.sin(t * 6)})`; g.lineWidth = 3; g.beginPath(); g.arc(0, cs * .5, cs * (.62 + .06 * Math.sin(t * 6)), 0, TAU); g.stroke(); }
+  g.scale(s, s); g.lineWidth = 2; g.strokeStyle = INK; g.lineJoin = 'round';
+  const box = (x0, y0, w, h, f) => { g.fillStyle = f; g.fillRect(x0, y0, w, h); g.strokeRect(x0, y0, w, h); };
+  if (kind === 'palace') { box(-34, -16, 68, 22, '#efe2c0'); box(-40, -8, 12, 14, '#efe2c0'); box(28, -8, 12, 14, '#efe2c0'); g.fillStyle = '#7a8a98'; g.beginPath(); g.moveTo(-36, -16); g.lineTo(-30, -24); g.lineTo(30, -24); g.lineTo(36, -16); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e0b24a'; for (let i = -28; i <= 28; i += 8) g.fillRect(i - 2, -10, 4, 7); }
+  else if (kind === 'hall') { box(-26, -14, 52, 20, '#efe2c0'); g.fillStyle = '#7a8a98'; g.beginPath(); g.moveTo(-28, -14); g.lineTo(0, -28); g.lineTo(28, -14); g.closePath(); g.fill(); g.stroke(); for (let i = -18; i <= 18; i += 9) { g.fillStyle = '#3a3a44'; g.fillRect(i - 2, -8, 4, 10); } }
+  else if (kind === 'paume') { box(-30, -12, 60, 18, '#e8d8b0'); g.fillStyle = '#5a5a64'; g.fillRect(-30, -18, 60, 6); g.strokeRect(-30, -18, 60, 6); for (let i = -24; i <= 24; i += 8) { g.fillStyle = '#f4ecd6'; g.fillRect(i - 2, -9, 4, 6); } }
+  else if (kind === 'house' || kind === 'town') { box(-16, -10, 32, 16, '#efe2c0'); g.fillStyle = '#b8806a'; g.beginPath(); g.moveTo(-18, -10); g.lineTo(0, -22); g.lineTo(18, -10); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#3a3a44'; g.fillRect(-4, -4, 8, 10); }
+  else if (kind === 'arcade') { box(-28, -12, 56, 18, '#efe2c0'); for (let i = -21; i <= 21; i += 7) { g.fillStyle = '#5a4a3a'; g.beginPath(); g.arc(i, 0, 2.6, Math.PI, 0); g.lineTo(i + 2.6, 6); g.lineTo(i - 2.6, 6); g.fill(); } g.fillStyle = '#3a8a3a'; g.beginPath(); g.arc(0, -18, 6, 0, TAU); g.fill(); g.stroke(); }
+  else if (kind === 'garden') { g.fillStyle = '#9ab06a'; g.fillRect(-26, -14, 52, 20); g.strokeRect(-26, -14, 52, 20); g.strokeStyle = '#f4ecd6'; g.beginPath(); g.moveTo(-26, -4); g.lineTo(26, -4); g.moveTo(0, -14); g.lineTo(0, 6); g.stroke(); }
+  else if (kind === 'dome') { box(-30, -8, 60, 14, '#efe2c0'); g.fillStyle = '#d8a83a'; g.beginPath(); g.arc(0, -8, 13, Math.PI, 0); g.fill(); g.stroke(); g.fillRect(-2, -30, 4, 9); g.strokeRect(-2, -30, 4, 9); g.strokeStyle = 'rgba(29,26,22,.5)'; for (let i = -8; i <= 8; i += 4) { g.beginPath(); g.moveTo(i, -8); g.quadraticCurveTo(i * .6, -18, 0, -21); g.stroke(); } }
+  else if (kind === 'camp') { [[-16, 0], [0, -6], [16, 0]].forEach(([tx, ty]) => { g.fillStyle = '#f4ecd6'; g.beginPath(); g.moveTo(tx - 10, ty + 6); g.lineTo(tx, ty - 10); g.lineTo(tx + 10, ty + 6); g.closePath(); g.fill(); g.stroke(); }); g.fillStyle = '#2a3a6a'; g.fillRect(-1, -22, 2, 14); g.fillRect(1, -22, 10, 6); }
+  else if (kind === 'bastille') { box(-30, -16, 60, 22, '#8a8478'); for (let i = -30; i <= 30; i += 20) { g.fillStyle = '#7a746a'; g.beginPath(); g.ellipse(i, -16, 7, 3, 0, 0, TAU); g.fill(); g.fillRect(i - 7, -16, 14, 22); g.strokeRect(i - 7, -16, 14, 22); g.fillStyle = '#5a5448'; for (let j = -6; j <= 4; j += 4) g.fillRect(i - 6 + (j + 6), -20, 2, 4); } g.fillStyle = '#2a2420'; g.fillRect(-4, -2, 8, 8); hatch(g, -30, -16, 60, 22, 4, 'rgba(29,26,22,.25)'); }
+  else if (kind === 'church') { box(-14, -12, 28, 18, '#efe2c0'); box(-14, -26, 9, 14, '#efe2c0'); box(5, -26, 9, 14, '#efe2c0'); g.fillStyle = '#3a3a44'; g.beginPath(); g.arc(0, -4, 4, 0, TAU); g.fill(); }
+  else if (kind === 'bridgeL') { g.fillStyle = '#d8ccb0'; g.fillRect(-20, -6, 40, 8); g.strokeRect(-20, -6, 40, 8); }
+  else if (kind === 'port') { box(-16, -10, 32, 16, '#efe2c0'); g.strokeStyle = INK; g.beginPath(); g.moveTo(20, 6); g.lineTo(20, -24); g.moveTo(20, -22); g.lineTo(32, -6); g.lineTo(20, -6); g.stroke(); }
+  else if (kind === 'city') { box(-24, -12, 48, 18, '#efe2c0'); box(-8, -26, 16, 14, '#efe2c0'); g.fillStyle = '#3a3a44'; for (let i = -18; i <= 18; i += 6) g.fillRect(i - 1.5, -6, 3, 8); }
+  else if (kind === 'mill') { g.fillStyle = '#efe2c0'; g.beginPath(); g.moveTo(-8, 6); g.lineTo(-6, -14); g.lineTo(6, -14); g.lineTo(8, 6); g.closePath(); g.fill(); g.stroke(); g.save(); g.translate(0, -14); g.rotate(t * .8); for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.fillStyle = '#f4ecd6'; g.fillRect(-2, -22, 6, 18); g.strokeRect(-2, -22, 6, 18); } g.restore(); }
+  else if (kind === 'fort') { g.fillStyle = '#a8a090'; g.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k / 5 * TAU; g.lineTo(Math.cos(a) * 16, -4 + Math.sin(a) * 12); } g.closePath(); g.fill(); g.stroke(); }
+  g.restore(); D.text(g, name, X, y + cs * .62, {size: Math.max(10, Math.min(13, cs * .34)), weight: 700, color: INK, stroke: '#f6efdc', strokeW: 3.5}); }
+function drawSprite(g, im, x, y, h, flip, alpha){ if (!im.complete || !im.naturalWidth) return; const w = h * im.naturalWidth / im.naturalHeight; g.save(); if (alpha != null) g.globalAlpha = alpha; g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; if (!L.cs) layout(); camera(); const t = performance.now() / 1000, A = G.A, cs = L.cs, K = (x, y) => x + ',' + y;
+  g.fillStyle = '#2a241c'; g.fillRect(0, 0, w, h); hatch(g, 0, 0, w, h, 7, 'rgba(239,229,200,.06)');
+  const mc = mapCanvas(); g.drawImage(mc, L.ox, L.oy - cs, L.mw, L.mh + cs);
+  /* 웅덩이 */ G.rain.forEach(k => { const [x, y] = k.split(',').map(Number), [X, Y] = wpos(x, y); g.fillStyle = 'rgba(110,140,160,.55)'; g.beginPath(); g.ellipse(X, Y + cs * .1, cs * .38, cs * .2, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(240,250,255,.6)'; g.lineWidth = 1; const r = (t * 1.2 + x * .3) % 1; g.beginPath(); g.ellipse(X, Y + cs * .1, cs * .3 * r, cs * .14 * r, 0, 0, TAU); g.stroke(); });
+  /* 근위병 시선 */ G.en.forEach(e => { if (e.ai !== 'sentry' || e.wait > 0 || e.gone > 0) return; const [dx, dy] = DV[e.d || e.look], ex = Math.round(e.x), ey = Math.round(e.y); g.fillStyle = e.alert > 0 ? 'rgba(200,16,46,.22)' : 'rgba(240,190,40,.3)'; for (let k = 1; k <= 5; k++) { const x = ex + dx * k, y = ey + dy * k; if (!open(x, y)) break; const [X, Y] = wpos(x, y); g.fillRect(X - cs / 2 + 2, Y - cs / 2 + 2, cs - 4, cs - 4); } });
+  /* 사람(줍기) */ const sm = cs < 34; G.pel.forEach(k => { const [x, y] = k.split(',').map(Number), [X, Y] = wpos(x, y); if (X < -cs || X > w + cs || Y < -cs || Y > h + cs) return; g.fillStyle = 'rgba(29,26,22,.25)'; g.beginPath(); g.ellipse(X, Y + cs * .16, cs * .12, cs * .05, 0, 0, TAU); g.fill(); g.fillStyle = (x + y) % 3 ? '#1d1a16' : '#c8102e'; g.beginPath(); g.arc(X, Y - cs * .02, cs * (sm ? .1 : .09), 0, TAU); g.fill(); g.fillStyle = (x * 7 + y) % 4 ? '#7a4a2a' : '#1f3a8a'; g.beginPath(); g.moveTo(X - cs * .1, Y + cs * .16); g.quadraticCurveTo(X, Y - cs * .04, X + cs * .1, Y + cs * .16); g.fill(); });
+  /* 힘(깃발 · 악보) */ G.pw.forEach(q => { const [X, Y] = wpos(q.x, q.y), b = Math.sin(t * 4) * 2; D.glow(g, X, Y, cs * .7, q.k === 'song' ? '200,16,46' : '31,58,138', .35 + .15 * Math.sin(t * 5)); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(X - cs * .18, Y + cs * .3); g.lineTo(X - cs * .18, Y - cs * .42 + b); g.stroke();
+    if (q.k === 'song') { g.fillStyle = '#f6efdc'; g.fillRect(X - cs * .16, Y - cs * .42 + b, cs * .42, cs * .3); g.strokeRect(X - cs * .16, Y - cs * .42 + b, cs * .42, cs * .3); g.fillStyle = '#c8102e'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(X - cs * .06 + k * cs * .11, Y - cs * .2 + b - k * 2, 2.2, 0, TAU); g.fill(); } }
+    else { [['#1f3a8a', 0], ['#f6efdc', 1], ['#c8102e', 2]].forEach(([c, i]) => { g.fillStyle = c; g.fillRect(X - cs * .16 + i * cs * .14, Y - cs * .42 + b, cs * .14, cs * .3); }); g.strokeRect(X - cs * .16, Y - cs * .42 + b, cs * .42, cs * .3); } });
+  /* 이름난 곳 */ const gl = goal(); Object.keys(A.lm).forEach(k => { const [X, Y] = wpos(...A.lm[k]); if (X < -cs * 2 || X > w + cs * 2) return; drawLM(g, k, X, Y, cs, t, gl && gl.lm === k); });
+  /* 그리기 순서: y 차례 */ const ents = []; const p = G.p;
+  const fol = Math.min(G.crowd, 10); for (let i = 0; i < fol; i++) { const tr = p.trail[Math.min(p.trail.length - 1, 4 + i * 5)]; if (!tr) break; ents.push({y: tr[1], f: () => { const [X, Y] = wpos(tr[0], tr[1]); drawSprite(g, pimg(A.foll[i % A.foll.length], i % 3 === 1 ? 'cheer' : 'stand'), X, Y + cs * .38 - Math.abs(Math.sin(t * 9 + i)) * 2, cs * 1.05, i % 2); }}); }
+  ents.push({y: p.y + .01, f: () => { const [X, Y] = wpos(p.x, p.y), bob = p.d ? Math.abs(Math.sin(t * 11)) * 3 : 0; if (G.pT > 0) { g.strokeStyle = A.power && A.power.k === 'song' ? '#c8102e' : '#1f3a8a'; g.lineWidth = 4; g.beginPath(); g.arc(X, Y, cs * .62, -Math.PI / 2, -Math.PI / 2 + TAU * D.clamp(G.pT / ((A.power || ALLEY.power).dur * (G.up.cheer ? 1.5 : 1)), 0, 1)); g.stroke(); }
+    g.fillStyle = 'rgba(29,26,22,.3)'; g.beginPath(); g.ellipse(X, Y + cs * .38, cs * .3, cs * .1, 0, 0, TAU); g.fill(); drawSprite(g, pimg(A.player, p.d ? 'point' : 'stand'), X, Y + cs * .4 - bob, cs * 1.45, p.face < 0, p.inv > 0 && Math.floor(t * 10) % 2 ? .35 : 1);
+    if (G.crowd) D.text(g, G.crowd, X + cs * .45, Y - cs * .9, {size: 12, weight: 900, color: '#f6efdc', stroke: '#c8102e', strokeW: 4}); }});
+  G.en.forEach(e => { if (e.wait > 0 && e.ai !== 'army' || e.gone > 0) return; ents.push({y: e.y, f: () => { const [X, Y] = wpos(e.x, e.y), fr = G.pT > 0 && e.ai !== 'sentry', flip = e.d === 'L' || (!e.d && e.look === 'L');
+    g.fillStyle = 'rgba(29,26,22,.3)'; g.beginPath(); g.ellipse(X, Y + cs * .38, cs * .36, cs * .1, 0, 0, TAU); g.fill();
+    if (e.k === 'cav') drawSprite(g, himg('cav', Math.floor(e.ph) % 4), X, Y + cs * .42, cs * 1.5, flip, fr ? .55 : 1); else drawSprite(g, pimg(e.k, 'stand'), X, Y + cs * .4 - (e.d ? Math.abs(Math.sin(e.ph * 1.6)) * 2 : 0), cs * 1.4, flip, fr ? .5 : e.wait > 0 ? .4 : 1);
+    if (fr) D.text(g, '달아남', X, Y - cs * .95, {size: 11, weight: 700, color: '#1f3a8a', stroke: '#f6efdc', strokeW: 3}); else if (e.alert > 0) D.text(g, '!', X, Y - cs * 1.05, {size: 22, weight: 900, color: '#c8102e', stroke: '#f6efdc', strokeW: 4}); else if (e.stop > 0) D.text(g, '포위 중', X, Y - cs * .95, {size: 11, weight: 700, color: '#c8102e', stroke: '#f6efdc', strokeW: 3}); }}); });
+  ents.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  /* 비 */ if (A.rain) { g.strokeStyle = 'rgba(200,214,224,.35)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 70; i++) { const rx = (i * 97 + t * 220) % (w + 40) - 20, ry = (i * 53 + t * 520) % (h + 40) - 20; g.moveTo(rx, ry); g.lineTo(rx - 4, ry + 12); } g.stroke(); }
+  /* 목표 화살(화면 밖) */ if (gl) { const at = A.lm[gl.lm], [X, Y] = wpos(...at); if (X < 0 || X > w || Y < L.top || Y > h) { const [px, py] = wpos(p.x, p.y), a = Math.atan2(Y - py, X - px), ex = D.clamp(px + Math.cos(a) * 1e3, 30, w - 30), ey = D.clamp(py + Math.sin(a) * 1e3, L.top + 30, h - 30), rr = Math.min(Math.abs((ex - px) / (Math.cos(a) || 1e-6)), Math.abs((ey - py) / (Math.sin(a) || 1e-6))), ax = px + Math.cos(a) * rr, ay = py + Math.sin(a) * rr;
+    D.arrow(g, ax - Math.cos(a) * 26, ay - Math.sin(a) * 26, ax, ay, '#c8102e', 5); D.text(g, LM[gl.lm][1], D.clamp(ax - Math.cos(a) * 40, 60, w - 60), D.clamp(ay - Math.sin(a) * 40, L.top + 14, h - 14), {size: 12, weight: 700, color: INK, stroke: '#f6efdc', strokeW: 3.5}); } }
+  G.fx.forEach(f => { const [X, Y] = wpos(f.x, f.y); g.globalAlpha = 1 - f.t / 1.4; D.text(g, f.txt, X, Y - cs - f.t * 30, {size: 16, weight: 900, color: f.col, stroke: '#f6efdc', strokeW: 4}); g.globalAlpha = 1; }); };
+app.attract = (g, w, h, t) => { g.fillStyle = PAPER; g.fillRect(0, 0, w, h); hatch(g, 0, 0, w, h, 6, 'rgba(29,26,22,.07)');
+  const cs = Math.max(34, Math.min(64, w / 16)); for (let y = 0; y < h / cs + 1; y++) for (let x = 0; x < w / cs + 1; x++) { const X = x * cs, Y = y * cs; if ((x % 3 && y % 3) && !(y % 6 === 4)) { g.fillStyle = '#8f9aa4'; g.fillRect(X, Y - cs * .3, cs + .5, cs + .5); hatch(g, X, Y - cs * .3, cs + .5, cs + .5, 4, 'rgba(29,26,22,.2)', .6); g.fillStyle = '#e2d6b6'; if (!((y + 1) % 3)) { g.fillRect(X, Y + cs * .7, cs + .5, cs * .3); g.fillStyle = '#3a3a44'; for (let k = 0; k < 3; k++) g.fillRect(X + cs * (.14 + k * .3), Y + cs * .76, cs * .12, cs * .15); } } else if (y % 6 === 4) { g.fillStyle = '#9fb4b8'; g.fillRect(X, Y, cs + .5, cs + .5); } }
+  const run = (k, off, sz, flip) => { const x = ((t * 70 + off) % (w + 200)) - 100, y = cs * 3 + cs * .9; drawSprite(g, pimg(k, 'point'), flip ? w - x : x, y, sz, flip); };
+  ['citizen', 'cit3', 'cit2', 'woman', 'volunteer'].forEach((k, i) => run(k, 260 - i * 46, cs * 1.4, false)); drawSprite(g, himg('cav', Math.floor(t * 6) % 4), ((t * 70 + 420) % (w + 200)) - 100, cs * 3 + cs * .9, cs * 1.6, true);
+  [['#1f3a8a', 0], ['#f6efdc', 1], ['#c8102e', 2]].forEach(([c, i]) => { g.fillStyle = c; g.fillRect(i * w / 3, h - 10, w / 3, 10); }); };
+
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0, tries: 0, rounds: 0}; buildSide(); evEl.hidden = true; G = null;
+  if (CAMP.mode === 'alley') { alleyRound(0); card('citizen', '파리의 골목', '<p>1789년 7월의 파리를 끝없이 달려요. 판마다 정해진 수의 시민을 모아 깜빡이는 곳으로! 판이 넘어갈수록 기병이 늘어요. 기운 ♥ 이 다하면 끝.</p>', [['출발', () => {}]]); } else startAct(0); };
+
+/* ---------- 시범 ---------- */
+const swipe = d => () => { const [X, Y] = wpos(G.p.x, G.p.y), [dx, dy] = DV[d]; return [[X, Y], [X + dx * 70, Y + dy * 70]]; };
+const dirTo = (tx, ty) => { const p = G.p, cx = Math.round(p.x), cy = Math.round(p.y); /* 목표까지 너비 우선 탐색의 첫 걸음 */ const K = (x, y) => x + ',' + y, prev = {}, q = [[cx, cy]]; prev[K(cx, cy)] = null; while (q.length) { const [x, y] = q.shift(); if (x === tx && y === ty) break; DIRS.forEach(d => { const nx = x + DV[d][0], ny = y + DV[d][1]; if (open(nx, ny) && !(K(nx, ny) in prev)) { prev[K(nx, ny)] = [x, y, d]; q.push([nx, ny]); } }); }
+  let k = K(tx, ty), first = null; while (prev[k]) { first = prev[k][2]; k = K(prev[k][0], prev[k][1]); } return first || 'R'; };
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 1, up: {}, fails: 0, tries: 0, rounds: 0}; RES = []; newAct(ACTS[1], {}); G.en.forEach(e => e.wait = 99); } };
+app.demo = [
+  {say: '1789년 7월 파리. 위에서 내려다본 골목이에요. 가운데 <b>삼색 모표</b>를 단 시민이 나예요.', wait: 2200},
+  {say: '화면을 <b>밀면</b> 그쪽으로 달려요. 미리 밀어 두면 <b>다음 갈림목</b>에서 꺾어요.', drag: () => swipe(dirTo(...ACTS[1].lm.invalides))(), ms: 400, wait: 1300},
+  {say: '골목의 <b>사람</b>을 지나가면 함께 모여 뒤를 따라요. 목표에 가려면 사람 수가 필요해요.', drag: () => swipe(dirTo(...ACTS[1].lm.invalides))(), ms: 400, wait: 1600},
+  {say: '<b>기병</b>은 샹드마르스 진영에서 나와 쫓아와요. 닿으면 기운 ♥ 이 줄고 사람이 흩어져요.', do: () => { G.en[0].wait = 0; }, wait: 2200},
+  {say: '<b>파란 깃발</b>(시민 편에 선 프랑스 근위대)을 잡으면 잠깐 기병이 달아나요 — 그때 닿으면 진영으로 돌려보내요!', do: () => { const q = G.pw[0]; if (q) { q.x = Math.round(G.p.x); q.y = Math.round(G.p.y); } }, wait: 2600},
+  {say: '깜빡이는 곳(앵발리드 → 바스티유)으로! 막마다 근위병의 <b>노란 시선</b> · 웅덩이 · 적군처럼 규칙이 바뀌어요.', wait: 2400}];
+window.__fr = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, CARDS, open: (x, y) => open(x, y), setWant, goal, genMap, wpos,
+  step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, evOpen: () => !evEl.hidden, evText: () => evEl.textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }, evQuiz: () => { const bs = [...evEl.querySelectorAll('[data-q]')]; return bs.map(b => b.textContent); }, evQ: i => { const b = evEl.querySelectorAll('[data-q]')[i]; b && b.click(); }};
+</script>
+</body>
+</html>

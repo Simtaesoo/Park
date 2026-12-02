@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 청산리 전술</title>
+<meta name="description" content="숲과 골짜기와 높은 곳을 이용해 일본군을 유인하고 매복하는 턴제 전술 게임 — 봉오동 전투와 청산리 대첩(1920)">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.cs-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.cs-ui > *{pointer-events:auto}
+.cs-hud{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none!important;max-width:calc(100% - 16px)}
+.cs-hud > div{background:rgba(30,42,30,.92);color:#f2ead6;border:2px solid #0e140e;border-radius:8px;padding:3px 10px;font:700 13px var(--f-body);white-space:nowrap}
+.cs-hud b{color:#e89a3a}
+.cs-end{position:absolute;right:10px;bottom:10px;border:3px solid #0e140e;border-radius:12px;background:#e89a3a;color:#2a1505;font:400 17px var(--f-display);padding:8px 16px;box-shadow:0 4px 0 #0e140e;min-height:50px}
+.cs-end[disabled]{opacity:.5}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 청산리 전술 (역사② 6단원 5차시 · 9역13-02) — 턴제 전술 격자 =====================
+   착안(원리만): 턴제 전술 게임의 '칸 위에서 움직이고 공격', '지형이 승부를 가른다', '적의 다음 수를 읽기'.
+   역사 지식이 곧 규칙:
+   · 봉오동 전투(1920.6): 홍범도의 대한 독립군 등이 일본군을 골짜기로 끌어들여 사방의 산 위에서 공격해 크게 이겼다 → 골짜기 칸의 적을 높은 곳에서 치면 2배.
+   · 청산리 대첩(1920.10): 김좌진의 북로 군정서와 홍범도 부대 등이 백운평·완루구·어랑촌 등에서 6일 동안 10여 차례 싸워 크게 이겼다 → 숲에 숨으면 피해가 줄고, 숨은 채 먼저 치면(매복) 2배.
+   · 독립군은 수가 적고 무기가 부족했지만 지형을 잘 알았다.
+   모형의 한계: 칸·병력·피해는 게임을 위한 어림이며, 전투의 규모와 피해 숫자는 기록마다 다르다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+/* 지형: . 들, T 숲, ^ 높은 곳(산등성이), v 골짜기, ~ 개울 */
+const MAPS = {
+  bong: {name: '봉오동 전투(1920.6)', lead: '홍범도', text: '일본군이 독립군을 쫓아 봉오동으로 들어온다. <b>미끼 부대</b>로 적을 <b>골짜기(v)</b> 깊숙이 끌어들인 뒤, 사방 <b>높은 곳(^)</b>의 부대가 한꺼번에 공격하라!',
+    grid: ['..TTT^^^^TTT', '..T^^vvvv^^T', '..T^vvvvvv^T', '...^vvvvvv^.', '...^vvvvvv^.', '..T^^vvvv^^T', '..TT^^vv^^TT', '.....TvvT...', '......vv....'],
+    me: [[5, 0, 'hong'], [9, 1, 'a'], [3, 3, 'a'], [10, 3, 'b'], [4, 5, 'b'], [6, 7, 'bait']], foe: [[5, 8], [6, 8], [7, 8], [4, 8], [8, 8], [6, 8.5]]},
+  cheong: {name: '청산리 대첩 · 백운평(1920.10)', lead: '김좌진', text: '일본군이 백운평 골짜기 길로 다가온다. <b>숲(T)</b>과 <b>높은 곳(^)</b>에 숨어 기다렸다가, 적이 다가오면 <b>먼저 치는 매복</b>(2배)으로 맞서라.',
+    grid: ['^^TT....TT^^', '^TT..vv..TT^', 'TT..vvvv..TT', 'T^..vvvv..^T', 'T^..vvvv..^T', 'TT..vvvv..TT', '^TT..vv..TT^', 'TTT..vv..TTT', '.....vv.....'],
+    me: [[1, 3, 'kim'], [10, 3, 'a'], [1, 5, 'a'], [10, 5, 'b'], [2, 1, 'b'], [9, 1, 'a']], foe: [[5, 8], [6, 8], [5, 7.5], [6, 7.5], [4, 8], [7, 8], [5, 8.5]]}
+};
+const UNIT = {hong: ['홍범도', 30, 9, 3], kim: ['김좌진', 30, 9, 3], a: ['독립군', 22, 7, 3], b: ['독립군 사수', 18, 8, 2], bait: ['미끼 부대', 20, 5, 4], foe: ['일본군', 26, 7, 2]};
+const LOOK = {hong: {hat: 'none', hairStyle: 'short', coat: 'tunic', robe: '#4a5a3a', face: 'focus', beard: 'long'}, kim: {hat: 'none', hairStyle: 'short', coat: 'tunic', robe: '#3a4a5a', face: 'focus', beard: 'short'}, a: {hat: 'none', hairStyle: 'short', coat: 'tunic', robe: '#5a6a42', face: 'focus', prop: 'spear'}, b: {hat: 'none', hairStyle: 'bun', coat: 'tunic', robe: '#6a5a3a', face: 'focus'}, bait: {hat: 'none', hairStyle: 'short', coat: 'tunic', robe: '#7a6a4a', face: 'happy'}, foe: {hat: 'kesig', coat: 'tunic', robe: '#7a7258', trim: '#c8b060', face: 'focus', pants: '#5a5240'}};
+const PIMG = {}; const pimg = (k, f) => PIMG[k + f] || (PIMG[k + f] = Figure.img(Figure.person(Object.assign({size: 200}, LOOK[k], {face: f || LOOK[k].face}))));
+const app = AppKit({
+  id: 'm2-cheongsan', theme: 'autumn', immersive: true, dark: true, back: '../index.html#u6',
+  title: '청산리 전술', unit: '역사② 6단원 5차시 · 대한민국 임시 정부와 무장 독립 전쟁',
+  lead: '3·1 운동 뒤 만주와 연해주에서는 독립군이 일본군과 싸웠습니다. 수는 적었지만 지형을 잘 알았던 독립군 — 숲과 골짜기와 높은 곳을 이용해 이겨 보세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'point'}, LOOK.hong, {face: 'happy'})),
+    say: ['우리는 수도 무기도 적다.', '그러나 이 골짜기, 이 숲은 우리가 더 잘 안다!', '적을 골짜기로 끌어들이고, 높은 곳에서 한꺼번에 친다.'],
+    symbols: ['獨', '立', '軍', '鳳', '梧', '洞', '靑', '山']},
+  modes: [{key: 'bong', name: '봉오동 전투', desc: '1920년 6월 — 유인하고 둘러싸 치기', icon: '⛰️'},
+          {key: 'cheong', name: '청산리 대첩', desc: '1920년 10월 — 숲에 숨어 매복', icon: '🍁'}],
+  howto: ['내 부대를 누르면 <b>갈 수 있는 칸</b>(밝은 칸)과 <b>칠 수 있는 적</b>(붉은 테)이 보여요. 칸을 누르면 움직이고, 적을 누르면 공격해요.', '<b>숲(T)</b>에 있으면 받는 피해가 절반. <b>높은 곳(^)</b>에서 <b>골짜기(v)</b>의 적을 치면 2배.', '이번 차례에 아직 들키지 않은(숲에서 움직이지 않은) 부대가 먼저 치면 <b>매복 2배</b>.', '다 움직였으면 <b>차례 끝</b>. 적이 움직이고 공격해요.'],
+  recap: '<b>무장 독립 전쟁</b>: 3·1 운동 뒤 만주와 연해주에서 독립군이 활발히 싸웠다. 1920년 6월 <b>홍범도</b>가 이끈 대한 독립군 등은 <b>봉오동</b>에서 일본군을 골짜기로 끌어들여 크게 이겼다. 10월에는 <b>김좌진</b>의 북로 군정서와 홍범도 부대 등이 <b>청산리</b> 일대(백운평·완루구·어랑촌 등)에서 6일 동안 싸워 크게 이겼다(<b>청산리 대첩</b>). 이후 일본군은 간도의 한국인을 학살하는 간도 참변을 일으켰다.<br><small>모형의 한계: 칸·병력·피해는 게임을 위한 어림이며, 전투 규모와 피해 숫자는 기록마다 다릅니다.</small>',
+  startLabel: '진지로'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'cs-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'cs-hud'}), endBtn = app.el('button', {class: 'cs-end', type: 'button'}, '차례 끝 ▶'); ui.append(hud, endBtn);
+endBtn.addEventListener('pointerdown', e => e.stopPropagation()); endBtn.onclick = () => enemyTurn();
+/* ---------- 상태 ---------- */
+let G = null;
+const COLS = 12, ROWS = 9;
+function newGame(mode){ const M = MAPS[mode]; G = {mode, M, turn: 1, sel: null, units: [], fx: [], texts: [], busy: false, over: false, lost: 0};
+  M.me.forEach(([c, r, k]) => G.units.push(mk(k, c, r, 'me'))); M.foe.forEach(([c, r]) => G.units.push(mk('foe', c, Math.min(8, Math.floor(r)), 'foe')));
+  G.units.filter(u => u.side === 'foe').forEach((u, i) => { while (G.units.some(o => o !== u && o.c === u.c && o.r === u.r)) u.c = (u.c + 1) % COLS; });
+  buildSide(); renderHud(); app.toast(M.text.replace(/<[^>]+>/g, ''), 'info'); }
+function mk(k, c, r, side){ const [n, hp, atk, mv] = UNIT[k]; return {k, n, hp, max: hp, atk, mv, c, r, side, moved: false, acted: false, hidden: side === 'me', ph: Math.random() * TAU}; }
+const T = (c, r) => (G.M.grid[r] || '')[c] || '#';
+const at = (c, r) => G.units.find(u => u.c === c && u.r === r && u.hp > 0);
+const cost = (c, r) => { const t = T(c, r); return t === '#' ? 99 : t === '^' ? 2 : t === 'T' ? 1.5 : 1; };
+function reach(u){ const out = new Map([[u.c + ',' + u.r, 0]]), q = [[u.c, u.r, 0]]; while (q.length) { const [c, r, d] = q.shift(); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue; const nd = d + cost(nc, nr); if (nd > u.mv || at(nc, nr) && at(nc, nr) !== u) continue; const k = nc + ',' + nr; if (!out.has(k) || out.get(k) > nd) { out.set(k, nd); q.push([nc, nr, nd]); } } } return out; }
+const adjFoes = (u, side) => G.units.filter(o => o.hp > 0 && o.side !== side && Math.abs(o.c - u.c) + Math.abs(o.r - u.r) <= (u.k === 'b' ? 2 : 1));
+function damage(a, d){ let dmg = a.atk; const ta = T(a.c, a.r), td = T(d.c, d.r), tags = [];
+  if (a.side === 'me' && ta === '^' && td === 'v') { dmg *= 2; tags.push('높은 곳에서 골짜기로 ×2'); }
+  if (a.side === 'me' && a.hidden) { dmg *= 2; tags.push('매복 ×2'); }
+  if (td === 'T') { dmg = Math.round(dmg / 2); tags.push('숲 엄폐 ½'); }
+  return [Math.round(dmg), tags]; }
+function attack(a, d){ const [dmg, tags] = damage(a, d); d.hp -= dmg; a.acted = true; a.hidden = false; G.fx.push({k: 'hit', u: d, t: 0, life: .5}); G.texts.push({c: d.c, r: d.r, s: `−${dmg}${tags.length ? ' ' + tags.join(' · ') : ''}`, col: tags.length ? '#e89a3a' : '#f2ead6', t: 0, life: 1.6}); app.sfx[tags.length ? 'win' : 'tick']();
+  if (d.hp <= 0) { G.texts.push({c: d.c, r: d.r, s: d.side === 'foe' ? '물리쳤다' : '쓰러졌다', col: '#c84a2a', t: 0, life: 1.4}); if (d.side === 'me') G.lost++; }
+  if (tags.length && !G['m' + tags[0]]) { G['m' + tags[0]] = 1; app.toast(tags[0].includes('높은') ? '높은 곳에서 골짜기의 적을! 봉오동처럼 둘러싸 쳤다' : tags[0].includes('매복') ? '숨어 있다 먼저 쳤다 — 매복!' : '숲이 몸을 가려 준다', 'good'); } check(); }
+/* ---------- 누르기 ---------- */
+let geo = {};
+app.pointer({tap(x, y){ if (!G || G.busy || G.over) return; const c = Math.floor((x - geo.ox) / geo.cs), r = Math.floor((y - geo.oy) / geo.cs); if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return; const u = at(c, r);
+  if (u && u.side === 'me') { G.sel = u; app.sfx.click(); return; }
+  const s = G.sel; if (!s) return;
+  if (u && u.side === 'foe') { if (!s.acted && adjFoes(s, 'me').includes(u)) attack(s, u); else app.toast(s.acted ? '이 부대는 이번 차례에 이미 공격했어요' : '사거리 밖이에요(사수는 2칸, 나머지는 1칸)', 'info'); return; }
+  if (!s.moved && reach(s).has(c + ',' + r) && !(c === s.c && r === s.r)) { s.c = c; s.r = r; s.moved = true; if (T(c, r) !== 'T' && T(c, r) !== '^') s.hidden = false; app.sfx.pop(); } }});
+/* ---------- 적의 차례 ---------- */
+function enemyTurn(){ if (!G || G.busy || G.over) return; G.busy = true; G.sel = null; const foes = G.units.filter(u => u.side === 'foe' && u.hp > 0); let i = 0;
+  (function next(){ if (G.over) return; if (i >= foes.length) { G.turn++; G.units.forEach(u => { u.moved = u.acted = false; if (u.side === 'me' && (T(u.c, u.r) === 'T' || T(u.c, u.r) === '^')) u.hidden = true; }); G.busy = false; renderHud(); if (G.turn > 12) end(false, '해가 저물었다 — 일본군이 물러나지 않았다'); return; }
+    const f = foes[i++]; if (f.hp <= 0) return next(); const targets = G.units.filter(u => u.side === 'me' && u.hp > 0 && !(u.hidden && Math.abs(u.c - f.c) + Math.abs(u.r - f.r) > 2));
+    const tg = targets.sort((a, b) => (Math.abs(a.c - f.c) + Math.abs(a.r - f.r)) - (Math.abs(b.c - f.c) + Math.abs(b.r - f.r)))[0] || G.units.filter(u => u.side === 'me' && u.hp > 0).sort((a, b) => a.bait ? -1 : 0)[0];
+    if (tg) { const R = reach(f); let best = [f.c, f.r], bd = 1e9; R.forEach((d, k) => { const [c, r] = k.split(',').map(Number); const dd = Math.abs(c - tg.c) + Math.abs(r - tg.r) + (T(c, r) === 'v' ? -.3 : 0); if (dd < bd && !at(c, r)) { bd = dd; best = [c, r]; } }); f.c = best[0]; f.r = best[1];
+      const adj = G.units.filter(u => u.side === 'me' && u.hp > 0 && Math.abs(u.c - f.c) + Math.abs(u.r - f.r) <= 1); if (adj.length) attack(f, adj[0]); }
+    setTimeout(next, 380); })(); }
+function check(){ const foe = G.units.filter(u => u.side === 'foe' && u.hp > 0).length, me = G.units.filter(u => u.side === 'me' && u.hp > 0).length; if (!foe) end(true); else if (!me || (G.units.find(u => (u.k === 'hong' || u.k === 'kim')) || {}).hp <= 0) end(false, '지휘관이 쓰러졌어요'); }
+function end(ok, why){ if (G.over) return; G.over = true; const k = 'm2-cheongsan:best-' + G.mode, prev = app.store.get(k, 99); if (ok && G.turn < prev) app.store.set(k, G.turn);
+  setTimeout(() => app.finish({stars: !ok ? 0 : G.lost === 0 ? 3 : G.lost <= 2 ? 2 : 1, title: ok ? (G.mode === 'bong' ? '봉오동에서 크게 이겼다!' : '청산리 백운평의 승리!') : why, summary: `${G.turn}번째 차례 · 잃은 부대 ${G.lost}.<br>${G.mode === 'bong' ? '봉오동 전투는 독립군이 일본 정규군과 싸워 크게 이긴 첫 전투로 꼽힌다.' : '청산리 대첩은 6일 동안 여러 곳에서 이어진 싸움으로, 독립 전쟁에서 가장 큰 승리였다. 그 뒤 일본군은 간도의 한국인을 학살했다(간도 참변).'}`}), 800); }
+function renderHud(){ hud.innerHTML = `<div>${G.M.name}</div><div>차례 <b>${G.turn}</b>/12</div><div>독립군 <b>${G.units.filter(u => u.side === 'me' && u.hp > 0).length}</b> · 일본군 <b>${G.units.filter(u => u.side === 'foe' && u.hp > 0).length}</b></div>`; endBtn.disabled = G.busy; }
+/* ---------- 그리기 ---------- */
+app.step = dt => { if (!G) return; for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); for (const f of G.texts) f.t += dt; G.texts = G.texts.filter(f => f.t < f.life); if (Math.floor(performance.now() / 250) !== G._h) { G._h = Math.floor(performance.now() / 250); renderHud(); } };
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000, por = h > w * 1.05, cs = Math.floor(Math.min(w / COLS, (h - 110) / ROWS)), ox = (w - cs * COLS) / 2, oy = por ? Math.max(120, (h - cs * ROWS) / 2 - 40) : 46; geo = {cs, ox, oy};
+  g.fillStyle = '#141c14'; g.fillRect(0, 0, w, h);
+  const R = G.sel && !G.sel.moved ? reach(G.sel) : null, targets = G.sel && !G.sel.acted ? adjFoes(G.sel, 'me') : [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const ch = T(c, r), x = ox + c * cs, y = oy + r * cs;
+    g.fillStyle = ch === 'T' ? '#2f4a2a' : ch === '^' ? '#6a6a4a' : ch === 'v' ? '#8a7a52' : '#5a6a3a'; g.fillRect(x, y, cs + .5, cs + .5);
+    if (ch === 'T') for (let k = 0; k < 3; k++) { const tx = x + cs * (.25 + k * .25), ty = y + cs * (.6 - (k % 2) * .15); g.fillStyle = k === 1 ? '#c84a2a' : '#1e3a1e'; g.beginPath(); g.moveTo(tx - cs * .14, ty); g.lineTo(tx, ty - cs * .32); g.lineTo(tx + cs * .14, ty); g.fill(); }
+    if (ch === '^') { g.strokeStyle = 'rgba(30,30,20,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + cs * .15, y + cs * .7); g.lineTo(x + cs * .4, y + cs * .35); g.lineTo(x + cs * .6, y + cs * .55); g.lineTo(x + cs * .85, y + cs * .3); g.stroke(); }
+    if (ch === 'v') { g.strokeStyle = 'rgba(60,50,30,.35)'; g.beginPath(); g.moveTo(x + cs * .2, y + cs * .5); g.lineTo(x + cs * .8, y + cs * .5); g.stroke(); }
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; g.strokeRect(x, y, cs, cs);
+    if (R && R.has(c + ',' + r)) { g.fillStyle = 'rgba(242,234,214,.22)'; g.fillRect(x, y, cs, cs); } }
+  D.text(g, '골짜기', ox + cs * 6, oy + cs * 4.5, {size: 13, weight: 700, color: 'rgba(242,234,214,.6)'});
+  G.units.forEach(u => { if (u.hp <= 0) return; const x = ox + (u.c + .5) * cs, y = oy + (u.r + .5) * cs, hit = G.fx.find(f => f.u === u);
+    if (targets.includes(u)) { g.strokeStyle = `rgba(200,74,42,${.6 + .4 * Math.sin(t * 6)})`; g.lineWidth = 3; g.strokeRect(x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4); }
+    if (G.sel === u) { g.strokeStyle = '#e89a3a'; g.lineWidth = 3; g.strokeRect(x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4); }
+    const im = pimg(u.k, hit ? 'worry' : null), hh = cs * 1.05; g.save(); g.translate(x + (hit ? Math.sin(hit.t * 50) * 3 : 0), y + cs * .45); if (u.side === 'foe') g.scale(-1, 1); g.globalAlpha = u.hidden ? .65 : 1; if (im.complete) g.drawImage(im, -hh * .38, -hh, hh * .76, hh); g.restore(); g.globalAlpha = 1;
+    g.fillStyle = '#0e140e'; g.fillRect(x - cs * .4, y - cs * .5, cs * .8, 5); g.fillStyle = u.side === 'me' ? '#9ad08a' : '#c84a2a'; g.fillRect(x - cs * .4, y - cs * .5, cs * .8 * u.hp / u.max, 5);
+    if (u.hidden) D.text(g, '숨음', x, y - cs * .62, {size: 10, weight: 700, color: '#9ad08a'}); if ((u.moved && u.acted) && u.side === 'me') D.text(g, '✓', x + cs * .36, y - cs * .36, {size: 12, color: '#b8b496'}); });
+  G.texts.forEach(f => { g.globalAlpha = Math.min(1, (1 - f.t / f.life) * 2); D.text(g, f.s, D.clamp(ox + (f.c + .5) * cs, 110, w - 110), oy + f.r * cs - f.t * 26, {size: 13, weight: 900, color: f.col, stroke: '#0e140e', strokeW: 4}); }); g.globalAlpha = 1;
+  if (G.sel) { const [dmgEx] = targets[0] ? damage(G.sel, targets[0]) : [null]; D.text(g, `${G.sel.n} · 체력 ${G.sel.hp} · 공격 ${G.sel.atk} · 이동 ${G.sel.mv}${G.sel.k === 'b' ? ' · 사거리 2' : ''}${dmgEx ? ` · 지금 치면 −${dmgEx}` : ''}`, w / 2, oy + ROWS * cs + 18, {size: 13, weight: 700, color: '#f2ead6'}); } };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('지형과 전술', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>T 숲</b>: 받는 피해 절반, 숲·높은 곳에서 차례를 시작하면 숨는다.</li><li><b>^ 높은 곳</b> → <b>v 골짜기</b>: 2배(봉오동의 둘러싸기).</li><li><b>매복</b>: 숨은 채 먼저 치면 2배(청산리 백운평).</li><li><b>사수</b>는 2칸 떨어진 적도 칠 수 있다.</li><li>적은 숨은 부대를 2칸 안에서만 알아챈다.</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'bong');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('cheong'); app._ag = G; } G = app._ag; G.sel = null; app.draw(g, w, h); G = keep; };
+const cell = (c, r) => () => [geo.ox + (c + .5) * geo.cs, geo.oy + (r + .5) * geo.cs];
+app.demo = [
+  {say: '초록 막대가 독립군, 붉은 막대가 일본군. <b>미끼 부대</b>를 눌러 봐요.', tap: () => { const u = G.units.find(u => u.k === 'bait') || G.units[0]; return cell(u.c, u.r)(); }, wait: 1600},
+  {say: '밝은 칸으로 움직여 적을 <b>골짜기</b> 안으로 끌어들여요.', tap: () => { const u = G.units.find(u => u.k === 'bait'); return cell(u.c, Math.max(0, u.r - 2))(); }, wait: 1600},
+  {say: '<b>차례 끝</b>을 누르면 일본군이 쫓아와요. 높은 곳의 부대로 골짜기의 적을 치면 <b>2배</b>!', click: '.cs-end', wait: 3400},
+  {say: '숲에 숨어 있다 먼저 치면 <b>매복 2배</b>. 지휘관(홍범도·김좌진)을 지켜요.', wait: 2600}
+];
+window.__cs = {get G(){ return G; }, attack, enemyTurn, reach, damage};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

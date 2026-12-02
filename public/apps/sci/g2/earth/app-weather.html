@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>바위 거인과 천 년의 흙 · 보스 레이드</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.wq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.wq button{font-family:inherit;font-weight:900;font-size:13.5px;min-height:52px;padding:4px 12px;border-radius:16px;border:3px solid #10233a;background:#f4f8ff;color:#10233a;box-shadow:0 3px 0 #10233a;cursor:pointer;line-height:1.15;max-width:340px}
+.wq button small{display:block;font-size:10.5px;font-weight:700;opacity:.8}
+.wq button.on{background:#ffd23f}
+.wq button:disabled{opacity:.45;cursor:default}
+.wq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.wq[hidden]{display:none!important}
+@media (max-width:560px){.wq button{flex:1 1 44%;font-size:12px;min-height:48px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과09-04] 풍화 과정을 이해하고, 토양 생성 과정을 풍화 작용의 예로 설명할 수 있다 — 4차시(슬라이드 4차시 내용만:
+     풍화의 원인 = 물이 얼고 녹음(얼음 쐐기, 물은 얼면 부피가 약 9 % 커짐), 식물 뿌리, 이산화 탄소가 녹은 빗물·지하수가 석회암을 녹임, 기온 변화.
+     잘 일어나는 조건 = 표면적이 넓을수록(한 변 1 → 0.5 조각 8개면 겉넓이 2배), 기온 변화가 클수록, 물이 많을수록. 부서지는 풍화와 녹는 풍화는 함께 일어남.
+     토양 = 모암 → C층 → A층(생물이 썩은 물질, 검은색) → B층(A층에서 녹아 내려온 물질). 1 cm에 수백 년(슬라이드 예: 약 200년), 그래서 보전 — 식물 뿌리가 흙을 붙잡아 침식을 막음).
+     바위 거인과 천 년의 흙(2026-11-06): 보스 레이드 — 아이들이 즐기는 '큰 보스를 여러 판에 걸쳐 약점을 찾아 쓰러뜨리는' 레이드 게임에서 원리만 얻음(베끼지 않음).
+     상대는 공격하지 않는 바위 거인과 시간(밤의 수), 마지막 판은 폭우. 규칙 = 풍화의 조건:
+     - 비구름을 끌어 틈에 물을 채운다 → 기온이 0 ℃ 아래로 내려가는 밤에 물이 있으면 틈이 넓어진다(얼었다 녹으면 되풀이). 따뜻한 낮에는 틈의 물이 마른다 → 해 질 녘에 비를 내려야 유리.
+     - 정육면체 바위는 틈이 다 벌어지면 반 크기 조각 8개로 나뉜다(겉넓이 합 2배). 석회암은 물이 닿은 겉넓이만큼 녹는다 → 먼저 부수면 빨리 녹는다.
+     - 얼지 않는 여름 숲: 틈에 씨앗을 심고 물을 주면 뿌리가 자라며 틈을 넓힌다.
+     - 4판: 부서진 조각 위(C층)에 식물을 심어야 생물이 썩은 물질이 쌓여 A층이 생기고, 비가 A층의 물질을 녹여 내려 B층이 생긴다. 식물이 없는 칸은 폭우에 흙이 쓸려 간다.
+     모형 한계: 실제 풍화와 토양 생성은 수백~수천 년이 걸린다. 게임의 밤 한 번은 수많은 겨울밤을 줄인 것이고, 4판의 1초는 약 40년이다. 바위를 정육면체로, 쪼개짐을 똑같은 8조각으로 단순화했고, 바위 거인의 얼굴은 재미로 그린 것이다(바위는 살아 있지 않다). 화강암도 실제로는 아주 천천히 성분이 변하지만(철 성분이 녹슮 등) 게임에서는 석회암만 녹게 했다. 기온 변화(사막의 큰 일교차)로 표면이 벗겨지는 풍화는 정리에서만 다룬다. 토양 1 cm ≈ 200년은 슬라이드의 예시 값이다. -->
+<script>
+const ROCK = {granite: {n: '화강암', top: '#e6dcd2', l: '#c9bdb2', r: '#a8998e', dot: ['#2a2a2a', '#f8f4ee', '#d9a894']}, lime: {n: '석회암', top: '#efece2', l: '#d8d3c4', r: '#b9b3a2', dot: ['#c8c2b0', '#fffdf6']}};
+const ASK = [
+  {q: '틈에 든 물은 언제 틈을 넓힐까?', o: ['해가 쨍쨍한 한낮', '기온이 0 ℃ 아래로 내려가는 밤', '비가 내리는 바로 그 순간'], a: 1, ex: '물은 얼면 부피가 약 9 % 커져서 틈을 밀어 넓혀요(얼음 쐐기). 낮에는 틈의 물이 말라 버리니, 해 질 녘에 비를 내려 보세요.'},
+  {q: '석회암 거인을 가장 빨리 녹이려면?', o: ['통째로 둔 채 비만 계속 맞힌다', '먼저 얼음 쐐기로 잘게 부순 뒤 비를 맞힌다', '햇볕에 말린다'], a: 1, ex: '같은 부피라도 잘게 쪼개면 물과 닿는 겉넓이가 넓어져 더 빨리 녹아요. 한 변을 반으로 쪼갠 조각 8개는 겉넓이가 2배!'},
+  {q: '얼음이 얼지 않는 여름 숲에서 바위틈을 넓힐 수 있는 것은?', o: ['틈에 심은 씨앗과 물(뿌리)', '시원한 그늘', '산새의 노랫소리'], a: 0, ex: '틈에서 뿌리가 자라며 틈을 넓혀요. 뿌리가 자라려면 물이 있어야 해요.'},
+  {q: '토양 단면에서 가장 먼저 생기는 층은?', o: ['맨 위 A층(검은 표토)', '모암 바로 위 C층(암석 조각)', 'B층(심토)'], a: 1, ex: '모암이 풍화되어 C층이 먼저 생기고, 그 위에 생물이 자라 A층, A층의 물질이 녹아 내려가 B층이 생겨요. 순서: 모암 → C층 → A층 → B층.'}];
+const ST = [
+  {n: '1판 · 겨울 산의 화강암 거인', rock: 'granite', mean: 1, amp: 7, nights: 10, seeds: 0, bg: 'snow', ask: 0, nb: 4, nc: 3},
+  {n: '2판 · 석회암 언덕 거인', rock: 'lime', mean: 1.5, amp: 6.5, nights: 10, seeds: 0, bg: 'karst', ask: 1, nb: 4, nc: 3},
+  {n: '3판 · 여름 숲의 화강암 거인', rock: 'granite', mean: 13, amp: 5, nights: 10, seeds: 4, bg: 'forest', ask: 2, nb: 3, nc: 2},
+  {n: '4판 · 천 년의 흙', soil: true, ask: 3}];
+const DAY = 7;
+const app = AppKit({
+  id: 'weather', title: '바위 거인과 천 년의 흙', unit: '중2 · 02 지권의 변화 · 4차시', back: '../../index.html#g2', sim: 'sim.html#weather', theme: 'cosmos', immersive: true,
+  intro: {mascot: {shape: 'drop', color: '#4aa8e8', face: 'happy', pose: 'wave'}, say: ['바위섬 마을엔 밭을 만들 흙이 없어요.', '물방울 정령과 함께 바위 거인을 흙으로 바꿔요!'], symbols: ['💧', '❄', '🌱', '🪨', '🟫', '⏳']},
+  modes: [{key: 'std', icon: '🪨', name: '천 년 원정', desc: '네 판: 얼음 쐐기 · 녹는 석회암 · 뿌리 · 흙'}, {key: 'quick', icon: '⏱', name: '짧은 원정', desc: '1판(얼음 쐐기) + 4판(흙)'}],
+  lead: '바위 거인은 꿈쩍도 하지 않아요. <b>비구름을 끌어</b> 틈에 물을 채우고, 기온이 <b>0 ℃ 아래</b>로 내려가는 밤을 기다려 틈을 넓혀요! 잘게 쪼갤수록 <b>겉넓이</b>가 넓어져 더 빨리 풍화돼요. 마지막 판에서는 부서진 조각으로 <b>토양</b>을 만들고 폭우에서 지켜요.',
+  howto: ['무대를 누른 채 좌우로 끌면 비구름이 따라오며 비를 내려요(←→ 이동, 스페이스 누르고 있기). 구름의 물이 바닥나면 잠깐 쉬어야 해요.', '왼쪽 위 온도계: 기온이 0 ℃ 아래로 내려갈 때 틈에 물이 있으면 얼며 틈이 넓어져요. 낮에는 틈의 물이 말라요.', '3판: 🌱 씨앗 단추를 누르고 틈 난 바위를 눌러 심어요. 물이 있어야 뿌리가 자라요.', '4판: 칸을 눌러 풀을 심어요. 식물이 있어야 A층이 생기고, 폭우에 흙이 쓸려 가지 않아요.'],
+  recap: '<b>풍화</b>는 암석이 오랜 시간에 걸쳐 잘게 부서지거나 성분이 변하는 현상이에요. 원인: 틈의 물이 <b>얼고 녹기</b>를 되풀이(얼음 쐐기), 틈에서 자라는 <b>식물 뿌리</b>, 이산화 탄소가 녹은 <b>빗물·지하수</b>가 석회암을 녹임, 큰 <b>기온 변화</b>(사막에서 낮밤에 팽창·수축하며 표면이 갈라짐). 암석의 <b>표면적이 넓을수록</b>, 기온 변화가 클수록, 물이 많을수록 잘 일어나요. 토양은 <b>모암 → C층 → B층 → A층</b> 순서로 만들어지고, 1 cm에 수백 년이 걸려 한번 잃으면 되찾기 어려우므로 <b>보전</b>해야 해요(나무·풀 심기).',
+  startLabel: '원정 떠나기', options: []
+});
+const {S, sfx, toast} = app;
+const DROP = {}; ['happy', 'wow', 'worry', 'smile'].forEach(f => DROP[f] = Person.img(Mascot.svg({shape: 'drop', color: '#4aa8e8', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+const FARMER = {}; ['happy', 'worry', 'wow'].forEach(f => FARMER[f] = Person.img(Person.svg({outfit: 'overall', color: '#3a6ab8', shirt: '#f0d8a8', skin: '#b87a4a', hair: '#2a1a10', hairStyle: 'bun', hat: 'straw', hatColor: '#e8c870', face: f, pose: f === 'wow' ? 'cheer' : 'wave', prop: 'can', size: 150})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', si = 0, plan = [0, 1, 2, 3], st = null, tt = 0, night = 0, P = [], deb = [], debV = 0, totDeb = 0, dissolved = 0, cloud = {x: 0, w: 1, rain: false, key: false}, seedMode = false, seeds = 0, say = null, face = 'happy', dface = 'happy', T = 0, Tprev = 0, auto = false, aw = 0, score = 0, cleared = 0, fx = [], drops = [], shake = 0, preds = 0, res = [], keyL = false, keyR = false;
+let soil = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) dface = f; }
+const wq = app.el('div', {class: 'wq', hidden: ''}); app.stage.appendChild(wq); wq.addEventListener('pointerdown', e => e.stopPropagation());
+function temp(t){ const p = (t % DAY) / DAY; return st.mean + st.amp * Math.sin(Math.PI * 2 * (p - .15)); }
+function dayP(){ return (tt % DAY) / DAY; }
+/* ---------- 판 시작 ---------- */
+function stage(){ st = ST[plan[si]]; app.setLevel(si, plan.length); phase = 'ask'; seedMode = false; fx = []; drops = []; res[si] = null;
+  if (st.soil) { const C0 = 3 + Math.min(totDeb, 3) * 1.6; soil = {yr: 0, cols: Array.from({length: 5}, (_, i) => ({C: C0 * (.85 + .3 * ((i * 37) % 5) / 4), B: 0, A: 0, pl: 0, age: 0, hit: 0})), sd: 3, sdt: 0, rainT: 4, storm: 12, warn: 0, stormOn: 0, lost: 0}; }
+  else { tt = DAY * .05; night = 0; P = [{x: 0, y: 0, z: 0, s: 1, v: 1, crack: 1, need: st.nb, w: 0, ice: false, seed: null, rust: 0, hit: 0, vy: 0}]; deb = []; debV = 0; dissolved = 0; seeds = st.seeds; cloud.x = S.w * .5; cloud.rain = false; cloud.cw = 1; T = Tprev = temp(tt); }
+  const A = ASK[st.ask]; wq.innerHTML = A.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); wq.hidden = false;
+  wq.querySelectorAll('button').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  talk(`${st.n} — 먼저 예측해 보세요!`, 'smile', 3); }
+function answer(i){ if (phase !== 'ask') return; const A = ASK[st.ask]; if (i === A.a) { preds++; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + A.ex, 'wow', 5.5); } else { sfx.bad(); talk('땡! ' + A.ex, 'worry', 6); }
+  phase = 'play'; bar(); if (!st.soil) app.startTimer(); }
+function bar(){ if (st.soil) { wq.innerHTML = `<button type="button" disabled>🌱 풀 씨앗 ${soil.sd}<small>칸을 눌러 심기</small></button>`; wq.hidden = false; return; }
+  if (!st.seeds) { wq.hidden = true; return; }
+  wq.innerHTML = `<button type="button" data-m="rain" class="${seedMode ? '' : 'on'}">🌧 비구름<small>누르고 끌기</small></button><button type="button" data-m="seed" class="${seedMode ? 'on' : ''}" ${seeds ? '' : 'disabled'}>🌱 씨앗 ${seeds}<small>틈 난 바위 누르기</small></button>`; wq.hidden = false;
+  wq.querySelectorAll('button').forEach(b => b.onclick = () => { seedMode = b.dataset.m === 'seed' && seeds > 0; sfx.click(); bar(); }); }
+/* ---------- 바위 ---------- */
+const edge = p => Math.cbrt(p.v);
+const hp = () => P.reduce((a, p) => a + p.v, 0);
+const area = () => P.reduce((a, p) => a + 6 * edge(p) ** 2, 0);
+function cloudY(){ return Math.max(S.h * .8 - 1.5 * L() - 80, 150); }
+function L(){ return Math.min(S.w * .3, S.h * .3, 260); }
+function proj(x, y, z){ const l = L(), ox = S.w * .5, oy = S.h * .8 - l * .5; return [ox + (x - z) * l * .866, oy + (x + z) * l * .5 - y * l]; }
+function center(p){ const e = edge(p), o = (p.s - e) / 2; return proj(p.x + o + e / 2, p.y + e / 2, p.z + o + e / 2); }
+function hitTop(d){ const l = L(), ox = S.w * .5, oy = S.h * .8 - l * .5, dx = Math.abs(d.x - ox); if (dx > .866 * l) return false; const yb = oy - l + dx * .577, yf = oy - dx * .577; return d.y > yb + d.k * (yf - yb); }
+function crackHit(p, why){ p.crack++; p.hit = 1; shake = .25; sfx.zap(); if (p.crack >= p.need) split(p, why); }
+function split(p, why){ const i = P.indexOf(p); if (i < 0) return; P.splice(i, 1);
+  if (p.s >= 1) { const h = p.s / 2, ch = []; for (const dx of [0, h]) for (const dy of [0, h]) for (const dz of [0, h]) ch.push({x: p.x + dx, y: p.y + dy, z: p.z + dz, s: h, v: p.v / 8, crack: 1, need: st.nc, w: 0, ice: false, seed: null, rust: p.rust, hit: .6, vy: 0}); if (p.seed) ch[7].seed = p.seed; P.push(...ch);
+    sfx.whoosh(); talk(`쩍! 거인이 ${why} 조각 8개로 갈라졌어요 — 겉넓이 합 ${(6 * p.v ** (2 / 3)).toFixed(1)} → ${(6 * 8 * (p.v / 8) ** (2 / 3)).toFixed(1)}(2배)!`, 'wow', 4.2); }
+  else crumble(p); }
+function crumble(p){ const [cx, cy] = center(p), e = edge(p) * L(); for (let k = 0; k < 8; k++) deb.push({x: cx + (Math.random() - .5) * e, y: cy + (Math.random() - .5) * e, vx: (Math.random() - .5) * 140, vy: -60 - Math.random() * 80, r: 3 + Math.random() * e * .12, c: ROCK[st.rock].dot[k % 2] === '#2a2a2a' ? '#8a7e74' : ROCK[st.rock].l, land: false, gy: S.h * .8 + L() * (.3 + Math.random() * .25)});
+  debV += p.v; const i = P.indexOf(p); if (i >= 0) P.splice(i, 1); sfx.pop(); if (Math.random() < .5) talk('와르르 — 작은 암석 조각이 되어 쌓여요(나중에 흙의 재료!).', 'happy', 2.4); }
+function settle(dt){ for (const p of P) { let sup = 0; for (const q of P) if (q !== p && q.y < p.y && Math.abs(q.x - p.x) < .01 && Math.abs(q.z - p.z) < .01) sup = Math.max(sup, q.y + edge(q)); if (p.y > sup + .001) { p.vy += 3 * dt; p.y = Math.max(sup, p.y - p.vy * dt); } else p.vy = 0; } }
+/* ---------- 진행 ---------- */
+function stepRock(dt){ tt += dt; Tprev = T; T = temp(tt); const p0 = ((tt - dt) % DAY) / DAY, p1 = dayP();
+  if (p1 < p0) { night++; if (night >= st.nights) return endStage(false); if (st.nights - night <= 3) talk(`남은 밤 ${st.nights - night}번!`, 'worry', 1.8); }
+  /* 비구름 */ const l = L(), cw = l * .5; cloud.w = cw; if (keyL) cloud.x -= 260 * dt; if (keyR) cloud.x += 260 * dt; cloud.x = Math.max(cw / 2, Math.min(S.w - cw / 2, cloud.x));
+  const raining = (cloud.rain || cloud.key) && cloud.cw > .02; if (raining) { cloud.cw -= .3 * dt; for (let k = 0; k < 3; k++) drops.push({x: cloud.x + (Math.random() - .5) * cw * .8, y: cloudY() + 24, v: 380 + Math.random() * 120, k: Math.random()}); } else cloud.cw = Math.min(1, cloud.cw + .14 * dt);
+  for (const p of P.slice()) { if (!P.includes(p)) continue; const [cx] = center(p), under = raining && Math.abs(cx - cloud.x) < cw / 2;
+    if (under) p.w = Math.min(1, p.w + 1.4 * dt);
+    if (T > 2 && !p.ice) p.w = Math.max(0, p.w - .03 * (T - 2) * dt);
+    if (st.rock === 'lime' && p.w > .02) { const dv = .003 * 6 * edge(p) ** 2 * Math.min(1, p.w * 2) * dt * (under ? 1.6 : 1); p.v -= dv; dissolved += dv; if (edge(p) < p.s * .38) { crumble(p); continue; } }
+    if (st.rock === 'granite' && p.w > .3) p.rust = Math.min(1, p.rust + .01 * dt);
+    if (p.seed) { const sd = p.seed; if (p.w > .08 && T > 5) { sd.g += .2 * dt; p.w = Math.max(0, p.w - .05 * dt); sd.size = Math.min(1, sd.size + .04 * dt); if (sd.g >= 1) { sd.g = 0; if (seeds < 3) { seeds++; bar(); } crackHit(p, '자라는 뿌리에'); } } }
+    p.hit = Math.max(0, p.hit - dt * 2); }
+  /* 얼고 녹기 */ if (Tprev >= 0 && T < 0) { let n = 0; for (const p of P.slice()) if (p.w >= .45) { p.ice = true; n++; fx.push({p, t: 1}); crackHit(p, '얼음 쐐기에'); } if (n) talk(`기온 0 ℃ 아래! 틈의 물 ${n}곳이 얼며 부피가 약 9 % 커져 틈을 밀었어요.`, 'wow', 3.4); else if (night < 4) talk('얼었는데 틈에 물이 없었어요… 밤이 오기 전에 비를 내려요!', 'worry', 3); }
+  if (Tprev < 0 && T >= 0) P.forEach(p => { if (p.ice) { p.ice = false; } });
+  settle(dt); fx = fx.filter(f => (f.t -= dt) > 0);
+  for (const d of deb) if (!d.land) { d.vy += 500 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.y > d.gy) { d.y = d.gy; d.land = true; } }
+  if (deb.length > 260) deb.splice(0, deb.length - 260);
+  if (hp() < .02) endStage(true); }
+function endStage(win){ if (phase !== 'play') return; phase = 'pause'; wq.hidden = true; cloud.rain = cloud.key = false; app.stopTimer();
+  const left = st.nights - night, gain = win ? 120 + left * 15 : Math.round((1 - hp()) * 80); score += gain; app.addScore(gain); totDeb += debV; if (win) cleared++;
+  res[si] = win; if (win) { sfx.win(); app.confetti && app.confetti(40); talk(`거인이 모두 부서졌어요! 남은 밤 ${left}번 · +${gain}점${st.rock === 'lime' ? ` — 녹아서 사라진 양 ${(dissolved * 100).toFixed(0)} %` : ''}`, 'wow', 4); }
+  else talk(`시간이 다 됐어요 — 거인이 ${(hp() * 100).toFixed(0)} % 남았어요. 부서진 조각은 흙의 재료로 가져가요.`, 'worry', 4);
+  setTimeout(next, auto ? 300 : 3600); }
+function next(){ si++; if (si >= plan.length) return finish(); stage(); }
+/* ---------- 4판: 흙 ---------- */
+const YR = 40, END = 3000;
+function colAt(x){ const n = soil.cols.length, x0 = S.w * .08, cw = (S.w * .84) / n; const i = Math.floor((x - x0) / cw); return i >= 0 && i < n ? i : -1; }
+function plant(i){ const c = soil.cols[i]; if (!c || phase !== 'play') return; if (c.pl) return toast('이미 풀이 자라요'); if (soil.sd < 1) { sfx.bad(); return toast('씨앗을 기다려요'); } if (c.C < 2) { sfx.bad(); return talk('뿌리내릴 암석 조각(C층)이 너무 얇아요 — 모암이 더 풍화되기를 기다려요.', 'worry', 3); }
+  soil.sd--; c.pl = 1; c.age = 0; sfx.pop(); bar(); }
+function stepSoil(dt){ const s = soil; s.yr += YR * dt; if (s.yr >= END) return endSoil();
+  if (s.sd < 3 && (s.sdt += dt) > 3.5) { s.sdt = 0; s.sd++; bar(); }
+  s.rainT -= dt; const gentle = s.rainT < 0 && s.rainT > -1.6; if (s.rainT < -1.6) s.rainT = 4 + Math.random() * 2;
+  if (gentle || s.stormOn > 0) for (let k = 0; k < (s.stormOn > 0 ? 6 : 2); k++) drops.push({x: Math.random() * S.w, y: 40, v: s.stormOn > 0 ? 700 : 420});
+  s.storm -= dt; if (s.storm < 3 && !s.warn) { s.warn = 1; talk('⛈ 곧 폭우가 와요! 맨땅에 풀을 심어 흙을 붙잡아요!', 'worry', 3); sfx.tick(); }
+  if (s.storm < 0) { s.storm = 13 + Math.random() * 3; s.warn = 0; s.stormOn = 2.4; shake = .4; let lost = 0; s.cols.forEach(c => { if (!c.pl) { const a = c.A * .6, cc = Math.min(c.C, 1.2); c.A -= a; c.C -= cc; lost += a + cc; c.hit = 1; } else c.A *= .97; }); s.lost += lost; if (lost > .1) talk(`폭우에 맨땅의 흙 ${lost.toFixed(1)} cm가 쓸려 갔어요 — 되찾으려면 약 ${Math.round(lost * 200)}년!`, 'worry', 4); else talk('식물 뿌리가 흙을 꽉 붙잡았어요!', 'wow', 2.6); }
+  s.stormOn = Math.max(0, s.stormOn - dt);
+  s.cols.forEach(c => { c.C += .012 * dt; c.hit = Math.max(0, c.hit - dt); if (c.pl) { c.age += dt; c.A += .2 * dt; } if (gentle && c.A > .4) c.B += .09 * dt; }); }
+function endSoil(){ if (phase !== 'play') return; phase = 'pause'; const s = soil, avgA = s.cols.reduce((a, c) => a + c.A, 0) / s.cols.length, avgB = s.cols.reduce((a, c) => a + c.B, 0) / s.cols.length, win = avgA >= 6 && avgB >= .5; const gain = Math.round(avgA * 15 + avgB * 20); score += gain; app.addScore(gain); res[si] = win; if (win) cleared++;
+  talk(`${END}년 뒤 — 평균 A층 ${avgA.toFixed(1)} cm, B층 ${avgB.toFixed(1)} cm. ${win ? '마을에 밭이 생겼어요!' : 'A층이 6 cm에 못 미쳐요.'}`, win ? 'wow' : 'worry', 4); wq.hidden = true; setTimeout(next, auto ? 300 : 3600); }
+function finish(){ phase = 'over'; wq.hidden = true; const n = plan.length, stars = cleared >= n ? 3 : cleared >= n - 1 ? 2 : 1; const s = soil;
+  app.finish({stars, title: '바위섬에 흙이 생겼어요 🟫', summary: `통과 ${cleared}/${n}판 · 예측 ${preds}/${n} · 점수 ${score}${s ? ` · 폭우로 잃은 흙 ${s.lost.toFixed(1)} cm` : ''}<br>과학 한 줄: 틈의 물이 얼고 녹기를 되풀이하고, 뿌리가 자라고, 빗물이 석회암을 녹여 암석이 풍화돼요. 잘게 쪼개져 표면적이 넓을수록 더 잘 풍화되고, 토양은 모암 → C층 → B층 → A층 순서로 수백 년에 1 cm씩 만들어지니 보전해야 해요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+app.pointer({down(x, y){ if (phase !== 'play') return; if (st.soil) return plant(colAt(x)); if (seedMode) return trySeed(x, y); cloud.rain = true; cloud.x = x; }, move(x, y, d){ if (d && phase === 'play' && !st.soil && !seedMode) cloud.x = x; }, up(){ cloud.rain = false; }});
+function trySeed(x, y){ let best = null, bd = 1e9; for (const p of P) { const [cx, cy] = center(p), d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = p; } } if (!best || bd > L() * best.s * .9) return toast('바위를 눌러 심어요');
+  if (best.seed) return toast('이미 씨앗이 있어요'); best.seed = {g: 0, size: .15}; seeds--; seedMode = false; sfx.pop(); talk('틈에 씨앗을 심었어요. 물을 주면 뿌리가 자라요!', 'happy', 2.4); bar(); }
+addEventListener('keydown', e => { if (phase !== 'play' || !st || st.soil) return; if (e.key === 'ArrowLeft') keyL = true; else if (e.key === 'ArrowRight') keyR = true; else if (e.key === ' ') { cloud.key = true; e.preventDefault(); } else if (e.key === 's' || e.key === 'S') { if (seeds) { seedMode = !seedMode; bar(); } } });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keyL = false; else if (e.key === 'ArrowRight') keyR = false; else if (e.key === ' ') cloud.key = false; });
+app.onStart = o => { plan = o.mode === 'quick' ? [0, 3] : [0, 1, 2, 3]; si = 0; score = 0; cleared = 0; preds = 0; totDeb = 0; soil = null; res = []; app.panel('풍화가 잘 되려면', '<p>💧 물이 많을수록<br>🌡 기온 변화가 클수록(0 ℃를 오르내림)<br>🧊 표면적이 넓을수록(잘게 쪼갤수록)</p>'); app.panel('토양 단면', '<p>A층(표토, 생물이 썩은 물질) ↑<br>B층(A층에서 녹아 내려온 물질)<br>C층(암석 조각)<br>모암 — 생기는 순서는 아래에서 위로</p>'); stage(); };
+/* ---------- 자동 진행(시범·점검) ---------- */
+function autoRock(dt){ const p = dayP(), l = L(); if (seeds > 0) { const tg = P.find(q => !q.seed && q.crack >= 1); if (tg) { const [cx, cy] = center(tg); seedMode = true; trySeed(cx, cy); return; } }
+  const dry = P.filter(q => (!st.seeds || q.seed) && q.w < (st.seeds ? .5 : .8)).sort((a, b) => Math.abs(center(a)[0] - cloud.x) - Math.abs(center(b)[0] - cloud.x))[0]; const evening = st.seeds ? true : (p > .42 && p < .78) || st.rock === 'lime' && P.length > 1;
+  if (dry && evening && cloud.cw > .05) { const [cx] = center(dry); cloud.x += Math.sign(cx - cloud.x) * Math.min(Math.abs(cx - cloud.x), 500 * dt); cloud.rain = true; } else cloud.rain = false; }
+function autoSoil(){ const c = soil.cols.findIndex(c => !c.pl && c.C >= 2); if (c >= 0 && soil.sd > 0) plant(c); }
+app.step = dt => { dt = Math.min(dt, .05); shake = Math.max(0, shake - dt); drops = drops.filter(d => (d.y += d.v * dt) < S.h && !(d.k != null && P.length && hitTop(d))); if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto && phase === 'ask' && (aw += dt) > .8) { aw = 0; answer(ASK[st.ask].a); }
+  if (phase === 'play') { if (st.soil) { if (auto) autoSoil(); stepSoil(dt); } else { if (auto) autoRock(dt); stepRock(dt); } } };
+app.onDemo = on => { auto = on; aw = 0; if (!on) cloud.rain = false; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function poly(g, pts){ g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+function sky(g, W, H, p, bg){ const day = p < .6, k = day ? Math.sin(p / .6 * Math.PI) : 0; const top = day ? `rgb(${60 + k * 60},${120 + k * 70},${190 + k * 50})` : '#0e1834', bot = day ? (p < .1 || p > .5 ? '#f4b07a' : `rgb(${170 + k * 50},${210 + k * 30},${235})`) : '#2a3058';
+  const gr = g.createLinearGradient(0, 0, 0, H * .8); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (!day) { g.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { const x = (i * 197) % W, y = (i * 83) % (H * .55); g.globalAlpha = .4 + .6 * Math.abs(Math.sin(i + tt)); g.fillRect(x, y, 2, 2); } g.globalAlpha = 1; const mp = (p - .6) / .4; Draw.glow(g, W * (.15 + mp * .7), H * .5 - Math.sin(mp * Math.PI) * H * .35, 40, '230,236,255', .5); g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(W * (.15 + mp * .7), H * .5 - Math.sin(mp * Math.PI) * H * .35, 16, 0, 7); g.fill(); }
+  else { const sx = W * (.1 + p / .6 * .8), sy = H * .55 - Math.sin(p / .6 * Math.PI) * H * .42; Draw.glow(g, sx, sy, 70, '255,230,150', .6); g.fillStyle = '#ffe58a'; g.beginPath(); g.arc(sx, sy, 22, 0, 7); g.fill(); }
+  const gy = H * .8 - L() * .5 - 24; /* 먼 풍경 */
+  if (bg === 'snow') { g.fillStyle = day ? '#8aa0c0' : '#3a4670'; poly(g, [[0, gy], [W * .12, gy - H * .3], [W * .25, gy - H * .12], [W * .38, gy - H * .36], [W * .55, gy - H * .1], [W * .72, gy - H * .32], [W * .88, gy - H * .14], [W, gy - H * .24], [W, gy]]); g.fill(); g.fillStyle = day ? '#f4f8ff' : '#c8d0ec'; [[.12, .3], [.38, .36], [.72, .32]].forEach(([a, h]) => { poly(g, [[W * a, gy - H * h], [W * a - W * .04, gy - H * h + H * .09], [W * a + W * .045, gy - H * h + H * .085]]); g.fill(); }); }
+  if (bg === 'karst') { g.fillStyle = day ? '#b8c8b0' : '#3e4a52'; for (let i = 0; i < 7; i++) { const x = W * (i / 6), h = H * (.16 + ((i * 7) % 4) * .05); rr(g, x - W * .05, gy - h, W * .1, h + 10, [W * .05, W * .05, 0, 0]); g.fill(); } g.fillStyle = 'rgba(20,20,30,.55)'; g.beginPath(); g.ellipse(W * .82, gy - 10, 26, 18, 0, Math.PI, 0); g.fill(); g.fillStyle = day ? '#fff' : '#ccd'; g.font = '700 10.5px sans-serif'; g.textAlign = 'center'; g.fillText('석회 동굴', W * .82, gy - 34); }
+  if (bg === 'forest') { for (let i = 0; i < 14; i++) { const x = W * (i / 13), h = 60 + ((i * 53) % 50); g.fillStyle = day ? '#5a3a20' : '#2a1a10'; g.fillRect(x - 3, gy - h * .4, 6, h * .4); g.fillStyle = day ? (i % 2 ? '#3f8a4a' : '#2f7a40') : '#1a3a2a'; g.beginPath(); g.ellipse(x, gy - h * .55, 26, h * .35, 0, 0, 7); g.fill(); } }
+  const ground = bg === 'snow' ? (day ? '#f0f4fb' : '#aeb8d6') : bg === 'karst' ? (day ? '#9ab878' : '#3a4a3a') : (day ? '#6aa84a' : '#2a4a2a'); g.fillStyle = ground; g.fillRect(0, gy, W, H - gy); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, gy, W, 6); }
+function cube(g, p){ const e = edge(p), o = (p.s - e) / 2, x = p.x + o, y = p.y, z = p.z + o, R = ROCK[st.rock];
+  const A = proj(x, y + e, z), B = proj(x + e, y + e, z), C = proj(x + e, y + e, z + e), D = proj(x, y + e, z + e), Bb = proj(x + e, y, z), Cb = proj(x + e, y, z + e), Db = proj(x, y, z + e);
+  const wet = p.w, mixc = (c) => wet > .05 ? Mascot.mix(c, '#5a6a80', wet * .35) : c, rust = c => p.rust > .02 ? Mascot.mix(c, '#c8643a', p.rust * .5) : c;
+  [[[A, B, C, D], R.top], [[D, C, Cb, Db], R.l], [[C, B, Bb, Cb], R.r]].forEach(([pts, c], fi) => { poly(g, pts); g.fillStyle = rust(mixc(c)); g.fill(); g.save(); g.clip(); /* 알갱이 */ let sd = Math.floor((p.x * 13 + p.y * 7 + p.z * 5) * 100) + fi * 31; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; const n = Math.round(30 * e * e * 4); for (let i = 0; i < n; i++) { const u = rnd(), v = rnd(), q = [pts[0][0] + (pts[1][0] - pts[0][0]) * u + (pts[3][0] - pts[0][0]) * v, pts[0][1] + (pts[1][1] - pts[0][1]) * u + (pts[3][1] - pts[0][1]) * v]; g.fillStyle = R.dot[Math.floor(rnd() * R.dot.length)]; g.globalAlpha = .7; g.fillRect(q[0], q[1], 2.2, 1.8); } g.globalAlpha = 1;
+    /* 틈 */ if (fi > 0) for (let k = 0; k < p.crack; k++) { const u = (k + 1) / (p.crack + 1); g.strokeStyle = p.ice ? '#dff4ff' : wet > .2 ? '#2a5aa0' : '#3a2e28'; g.lineWidth = 1.5 + k * .6 + p.hit * 2; g.beginPath(); for (let j = 0; j <= 6; j++) { const v = j / 6 * Math.min(1, .35 + p.crack / p.need * .7), jit = Math.sin(j * 3.1 + k * 2 + fi) * .05, xx = pts[0][0] + (pts[1][0] - pts[0][0]) * (u + jit) + (pts[3][0] - pts[0][0]) * v, yy = pts[0][1] + (pts[1][1] - pts[0][1]) * (u + jit) + (pts[3][1] - pts[0][1]) * v; j ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); if (p.ice) { g.fillStyle = '#f4fcff'; const xx = pts[0][0] + (pts[1][0] - pts[0][0]) * u, yy = pts[0][1] + (pts[1][1] - pts[0][1]) * u; g.beginPath(); g.moveTo(xx, yy - 4); g.lineTo(xx + 3, yy); g.lineTo(xx, yy + 4); g.lineTo(xx - 3, yy); g.fill(); } }
+    if (st.rock === 'lime' && fi < 2 && (1 - p.v / (p.s ** 3)) > .1) { g.fillStyle = 'rgba(80,70,60,.25)'; for (let i = 0; i < 6; i++) { const u = rnd(), v = rnd(); g.beginPath(); g.arc(pts[0][0] + (pts[1][0] - pts[0][0]) * u + (pts[3][0] - pts[0][0]) * v, pts[0][1] + (pts[1][1] - pts[0][1]) * u + (pts[3][1] - pts[0][1]) * v, 1.5 + (1 - p.v / p.s ** 3) * 5, 0, 7); g.fill(); } }
+    const sh = g.createLinearGradient(pts[0][0], pts[0][1], pts[2][0], pts[2][1]); sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(1, 'rgba(0,0,0,.12)'); g.fillStyle = sh; g.fill(); g.restore(); poly(g, pts); g.strokeStyle = 'rgba(40,30,25,.55)'; g.lineWidth = 1.4; g.stroke(); });
+  if (wet > .1 && !p.ice) { g.fillStyle = `rgba(120,180,255,${wet * .35})`; poly(g, [A, B, C, D]); g.fill(); }
+  if (p.seed) { const [tx, ty] = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], h = 16 + p.seed.size * L() * .4; g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - 4, ty + e * L() * .5); g.moveTo(tx, ty); g.lineTo(tx + 6, ty + e * L() * .4); g.stroke(); g.strokeStyle = '#3a8a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx, ty - h); g.stroke(); g.fillStyle = '#4ab84a'; [-1, 1].forEach(sg => { g.beginPath(); g.ellipse(tx + sg * h * .25, ty - h * .7, h * .28, h * .12, sg * .5, 0, 7); g.fill(); }); g.fillStyle = '#62d062'; g.beginPath(); g.ellipse(tx, ty - h, h * .2, h * .3, 0, 0, 7); g.fill(); g.strokeStyle = '#1a4a1a'; g.lineWidth = 1; g.stroke(); }
+  return {A, B, C, D, Bb, Cb, Db}; }
+function giantFace(g, P2, hurt){ /* 오른쪽 면 가운데에 얼굴 */ const [C, B, Bb, Cb] = [P2.C, P2.B, P2.Bb, P2.Cb], cx = (C[0] + B[0] + Bb[0] + Cb[0]) / 4, cy = (C[1] + B[1] + Bb[1] + Cb[1]) / 4, s = Math.hypot(B[0] - C[0], B[1] - C[1]) / 5;
+  const ey = cy - s * .5; [-1, 1].forEach(sg => { const ex = cx + sg * s * 1.1, eyy = ey + sg * s * .28; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, eyy, s * .55, hurt ? s * .12 : s * .5, -.5, 0, 7); g.fill(); g.strokeStyle = '#2a1a12'; g.lineWidth = 2.4; g.stroke(); if (!hurt) { g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(ex + s * .1, eyy + s * .05, s * .24, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + s * .02, eyy - s * .06, s * .08, 0, 7); g.fill(); }
+    g.strokeStyle = '#3a2a20'; g.lineWidth = s * .28; g.lineCap = 'round'; g.beginPath(); g.moveTo(ex - s * .55, eyy - s * (sg > 0 ? .55 : .85)); g.lineTo(ex + s * .5, eyy - s * (sg > 0 ? .85 : .55)); g.stroke(); });
+  g.strokeStyle = '#2a1a12'; g.lineWidth = 2.6; g.beginPath(); if (hurt) { g.moveTo(cx - s * .7, cy + s * .9); for (let i = 1; i <= 4; i++) g.lineTo(cx - s * .7 + i * s * .35, cy + s * (.9 + (i % 2 ? -.18 : .18) + i * .1)); } else { g.moveTo(cx - s * .6, cy + s * .9); g.quadraticCurveTo(cx, cy + s * .7, cx + s * .7, cy + s * 1.2); } g.stroke();
+  g.fillStyle = 'rgba(230,120,110,.35)'; g.beginPath(); g.ellipse(cx - s * 1.3, cy + s * .2, s * .35, s * .2, -.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + s * 1.1, cy + s * .75, s * .35, s * .2, -.5, 0, 7); g.fill(); }
+function cloudDraw(g, x, y, w, cw, raining){ g.save(); g.translate(x, y); const r = w * .2; g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, r * 1.2, w * .45, r * .3, 0, 0, 7); g.fill();
+  const gr = g.createLinearGradient(0, -r * 1.5, 0, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, raining ? '#9aaac4' : '#d8e2f0'); g.fillStyle = gr; g.strokeStyle = '#3a4a68'; g.lineWidth = 3; g.beginPath(); [[-w * .3, 0, r], [-w * .12, -r * .6, r * 1.2], [w * .12, -r * .45, r * 1.05], [w * .3, 0, r * .9], [0, r * .25, r]].forEach(([cx, cy, rr2]) => { g.moveTo(cx + rr2, cy); g.arc(cx, cy, rr2, 0, 7); }); g.stroke(); g.fill();
+  g.fillStyle = '#2a3450'; [-1, 1].forEach(sg => { if (raining) { g.strokeStyle = '#2a3450'; g.lineWidth = 2.5; g.beginPath(); g.arc(sg * r * .45, -r * .1, r * .16, Math.PI, 0); g.stroke(); } else { g.beginPath(); g.arc(sg * r * .45, -r * .12, r * .14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(sg * r * .45 - 2, -r * .17, r * .05, 0, 7); g.fill(); g.fillStyle = '#2a3450'; } });
+  g.strokeStyle = '#2a3450'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, r * .15, r * .2, .2, Math.PI - .2); g.stroke(); g.fillStyle = 'rgba(255,140,150,.4)'; g.beginPath(); g.ellipse(-r * .9, r * .1, r * .18, r * .1, 0, 0, 7); g.ellipse(r * .9, r * .1, r * .18, r * .1, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(10,20,40,.4)'; rr(g, -w * .3, r * 1.45, w * .6, 8, 4); g.fill(); g.fillStyle = cw > .25 ? '#4ab0ff' : '#ff8a6a'; rr(g, -w * .3, r * 1.45, w * .6 * Math.max(0, cw), 8, 4); g.fill(); g.restore(); }
+function thermo(g, x, y, w, narrow){ const h = narrow ? 64 : 78; g.fillStyle = 'rgba(10,18,40,.78)'; rr(g, x, y, w, h, 12); g.fill(); g.fillStyle = T < 0 ? '#8ad0ff' : '#ffb07a'; g.font = `900 ${narrow ? 18 : 22}px sans-serif`; g.textAlign = 'left'; g.fillText(`${T.toFixed(1)} ℃`, x + 10, y + (narrow ? 24 : 28)); g.fillStyle = '#cfe0ff'; g.font = '700 10.5px sans-serif'; g.fillText(`${dayP() < .6 ? '☀ 낮' : '🌙 밤'} · 남은 밤 ${st.nights - night}`, x + 10, y + (narrow ? 40 : 46));
+  const gx = x + (narrow ? 104 : 120), gw = w - (gx - x) - 10, gy0 = y + 8, gh = h - 16, lo = st.mean - st.amp - 2, hi = st.mean + st.amp + 2, Y = v => gy0 + gh - (v - lo) / (hi - lo) * gh; g.strokeStyle = 'rgba(255,255,255,.2)'; g.strokeRect(gx, gy0, gw, gh);
+  if (lo < 0 && hi > 0) { g.strokeStyle = '#8ad0ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(gx, Y(0)); g.lineTo(gx + gw, Y(0)); g.stroke(); g.setLineDash([]); g.fillStyle = '#8ad0ff'; g.font = '700 9px sans-serif'; g.fillText('0 ℃', gx + 2, Y(0) - 2); }
+  g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); const d0 = tt - (tt % DAY); for (let i = 0; i <= 40; i++) { const t2 = d0 + i / 40 * DAY, xx = gx + i / 40 * gw, yy = Y(temp(t2)); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); g.fillStyle = 'rgba(20,30,70,.4)'; g.fillRect(gx + gw * .6, gy0, gw * .4, gh); const cx = gx + dayP() * gw; g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, Y(T), 4, 0, 7); g.fill(); }
+function bubble(g, W, narrow){ if (!say) return; const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 40, 560); g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 70).slice(0, 4), bh = Math.max(56, 12 + ls.length * fs * 1.45), bx = narrow ? 10 : (W - bw) / 2, by = narrow ? 180 : 60; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 14); g.fill(); g.strokeStyle = '#10233a'; g.lineWidth = 2; g.stroke(); const im = DROP[dface] || DROP.happy; if (im.complete) g.drawImage(im, bx + 4, by + bh / 2 - 26, 52, 52); g.fillStyle = '#10233a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 60, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; }
+function askCard(g, W, H, narrow){ const A = ASK[st.ask], bw = Math.min(W - 24, 560), bx = (W - bw) / 2, by = H * (narrow ? .3 : .36); g.fillStyle = 'rgba(10,18,40,.86)'; rr(g, bx, by, bw, 96, 16); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#ffd23f'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측 · ' + st.n, W / 2, by + 24); g.fillStyle = '#fff'; g.font = `900 ${narrow ? 15 : 18}px sans-serif`; wrap(g, A.q, bw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, by + 52 + i * 22)); g.font = '700 11px sans-serif'; g.fillStyle = '#cfe0ff'; g.fillText('아래 단추에서 골라요', W / 2, by + 88); }
+function drawRock(g, W, H){ const narrow = W < 720, p = dayP(); g.save(); if (shake > 0 && !app.reduce) g.translate((Math.random() - .5) * shake * 16, 0); sky(g, W, H, p, st.bg); const l = L();
+  /* 그림자 */ const [sx, sy] = proj(.5, 0, .5); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(sx, sy + l * .15, l * 1.05, l * .32, 0, 0, 7); g.fill();
+  /* 부서진 조각 더미 */ for (const d of deb) { g.fillStyle = d.c; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * .7, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke(); }
+  P.slice().sort((a, b) => (a.x + a.y + a.z) - (b.x + b.y + b.z)).forEach(q => cube(g, q)); let faceP = null, faceGeo = null;
+  /* 얼굴: 오른쪽 면이 보이는 조각 중 x가 크고 위쪽 */ const cand = P.filter(q => !P.some(o => o !== q && Math.abs(o.x - (q.x + q.s)) < .01 && Math.abs(o.y - q.y) < .3 && Math.abs(o.z - q.z) < .01)).sort((a, b) => (b.y - a.y) || (b.z - a.z)); if (cand[0]) { faceP = cand[0]; const e = edge(faceP), o = (faceP.s - e) / 2; faceGeo = {C: proj(faceP.x + o + e, faceP.y + e, faceP.z + o + e), B: proj(faceP.x + o + e, faceP.y + e, faceP.z + o), Bb: proj(faceP.x + o + e, faceP.y, faceP.z + o), Cb: proj(faceP.x + o + e, faceP.y, faceP.z + o + e)}; giantFace(g, faceGeo, P.some(q => q.hit > .2)); }
+  /* 얼음 반짝 */ for (const f of fx.slice(-3)) { if (!P.includes(f.p)) continue; const [cx, cy] = center(f.p); g.globalAlpha = f.t; g.fillStyle = '#e8f8ff'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('❄ +9 %', cx, cy - 20 - (1 - f.t) * 24); g.globalAlpha = 1; }
+  /* 비 */ g.strokeStyle = 'rgba(150,200,255,.75)'; g.lineWidth = 1.6; g.beginPath(); for (const d of drops) { g.moveTo(d.x, d.y); g.lineTo(d.x - 2, d.y + 10); } g.stroke();
+  cloudDraw(g, cloud.x, cloudY(), Math.max(cloud.w, 150), cloud.cw, (cloud.rain || cloud.key) && cloud.cw > .02); g.restore();
+  /* HUD */ thermo(g, 10, narrow ? 52 : 56, narrow ? Math.min(W - 20, 300) : 330, narrow); const bw = narrow ? W - 20 : 260, bx = narrow ? 10 : W - bw - 14, by = narrow ? 124 : 56; g.fillStyle = 'rgba(10,18,40,.78)'; rr(g, bx, by, bw, 50, 12); g.fill(); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🪨 ${ROCK[st.rock].n} 거인 남은 부피 ${(hp() * 100).toFixed(0)} %`, bx + 10, by + 18); g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, bx + 10, by + 25, bw - 20, 8, 4); g.fill(); g.fillStyle = '#ff7a5a'; rr(g, bx + 10, by + 25, (bw - 20) * hp(), 8, 4); g.fill(); g.fillStyle = '#cfe0ff'; g.font = '700 10.5px sans-serif'; g.fillText(`조각 ${P.length}개 · 겉넓이 합 ${area().toFixed(1)} (처음 6)`, bx + 10, by + 45);
+  if (phase === 'ask') askCard(g, W, H, narrow); bubble(g, W, narrow); }
+function drawSoil(g, W, H){ const narrow = W < 720, s = soil; g.save(); if (shake > 0 && !app.reduce) g.translate((Math.random() - .5) * shake * 14, 0); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, s.stormOn > 0 ? '#3a4458' : '#8ac8f0'); gr.addColorStop(.4, s.stormOn > 0 ? '#5a6478' : '#d8eef8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (s.warn || s.stormOn) { g.fillStyle = 'rgba(60,70,90,.85)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(W * (i / 5), 70 + (i % 2) * 14, W * .12, 30, 0, 0, 7); g.fill(); } }
+  const n = s.cols.length, x0 = W * .08, cw = (W * .84) / n, base = H - (narrow ? 96 : 84), top = H * (narrow ? .52 : .45), sc = (base - top) / 30; /* 1 cm 높이 */
+  g.fillStyle = '#6a6a72'; g.fillRect(0, base, W, H - base); g.fillStyle = '#7a7a84'; g.fillRect(0, base - 2, W, 4); g.strokeStyle = 'rgba(30,30,40,.4)'; g.lineWidth = 1.5; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * W / 8 + 10, base + 4); g.lineTo(i * W / 8 + 26, H); g.stroke(); }
+  s.cols.forEach((c, i) => { const x = x0 + i * cw, yC = base - c.C * sc, yB = yC - c.B * sc, yA = yB - c.A * sc;
+    g.fillStyle = '#a89a86'; g.fillRect(x, yC, cw, base - yC); g.fillStyle = '#8a7c68'; for (let k = 0; k < c.C * 3; k++) { g.beginPath(); g.ellipse(x + ((k * 37) % 100) / 100 * cw, yC + ((k * 53) % 100) / 100 * (base - yC), 4 + (k % 3) * 2, 3 + (k % 2) * 2, 0, 0, 7); g.fill(); }
+    if (c.B > .02) { g.fillStyle = '#b8743e'; g.fillRect(x, yB, cw, yC - yB); }
+    if (c.A > .02) { g.fillStyle = '#3a2618'; g.fillRect(x, yA, cw, yB - yA); g.fillStyle = 'rgba(160,120,60,.5)'; for (let k = 0; k < c.A * 2; k++) g.fillRect(x + ((k * 41) % 100) / 100 * cw, yA + ((k * 29) % 100) / 100 * (yB - yA), 5, 1.5); }
+    if (c.hit > 0) { g.fillStyle = `rgba(140,90,40,${c.hit * .6})`; g.fillRect(x, yA - 30, cw, 30); }
+    if (c.pl) { const gh = Math.min(1, c.age / 4); g.strokeStyle = '#3a9a3a'; g.lineWidth = 2.4; for (let k = 0; k < 7; k++) { const xx = x + 8 + k * (cw - 16) / 6; g.beginPath(); g.moveTo(xx, yA); g.quadraticCurveTo(xx + 4, yA - 10 * gh, xx + (k % 2 ? 6 : -4), yA - (16 + (k % 3) * 6) * gh); g.stroke(); } g.strokeStyle = 'rgba(230,220,180,.55)'; g.lineWidth = 1.2; for (let k = 0; k < 4; k++) { const xx = x + 14 + k * (cw - 28) / 3; g.beginPath(); g.moveTo(xx, yA); g.lineTo(xx - 3, yA + Math.min(yC - yA, 40) * gh); g.stroke(); } }
+    else if (phase === 'play') { g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(c.C >= 2 ? '눌러 심기' : 'C층 얇음', x + cw / 2, yA - 10); }
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(x, yA, cw, base - yA);
+    g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; if (!narrow) g.fillText(`A ${c.A.toFixed(1)} · B ${c.B.toFixed(1)}`, x + cw / 2, base + 16); });
+  /* 층 이름표 */ g.textAlign = 'left'; g.font = '900 10.5px sans-serif'; [['A층', '#3a2618'], ['B층', '#b8743e'], ['C층', '#a89a86'], ['모암', '#6a6a72']].forEach(([t2, c], k) => { const xx = narrow ? 10 + k * 62 : W - 76, yy = narrow ? base + 24 : top + k * 18; g.fillStyle = c; g.fillRect(xx, yy, 12, 12); g.strokeStyle = '#fff'; g.strokeRect(xx, yy, 12, 12); g.fillStyle = narrow ? '#fff' : '#10233a'; g.fillText(t2, xx + 16, yy + 10); });
+  /* 비 */ g.strokeStyle = 'rgba(120,170,230,.8)'; g.lineWidth = 1.6; g.beginPath(); for (const d of drops) { g.moveTo(d.x, d.y); g.lineTo(d.x - 3, d.y + 12); } g.stroke(); if (s.rainT < 0 && s.rainT > -1.6) { g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('🌧 빗물이 A층의 물질을 녹여 아래로 → B층', W / 2, top - 30); }
+  /* 농부 */ const fm = FARMER[s.stormOn ? 'worry' : s.yr > END * .8 ? 'wow' : 'happy']; if (fm.complete) g.drawImage(fm, W - (narrow ? 70 : 110), top - (narrow ? 96 : 130) - 20, narrow ? 64 : 98, narrow ? 84 : 128); g.restore();
+  /* HUD */ const bw = narrow ? W - 20 : 360; g.fillStyle = 'rgba(10,18,40,.8)'; rr(g, 10, narrow ? 52 : 56, bw, 54, 12); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`⏳ ${Math.floor(s.yr)}년 / ${END}년 · 🌱 씨앗 ${s.sd}`, 20, narrow ? 72 : 76); g.fillStyle = '#cfe0ff'; g.font = '700 10.5px sans-serif'; g.fillText(`목표: 평균 A층 6 cm · 흙 1 cm ≈ 약 200년(슬라이드 예) · 폭우까지 ${Math.max(0, s.storm).toFixed(0)}초`, 20, narrow ? 92 : 96);
+  if (phase === 'ask') askCard(g, W, H, narrow); bubble(g, W, narrow); }
+app.draw = (g, W, H) => { if (phase === 'idle' || !st) { g.fillStyle = '#10233a'; g.fillRect(0, 0, W, H); return; } if (!cloud.w) cloud.x = W / 2; if (st.soil) drawSoil(g, W, H); else drawRock(g, W, H); };
+app.attract = (g, W, H, tm) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a2a5a'); gr.addColorStop(1, '#f4b07a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#5a4a3e'; g.fillRect(0, H * .78, W, H * .22); const cx = W / 2, cy = H * .62, r = Math.min(W, H) * .2; g.fillStyle = '#c9bdb2'; g.beginPath(); g.moveTo(cx - r, cy + r * .5); g.lineTo(cx - r * .8, cy - r * .6); g.lineTo(cx + r * .2, cy - r); g.lineTo(cx + r, cy - r * .3); g.lineTo(cx + r * .9, cy + r * .5); g.closePath(); g.fill(); g.strokeStyle = '#3a2e28'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(cx - r * .4 + k * r * .4, cy - r * .7); g.lineTo(cx - r * .3 + k * r * .4 + Math.sin(tm + k) * 4, cy); g.lineTo(cx - r * .45 + k * r * .4, cy + r * .4); g.stroke(); } g.strokeStyle = 'rgba(150,200,255,.7)'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 30; i++) { const x = cx - r + ((i * 47 + tm * 60) % (r * 2)), y = (tm * 300 + i * 53) % (H * .6); g.moveTo(x, y); g.lineTo(x - 2, y + 10); } g.stroke(); };
+app.demo = [
+  {say: '무대를 <b>누른 채 끌면</b> 비구름이 따라오며 바위틈에 물을 채워요.', wait: 4200},
+  {say: '왼쪽 위 온도계를 보세요. 기온이 <b>0 ℃ 아래</b>로 내려가는 밤에 틈에 물이 있으면 얼음이 틈을 넓혀요!', wait: 5200},
+  {say: '낮에는 물이 말라요 — <b>해 질 녘</b>에 비를 내리는 게 요령이에요.', wait: 4200}];
+</script>
+</body>
+</html>

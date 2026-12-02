@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 문화와 다양성 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u4">← 통합사회1 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>문화와 다양성 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"region": {"name": "문화권", "q": "알맞은 문화권으로 보내자.", "bins": [["이슬람", ""], ["힌두교", ""], ["불교", ""]], "cards": [["모스크", 0], ["할랄", 0], ["갠지스강", 1], ["소 신성시", 1], ["탁발", 2], ["불탑", 2]]}, "change": {"name": "문화 변동", "q": "알맞은 양상으로 보내자.", "bins": [["병존", ""], ["융합", ""], ["동화", ""]], "cards": [["공용어 넷", 0], ["한 거리의 여러 종교 건물", 0], ["시눌로그 축제", 1], ["현지화 메뉴", 1], ["원주민 언어 소멸", 2], ["고유문화 상실", 2]]}, "attitude": {"name": "문화를 보는 태도", "q": "알맞은 태도로 보내자.", "bins": [["자문화 중심", ""], ["사대주의", ""], ["상대주의", ""]], "cards": [["우리 것만 최고", 0], ["남의 문화 배척", 0], ["외국 것은 다 좋다", 1], ["우리 것은 촌스럽다", 1], ["맥락으로 이해", 2], ["차이 존중", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

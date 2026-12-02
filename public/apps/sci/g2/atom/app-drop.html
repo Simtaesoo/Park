@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원자 낙하 퍼즐 · 분자 만들기</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중2 [9과11-01] 원소와 화합물을 화학식으로 표현, [9과11-04] 물질을 이루는 입자는 원자·분자 등.
+     원자 낙하 퍼즐(2026-11-03): 낙하 퍼즐 장르에서 원리만 얻음. 규칙 = 화학식.
+     떨어진 원자들이 이웃하여 '주문서 화학식과 종류·개수가 꼭 맞는' 덩어리가 되면 분자가 되어 사라진다(H₂O = H 2개 + O 1개).
+     한 종류 원자로만 된 분자(O₂, H₂, N₂, Cl₂)는 원소, 두 종류 이상(H₂O, CO₂ …)은 화합물. 결합의 방향·원리는 다루지 않는 모형.
+     모형 한계: 원자를 색 공으로만 나타냈고, 실제 분자는 원자가 정해진 방향과 개수로 결합해 만들어진다. 원자가 떨어지거나 이웃하면 바로 분자가 되는 것은 놀이 규칙이다. -->
+<script>
+const AT = {H: ['수소', '#f4f6f8', '#9aa3ad'], O: ['산소', '#e8473a', '#8a1f16'], C: ['탄소', '#4a5058', '#1e2226'], N: ['질소', '#3a7be0', '#1a3a7a'], Cl: ['염소', '#4cc35a', '#1f6a2a']};
+const MOL = {'H₂': {H: 2}, 'O₂': {O: 2}, 'N₂': {N: 2}, 'Cl₂': {Cl: 2}, 'H₂O': {H: 2, O: 1}, 'CO₂': {C: 1, O: 2}, 'NH₃': {N: 1, H: 3}, 'CH₄': {C: 1, H: 4}, 'HCl': {H: 1, Cl: 1}};
+const NAME = {'H₂': '수소', 'O₂': '산소', 'N₂': '질소', 'Cl₂': '염소', 'H₂O': '물', 'CO₂': '이산화 탄소', 'NH₃': '암모니아', 'CH₄': '메테인', 'HCl': '염화 수소'};
+const isEl = f => Object.keys(MOL[f]).length === 1;
+const COLS = 7, ROWS = 12;
+const app = AppKit({
+  id: 'atomdrop', title: '원자 낙하 퍼즐', unit: '중2 · 04 물질의 구성', back: '../../index.html#g2', sim: 'sim.html', theme: 'bench', immersive: true,
+  intro: {mascot: {shape: 'round', color: '#e8473a', face: 'wink', pose: 'point', prop: 'lab'}, symbols: ['H₂O', 'CO₂', 'O₂', 'NH₃', 'CH₄', '⚛️'],
+    say: ['안녕! 나는 산소 원자 옥시야.\n친구 원자들이 하늘에서 떨어지고 있어!', '주문서의 화학식대로 원자를 이웃하게 모으면\n분자가 완성돼서 펑! 사라져.', 'H₂O는 수소 2개와 산소 1개. 개수가 꼭 맞아야 해.\n한 종류로 된 O₂는 원소, 여러 종류면 화합물!']},
+  modes: [{key: 'order', icon: '📋', name: '분자 주문 처리', desc: '단계마다 주문서를 채우기, 점점 빨라짐'}, {key: 'endless', icon: '♾️', name: '무한 낙하', desc: '쌓여서 꼭대기에 닿기 전까지 최고 점수'}, {key: 'class', icon: '🔍', name: '원소 vs 화합물', desc: '원소 분자 2개 + 화합물 분자 3개 만들기 미션'}],
+  lead: '원자 두 개가 짝지어 떨어져요. 옮기고 돌려서 <b>주문서 화학식과 꼭 맞게</b> 원자를 이웃하게 모으면 분자가 되어 사라져요.',
+  howto: ['← → 옮기기, ↑(또는 X) 돌리기, ↓ 빨리 내리기, 스페이스 바로 떨어뜨리기. 휴대폰은 조각의 왼쪽·오른쪽 누르기, 조각 누르기로 돌리기, 아래로 밀기로 떨어뜨리기.', '이웃(위·아래·옆)한 원자들의 <b>종류와 개수</b>가 주문서 화학식과 같으면 분자 완성! 예: H₂O = H 2 + O 1, CO₂ = C 1 + O 2.', '분자가 사라지면 위의 원자가 떨어져 연쇄가 일어나요. 원자가 꼭대기까지 쌓이면 끝!'],
+  recap: '<b>화학식</b>은 분자를 이루는 원자의 종류와 개수를 나타내요(H₂O: 수소 원자 2개, 산소 원자 1개). 한 종류의 원자로만 이루어진 물질은 <b>원소</b>(O₂, H₂, N₂), 두 종류 이상의 원소로 이루어진 물질은 <b>화합물</b>(H₂O, CO₂, NH₃, CH₄)이에요.',
+  startLabel: '시작'
+});
+const {S, sfx, toast} = app;
+let grid, piece, orders, phase = 'play', lvl = 0, fallT = 0, made = 0, madeEl = 0, madeCo = 0, chain = 0, pops = [], auto = false, aiPlan = null, lockT = 0, need = {}, flashT = 0, lastMol = null, shelf = [];
+const LV = [{orders: ['H₂O', 'O₂', 'H₂'], n: 4, sp: .8}, {orders: ['CO₂', 'H₂O', 'N₂'], n: 5, sp: .7}, {orders: ['NH₃', 'HCl', 'CO₂'], n: 5, sp: .6}, {orders: ['CH₄', 'NH₃', 'Cl₂', 'H₂O'], n: 6, sp: .5}];
+function empty(){ return Array.from({length: ROWS}, () => Array(COLS).fill(null)); }
+function pool(){ const w = {}; orders.forEach(o => Object.entries(MOL[o.f]).forEach(([a, n]) => w[a] = (w[a] || 0) + n)); return Object.entries(w).flatMap(([a, n]) => Array(n).fill(a)); }
+function rnd(){ const P = pool(); return P[Math.floor(Math.random() * P.length)] || 'H'; }
+function newPiece(){ piece = {x: 3, y: 0, r: 0, a: [rnd(), rnd()]}; if (grid[0][3] || grid[1][3]) gameOver(); }
+const cells = p => { const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][p.r % 4]; return [[p.x, p.y + 1, p.a[0]], [p.x + d[0], p.y + 1 + d[1], p.a[1]]]; };
+const fits = p => cells(p).every(([x, y]) => x >= 0 && x < COLS && y < ROWS && (y < 0 || !grid[y][x]));
+function tryMove(dx, dy, dr){ const p = Object.assign({}, piece, {x: piece.x + dx, y: piece.y + dy, r: piece.r + (dr || 0)}); if (fits(p)) { piece = p; return true; } if (dr) { for (const k of [-1, 1]) { const q = Object.assign({}, p, {x: p.x + k}); if (fits(q)) { piece = q; return true; } } } return false; }
+function lock(){ cells(piece).forEach(([x, y, a]) => { if (y >= 0) grid[y][x] = {a, born: performance.now()}; }); sfx.pop(); piece = null; settle(); chain = 0; resolve(); }
+function settle(){ for (let x = 0; x < COLS; x++) { let w = ROWS - 1; for (let y = ROWS - 1; y >= 0; y--) if (grid[y][x]) { const c = grid[y][x]; grid[y][x] = null; grid[w][x] = c; w--; } } }
+/* 이웃한 원자 덩어리(최대 5개) 가운데 주문서 화학식과 종류·개수가 꼭 맞는 것을 찾는다 */
+function findMolecule(){ const want = orders.filter(o => !o.done).map(o => o.f); if (!want.length) return null; const key = c => c[0] + ',' + c[1];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!grid[y][x]) continue; const seen = new Set();
+    const grow = (set) => { const ids = set.map(key).sort().join('|'); if (seen.has(ids)) return null; seen.add(ids); const cnt = {}; set.forEach(([cx, cy]) => { const a = grid[cy][cx].a; cnt[a] = (cnt[a] || 0) + 1; });
+      for (const f of want) { const M = MOL[f]; if (Object.keys(M).length === Object.keys(cnt).length && Object.entries(M).every(([a, n]) => cnt[a] === n)) return {f, set}; }
+      if (set.length >= 5) return null; for (const [cx, cy] of set) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || !grid[ny][nx] || set.some(c => c[0] === nx && c[1] === ny)) continue; const a = grid[ny][nx].a; if (!want.some(f => MOL[f][a])) continue; const r = grow([...set, [nx, ny]]); if (r) return r; } return null; };
+    const r = grow([[x, y]]); if (r) return r; } return null; }
+function resolve(){ const m = findMolecule(); if (!m) { newPiece(); return; } chain++; const o = orders.find(q => q.f === m.f && !q.done);
+  m.set.forEach(([x, y]) => { pops.push({x, y, a: grid[y][x].a, t: 0}); grid[y][x] = null; }); made++; isEl(m.f) ? madeEl++ : madeCo++; lastMol = {f: m.f, t: 2.4}; shelf.unshift(m.f); shelf = shelf.slice(0, 6);
+  const pts = 100 * m.set.length * chain; app.addScore(pts); chain > 1 ? sfx.win() : sfx.ok(); toast(`${m.f} ${NAME[m.f]} 완성! ${isEl(m.f) ? '원소 (한 종류의 원자)' : '화합물 (두 종류 이상의 원자)'}${chain > 1 ? ` · ${chain}연쇄!` : ''} +${pts}`, 'good');
+  if (o) { o.got++; if (app.opts.mode !== 'endless' && o.got >= o.n) { o.done = true; } }
+  checkGoal(); setTimeout(() => { if (phase !== 'play') return; settle(); resolve(); }, 380); }
+function checkGoal(){ const mode = app.opts.mode;
+  if (mode === 'order' && orders.every(o => o.done)) { lvl++; app.addScore(500); sfx.win(); app.confetti && app.confetti(); if (lvl >= LV.length) return finishAll(true); toast(`${lvl}단계 주문 완료! 다음 단계`, 'good'); setupLevel(); }
+  if (mode === 'class') { orders.forEach(o => o.done = false); if (madeEl >= 2 && madeCo >= 3) return finishAll(true); } }
+function setupLevel(){ const mode = app.opts.mode; grid = empty();
+  if (mode === 'order') { const L = LV[lvl]; orders = L.orders.map(f => ({f, n: Math.ceil(L.n / L.orders.length), got: 0, done: false})); app.setLevel(lvl, LV.length); }
+  else if (mode === 'class') orders = ['O₂', 'H₂', 'H₂O', 'CO₂', 'NH₃'].map(f => ({f, n: 99, got: 0, done: false}));
+  else orders = ['H₂O', 'CO₂', 'O₂', 'NH₃', 'CH₄'].map(f => ({f, n: 99, got: 0, done: false}));
+  newPiece(); }
+app.onStart = () => { lvl = 0; made = madeEl = madeCo = 0; pops = []; phase = 'play'; fallT = 0; setupLevel();
+  app.panel('화학식 읽기', '<p>H₂O → H 2개 + O 1개<br>CO₂ → C 1개 + O 2개<br>NH₃ → N 1개 + H 3개<br>CH₄ → C 1개 + H 4개</p>'); app.panel('원소와 화합물', '<p>한 종류 원자로만: <b>원소</b> (O₂, H₂, N₂, Cl₂)<br>두 종류 이상: <b>화합물</b> (H₂O, CO₂ …)</p>'); };
+function gameOver(){ if (phase !== 'play') return; phase = 'end'; sfx.bad(); finishAll(false); }
+function finishAll(win){ phase = 'end'; const m = app.opts.mode; app.finish({stars: win ? 3 : made >= 10 ? 2 : 1, title: win ? (m === 'class' ? '미션 성공!' : '모든 주문 완료!') : '원자가 꼭대기까지 쌓였어요',
+  summary: `만든 분자 <b>${made}개</b> (원소 ${madeEl} · 화합물 ${madeCo}) · 점수 ${app.player.score}<br>과학 한 줄: 화학식은 분자를 이루는 원자의 종류와 개수예요. 한 종류의 원자로만 된 O₂·H₂는 원소, 두 종류 이상이 모인 H₂O·CO₂는 화합물이에요.`, best: String(app.player.score), bestValue: app.player.score}); }
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || phase !== 'play' || !piece) return; const k = e.code; if (k === 'ArrowLeft') tryMove(-1, 0); else if (k === 'ArrowRight') tryMove(1, 0); else if (k === 'ArrowUp' || k === 'KeyX') { tryMove(0, 0, 1); sfx.click(); } else if (k === 'ArrowDown') { if (!tryMove(0, 1)) lock(); } else if (k === 'Space') { while (tryMove(0, 1)); lock(); } else return; e.preventDefault(); });
+let pd = null; app.stage.addEventListener('pointerdown', e => { pd = [e.clientX, e.clientY]; }); app.stage.addEventListener('pointerup', e => { if (!pd || !piece || phase !== 'play') return; const dx = e.clientX - pd[0], dy = e.clientY - pd[1], r = app.stage.getBoundingClientRect(); pd = null;
+  if (dy > 50 && Math.abs(dy) > Math.abs(dx)) { while (tryMove(0, 1)); lock(); return; } const L = layout(S.w, S.h), px = L.x0 + (piece.x + .5) * L.c, x = e.clientX - r.left; if (Math.abs(x - px) < L.c * .8) { tryMove(0, 0, 1); sfx.click(); } else tryMove(x < px ? -1 : 1, 0); });
+/* 시범·자동: 모든 자리·방향을 시험해 분자가 생기는 곳, 없으면 낮은 곳 */
+function plan(){ let best = null; for (let r = 0; r < 4; r++) for (let x = 0; x < COLS; x++) { let p = Object.assign({}, piece, {x, r, y: 0}); if (!fits(p)) continue; while (fits(Object.assign({}, p, {y: p.y + 1}))) p.y++; const save = grid.map(row => row.slice()); cells(p).forEach(([cx, cy, a]) => { if (cy >= 0) grid[cy][cx] = {a}; }); settle(); const m = findMolecule(), h = grid.findIndex(row => row.some(Boolean)); grid = save; const sc = (m ? 1000 : 0) + (h < 0 ? ROWS : h) * 10 - Math.abs(x - 3); if (!best || sc > best.sc) best = {x, r, sc}; } return best; }
+app.step = dt => { if (phase !== 'play') return; pops.forEach(p => p.t += dt); pops = pops.filter(p => p.t < .6); if (lastMol) { lastMol.t -= dt; if (lastMol.t <= 0) lastMol = null; } if (!piece) return;
+  if (auto) { if (!aiPlan) aiPlan = plan(); if (aiPlan) { if (piece.r % 4 !== aiPlan.r % 4) tryMove(0, 0, 1); else if (piece.x !== aiPlan.x) tryMove(Math.sign(aiPlan.x - piece.x), 0); } }
+  const sp = app.opts.mode === 'order' ? LV[Math.min(lvl, LV.length - 1)].sp : Math.max(.25, .8 - made * .02); fallT += dt; if (fallT >= (auto && aiPlan && piece.x === aiPlan.x && piece.r % 4 === aiPlan.r % 4 ? .06 : sp)) { fallT = 0; if (!tryMove(0, 1)) { aiPlan = null; lock(); } } };
+/* ---------- 그리기 ---------- */
+function layout(W, H){ const narrow = W < 640, c = Math.floor(Math.min((H - (narrow ? 200 : 40)) / ROWS, (narrow ? W - 20 : W * .48) / COLS)), x0 = narrow ? (W - c * COLS) / 2 : W * .08, y0 = narrow ? 120 : (H - c * ROWS) / 2; return {c, x0, y0, narrow}; }
+function atom(g, x, y, r, a, o){ o = o || {}; const A = AT[a]; g.save(); g.translate(x, y); if (o.s) g.scale(o.s, o.s);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, r * .9, r * .8, r * .22, 0, 0, Math.PI * 2); g.fill();
+  const gr = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, A[1]); gr.addColorStop(1, A[2]); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * (a === 'H' ? .82 : 1), 0, Math.PI * 2); g.fill();
+  const rr = r * (a === 'H' ? .82 : 1), dark = a === 'C' || a === 'N'; [-1, 1].forEach(sd => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(sd * rr * .3, -rr * .08, rr * .17, rr * .21, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1b1f26'; g.beginPath(); g.ellipse(sd * rr * .3 + rr * .03, -rr * .04, rr * .1, rr * .13, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(sd * rr * .3 + rr * .07, -rr * .1, rr * .04, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = 'rgba(255,120,140,.5)'; [-1, 1].forEach(sd => { g.beginPath(); g.ellipse(sd * rr * .5, rr * .18, rr * .12, rr * .07, 0, 0, Math.PI * 2); g.fill(); }); g.strokeStyle = dark ? '#fff' : '#3a1a1a'; g.lineWidth = Math.max(1.2, rr * .06); g.lineCap = 'round'; g.beginPath(); g.arc(0, rr * .16, rr * .12, .35, Math.PI - .35); g.stroke();
+  if (rr > 9) { const tw = rr * (a.length > 1 ? .62 : .46); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect ? g.roundRect(-tw / 2, rr * .44, tw, rr * .36, rr * .12) : g.rect(-tw / 2, rr * .44, tw, rr * .36); g.fill(); g.fillStyle = '#1b2433'; g.font = `800 ${Math.round(rr * .3)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a, 0, rr * .63); } g.restore(); }
+/* 분자 공 모형(교과서 분자 모형과 같은 모양): 공 크기 비 H .69 · C .97 · N .89 · O .87 · Cl 1(반데르발스 반지름 근삿값), 물 = 굽은 모양(약 104.5°), 이산화 탄소 = 일직선,
+   암모니아 = 질소 아래 수소 셋(삼각뿔을 비스듬히 본 모습), 메테인 = 정사면체를 꼭짓점 축으로 내려다본 모습(뒤 수소 둘 → 탄소 → 앞 수소 둘). 앞뒤는 그리는 순서로만 나타냄 */
+const RAD = {H: .69, C: .97, N: .89, O: .87, Cl: 1};
+function ball(g, x, y, r, a){ const A = AT[a], gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.3, A[1]); gr.addColorStop(1, A[2]); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke(); }
+function model(g, f, x, y, R){ const d = (a, b) => (RAD[a] + RAD[b]) * .62 * R, L = [], ang = 52.25 * Math.PI / 180;
+  if (f === 'H₂O') { const k = d('O', 'H'); L.push(['H', -Math.sin(ang) * k, Math.cos(ang) * k * .9], ['H', Math.sin(ang) * k, Math.cos(ang) * k * .9], ['O', 0, -k * .25]); }
+  else if (f === 'CO₂') { const k = d('C', 'O'); L.push(['O', -k, 0], ['O', k, 0], ['C', 0, 0]); }
+  else if (f === 'NH₃') { const k = d('N', 'H'); L.push(['H', -k * .9, k * .35], ['H', k * .9, k * .35], ['N', 0, -k * .2], ['H', 0, k * .75]); }
+  else if (f === 'CH₄') { const k = d('C', 'H') * .72; L.push(['H', -k, k], ['H', k, -k], ['C', 0, 0], ['H', -k, -k], ['H', k, k]); }
+  else { const at = Object.keys(MOL[f]), a = at[0], b = at[1] || at[0], k = d(a, b); L.push([a, -k / 2, 0], [b, k / 2, 0]); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y + R * 1.25, R * 1.4, R * .22, 0, 0, 7); g.fill(); L.forEach(([a, dx, dy]) => ball(g, x + dx, y + dy, RAD[a] * R, a)); }
+/* 분자 공장 배경: 타일 벽, 배관(이음매·압력계), 유리 반응 통(쇠 틀·나사못·유리 반사), 위쪽 원자 투입구 */
+function factory(g, W, H, tm){ const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1d2a3a'); bg.addColorStop(1, '#0f1722'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(160,200,255,.06)'; g.lineWidth = 1; for (let x = 0; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  [[H * .18, 14, '#5a6a7e'], [H * .82, 18, '#4a5a6e']].forEach(([y, w, col]) => { const pg = g.createLinearGradient(0, y - w / 2, 0, y + w / 2); pg.addColorStop(0, '#8a9ab0'); pg.addColorStop(.5, col); pg.addColorStop(1, '#2a3444'); g.fillStyle = pg; g.fillRect(0, y - w / 2, W, w); for (let x = 60; x < W; x += 220) { g.fillStyle = '#9aaac0'; g.fillRect(x, y - w / 2 - 3, 10, w + 6); } });
+  const gx = 34, gy = H * .18 - 34; if (W >= 640) { g.fillStyle = '#3a4656'; g.fillRect(gx - 3, gy + 16, 6, 18); g.fillStyle = '#e8eef4'; g.beginPath(); g.arc(gx, gy, 18, 0, 7); g.fill(); g.strokeStyle = '#5a6a7e'; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#c0504a'; g.lineWidth = 2; const ga = -2.4 + Math.sin(tm * .8) * .3 + 1.6; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + Math.cos(ga) * 13, gy + Math.sin(ga) * 13); g.stroke(); }
+  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(160,200,255,${.04 + .04 * Math.sin(tm + i)})`; g.beginPath(); g.arc((i * 137) % W, (i * 89 + tm * 10) % H, 2 + i % 3, 0, Math.PI * 2); g.fill(); } }
+function tank(g, x0, y0, w, h){ g.fillStyle = 'rgba(22,34,50,.94)'; g.fillRect(x0, y0, w, h); g.fillStyle = 'rgba(200,230,255,.05)'; g.fillRect(x0, y0, w, h); const fr = g.createLinearGradient(x0 - 14, 0, x0, 0); fr.addColorStop(0, '#5a6a7e'); fr.addColorStop(1, '#a8b8cc'); [[x0 - 12, y0 - 10, 12, h + 22], [x0 + w, y0 - 10, 12, h + 22]].forEach(([x, y, ww, hh], k) => { const gr = g.createLinearGradient(x, 0, x + ww, 0); gr.addColorStop(0, k ? '#a8b8cc' : '#5a6a7e'); gr.addColorStop(1, k ? '#5a6a7e' : '#a8b8cc'); g.fillStyle = gr; g.fillRect(x, y, ww, hh); }); g.fillStyle = '#6a7a8e'; g.fillRect(x0 - 16, y0 + h, w + 32, 14); g.fillStyle = '#9aaac0'; g.fillRect(x0 - 16, y0 + h, w + 32, 3);
+  g.fillStyle = '#c8d4e0'; [[x0 - 6, y0], [x0 + w + 6, y0], [x0 - 6, y0 + h - 4], [x0 + w + 6, y0 + h - 4], [x0 - 6, y0 + h / 2], [x0 + w + 6, y0 + h / 2]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(x0 + w * .08, y0); g.lineTo(x0 + w * .2, y0); g.lineTo(x0 + w * .02, y0 + h * .5); g.lineTo(x0, y0 + h * .5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x0 + w * .3, y0); g.lineTo(x0 + w * .34, y0); g.lineTo(x0 + w * .1, y0 + h * .55); g.lineTo(x0 + w * .06, y0 + h * .55); g.closePath(); g.fill();
+  const cx = x0 + w / 2; g.fillStyle = '#7a8a9e'; g.beginPath(); g.moveTo(cx - w * .16, y0 - 10); g.lineTo(cx + w * .16, y0 - 10); g.lineTo(cx + w * .08, y0 + 2); g.lineTo(cx - w * .08, y0 + 2); g.closePath(); g.fill(); g.fillStyle = '#9aaac0'; g.fillRect(cx - w * .16, y0 - 12, w * .32, 3); }
+app.draw = (g, W, H) => { const L = layout(W, H), {c, x0, y0, narrow} = L, tm = performance.now() / 1000;
+  factory(g, W, H, tm);
+  // 판 = 유리 반응 통
+  tank(g, x0, y0, c * COLS, c * ROWS);
+  g.strokeStyle = 'rgba(255,90,80,.5)'; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x0, y0 + c * 2); g.lineTo(x0 + c * COLS, y0 + c * 2); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,140,130,.8)'; g.font = '700 11px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText('넘침 경고선', x0 + c * COLS - 4, y0 + c * 2 - 5);
+  // 이웃 연결선(같은 덩어리 후보끼리)
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const q = grid && grid[y][x]; if (!q) continue; [[1, 0], [0, 1]].forEach(([dx, dy]) => { const n = grid[y + dy] && grid[y + dy][x + dx]; if (n) { g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = c * .12; g.beginPath(); g.moveTo(x0 + (x + .5) * c, y0 + (y + .5) * c); g.lineTo(x0 + (x + dx + .5) * c, y0 + (y + dy + .5) * c); g.stroke(); } }); }
+  if (grid) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const q = grid[y][x]; if (q) { const age = Math.min(1, (performance.now() - (q.born || 0)) / 200); atom(g, x0 + (x + .5) * c, y0 + (y + .5) * c, c * .44, q.a, {s: .8 + .2 * age}); } }
+  pops.forEach(p => { const k = p.t / .6; g.globalAlpha = 1 - k; atom(g, x0 + (p.x + .5) * c, y0 + (p.y + .5) * c - k * c, c * .44, p.a, {s: 1 + k * .8}); g.globalAlpha = 1; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.fillStyle = `rgba(255,230,120,${1 - k})`; g.beginPath(); g.arc(x0 + (p.x + .5) * c + Math.cos(a) * k * c, y0 + (p.y + .5) * c + Math.sin(a) * k * c, 3, 0, Math.PI * 2); g.fill(); } });
+  if (piece) { let gy = Object.assign({}, piece); while (fits(Object.assign({}, gy, {y: gy.y + 1}))) gy.y++; cells(gy).forEach(([x, y]) => { if (y >= 0) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.beginPath(); g.arc(x0 + (x + .5) * c, y0 + (y + .5) * c, c * .4, 0, Math.PI * 2); g.stroke(); } }); cells(piece).forEach(([x, y, a]) => { if (y >= 0) atom(g, x0 + (x + .5) * c, y0 + (y + .5) * c, c * .44, a, {s: 1 + Math.sin(tm * 6) * .03}); }); }
+  // 주문서
+  const ox = narrow ? 10 : x0 + c * COLS + 30, oy = narrow ? 10 : y0, ow = narrow ? (W - 20) / Math.min(5, orders.length) - 6 : Math.min(260, W - ox - 20); g.textBaseline = 'middle';
+  if (!narrow) { g.fillStyle = '#e8f1ff'; g.font = '700 18px sans-serif'; g.textAlign = 'left'; g.fillText(app.opts.mode === 'class' ? `미션: 원소 ${madeEl}/2 · 화합물 ${madeCo}/3` : '📋 분자 주문서', ox, oy + 6); }
+  orders.forEach((o, i) => { const x = narrow ? 10 + i * (ow + 6) : ox, y = narrow ? oy : oy + 26 + i * 74, w = ow, h = narrow ? 70 : 66; g.fillStyle = o.done ? 'rgba(63,210,122,.25)' : 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 10) : g.rect(x, y, w, h); g.fill();
+    g.fillStyle = '#1b2433'; g.font = `700 ${narrow ? 15 : 20}px sans-serif`; g.textAlign = narrow ? 'center' : 'left'; g.fillText(o.f, narrow ? x + w / 2 : x + 12, y + (narrow ? 16 : 20)); if (!narrow) { g.font = '600 12px sans-serif'; g.fillStyle = '#5a6a80'; g.fillText(`${NAME[o.f]} · ${isEl(o.f) ? '원소' : '화합물'}`, x + 12, y + 44); }
+    const ent = Object.entries(MOL[o.f]); let k = 0; ent.forEach(([a, n]) => { for (let j = 0; j < n; j++) { atom(g, narrow ? x + w / 2 + (k - (Object.values(MOL[o.f]).reduce((s, v) => s + v, 0) - 1) / 2) * 12 : x + w - 18 - k * 15, narrow ? y + 40 : y + 22, narrow ? 7 : 8, a); k++; } });
+    if (app.opts.mode === 'order') { g.fillStyle = o.done ? '#2f8a52' : '#c0504a'; g.font = '700 12px sans-serif'; g.textAlign = narrow ? 'center' : 'right'; g.fillText(o.done ? '완료 ✓' : `${o.got}/${o.n}`, narrow ? x + w / 2 : x + w - 10, y + (narrow ? 60 : 48)); } });
+  if (narrow && app.opts.mode === 'class') { g.fillStyle = '#e8f1ff'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(`원소 ${madeEl}/2 · 화합물 ${madeCo}/3`, W / 2, 98); }
+  if (lastMol) { const f = lastMol.f, a = Math.min(1, lastMol.t); g.globalAlpha = a; const bx = narrow ? W / 2 : ox + 10, by = narrow ? y0 + c * 3.2 : oy + 26 + orders.length * 74 + 30; g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect ? g.roundRect(bx - (narrow ? 130 : 10), by - 26, 260, 52, 12) : g.rect(bx - 10, by - 26, 260, 52); g.fill(); g.fillStyle = '#1b2433'; g.font = '700 15px sans-serif'; g.textAlign = narrow ? 'center' : 'left'; g.fillText(`${f} = ${Object.entries(MOL[f]).map(([x, n]) => `${AT[x][0]} ${n}개`).join(' + ')}`, narrow ? bx : bx + 2, by - 6); g.font = '600 12px sans-serif'; g.fillStyle = isEl(f) ? '#2f6fd0' : '#c0504a'; g.fillText(isEl(f) ? '한 종류의 원자 → 원소' : '두 종류 이상의 원자 → 화합물', narrow ? bx : bx + 2, by + 14); g.globalAlpha = 1; }
+  if (!narrow) { const sx = ox + ow + 24, sw = W - sx - 16; if (sw > 200) { g.fillStyle = '#e8f1ff'; g.font = '700 16px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('🧪 완성한 분자 모형', sx, oy + 6); const cols = 2, cw = sw / cols, chh = Math.min(130, (H - oy - 60) / 3); for (let i = 0; i < 6; i++) { const cx = sx + (i % cols) * cw, cy = oy + 26 + Math.floor(i / cols) * (chh + 8); g.fillStyle = 'rgba(34,48,66,.96)'; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, cw - 10, chh, 10) : g.rect(cx, cy, cw - 10, chh); g.fill(); g.fillStyle = '#6a7a8e'; g.fillRect(cx + 10, cy + chh - 22, cw - 30, 5); const f = shelf[i]; if (f) { model(g, f, cx + (cw - 10) / 2, cy + chh * .45, Math.min(18, chh * .14)); g.fillStyle = '#e8f1ff'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(`${f} ${NAME[f]}`, cx + (cw - 10) / 2, cy + chh - 8); } else { g.fillStyle = 'rgba(232,241,255,.3)'; g.font = '600 12px sans-serif'; g.textAlign = 'center'; g.fillText('빈 자리', cx + (cw - 10) / 2, cy + chh * .45); } } g.fillStyle = 'rgba(232,241,255,.55)'; g.font = '600 11px sans-serif'; g.textAlign = 'left'; g.fillText('공 모형: 색 = 원자 종류, 크기 비는 근삿값', sx, oy + 26 + 3 * (chh + 8) + 8); } } };
+app.attract = (g, W, H, t) => { factory(g, W, H, t); [['H₂O', .62, .3], ['CO₂', .82, .5], ['NH₃', .64, .72], ['CH₄', .86, .2]].forEach(([f, fx, fy]) => model(g, f, W * fx, H * fy + Math.sin(t + fx * 9) * 8, 22)); const as = ['H', 'O', 'H', 'C', 'O', 'N', 'H', 'Cl'];
+  as.forEach((a, i) => { const x = W * (.55 + (i % 4) * .11), y = ((t * 60 + i * 97) % (H + 80)) - 40; atom(g, x, y, 26, a); }); };
+app.onDemo = on => { auto = on; aiPlan = null; };
+app.demo = [
+  {say: '원자 두 개가 짝지어 떨어져요. 주문서의 <b>H₂O</b> = 수소 2개 + 산소 1개!', wait: 3200},
+  {say: '이웃한 원자들의 <b>종류와 개수</b>가 화학식과 꼭 맞으면 펑! 분자가 돼요. (시범은 자동으로 놓아요)', until: () => made >= 1, wait: 1500},
+  {say: '한 종류 원자로만 된 O₂·H₂는 <b>원소</b>, 두 종류 이상이 모인 H₂O는 <b>화합물</b>!', wait: 3500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>햇살 온실 농장 · 농장 경영</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.gctl{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.92);border:2px solid #2f5a2a;border-radius:16px;padding:8px 10px;min-width:220px}
+.gctl .r{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:#2f4a22}
+.gctl .r span.l{flex:1}
+.gctl .r b{min-width:54px;text-align:center;font-size:13px}
+.gctl button{font-weight:900;font-size:17px;line-height:1;font-family:inherit;width:40px;height:40px;border-radius:10px;border:2px solid #2f5a2a;background:#e8f6d8;color:#2f4a22;box-shadow:0 3px 0 #2f5a2a;cursor:pointer}
+.gctl button.h{width:auto;padding:0 12px;font-size:14px;background:#ffd36b}
+.gctl button:active{transform:translateY(2px);box-shadow:0 1px 0 #2f5a2a}
+.gctl button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+@media (max-width:560px){.gctl{left:8px;right:8px;min-width:0;padding:6px 8px;gap:4px}.gctl button{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과12-01] 광합성(이산화 탄소 + 물 → 포도당 + 산소, 빛에너지·엽록체)과 환경 요인(빛의 세기, 이산화 탄소 농도, 온도).
+     햇살 온실 농장(2026-11-03): 농장 경영 게임(아이들이 즐기는 농장 키우기 장르에서 '돌보면 자란다'의 원리만 얻음). 규칙 = 광합성량과 환경 요인.
+     - 광합성량 = min(빛 효과, 이산화 탄소 효과) × 온도 효과. 빛·이산화 탄소는 늘릴수록 커지다가 일정해지고(포화), 둘 중 부족한 쪽에 묶인다(슬라이드: '60 이후에는 다른 요인이 부족').
+     - 온도는 적당한 온도(약 25~30 °C)에서 가장 활발하고 너무 낮거나 높으면 줄어든다.
+     - 잎에서 산소 방울이 생기고 이산화 탄소가 들어가는 모습, '지금 가장 부족한 것' 표시.
+     호흡(2차시)은 이 게임에서 다루지 않는다(밤에는 광합성이 멈춰 자라지 않을 뿐). 값은 모의.
+     모형 한계: 광합성량 식과 값은 모의값이다. 실제 식물은 밤에도 호흡을 하며(2차시), 물·무기 양분 등 다른 요인도 자람에 영향을 준다. -->
+<script>
+const CROPS = [{k: 'tomato', n: '토마토', c: '#e8413a', need: 100, price: 30}, {k: 'straw', n: '딸기', c: '#ff4a6a', need: 80, price: 26}, {k: 'lettuce', n: '상추', c: '#6ac24a', need: 60, price: 18}];
+const DAYS = [{n: '1일째 · 맑음', ev: [{at: .35, k: 'cloud', len: .25}], goal: 60}, {n: '2일째 · 꽃샘추위', ev: [{at: .2, k: 'cold', len: .35}, {at: .62, k: 'cloud', len: .2}], goal: 140}, {n: '3일째 · 무더위', ev: [{at: .3, k: 'hot', len: .4}, {at: .75, k: 'cloud', len: .15}], goal: 240}];
+const EVN = {cloud: '☁️ 구름이 해를 가려요 — 빛이 약해져요', cold: '🥶 꽃샘추위! 바깥 기온이 뚝', hot: '🥵 무더위! 온실이 너무 뜨거워요'};
+const app = AppKit({
+  id: 'farm', title: '햇살 온실 농장', unit: '중2 · 05 식물과 에너지 · 1차시', back: '../../index.html#g2', sim: 'sim.html#photo', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'overall', hat: 'straw', shirt: '#f4e2b0', color: '#3a6aa8', skin: '#c88a5a', hair: '#2b1d16', hairStyle: 'pony', prop: 'can', face: 'happy'}, symbols: ['☀️', 'CO₂', 'O₂', '🌡', '🍅', '🌱'],
+    say: ['안녕! 나는 농부 초록이.\n온실 농장을 맡게 됐어!', '식물은 빛을 받아 이산화 탄소와 물로\n양분을 만들어. 그게 광합성!', '빛, 이산화 탄소, 온도를 알맞게!\n하지만 전기값은 아껴야 해.']},
+  modes: [{key: 'farm', icon: '🧑‍🌾', name: '사흘 농사', desc: '날씨가 바뀌는 사흘 · 목표 코인'}, {key: 'lab', icon: '🔬', name: '광합성 실험실', desc: '시간 제한 없음 · 한 요인씩 바꿔 보기'}],
+  lead: '온실의 <b>빛(조명)</b>, <b>이산화 탄소</b>, <b>온도</b>를 조절해 광합성을 활발하게! 작물이 다 자라면 수확해 팔아요. 장치를 켜면 전기값이 들어요.',
+  howto: ['오른쪽 아래에서 조명 · 이산화 탄소 공급 · 온도(난방/환기)를 조절해요.', '<b>광합성 계기판</b>에서 지금 가장 부족한 요인이 빨갛게 표시돼요 — 그걸 채워요!', '빛·이산화 탄소는 늘려도 어느 정도 이상이면 더 늘지 않아요. 괜히 켜 두면 돈만 들어요.', '다 자란 작물은 눌러서 수확! 밤에는 빛이 없어 광합성을 못 해요.'],
+  recap: '<b>광합성</b>: 이산화 탄소 + 물 → (빛에너지, 엽록체) → 포도당 + 산소. <b>빛의 세기</b>와 <b>이산화 탄소 농도</b>가 커질수록 광합성량이 늘다가 어느 정도 이상에서는 일정해져요(다른 요인이 부족하기 때문). <b>온도</b>는 적당할 때 광합성이 가장 활발하고, 너무 낮거나 높으면 줄어들어요.',
+  startLabel: '농장 문 열기', options: []
+});
+const {S, sfx, toast, store} = app;
+let day = 0, t = 0, LEN = 70, beds = [], coins = 0, ctl = {led: 0, co2: 0, temp: 0}, env = {}, P = 0, fac = null, ev = null, say = null, phase = 'idle', labMode = false, bubbles = [], spent = 0, earned = 0, auto = false;
+const FAR = Person.img(Person.svg(Object.assign({}, {outfit: 'overall', hat: 'straw', shirt: '#f4e2b0', color: '#3a6aa8', skin: '#c88a5a', hair: '#2b1d16', hairStyle: 'pony', prop: 'can', face: 'happy', pose: 'point', size: 160})));   /* 농부 초록이: 사람 캐릭터 */
+const FARW = Person.img(Person.svg(Object.assign({}, {outfit: 'overall', hat: 'straw', shirt: '#f4e2b0', color: '#3a6aa8', skin: '#c88a5a', hair: '#2b1d16', hairStyle: 'pony', face: 'worry', pose: 'stand', size: 160})));
+/* ---------- 광합성 모형 ---------- */
+const sat = (x, k) => 1 - Math.exp(-x / k);   /* 늘다가 일정해지는 곡선 */
+const tempEff = T => Math.max(0, Math.exp(-(((T - 27) / 9) ** 2)) - (T > 40 ? (T - 40) * .08 : 0));
+function compute(){ const ph = t / LEN, sunBase = Math.max(0, Math.sin(Math.PI * Math.min(1, ph / .85))), cloud = ev && ev.k === 'cloud' ? .3 : 1; const sun = ph < .85 ? sunBase * 100 * cloud : 0;
+  const outT = (ev && ev.k === 'cold' ? 6 : ev && ev.k === 'hot' ? 36 : 18) + sunBase * 6; const light = sun * .7 + ctl.led * 25, co2 = 400 + ctl.co2 * 300, T = outT + 4 * sunBase + ctl.temp * 5;
+  const fl = sat(light, 30), fc = sat(co2 - 150, 450), ft = tempEff(T); env = {sun, light, co2, T, outT, fl, fc, ft, night: ph >= .85}; P = Math.min(fl, fc) * ft;
+  const lack = [['빛', fl], ['이산화 탄소', fc]].sort((a, b) => a[1] - b[1])[0]; fac = ft < Math.min(fl, fc) * .8 ? (T < 27 ? '온도(너무 낮음)' : '온도(너무 높음)') : env.night ? '빛(밤)' : lack[0]; }
+const cost = () => ctl.led * .5 + ctl.co2 * .4 + Math.abs(ctl.temp) * .45;
+/* ---------- 시작 ---------- */
+function newBeds(){ beds = [0, 1, 2, 3].map(i => ({crop: CROPS[i % 3], g: 0, x: 0})); }
+function setupDay(i){ day = i; t = 0; ev = null; app.setLevel(i, DAYS.length); talk(`${DAYS[i].n} · 목표 코인 ${DAYS[i].goal}!`, 'happy', 4); }
+app.onStart = () => { labMode = app.opts.mode === 'lab'; coins = 20; spent = earned = 0; ctl = {led: 0, co2: 0, temp: 0}; newBeds(); phase = 'play'; setupDay(0); render();
+  app.panel('광합성', '<p>이산화 탄소 + 물 → 포도당 + 산소<br>(빛에너지, 엽록체)</p>'); app.panel('환경 요인', '<p>빛·이산화 탄소: 늘다가 일정<br>온도: 적당할 때 최대</p>'); };
+/* ---------- 조절판 ---------- */
+const gc = app.el('div', {class: 'gctl'}); gc.innerHTML = `<div class="r"><span class="l">💡 조명</span><button type="button" data-k="led" data-d="-1">−</button><b id="vled"></b><button type="button" data-k="led" data-d="1">+</button></div><div class="r"><span class="l">🫧 CO₂ 공급</span><button type="button" data-k="co2" data-d="-1">−</button><b id="vco2"></b><button type="button" data-k="co2" data-d="1">+</button></div><div class="r"><span class="l">🌡 온도</span><button type="button" data-k="temp" data-d="-1">❄</button><b id="vtemp"></b><button type="button" data-k="temp" data-d="1">🔥</button></div><div class="r"><span class="l" id="vcost"></span><button type="button" class="h" id="hv">🧺 다 자란 것 수확</button></div>`;
+app.stage.appendChild(gc); gc.addEventListener('pointerdown', e => e.stopPropagation());
+gc.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, d = +b.dataset.d, lim = k === 'temp' ? [-2, 3] : [0, 3]; ctl[k] = Math.max(lim[0], Math.min(lim[1], ctl[k] + d)); sfx.click(); render(); });
+gc.querySelector('#hv').onclick = harvestAll;
+function render(){ gc.querySelector('#vled').textContent = ['끔', '약', '중', '강'][ctl.led]; gc.querySelector('#vco2').textContent = ['끔', '약', '중', '강'][ctl.co2]; gc.querySelector('#vtemp').textContent = ctl.temp === 0 ? '그대로' : ctl.temp > 0 ? `난방 ${ctl.temp}` : `환기 ${-ctl.temp}`; gc.querySelector('#vcost').textContent = labMode ? '실험실: 전기값 없음' : `전기값 ${cost().toFixed(1)}코인/초`; }
+function harvestAll(){ let n = 0; beds.forEach(b => { if (b.g >= b.crop.need) { coins += b.crop.price; earned += b.crop.price; n++; b.g = 0; } }); if (n) { sfx.win(); app.addScore(n * 50); talk(`${n}개 수확! 코인 +`, 'happy', 2); } else { sfx.bad(); talk('아직 다 자란 작물이 없어요.', 'worry', 2); } }
+/* ---------- 진행 ---------- */
+function talk(tx, face, sec){ say = {t: tx, face: face || 'happy', life: sec || 4}; }
+app.step = dt => { if (phase !== 'play') return; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (!labMode) { t += dt; const ph = t / LEN; const e = DAYS[day].ev.find(e => ph >= e.at && ph < e.at + e.len); if (e !== ev) { ev = e || null; if (ev) { talk(EVN[ev.k], 'worry', 4); sfx.pop(); } } } else { t = LEN * .4; ev = null; }
+  compute(); if (auto) autoCtl();
+  if (!labMode) { const c = cost() * dt; coins -= c; spent += c; }
+  beds.forEach(b => { b.g = Math.min(b.crop.need, b.g + P * dt * 6); });
+  if (P > .05 && Math.random() < dt * 30 * P) { const b = beds[Math.floor(Math.random() * beds.length)]; bubbles.push({bi: beds.indexOf(b), x: Math.random(), y: 0, t: 0}); }
+  bubbles.forEach(q => { q.t += dt; }); bubbles = bubbles.filter(q => q.t < 1.6);
+  if (!labMode && t >= LEN) { const goal = DAYS[day].goal; { phase = 'between'; const ok = coins >= goal; talk(`${DAYS[day].n.split(' · ')[0]} 끝! 코인 ${Math.round(coins)} / 목표 ${goal} ${ok ? '달성 🎉' : '— 조금 모자라요'}`, ok ? 'happy' : 'worry', 3); if (ok) { sfx.win(); app.confetti && app.confetti(); } setTimeout(() => { if (day + 1 < DAYS.length) { phase = 'play'; setupDay(day + 1); } else finish(); }, 2600); } }
+  if (coins < -20 && !labMode) { phase = 'over'; talk('전기값이 너무 많이 나왔어요…', 'worry', 3); setTimeout(finish, 1500); } };
+function finish(){ phase = 'over'; const ok = coins >= DAYS[2].goal; app.finish({stars: labMode ? 3 : ok && spent < earned * .5 ? 3 : ok ? 2 : 1, title: labMode ? '실험 끝!' : ok ? '풍년이에요!' : '농사 끝', summary: `남은 코인 <b>${Math.round(coins)}</b> · 판 작물 ${Math.round(earned)} · 전기값 ${Math.round(spent)}<br>과학 한 줄: 광합성량은 빛과 이산화 탄소가 늘수록 커지다 일정해지고, 둘 중 부족한 쪽에 묶여요. 온도는 알맞을 때 가장 활발해요.`, best: Math.round(coins) + '코인', bestValue: Math.round(coins)}); }
+let aT = 0; function autoCtl(){ aT -= 1 / 60; if (aT > 0) return; aT = .6; const want = {led: env.sun < 40 && !env.night ? 2 : 0, co2: env.fl > .7 ? 1 : 0, temp: env.T < 22 ? Math.min(3, Math.ceil((24 - env.T) / 5)) : env.T > 33 ? -2 : 0}; Object.keys(want).forEach(k => ctl[k] = want[k]); render(); if (beds.some(b => b.g >= b.crop.need)) harvestAll(); }
+app.pointer({tap(x, y){ if (!geo || phase !== 'play') return; const i = geo.findIndex(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); if (i < 0) return; const b = beds[i]; if (b.g >= b.crop.need) { coins += b.crop.price; earned += b.crop.price; b.g = 0; sfx.win(); app.addScore(50); talk(`${b.crop.n} 수확! +${b.crop.price}코인`, 'happy', 1.6); } else talk(`${b.crop.n} ${Math.round(b.g / b.crop.need * 100)}% 자랐어요.`, 'happy', 1.4); }});
+/* ---------- 그리기 ---------- */
+let geo = null;
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function plant(g, b, x, y, w, h, tm){ const f = b.g / b.crop.need, ht = h * (.25 + .7 * f), sway = Math.sin(tm * 1.5 + x) * 3;
+  g.strokeStyle = '#3e8a2e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + w / 2, y + h); g.quadraticCurveTo(x + w / 2 + sway, y + h - ht / 2, x + w / 2 + sway * 1.5, y + h - ht); g.stroke();
+  const nl = 2 + Math.floor(f * 5); for (let i = 0; i < nl; i++) { const ly = y + h - ht * (i + 1) / (nl + .5), side = i % 2 ? 1 : -1, lw = (b.crop.k === 'lettuce' ? 26 : 18) * (.6 + f * .6); g.fillStyle = i % 2 ? '#5cb84a' : '#4aa63a'; g.beginPath(); g.ellipse(x + w / 2 + sway + side * lw * .7, ly, lw, lw * .45, side * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(30,80,20,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + w / 2 + sway, ly); g.lineTo(x + w / 2 + sway + side * lw * 1.3, ly - side * 2); g.stroke(); }
+  if (b.crop.k !== 'lettuce' && f > .45) { const nf = Math.floor((f - .4) * 8); for (let i = 0; i < nf; i++) { const fx = x + w / 2 + sway + (i % 2 ? 14 : -14), fy = y + h - ht * (.35 + i * .12), r = 4 + f * 6, ripe = f >= 1; g.fillStyle = ripe ? b.crop.c : '#9ad06a'; g.beginPath(); b.crop.k === 'straw' ? (g.moveTo(fx - r, fy - r * .4), g.quadraticCurveTo(fx, fy + r * 1.6, fx + r, fy - r * .4), g.quadraticCurveTo(fx, fy - r, fx - r, fy - r * .4)) : g.arc(fx, fy, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(fx - r * .3, fy - r * .3, r * .25, 0, 7); g.fill(); g.fillStyle = '#3e8a2e'; g.fillRect(fx - 2, fy - r - 3, 4, 4); } }
+  if (b.crop.k === 'lettuce') { g.fillStyle = f >= 1 ? '#7ad35a' : '#9ae07a'; g.beginPath(); g.ellipse(x + w / 2 + sway, y + h - 10, 14 + f * 18, 8 + f * 10, 0, 0, 7); g.fill(); } }
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, narrow = W < 640, ph = t / LEN, night = env.night, sunK = env.sun / 100;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, night ? '#0e1838' : ev && ev.k === 'cloud' ? '#9aa8b8' : '#8ecbff'); sky.addColorStop(1, night ? '#24305a' : '#e6f5ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (!night) { const sx = W * (.1 + .8 * Math.min(1, ph / .85)), sy = H * (.42 - .3 * Math.sin(Math.PI * Math.min(1, ph / .85))); g.fillStyle = `rgba(255,220,90,${.35 + sunK * .65})`; g.shadowColor = '#ffd23f'; g.shadowBlur = 40; g.beginPath(); g.arc(sx, sy, 26, 0, 7); g.fill(); g.shadowBlur = 0; } else { g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(W * .85, H * .14, 18, 0, 7); g.fill(); }
+  if (ev && ev.k === 'cloud') for (let i = 0; i < 5; i++) { const cx = ((tm * 20 + i * 220) % (W + 200)) - 100; g.fillStyle = 'rgba(240,244,250,.9)'; [[-30, 0, 26], [0, -12, 32], [32, 0, 24]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(cx + dx, H * .14 + dy + (i % 2) * 20, r, 0, 7); g.fill(); }); }
+  /* 온실 */ const gx = 10, gy = H * .2, gw = narrow ? W - 20 : W * .66, gh = H * (narrow ? .46 : .66); g.fillStyle = '#6a9a5a'; g.fillRect(0, gy + gh - 10, W, H); g.fillStyle = night ? 'rgba(180,200,230,.12)' : 'rgba(220,240,255,.28)'; g.beginPath(); g.moveTo(gx, gy + gh); g.lineTo(gx, gy + 40); g.quadraticCurveTo(gx + gw / 2, gy - 40, gx + gw, gy + 40); g.lineTo(gx + gw, gy + gh); g.closePath(); g.fill(); g.strokeStyle = '#e8f0f8'; g.lineWidth = 3; g.stroke();
+  for (let i = 1; i < 6; i++) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(gx + gw * i / 6, gy + gh); g.lineTo(gx + gw * i / 6, gy + 40 - Math.sin(Math.PI * i / 6) * 40); g.stroke(); }
+  if (ctl.led) { for (let i = 0; i < 4; i++) { const lx = gx + gw * (i + .5) / 4; g.fillStyle = '#ff6ad5'; g.fillRect(lx - 24, gy + 34, 48, 6); g.fillStyle = `rgba(255,120,220,${ctl.led * .06})`; g.beginPath(); g.moveTo(lx - 24, gy + 40); g.lineTo(lx + 24, gy + 40); g.lineTo(lx + 50, gy + gh - 20); g.lineTo(lx - 50, gy + gh - 20); g.fill(); } }
+  if (ctl.temp > 0) { g.fillStyle = '#d23b2a'; rr(g, gx + 10, gy + gh - 56, 30, 40, 6); g.fill(); g.fillStyle = 'rgba(255,140,80,.5)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(gx + 25, gy + gh - 64 - ((tm * 30 + k * 12) % 36), 4, 0, 7); g.fill(); } }
+  if (ctl.temp < 0) { g.strokeStyle = '#2e86de'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { const a = tm * 8 + k * 2.1; g.beginPath(); g.moveTo(gx + gw - 30, gy + 80); g.lineTo(gx + gw - 30 + Math.cos(a) * 16, gy + 80 + Math.sin(a) * 16); g.stroke(); } }
+  if (ctl.co2) { g.fillStyle = '#9aa8b8'; rr(g, gx + gw - 36, gy + gh - 70, 24, 54, 8); g.fill(); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText('CO₂', gx + gw - 24, gy + gh - 40); for (let k = 0; k < ctl.co2 * 4; k++) { g.fillStyle = 'rgba(120,130,140,.5)'; g.beginPath(); g.arc(gx + gw - 40 - ((tm * 50 + k * 30) % (gw * .8)), gy + gh - 60 - Math.sin(tm + k) * 30, 4, 0, 7); g.fill(); } }
+  /* 밭 */ geo = []; const bw = (gw - 80) / beds.length; beds.forEach((b, i) => { const x = gx + 40 + i * bw, y = gy + gh * .3, h = gh * .62; g.fillStyle = '#7a5233'; rr(g, x + 6, y + h - 16, bw - 12, 22, 6); g.fill(); plant(g, b, x, y, bw, h - 16, tm); geo.push({x, y, w: bw, h});
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 12, y + h + 10, bw - 24, 7); g.fillStyle = b.g >= b.crop.need ? '#ffd23f' : '#7bd36a'; g.fillRect(x + 12, y + h + 10, (bw - 24) * b.g / b.crop.need, 7); if (b.g >= b.crop.need) { g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('수확!', x + bw / 2, y + h + 32); } });
+  bubbles.forEach(q => { const r = geo[q.bi]; if (!r) return; g.strokeStyle = `rgba(255,255,255,${1 - q.t / 1.6})`; g.lineWidth = 1.5; g.beginPath(); g.arc(r.x + r.w * (.3 + q.x * .4), r.y + r.h * .55 - q.t * 60, 3 + q.t * 2, 0, 7); g.stroke(); if (q.t < .2 && Math.random() < .02) { g.fillStyle = '#fff'; g.font = '700 9px sans-serif'; g.fillText('O₂', r.x + r.w / 2, r.y + r.h * .5); } });
+  /* 광합성 계기판 */ const px = narrow ? 10 : gx + gw + 14, py = narrow ? 10 : gy, pw = narrow ? W - 20 : W - px - 10, phh = narrow ? 96 : 210; g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, px, py, pw, phh, 12); g.fill(); g.strokeStyle = '#2f5a2a'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#2f4a22'; g.textAlign = 'left'; g.font = `800 ${narrow ? 12 : 15}px sans-serif`; g.fillText(`${labMode ? '광합성 실험실' : DAYS[day].n} · 🪙 ${Math.round(coins)}${labMode ? '' : ' / ' + DAYS[day].goal}`, px + 10, py + 20);
+  const rows = [['☀ 빛', env.fl, `${Math.round(env.light)}`], ['🫧 이산화 탄소', env.fc, `${Math.round(env.co2)} ppm`], ['🌡 온도', env.ft, `${env.T.toFixed(0)} °C`]], rh = narrow ? 16 : 30;
+  rows.forEach(([n, v, val], i) => { const y = py + (narrow ? 32 : 40) + i * rh, isLack = fac && fac.startsWith(n.split(' ')[1].slice(0, 2)); g.fillStyle = isLack ? '#d23b2a' : '#2f4a22'; g.font = `700 ${narrow ? 10 : 12}px sans-serif`; g.fillText(`${n} ${val}`, px + 10, y + (narrow ? 9 : 12)); const bx = px + (narrow ? 150 : 150), bwid = pw - (narrow ? 160 : 162); g.fillStyle = '#e4ecdc'; g.fillRect(bx, y, bwid, narrow ? 10 : 14); g.fillStyle = isLack ? '#ff7a6a' : '#7bd36a'; g.fillRect(bx, y, bwid * v, narrow ? 10 : 14); });
+  const py2 = py + (narrow ? 32 : 40) + 3 * rh; g.fillStyle = '#2f4a22'; g.font = `800 ${narrow ? 11 : 14}px sans-serif`; g.fillText(`광합성량 ${Math.round(P * 100)}%`, px + 10, py2 + (narrow ? 6 : 14)); g.fillStyle = '#d23b2a'; g.font = `700 ${narrow ? 10 : 12}px sans-serif`; g.fillText(`가장 부족: ${fac}`, px + (narrow ? 120 : 10), py2 + (narrow ? 6 : 34));
+  if (!narrow) { g.fillStyle = '#5a6a4a'; g.font = '600 11px sans-serif'; g.fillText(`바깥 ${env.outT.toFixed(0)} °C · ${night ? '밤 — 빛이 없어요' : '낮'}`, px + 10, py2 + 54); g.fillText(`하루 ${Math.round(Math.min(1, ph) * 100)}%`, px + 10, py2 + 70); }
+  if (say) { const fs = narrow ? 12 : 14, bw2 = Math.min(W - 110 - (narrow ? 0 : 240), 520); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(c => { if (g.measureText(line + c).width > bw2 - 24 && line) { ls.push(line); line = c; } else line += c; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, bx = 84, by = narrow ? gy + gh + 4 : H - bh - 30; const im = say.face === 'worry' ? FARW : FAR; if (im.complete) g.drawImage(im, 10, by + bh - 86, 66, 86); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = '#fff'; rr(g, bx, by, bw2, bh, 12); g.fill(); g.strokeStyle = '#2f5a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2f4a22'; ls.forEach((l, i) => g.fillText(l, bx + 12, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#8ecbff'); s.addColorStop(1, '#e6f5ff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#6a9a5a'; g.fillRect(0, H * .75, W, H); const b = {crop: CROPS[0], g: 50 + Math.sin(tm) * 50}; plant(g, b, W * .4, H * .3, W * .2, H * .45, tm); };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '오른쪽 <b>광합성 계기판</b>을 봐요. 빛 · 이산화 탄소 · 온도 중 <b>가장 부족한 것</b>이 빨갛게!', wait: 3400},
+  {say: '빨간 요인을 채워 줘요. 예: 조명 <b>+</b> (구름이 끼면 꼭!)', click: '[data-k="led"][data-d="1"]', wait: 2400},
+  {say: '빛을 늘려도 광합성량이 더 안 늘면, 이제 <b>이산화 탄소</b>가 부족한 거예요. (시범은 자동으로 조절해요)', do: () => { auto = true; }, wait: 5200},
+  {say: '다 자란 작물은 눌러서 수확! 장치를 켜 두면 전기값이 드니 꼭 필요할 때만.', wait: 3600}];
+</script>
+</body>
+</html>

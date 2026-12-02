@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 민주주의와 시민 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u3">← 사회(일반사회 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>민주주의와 시민 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"politics": {"name": "정치의 의미", "q": "사례를 알맞은 상자로 보내자.", "bins": [["넓은 의미", ""], ["좁은 의미", ""]], "cards": [["학급 회의", 0], ["동아리 결정", 0], ["주민 투표", 0], ["국회의 법률 제정", 1], ["대통령 선거", 1]]}, "history": {"name": "민주주의의 발전", "q": "사건을 알맞은 때로 보내자.", "bins": [["고대", ""], ["근대", ""], ["현대", ""]], "cards": [["아테네 민회", 0], ["도편 추방제", 0], ["권리 장전", 1], ["프랑스 인권 선언", 1], ["우리나라 첫 총선거(1948)", 2], ["6월 민주 항쟁", 2]]}, "today": {"name": "현대 민주주의", "q": "제도를 알맞은 상자로 보내자.", "bins": [["대의제", ""], ["직접 민주주의 요소", ""]], "cards": [["국회 의원 선거", 0], ["지방 의원 선거", 0], ["국민 투표", 1], ["주민 투표", 1], ["주민 소환", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

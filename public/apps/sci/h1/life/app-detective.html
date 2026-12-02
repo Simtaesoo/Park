@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>효소 사건 탐정단 · 생활 속 화학 반응과 효소</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #2a1a0a;background:#fffaf0;color:#2a1a0a;box-shadow:0 3px 0 #2a1a0a;cursor:pointer;max-width:460px}
+.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-05] 생활 속 화학 반응과 효소 — 사례 조사·발표 — 생명 시스템 3차시 게임.
+     효소 사건 탐정단(2026-11-07): 현장을 눌러 단서를 모으고 추리하는 탐정 어드벤처에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 3차시 사례 분석 틀: 효소 · 기질 → 생성물 · 조건 · 활용):
+     생 파인애플의 단백질 분해 효소가 젤라틴(단백질)을 끊어 젤리가 안 굳음, 통조림은 가열로 효소 변성 → 굳음 / 식혜: 엿기름의 녹말 분해 효소, 약 60 ℃, 처음부터 끓이면 변성 /
+     효소 세제: 40 ℃ 권장, 90 ℃는 변성 / 요구르트: 냉장 4 ℃는 변성이 아니라 매우 느려짐, 약 40 ℃가 알맞음 / 혈당 측정지: 포도당과만 반응(기질 특이성), 설탕물은 반응 없음 /
+     '효소를 먹으면 몸속 효소가 늘어난다'는 근거 부족 — 먹은 효소(단백질)는 소화되어 분해된다, 공식 자료로 확인.
+     모형 한계: 사건과 인물은 지어낸 이야기이고, 현장 물건은 단순하게 그렸다. 온도는 대표값이며 효소마다 알맞은 온도가 다르다. -->
+<script>
+const CASES = [
+  {n: '사건 1 · 굳지 않는 젤리', rival: '"파인애플이 상해서 젤리가 녹은 거야!"', items: [
+    {k: 'pine', t: '생 파인애플 조각', c: '단서: 생 파인애플에는 단백질 분해 효소가 들어 있다.', clue: 1}, {k: 'gel', t: '젤라틴 봉지', c: '단서: 젤라틴은 단백질 — 그물 구조를 만들어 젤리를 굳힌다.', clue: 1},
+    {k: 'can', t: '통조림 파인애플', c: '단서: 통조림 라벨 "가열 살균" — 통조림 파인애플 젤리는 잘 굳었다.', clue: 1}, {k: 'sugar', t: '설탕 봉지', c: '두 젤리에 똑같이 넣었다 — 차이를 만든 원인이 아니다.', clue: 0}, {k: 'fridge', t: '냉장고 4 ℃', c: '두 젤리 모두 같은 냉장고에 두었다 — 비교 조건이 같다.', clue: 0}],
+    qs: [{q: '🧩 이 사건의 효소와 기질은?', o: ['단백질 분해 효소 · 젤라틴(단백질)', '녹말 분해 효소 · 설탕', '지방 분해 효소 · 파인애플'], a: 0, ex: '파인애플의 단백질 분해 효소가 젤라틴(단백질)을 잘게 끊어 그물 구조가 안 생겼어요.'},
+      {q: '🕵 통조림 파인애플 젤리는 왜 잘 굳었을까? (오반장: "생 파인애플이 상해서야!")', o: ['가열 살균으로 효소가 변성되어 젤라틴을 끊지 못해서', '통조림 파인애플이 더 신선해서', '통조림에 설탕이 더 많아서'], a: 0, ex: '가열로 효소(단백질)의 구조가 변형(변성)되어 작용하지 못해요. 상한 게 아니라 효소 때문이에요!'},
+      {q: '💡 생 파인애플로 젤리를 굳히려면?', o: ['파인애플을 먼저 충분히 가열해 효소를 변성시킨다', '파인애플을 더 많이 넣는다', '냉동실에서 굳힌다'], a: 0, ex: '먼저 가열하면 효소가 변성돼요. 같은 효소는 고기를 연하게 하는 연육제로 쓰여요.'}]},
+  {n: '사건 2 · 달지 않은 식혜', rival: '"밥을 너무 적게 넣어서 그래!"', items: [
+    {k: 'pot', t: '끓는 냄비 100 ℃', c: '단서: 엿기름물을 처음부터 팔팔 끓인 뒤 밥과 섞었다.', clue: 1}, {k: 'malt', t: '엿기름 자루', c: '단서: 엿기름에는 녹말 분해 효소가 들어 있다.', clue: 1},
+    {k: 'rice', t: '밥 한 그릇', c: '단서: 밥의 주성분은 녹말 — 효소가 엿당으로 분해하면 단맛이 난다. 양은 평소와 같다.', clue: 1}, {k: 'bowl', t: '꽃무늬 그릇', c: '그릇 무늬는 반응과 관계없다.', clue: 0}, {k: 'thermo', t: '보온밥솥 60 ℃', c: '평소에는 이 밥솥에서 약 60 ℃로 몇 시간 두었다(이번엔 끓인 물을 넣음).', clue: 1}],
+    qs: [{q: '🧩 식혜의 효소·기질·생성물은?', o: ['녹말 분해 효소 · 녹말 → 엿당', '단백질 분해 효소 · 녹말 → 포도당만', '지방 분해 효소 · 밥 → 지방산'], a: 0, ex: '엿기름의 녹말 분해 효소가 밥의 녹말을 엿당으로 분해해 단맛이 나요.'},
+      {q: '🕵 이번 식혜가 달지 않은 까닭은? (오반장: "밥이 적어서야!")', o: ['처음부터 끓여 효소가 변성되어 녹말을 분해하지 못해서', '밥이 적어서', '그릇 무늬 때문에'], a: 0, ex: '효소를 쓰는 단계에서 끓이면 변성돼요. 밥 양은 평소와 같았어요.'},
+      {q: '💡 식혜를 마지막에 한 번 끓이는 까닭은?', o: ['효소 작용을 멈추고 맛을 유지하려고(같은 끓이기라도 시점이 다름)', '효소를 더 활발하게 하려고', '녹말을 다시 만들려고'], a: 0, ex: '처음 끓이기는 실패 원인, 마지막 끓이기는 효소를 멈추는 의도한 단계예요.'}]},
+  {n: '사건 3 · 안 지워지는 달걀 얼룩', rival: '"세제를 적게 넣어서야. 두 배로 넣자!"', items: [
+    {k: 'washer', t: '세탁기 90 ℃', c: '단서: 얼룩이 잘 지워지라고 가장 뜨거운 90 ℃로 빨았다.', clue: 1}, {k: 'label', t: '효소 세제 라벨', c: '단서: "단백질 분해 효소 함유 · 40 ℃ 물 권장".', clue: 1},
+    {k: 'shirt', t: '달걀 얼룩 셔츠', c: '단서: 달걀 얼룩의 주성분은 단백질.', clue: 1}, {k: 'cup', t: '계량컵', c: '세제는 권장량만큼 넣었다.', clue: 0}, {k: 'sock', t: '양말 한 짝', c: '사건과 관계없는 양말…', clue: 0}],
+    qs: [{q: '🕵 얼룩이 안 지워진 까닭은? (오반장: "세제를 두 배로!")', o: ['90 ℃에서 효소가 변성되어 단백질 얼룩을 분해하지 못해서', '세제를 적게 넣어서', '물이 너무 차가워서'], a: 0, ex: '효소 세제는 알맞은 온도(약 40 ℃)에서 잘 작용해요. 너무 뜨거우면 변성돼요.'},
+      {q: '🔬 "효소 세제가 정말 효과가 있나?"를 실험으로 확인하려면?', o: ['같은 얼룩·같은 온도에서 효소 세제와 효소 없는 세제를 비교한다', '효소 세제만 여러 번 써 본다', '온도와 세제를 동시에 바꿔 본다'], a: 0, ex: '바꾸는 조건은 하나(효소 유무), 나머지는 같게 — 비교 대상(대조군)을 꼭 밝혀요.'}]},
+  {n: '사건 4 · 안 만들어지는 요구르트', rival: '"냉장고에 넣어서 유산균이 다 변성된 거야!"', items: [
+    {k: 'fridge', t: '냉장고 4 ℃', c: '단서: 우유와 유산균을 섞어 냉장고(4 ℃)에 하루 두었다.', clue: 1}, {k: 'milk', t: '우유 팩', c: '단서: 우유의 당이 미생물의 효소로 젖산이 되어 요구르트가 된다.', clue: 1},
+    {k: 'starter', t: '유산균 스타터', c: '단서: 유통 기한 안의 정상 제품. 설명서 "약 40 ℃에서 발효".', clue: 1}, {k: 'spoon', t: '은수저', c: '숟가락 재질은 관계없다.', clue: 0}, {k: 'clock', t: '벽시계', c: '하루(24시간)를 기다렸다.', clue: 0}],
+    qs: [{q: '🕵 요구르트가 안 된 까닭은? (오반장: "차가워서 변성됐어!")', o: ['낮은 온도라 효소 작용이 매우 느려서 — 변성은 아니다', '낮은 온도에서 효소가 변성되어서', '우유가 기질이 아니라서'], a: 0, ex: '변성은 너무 높은 온도에서 일어나요. 낮은 온도에서는 느려질 뿐 — 약 40 ℃로 옮기면 다시 잘 돼요.'},
+      {q: '💡 이 요구르트를 살리려면?', o: ['약 40 ℃에 두어 발효시킨다', '끓여서 빠르게 만든다', '냉동실로 옮긴다'], a: 0, ex: '알맞은 온도(약 40 ℃)에서 효소가 잘 작용해요. 끓이면 변성돼요.'}]},
+  {n: '사건 5 · 반응 없는 혈당 측정지', rival: '"측정지가 고장 났어. 새로 사!"', items: [
+    {k: 'strip', t: '혈당 측정지 설명서', c: '단서: "포도당과만 반응하는 효소 사용".', clue: 1}, {k: 'sugarw', t: '설탕물 컵', c: '단서: 실험하려고 설탕물을 묻혔다 — 설탕은 포도당이 아니다.', clue: 1},
+    {k: 'glu', t: '포도당 용액', c: '단서: 같은 측정지에 포도당 용액을 묻히니 색이 변했다!', clue: 1}, {k: 'box', t: '빈 상자', c: '상자는 비어 있다.', clue: 0}, {k: 'pen', t: '볼펜', c: '기록용 볼펜.', clue: 0}],
+    qs: [{q: '🕵 설탕물에 반응이 없었던 까닭은? (오반장: "고장이야!")', o: ['효소가 포도당하고만 반응하기 때문(기질 특이성)', '측정지가 고장 나서', '설탕물이 너무 뜨거워서'], a: 0, ex: '포도당 용액에는 반응했으니 고장이 아니에요. 효소는 활성 부위에 맞는 기질하고만 반응해요.'}]},
+  {n: '마지막 사건 · 수상한 광고', rival: '"효소 음료를 마시면 몸속 효소가 늘어난대!"', items: [
+    {k: 'ad', t: '광고지', c: '단서: "마시면 몸속 효소 2배!" — 출처·실험 자료가 없다.', clue: 1}, {k: 'book', t: '교과서', c: '단서: 효소의 주성분은 단백질 — 먹은 단백질은 소화되어 아미노산으로 분해된다.', clue: 1},
+    {k: 'label', t: '성분표', c: '단서: 성분표에는 과일즙·설탕이 대부분이다.', clue: 1}, {k: 'cup', t: '빈 컵', c: '마신 뒤의 빈 컵.', clue: 0}, {k: 'sock', t: '양말', c: '왜 여기 있지…', clue: 0}],
+    qs: [{q: '🕵 광고 주장을 어떻게 판단할까?', o: ['근거가 부족하다 — 먹은 효소(단백질)는 소화되어 분해되니 성분표·공식 자료로 확인한다', '광고에 적혀 있으니 맞다', '효소는 많이 먹을수록 좋다'], a: 0, ex: '발표·조사에서는 근거와 출처를 따져요. 먹은 효소는 소화관에서 분해되어 몸속 효소로 그대로 쌓이지 않아요.'}]}];
+const app = AppKit({
+  id: 'detective', title: '효소 사건 탐정단', unit: '고1 · 통합과학1 · 07 생명 시스템 · 3차시', back: '../../index.html#hi1', sim: 'sim.html#use', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'trench', color: '#b88a4a', shirt: '#f4e8d0', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'bun', hat: 'fedora', hatColor: '#5a3a1a', face: 'happy', pose: 'wave', prop: 'magnifier'}, say: ['효소 사건 탐정단에 온 걸 환영해요!', '부엌과 세탁실에서 이상한 사건이 잇따르고 있어요.', '단서를 모아 효소 · 기질 · 조건으로 진짜 원인을 밝혀 봐요. 라이벌 오반장의 엉터리 추리에 속지 말고!'], symbols: ['🔍', '🍍', '🍚', '👕', '🥛', '🩸']},
+  modes: [{key: 'std', icon: '🔍', name: '사건 6건', desc: '젤리 → 광고'}, {key: 'speed', icon: '⏱', name: '빠른 수사', desc: '사건마다 40초'}],
+  lead: '현장의 물건을 <b>눌러</b> 살펴보세요. 진짜 <b>단서 3개</b>를 모으면 <b>추리판</b>이 열려요. 효소 · 기질 → 생성물 · 조건으로 원인을 밝히고, 라이벌 <b>오반장</b>의 엉터리 추리를 반박하세요!',
+  howto: ['물건을 누르면 단서 카드가 나와요(관계없는 물건도 있어요).', '단서 3개 → 추리 질문에 답해요.', '빨리 풀수록, 헛짚은 물건이 적을수록 점수가 커요.', '사건과 인물은 지어낸 이야기예요(모형 한계).'],
+  recap: '생활 속 효소 사례는 <b>효소 · 기질 → 생성물 · 조건 · 활용</b>으로 분석해요. 효소는 알맞은 <b>온도</b>에서 잘 작용하고, 너무 뜨거우면 <b>변성</b>(되돌아오지 않음), 너무 차가우면 <b>느려질 뿐</b>이에요. 효소는 맞는 기질하고만 반응해요(<b>기질 특이성</b>). 조사·발표에서는 <b>비교 대상</b>과 <b>근거·출처</b>를 밝혀요.',
+  startLabel: '수사 시작', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'trench', color: '#b88a4a', shirt: '#f4e8d0', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'bun', hat: 'fedora', hatColor: '#5a3a1a'};
+const DET = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => DET[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'magnifier', size: 130}))));
+const RIV = Person.img(Person.svg({outfit: 'vest', color: '#8a8a9a', shirt: '#e04a3c', skin: '#f0c8a0', hair: '#6a6a6a', hairStyle: 'short', beard: 'mustache', hat: 'fedora', hatColor: '#2a2a3a', face: 'wink', pose: 'point', prop: 'magnifier', size: 130}));
+let phase = 'idle', mode = 'std', ci = -1, C = null, seen = new Set(), clues = 0, miss = 0, qi = 0, left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, card = null, hot = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function nextCase(){ ci++; if (ci >= CASES.length) return finish(); C = CASES[ci]; seen = new Set(); clues = 0; miss = 0; qi = 0; card = null; left = mode === 'speed' ? 40 : 90; app.setLevel(ci, CASES.length); phase = 'look'; talk(`🔍 ${C.n} — 오반장: ${C.rival} 정말일까? 현장을 살펴봐요.`, 'focus', 5); }
+function tap(i){ if (phase !== 'look' || seen.has(i)) return; seen.add(i); const it = C.items[i]; card = {it, t: 0}; if (it.clue) { clues++; score += 30; app.addScore(30); sfx.ok(); } else { miss++; sfx.click && sfx.click(); }
+  if (clues >= C.items.filter(x => x.clue).length || clues >= 3) { phase = 'wait'; setTimeout(() => { phase = 'think'; talk('🧠 단서가 모였어요! 추리판을 펼쳐요.', 'wow', 2); setTimeout(ask, auto ? 200 : 1600); }, auto ? 300 : 1800); } }
+function ask(){ if (qi >= C.qs.length) return solved(); const q = C.qs[qi]; choose(q, () => { qi++; ask(); }); }
+function solved(){ phase = 'solved'; card = null; const pts = Math.max(30, Math.round(left * 3) - miss * 10); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(22); talk(`✅ ${C.n} 해결! 오반장의 추리는 틀렸어요. (헛짚은 물건 ${miss}개)`, 'wow', 3.4); setTimeout(nextCase, auto ? 500 : 3400); }
+function finish(){ phase = 'over'; const st = ok >= tot - 1 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '모든 사건 해결 🔍', summary: `바른 추리 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 생활 속 효소는 <b>효소 · 기질 → 생성물 · 조건</b>으로 분석해요. 뜨거우면 <b>변성</b>, 차가우면 <b>느려질 뿐</b>, 맞는 기질하고만 반응(<b>기질 특이성</b>). 주장에는 <b>근거·출처</b>!`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ phase = 'q'; talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); const ord = q.o.map((o, i) => i).sort(() => Math.random() - .5); d.innerHTML = ord.map(i => `<button type="button" data-i="${i}">${q.o[i]}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else { sfx.bad(); left = Math.max(0, left - 8); } talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4500); }); }
+/* ---------- 조작 ---------- */
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'look') return; const rc = app.stage.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top; const h = hot.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (h) tap(h.i); });
+addEventListener('keydown', e => { if (phase === 'look' && /^[1-5]$/.test(e.key)) tap(+e.key - 1); });
+app.onStart = o => { mode = o.mode || 'std'; ci = -1; score = 0; ok = 0; tot = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('사례 분석 틀', '<p>① 어떤 <b>효소</b>가? ② 무엇을(<b>기질</b>)? ③ 무엇으로(<b>생성물</b>)? ④ 어떤 <b>조건</b>에서 잘 되나? ⑤ 생활에서 어떻게 <b>쓰나</b>?</p><p style="font-size:12px">뜨거우면 변성(되돌아오지 않음) · 차가우면 느려질 뿐 · 맞는 기질하고만</p><p style="font-size:12px">물건 번호 1~5 키로도 살펴볼 수 있어요.</p>'); phase = 'wait'; talk('첫 사건 현장으로!', 'happy', 2); setTimeout(nextCase, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .4) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase === 'look') { const i = C.items.findIndex((it, k) => it.clue && !seen.has(k)); if (i >= 0) tap(i); } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (card) card.t += dt; if (auto) autoStep(dt); if (phase === 'look' || phase === 'q') { left = Math.max(0, left - dt); if (left <= 0 && phase === 'look') { tot++; sfx.bad(); talk('⏰ 시간 초과! 남은 단서를 보여 줄게요.', 'worry', 2.5); C.items.forEach((it, i) => seen.add(i)); phase = 'wait'; setTimeout(() => { phase = 'think'; ask(); }, auto ? 300 : 2600); } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기: 현장 물건 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function shade(g, x, y, w, h, c0, c1, r){ const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; rr(g, x, y, w, h, r || 6); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); }
+function item(g, k, x, y, s){ /* (x, y) = 바닥 가운데, s = 크기 */ const u = s / 100; g.save(); g.translate(x, y); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 0, 42 * u, 8 * u, 0, 0, 7); g.fill();
+  const D = {
+    pine(){ for (let i = 0; i < 3; i++) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#a07a00'; g.lineWidth = 2; g.beginPath(); g.moveTo((-30 + i * 22) * u, -4 * u); g.lineTo((-18 + i * 22) * u, -40 * u); g.lineTo((-6 + i * 22) * u, -4 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c8a020'; g.fillRect((-20 + i * 22) * u, -24 * u, 3 * u, 3 * u); } g.fillStyle = '#3aa05a'; g.beginPath(); g.moveTo(-10 * u, -40 * u); g.lineTo(0, -60 * u); g.lineTo(10 * u, -40 * u); g.fill(); },
+    gel(){ shade(g, -26 * u, -60 * u, 52 * u, 58 * u, '#fff8e0', '#e8d090', 6); g.fillStyle = '#c04a2a'; g.font = `900 ${12 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('젤라틴', 0, -30 * u); g.font = `700 ${8 * u}px sans-serif`; g.fillText('단백질', 0, -16 * u); },
+    can(){ shade(g, -24 * u, -56 * u, 48 * u, 54 * u, '#e8eef4', '#8a96a4', 8); g.fillStyle = '#ffd23f'; g.fillRect(-24 * u, -44 * u, 48 * u, 26 * u); g.fillStyle = '#2a1a0a'; g.font = `900 ${8 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('가열 살균', 0, -28 * u); },
+    sugar(){ shade(g, -22 * u, -56 * u, 44 * u, 54 * u, '#ffffff', '#c8d0e0', 8); g.fillStyle = '#2f6fd0'; g.font = `900 ${11 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('설탕', 0, -26 * u); },
+    fridge(){ shade(g, -30 * u, -96 * u, 60 * u, 94 * u, '#f4f8fc', '#a8b8c8', 8); g.strokeStyle = '#2a1a0a'; g.beginPath(); g.moveTo(-30 * u, -60 * u); g.lineTo(30 * u, -60 * u); g.stroke(); g.fillStyle = '#2f6fd0'; g.font = `900 ${11 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('4 ℃', 0, -74 * u); g.fillStyle = '#8a96a4'; g.fillRect(18 * u, -54 * u, 4 * u, 20 * u); },
+    pot(){ shade(g, -34 * u, -40 * u, 68 * u, 38 * u, '#c8d0d8', '#5a6470', 10); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 14 * u, -46 * u); g.quadraticCurveTo((i * 14 + 8) * u, (-56 - Math.sin(tt * 3 + i) * 4) * u, i * 14 * u, -68 * u); g.stroke(); } g.fillStyle = '#e04a3c'; g.font = `900 ${10 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('100 ℃', 0, -16 * u); },
+    malt(){ g.fillStyle = '#c8a070'; g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-26 * u, -4 * u); g.lineTo(-22 * u, -52 * u); g.quadraticCurveTo(0, -64 * u, 22 * u, -52 * u); g.lineTo(26 * u, -4 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#2a1a0a'; g.font = `900 ${10 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('엿기름', 0, -26 * u); },
+    rice(){ shade(g, -32 * u, -26 * u, 64 * u, 24 * u, '#ffffff', '#c8c0b0', 12); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -26 * u, 28 * u, Math.PI, 0); g.fill(); g.strokeStyle = '#c8c0b0'; g.stroke(); },
+    bowl(){ shade(g, -32 * u, -30 * u, 64 * u, 28 * u, '#fff0f4', '#e8a0b8', 14); g.fillStyle = '#e04a7a'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.arc(i * 11 * u, -16 * u, 3.5 * u, 0, 7); g.fill(); } },
+    thermo(){ shade(g, -30 * u, -54 * u, 60 * u, 52 * u, '#fff0d8', '#d8a868', 16); g.fillStyle = '#2a1a0a'; rr(g, -18 * u, -40 * u, 36 * u, 14 * u, 3); g.fill(); g.fillStyle = '#7dffb0'; g.font = `900 ${10 * u}px monospace`; g.textAlign = 'center'; g.fillText('60 ℃', 0, -29 * u); },
+    washer(){ shade(g, -36 * u, -90 * u, 72 * u, 88 * u, '#f4f8fc', '#a8b8c8', 8); g.fillStyle = '#5a7a9a'; g.beginPath(); g.arc(0, -40 * u, 22 * u, 0, 7); g.fill(); g.fillStyle = 'rgba(160,210,255,.7)'; g.beginPath(); g.arc(0, -40 * u, 16 * u, 0, 7); g.fill(); g.fillStyle = '#e04a3c'; g.font = `900 ${10 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('90 ℃', 0, -74 * u); },
+    label(){ shade(g, -26 * u, -64 * u, 52 * u, 62 * u, '#e8f8ff', '#8ac0e0', 8); g.fillStyle = '#1a4a7a'; g.font = `900 ${8 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('성분', 0, -46 * u); g.fillRect(-16 * u, -38 * u, 32 * u, 2); g.fillRect(-16 * u, -30 * u, 24 * u, 2); g.fillRect(-16 * u, -22 * u, 28 * u, 2); },
+    shirt(){ g.fillStyle = '#f4f4f4'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-34 * u, -54 * u); g.lineTo(-14 * u, -64 * u); g.lineTo(14 * u, -64 * u); g.lineTo(34 * u, -54 * u); g.lineTo(26 * u, -40 * u); g.lineTo(18 * u, -44 * u); g.lineTo(18 * u, -4 * u); g.lineTo(-18 * u, -4 * u); g.lineTo(-18 * u, -44 * u); g.lineTo(-26 * u, -40 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e8c040'; g.beginPath(); g.ellipse(4 * u, -26 * u, 9 * u, 6 * u, .3, 0, 7); g.fill(); },
+    cup(){ shade(g, -18 * u, -44 * u, 36 * u, 42 * u, '#ffffff', '#b8c8d8', 6); g.fillStyle = '#2a1a0a'; for (let i = 1; i < 4; i++) g.fillRect(10 * u, (-44 + i * 10) * u, 8 * u, 1.5); },
+    sock(){ g.fillStyle = '#e04a7a'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-8 * u, -50 * u); g.lineTo(8 * u, -50 * u); g.lineTo(8 * u, -18 * u); g.lineTo(26 * u, -12 * u); g.lineTo(24 * u, -2 * u); g.lineTo(-8 * u, -4 * u); g.closePath(); g.fill(); g.stroke(); },
+    milk(){ shade(g, -20 * u, -66 * u, 40 * u, 64 * u, '#ffffff', '#c8d8e8', 4); g.fillStyle = '#2f6fd0'; g.font = `900 ${10 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('우유', 0, -30 * u); },
+    starter(){ shade(g, -18 * u, -40 * u, 36 * u, 38 * u, '#fff8f0', '#e8b8a0', 8); g.fillStyle = '#c04a2a'; g.font = `900 ${7 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('유산균', 0, -20 * u); },
+    spoon(){ g.fillStyle = '#c8d0d8'; g.strokeStyle = '#5a6470'; g.lineWidth = 2; g.beginPath(); g.ellipse(-16 * u, -10 * u, 12 * u, 7 * u, 0, 0, 7); g.fill(); g.stroke(); g.fillRect(-4 * u, -12 * u, 34 * u, 4 * u); },
+    clock(){ g.fillStyle = '#fff'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 3; g.beginPath(); g.arc(0, -36 * u, 28 * u, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, -36 * u); g.lineTo(0, -54 * u); g.moveTo(0, -36 * u); g.lineTo(14 * u, -36 * u); g.stroke(); },
+    strip(){ shade(g, -30 * u, -56 * u, 60 * u, 54 * u, '#ffffff', '#d8d8d8', 4); g.fillStyle = '#3aa05a'; g.fillRect(-20 * u, -46 * u, 40 * u, 6 * u); g.fillStyle = '#2a1a0a'; g.font = `800 ${7 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('포도당만', 0, -22 * u); },
+    sugarw(){ shade(g, -18 * u, -44 * u, 36 * u, 42 * u, 'rgba(255,255,255,.9)', 'rgba(200,220,255,.9)', 6); g.fillStyle = '#2f6fd0'; g.font = `900 ${8 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('설탕물', 0, -18 * u); },
+    glu(){ shade(g, -18 * u, -50 * u, 36 * u, 48 * u, '#f0fff0', '#a0e0b0', 6); g.fillStyle = '#1e7a3a'; g.font = `900 ${8 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('포도당', 0, -22 * u); },
+    box(){ shade(g, -30 * u, -40 * u, 60 * u, 38 * u, '#d8a868', '#8a5a2a', 2); },
+    pen(){ g.fillStyle = '#2f6fd0'; g.save(); g.rotate(-.3); g.fillRect(-30 * u, -8 * u, 60 * u, 7 * u); g.restore(); },
+    ad(){ shade(g, -30 * u, -70 * u, 60 * u, 68 * u, '#fff060', '#ff9a3a', 4); g.fillStyle = '#c0182a'; g.font = `900 ${10 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('효소 2배!', 0, -40 * u); g.font = `800 ${7 * u}px sans-serif`; g.fillText('마시기만 하면', 0, -24 * u); },
+    book(){ shade(g, -32 * u, -40 * u, 64 * u, 38 * u, '#4a8cff', '#1a3fa0', 3); g.fillStyle = '#fff'; g.font = `900 ${9 * u}px sans-serif`; g.textAlign = 'center'; g.fillText('통합과학', 0, -16 * u); }};
+  (D[k] || D.box)(); g.restore(); }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f4e4c8'); bg.addColorStop(1, '#d8b888'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(160,110,60,.12)'; for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 14, H * .6); if (phase === 'idle' || !C) return;
+  const nar = W < 720, ty = H * (nar ? .58 : .7); /* 창문·선반 */ const wx = W * .08, wy = 150, ww = Math.min(260, W * .25), wh = Math.min(180, ty - 220); if (!nar && wh > 60) { g.fillStyle = '#9ad0f0'; rr(g, wx, wy, ww, wh, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(wx + ww * .7, wy + wh * .35, 22, 0, 7); g.fill(); g.strokeStyle = '#6a4020'; g.lineWidth = 8; rr(g, wx, wy, ww, wh, 8); g.stroke(); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh / 2); g.lineTo(wx + ww, wy + wh / 2); g.stroke(); } g.fillStyle = '#7a4a20'; g.fillRect(W * .4, ty - (nar ? 150 : 200), W * .3, 8); [0, 1, 2, 3].forEach(k => { g.fillStyle = ['#e8c890', '#c8e0a0', '#f0b0a0', '#a0c8e8'][k]; rr(g, W * .42 + k * W * .07, ty - (nar ? 150 : 200) - 34, 24, 34, 5); g.fill(); g.strokeStyle = '#6a4020'; g.lineWidth = 1.5; g.stroke(); }); g.fillStyle = '#8a5a2a'; g.fillRect(0, ty, W, H - ty); g.fillStyle = '#6a4020'; g.fillRect(0, ty, W, 8); for (let x = 0; x < W; x += 120) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, ty + 8, 2, H - ty); }
+  /* 물건 */ hot = []; const n = C.items.length, gap = Math.min(170, (W - 20) / n), s = Math.min(nar ? 90 : 140, gap * .85), x0 = W / 2 - gap * (n - 1) / 2; C.items.forEach((it, i) => { const x = x0 + i * gap, y = ty + 4 + (nar && i % 2 ? 0 : 0); item(g, it.k, x, y, s); hot.push({i, x: x - gap / 2, y: y - s * 1.05, w: gap, h: s * 1.25}); const sn = seen.has(i); g.fillStyle = sn ? (it.clue ? '#b8f0a0' : '#c8b8a8') : '#fff4dc'; g.font = `800 ${nar ? 10 : 13}px sans-serif`; g.textAlign = 'center'; wrapT(g, `${i + 1}. ${it.t}`, gap - 6).slice(0, 2).forEach((l, k) => g.fillText(l, x, y + 22 + k * 13)); if (sn) { g.fillStyle = it.clue ? '#3fbf5a' : '#b8a898'; g.beginPath(); g.arc(x + s * .32, y - s * .9, 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.fillText(it.clue ? '✔' : '–', x + s * .32, y - s * .9 + 4); } else if (phase === 'look') { g.strokeStyle = `rgba(255,255,255,${.4 + .3 * Math.sin(tt * 4 + i)})`; g.lineWidth = 2; g.setLineDash([5, 5]); rr(g, x - gap / 2 + 4, y - s * 1.0, gap - 8, s * 1.06, 10); g.stroke(); g.setLineDash([]); } });
+  /* 라이벌 */ if (RIV.complete) { const rx = nar ? W - 64 : W - 140, ry = ty - (nar ? 118 : 300); g.drawImage(RIV, rx, ry, nar ? 56 : 88, nar ? 56 : 88); if (!nar) { g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, rx - 190, ry + 6, 186, 46, 10); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#c0182a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; wrapT(g, '오반장: ' + C.rival, 176).slice(0, 2).forEach((l, k) => g.fillText(l, rx - 184, ry + 24 + k * 14)); } }
+  /* 단서 카드 */ if (card && phase !== 'q') { const w = Math.min(W - 20, 420), x = (W - w) / 2, y = nar ? ty - 150 : H * .3, a = Math.min(1, card.t * 4); g.globalAlpha = a; g.fillStyle = card.it.clue ? '#fffbea' : '#f0ece4'; rr(g, x, y, w, 78, 12); g.fill(); g.strokeStyle = card.it.clue ? '#3fbf5a' : '#8a7a6a'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#2a1a0a'; g.textAlign = 'left'; g.font = '900 13px sans-serif'; g.fillText((card.it.clue ? '📌 ' : '🤷 ') + card.it.t, x + 12, y + 22); g.font = '700 12px sans-serif'; wrapT(g, card.it.c, w - 24).slice(0, 3).forEach((l, k) => g.fillText(l, x + 12, y + 42 + k * 15)); g.globalAlpha = 1; }
+  /* 수사 수첩 */ const pw = nar ? W - 16 : 280, px = nar ? 8 : W - pw - 10, py = nar ? 126 : 68; if (!(nar && say)) { g.fillStyle = 'rgba(60,40,20,.9)'; rr(g, px, py, pw, 54, 10); g.fill(); g.fillStyle = '#fff4dc'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`📒 ${C.n}`, px + 10, py + 21); g.font = '800 12px sans-serif'; g.fillText(`단서 ${clues}/3 · 헛짚음 ${miss}`, px + 10, py + 42); g.textAlign = 'right'; g.fillStyle = left < 12 ? '#ff8a6a' : '#fff4dc'; g.fillText(`⏱ ${Math.ceil(left)}초`, px + pw - 10, py + 42); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 5), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,240,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); const fi = DET[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#2a1a0a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#f0dcb8'; g.fillRect(0, 0, W, H); g.fillStyle = '#8a5a2a'; g.fillRect(0, H * .66, W, H * .34); ['pine', 'gel', 'can', 'pot', 'shirt'].forEach((k, i) => item(g, k, W * (.45 + i * .11), H * .66, 90)); const mx = W * .45 + ((tm * .2) % 1) * W * .45; g.strokeStyle = '#2a1a0a'; g.lineWidth = 6; g.beginPath(); g.arc(mx, H * .5, 30, 0, 7); g.stroke(); g.beginPath(); g.moveTo(mx + 21, H * .5 + 21); g.lineTo(mx + 46, H * .5 + 46); g.stroke(); };
+app.demo = [
+  {say: '현장의 물건을 <b>눌러</b> 살펴봐요. 초록 ✔ = 진짜 단서, 회색 – = 관계없는 물건.', wait: 6000},
+  {say: '단서 3개가 모이면 <b>추리판</b>! 효소 · 기질 · 조건으로 원인을 밝히고 오반장의 엉터리 추리를 반박해요.', wait: 6000}];
+</script>
+</body>
+</html>

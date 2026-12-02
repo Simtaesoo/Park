@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 서원의 수수께끼</title>
+<meta name="description" content="향약 · 서원 · 소학, 서원과 모신 학자, 네 차례 사화의 때와 계기를 사료 단서로 추리해 격자를 채우고 서원을 한 채씩 세우는 논리 추리 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sw-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sw-panel{pointer-events:auto;position:absolute;left:14px;top:14px;bottom:14px;width:min(860px,calc(100% - 290px));background:rgba(248,247,241,.95);border:1px solid #1e1e1c;box-shadow:6px 6px 0 rgba(30,30,28,.18);border-radius:3px;display:flex;flex-direction:column;overflow:hidden;transition:transform .6s cubic-bezier(.6,0,.3,1),opacity .6s}
+.sw-panel.away{transform:translateX(-110%);opacity:0}
+.sw-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #1e1e1c;flex-wrap:wrap}
+.sw-head h3{margin:0;font:700 18px var(--f-display);letter-spacing:2px;color:#1e1e1c}
+.sw-head .era{font-size:12px;color:#5c5b55}
+.sw-head .sp{flex:1}
+.sw-head .tm{font:700 15px var(--f-body);font-variant-numeric:tabular-nums;color:#1e1e1c}
+.sw-head .tm.hot{color:#b2382a}
+.sw-head button{border:1px solid #1e1e1c;background:#f8f7f1;border-radius:3px;font:700 13px var(--f-body);padding:6px 10px;min-height:38px;color:#1e1e1c}
+.sw-body{flex:1;overflow:auto;display:flex;gap:14px;padding:12px 14px;align-items:flex-start}
+.sw-grid{border-collapse:collapse;font-size:12px;flex:none}
+.sw-grid th{font:500 12px var(--f-body);color:#1e1e1c;padding:2px}
+.sw-grid th.v{writing-mode:vertical-rl;height:140px;vertical-align:bottom;white-space:nowrap;padding:4px 0;letter-spacing:1px}
+.sw-grid th.v span{display:inline-block}
+.sw-grid th.cat{font:700 12px var(--f-display);color:#b2382a;letter-spacing:2px}
+.sw-grid th.r{text-align:right;padding-right:6px;white-space:nowrap;font-weight:700}
+.sw-grid td{width:34px;height:34px;border:1px solid #8a8980;padding:0;text-align:center;vertical-align:middle;cursor:pointer;background:#fbfaf6;position:relative}
+.sw-grid td.blk{border:0;background:transparent;cursor:default}
+.sw-grid td.edgeR{border-right:2px solid #1e1e1c}.sw-grid td.edgeB{border-bottom:2px solid #1e1e1c}
+.sw-grid td.x::after{content:'×';font:400 20px/1 var(--f-body);color:#8a8980}
+.sw-grid td.o::after{content:'';position:absolute;inset:6px;border:3px solid #1e1e1c;border-radius:47% 53% 50% 50%;border-left-width:4px}
+.sw-grid td.bad{background:#f3d6cf}
+.sw-grid td:hover{background:#eeede6}.sw-grid td.blk:hover{background:transparent}
+.sw-grid td:focus-visible{outline:2px solid #b2382a;outline-offset:-2px}
+.sw-side{flex:1;min-width:230px;display:flex;flex-direction:column;gap:10px}
+.sw-clues{margin:0;padding:0;list-style:none;counter-reset:c;display:flex;flex-direction:column;gap:6px}
+.sw-clues li{counter-increment:c;display:flex;gap:8px;font-size:14px;line-height:1.55;color:#1e1e1c;cursor:pointer;padding:4px 6px;border-radius:3px}
+.sw-clues li::before{content:counter(c);flex:none;width:22px;height:22px;border-radius:50%;background:#b2382a;color:#f8f7f1;font:700 12px/22px var(--f-body);text-align:center;margin-top:1px}
+.sw-clues li.used{color:#a3a29a;text-decoration:line-through}
+.sw-clues li.used::before{background:#a3a29a}
+.sw-cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sw-cards div{border:1px solid #c9c8be;background:#fbfaf6;border-radius:3px;padding:6px 8px;font-size:12px;line-height:1.45;color:#3d3c37}
+.sw-cards b{display:block;font:700 13px var(--f-display);color:#1e1e1c}
+.sw-help{font-size:12px;color:#5c5b55;margin:0}
+.sw-seal{position:absolute;right:18px;bottom:18px;pointer-events:none;font:700 15px var(--f-display);color:#f8f7f1;background:#b2382a;padding:8px 10px;border-radius:3px;writing-mode:vertical-rl;letter-spacing:4px;box-shadow:0 2px 0 rgba(0,0,0,.2);opacity:0;transform:scale(1.6);transition:all .35s}
+.sw-seal.on{opacity:1;transform:none}
+@media (max-width:900px){.sw-panel{width:calc(100% - 28px)}.sw-body{flex-direction:column}.sw-side{min-width:0;width:100%}}
+@media (max-width:600px){.sw-panel{left:8px;right:8px;top:8px;bottom:8px;width:auto}.sw-grid td{width:30px;height:32px}.sw-grid th.v{height:128px;font-size:11px}.sw-grid th.r{font-size:11px}.sw-head h3{font-size:16px}.sw-body{padding:10px 8px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 서원의 수수께끼 (역사② 4단원 4차시 · 9역11-02) — 논리 격자 추리 =====================
+   착안(원리만): 논리 격자 퍼즐의 '단서를 하나씩 지워 가며 하나만 남기기', 방탈출의 '사료 단서', 성장 게임의 '풀 때마다 건물이 한 채씩'.
+   역사 지식이 곧 규칙(지시 14): 단서는 모두 교과 내용이고, 답은 단서와 인물 카드만으로 하나로 정해진다.
+   · 1판 향촌 질서: 향약(4덕목) · 서원(선현 제사와 교육) · 『소학』(쇄소응대) · 『주자가례』(관혼상제)
+   · 2판 서원: 백운동(소수) 서원–안향–영주, 도산 서원–이황–안동, 자운 서원–이이–파주, 도동 서원–김굉필–대구(달성)
+   · 3판 사화: 무오(1498, 조의제문) · 갑자(1504, 폐비 윤씨) · 기묘(1519, 위훈 삭제) · 을사(1545, 외척 대윤·소윤)
+   모형의 한계: 사화의 원인은 여러 가지가 얽혀 있으며, 여기서는 교과서에 나오는 대표 계기만 짝지었다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const PUZ = [
+  {title: '1판 · 향촌의 질서', era: '16세기 사림의 고장', build: '동재 · 서재', buildNote: '유생이 묵으며 공부하는 동재와 서재가 섰다',
+   A: {name: '무엇', items: ['향약', '서원', '『소학』', '『주자가례』']},
+   B: {name: '갈래', items: ['예법 책', '마을 규약', '어린이 책', '학문·제사 기관']},
+   C: {name: '하는 일', items: ['쇄소응대', '선현 제사·교육', '네 덕목 지키기', '관혼상제']},
+   AB: [1, 3, 2, 0], AC: [2, 1, 0, 3],
+   clues: ['향약은 책이 아니다.', '서원은 학문을 닦는 곳이면서, 훌륭한 선현에게 제사를 지내고 양반 자제를 가르치는 곳이다.', '덕업상권(좋은 일은 서로 권함) · 과실상규 · 예속상교 · 환난상휼은 마을 사람이 함께 지키기로 한 규약의 네 덕목이다.', '어린이가 물 뿌리고 쓸며(쇄소) 어른의 부름에 답하는(응대) 법부터 배우는 어린이 책은 『주자가례』가 아니다.', '관혼상제(관례 · 혼례 · 상례 · 제례)를 다룬 것은 예법 책이다.'],
+   cards: [['향약', '마을의 자치 규약. 중종 때 조광조가 처음 널리 퍼뜨리려 했다.'], ['『소학』', '어린이가 일상 예절과 효를 익히는 성리학 입문서.'], ['『주자가례』', '주희의 이름을 붙인 집안 의례의 본보기.'], ['서원', '사림이 세운 사설 교육 기관.']]},
+  {title: '2판 · 서원과 스승', era: '16세기 중엽', build: '강당', buildNote: '스승과 제자가 강론하는 강당이 섰다',
+   A: {name: '서원', items: ['백운동 서원', '도산 서원', '자운 서원', '도동 서원']},
+   B: {name: '모신 학자', items: ['이이', '김굉필', '안향', '이황']},
+   C: {name: '고장', items: ['대구(달성)', '영주', '파주', '안동']},
+   AB: [2, 3, 0, 1], AC: [1, 3, 2, 0],
+   clues: ['주세붕이 세운 백운동 서원은 우리나라 최초의 서원으로, 성리학을 처음 들여온 고려 학자를 모신다.', '성리학을 처음 들여온 학자를 모신 서원은 영주에 있다.', '도산 서원은 모시는 학자가 살아 있을 때 제자를 가르치던 서당 자리에 세웠다.', '자운 서원은 파주에 있고, 파주에서 자란 학자를 모신다.', '도동 서원은 안동에 있지 않다.'],
+   cards: [['안향', '고려 후기 학자. 원에서 성리학을 처음 들여왔다.'], ['이황', '호는 퇴계. 고향 안동에 도산 서당을 열어 제자를 길렀다.'], ['이이', '호는 율곡. 파주 율곡리에서 자랐다.'], ['김굉필', "‘소학 동자’라 불림. 갑자사화 때 목숨을 잃었다."]]},
+  {title: '3판 · 네 차례의 사화', era: '1498 ~ 1545', build: '사당', buildNote: '선현의 위패를 모시는 사당이 섰다 — 서원 완성',
+   A: {name: '사화', items: ['무오사화', '갑자사화', '기묘사화', '을사사화']},
+   B: {name: '때', items: ['중종 14년(1519)', '연산군 4년(1498)', '명종 즉위년(1545)', '연산군 10년(1504)']},
+   C: {name: '계기', items: ['위훈 삭제 주장', '외척 대윤·소윤 다툼', '조의제문', '폐비 윤씨 사건']},
+   AB: [1, 3, 0, 2], AC: [2, 3, 0, 1],
+   clues: ['김일손이 스승 김종직의 「조의제문」을 사초에 실은 일은 연산군 4년에 사화로 번졌다.', '연산군의 어머니 폐비 윤씨가 죽은 일을 들춰 일어난 사화는 「조의제문」 사화로부터 6년 뒤이다.', '조광조 등이 반정 공신의 거짓 공훈(위훈)을 깎자고 하다가 화를 입은 것은 기묘사화이다.', '외척인 대윤과 소윤의 다툼은 명종이 왕위에 오르던 해에 사화가 되었다.', '을사사화는 연산군 때 일어나지 않았다.', '무오사화는 갑자사화보다 먼저 일어났다.'],
+   cards: [['사림', '지방 중소 지주 출신 성리학자. 성종 때 김종직 등이 중앙에 나섰다.'], ['훈구', '세조 때부터 공을 세워 큰 땅과 권력을 가진 세력.'], ['조광조', '중종 때 현량과 · 위훈 삭제 · 향약 보급 등 개혁을 펼쳤다.'], ['결말', '사림은 사화를 겪고도 서원 · 향약을 바탕으로 커 선조 때 정치를 이끌었다.']]}];
+const SCHOLAR = {hat: 'gat', coat: 'po', robe: '#f2f0e6', trim: '#1e1e1c', sash: '#4a5a6a', beard: 'short', face: 'smile', prop: 'scroll'};
+const PIMG = {}; const pimg = (k, o) => PIMG[k] || (PIMG[k] = Figure.img(Figure.person(o)));
+
+const app = AppKit({
+  id: 'm2-seowon', theme: 'sumuk', immersive: true, dark: false, back: '../index.html#u4',
+  title: '서원의 수수께끼', unit: '역사② 4단원 4차시 · 사림의 성장과 성리학적 질서',
+  lead: '사화를 겪은 사림은 고향으로 내려가 서원을 세우고 향약을 퍼뜨렸습니다. 사료 단서로 격자를 채워 수수께끼를 풀 때마다 서원이 한 채씩 섭니다.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'point'}, SCHOLAR)),
+    say: ['어서 오게. 나는 이 서원의 원장일세.', '단서를 하나씩 읽고, 아닌 것은 ×, 맞는 것은 ○.', '세 수수께끼를 다 풀면 우리 서원이 완성되지!'],
+    symbols: ['書院', '鄕約', '小學', '家禮', '士林', '士禍', '戊午', '己卯']},
+  modes: [{key: 'easy', name: '서원 입문', desc: '○를 놓으면 같은 줄 나머지는 저절로 ×', icon: '📜'},
+          {key: 'hard', name: '강회 도전', desc: '저절로 × 없음 · 판마다 3분 · 검토하면 20초 벌점', icon: '🖌️'}],
+  howto: ['오른쪽 <b>단서</b>를 읽고, 격자 칸을 눌러요: 한 번 <b>×</b>(아님), 두 번 <b>○</b>(맞음), 세 번 지우기.', '줄마다 ○는 하나. 한 줄에 ×가 셋이면 남은 칸이 ○!', '위 칸(무엇×갈래)과 오른쪽 칸, 아래 칸이 서로 이어져요 — 한쪽에서 알아낸 것을 다른 쪽에 옮겨요.', '쓴 단서는 눌러서 지워 두면 편해요. 막히면 <b>검토</b>.'],
+  recap: '<b>사림의 성장</b>: 성종 때 김종직 등 <b>사림</b>이 중앙에 나와 <b>훈구</b>를 비판했다. 그 뒤 <b>무오사화</b>(1498, 조의제문) · <b>갑자사화</b>(1504, 폐비 윤씨) · <b>기묘사화</b>(1519, 조광조의 위훈 삭제 주장) · <b>을사사화</b>(1545, 외척 대윤·소윤 다툼)로 큰 피해를 입었다.<br><b>성리학적 질서</b>: 사림은 지방에서 <b>서원</b>(선현 제사와 교육, 최초는 주세붕의 백운동 서원 → 이황의 건의로 ‘소수 서원’ 현판을 받음)과 <b>향약</b>(덕업상권 · 과실상규 · 예속상교 · 환난상휼)으로 세력을 키우고, 『소학』 · 『주자가례』로 성리학 윤리를 퍼뜨렸다. 마침내 선조 때 사림이 정치를 이끌게 되었다.<br><small>모형의 한계: 사화의 원인은 여러 가지가 얽혀 있으며, 대표 계기만 짝지었습니다.</small>',
+  startLabel: '서원 문을 열다'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'sw-ui'}); app.stage.appendChild(ui);
+const panel = app.el('div', {class: 'sw-panel away'}); ui.appendChild(panel);
+const seal = app.el('div', {class: 'sw-seal'}, '解'); ui.appendChild(seal);
+panel.addEventListener('pointerdown', e => e.stopPropagation());
+
+/* ---------- 상태 ---------- */
+let G = null;
+const KEYS = ['AB', 'AC', 'CB'];
+function newGame(mode){ G = {mode, p: 0, t: 0, pen: 0, checks: 0, built: [0, 0, 0], times: [], over: false, solving: false, cut: 0}; buildSide(); setTimeout(() => openPuzzle(0), 500); }
+function sol(P, g, r, c){ if (g === 'AB') return P.AB[r] === c; if (g === 'AC') return P.AC[r] === c; const a = P.AC.indexOf(r); return P.AB[a] === c; }   /* CB: 행 = C 항목, 열 = B 항목 */
+function openPuzzle(i){
+  G.p = i; G.t = 0; G.pen = 0; G.solving = true; G.M = {AB: grid(), AC: grid(), CB: grid()}; const P = PUZ[i];
+  const v = s => `<th class="v"><span>${s}</span></th>`, cell = (g, r, c, cls) => `<td id="c-${g}-${r}-${c}" data-g="${g}" data-r="${r}" data-c="${c}" tabindex="0" class="${cls || ''}" aria-label="${rowName(P, g, r)} · ${colName(P, g, c)}"></td>`;
+  let h = `<table class="sw-grid" role="grid"><tr><th></th><th class="cat" colspan="4">${P.B.name}</th><th class="cat" colspan="4">${P.C.name}</th></tr><tr><th></th>${P.B.items.map(v).join('')}${P.C.items.map(v).join('')}</tr>`;
+  P.A.items.forEach((a, r) => { h += `<tr><th class="r">${a}</th>${[0, 1, 2, 3].map(c => cell('AB', r, c, (c === 3 ? 'edgeR' : '') + (r === 3 ? ' edgeB' : ''))).join('')}${[0, 1, 2, 3].map(c => cell('AC', r, c, r === 3 ? 'edgeB' : '')).join('')}</tr>`; });
+  P.C.items.forEach((cn, r) => { h += `<tr><th class="r">${cn}</th>${[0, 1, 2, 3].map(c => cell('CB', r, c, c === 3 ? 'edgeR' : '')).join('')}${'<td class="blk"></td>'.repeat(4)}</tr>`; });
+  h += '</table>';
+  panel.innerHTML = `<div class="sw-head"><h3>${P.title}</h3><span class="era">${P.era}</span><span class="sp"></span><span class="tm" id="swTm">0:00</span><button type="button" id="swCheck">검토</button></div>
+    <div class="sw-body">${h}<div class="sw-side"><p class="sw-help">칸을 한 번 누르면 ×, 두 번 ○, 세 번 지우기. 단서는 눌러서 지워 두기.</p><ol class="sw-clues">${P.clues.map(c => `<li>${c}</li>`).join('')}</ol><div class="sw-cards">${P.cards.map(([n, d]) => `<div><b>${n}</b>${d}</div>`).join('')}</div></div></div>`;
+  panel.classList.remove('away'); seal.classList.remove('on');
+  panel.querySelectorAll('td[data-g]').forEach(td => { td.onclick = () => tapCell(td); td.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCell(td); } }; });
+  panel.querySelectorAll('.sw-clues li').forEach(li => li.onclick = () => { li.classList.toggle('used'); app.sfx.click(); });
+  panel.querySelector('#swCheck').onclick = check;
+  if (i === 0) app.toast('단서 1부터 읽어 보세요 — 향약은 책이 아니래요', 'info');
+}
+const grid = () => [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
+function rowName(P, g, r){ return g === 'CB' ? P.C.items[r] : P.A.items[r]; }
+function colName(P, g, c){ return g === 'AC' ? P.C.items[c] : P.B.items[c]; }
+function setCell(g, r, c, v){ G.M[g][r][c] = v; const td = panel.querySelector(`#c-${g}-${r}-${c}`); if (td) td.className = td.className.replace(/\b(x|o|bad)\b/g, '').trim() + (v === 1 ? ' x' : v === 2 ? ' o' : ''); }
+function tapCell(td){ if (!G || !G.solving) return; const g = td.dataset.g, r = +td.dataset.r, c = +td.dataset.c, v = (G.M[g][r][c] + 1) % 3; setCell(g, r, c, v); v === 2 ? app.sfx.pop() : app.sfx.tick();
+  if (v === 2 && G.mode === 'easy') for (let k = 0; k < 4; k++) { if (k !== c && !G.M[g][r][k]) setCell(g, r, k, 1); if (k !== r && !G.M[g][k][c]) setCell(g, k, c, 1); }
+  solvedCheck(); }
+function solvedCheck(){ const P = PUZ[G.p]; let ok = 0, o = 0; KEYS.forEach(g => G.M[g].forEach((row, r) => row.forEach((v, c) => { if (v === 2) { o++; if (sol(P, g, r, c)) ok++; } })));
+  if (ok === 12 && o === 12) solved(); }
+function check(){ if (!G || !G.solving) return; const P = PUZ[G.p]; let bad = 0; G.checks++; if (G.mode === 'hard') G.pen += 20;
+  KEYS.forEach(g => G.M[g].forEach((row, r) => row.forEach((v, c) => { const s = sol(P, g, r, c); if ((v === 2 && !s) || (v === 1 && s)) { bad++; const td = panel.querySelector(`#c-${g}-${r}-${c}`); td.classList.add('bad'); setTimeout(() => td.classList.remove('bad'), 2200); } })));
+  bad ? (app.sfx.bad(), app.toast(`붉은 칸 ${bad}개가 단서와 맞지 않아요${G.mode === 'hard' ? ' (벌점 20초)' : ''}`, 'info')) : app.toast('지금까지 놓은 것은 모두 맞아요. 계속!', 'good'); }
+function solved(){ G.solving = false; const sec = G.t + G.pen; G.times.push(sec); seal.classList.add('on'); app.sfx.win(); app.confetti(50);
+  const P = PUZ[G.p]; app.toast(`풀었다! ${fmt(sec)} — ${P.buildNote}`, 'good');
+  setTimeout(() => { panel.classList.add('away'); G.cut = 1; G.cutT = 0; }, 900);
+  setTimeout(() => { seal.classList.remove('on'); if (G.p + 1 < PUZ.length) openPuzzle(G.p + 1); else end(); }, 4200); }
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function end(){ if (G.over) return; G.over = true; const tot = G.times.reduce((a, b) => a + b, 0), k = 'm2-seowon:best-' + G.mode, prev = app.store.get(k, 0);
+  if (!prev || tot < prev) app.store.set(k, Math.round(tot));
+  const stars = G.times.length < 3 ? 1 : tot < (G.mode === 'hard' ? 420 : 480) && G.checks <= 2 ? 3 : tot < 900 ? 2 : 1;
+  app.finish({stars, title: G.times.length < 3 ? '강회 시간이 끝났다' : '서원을 완성했다', summary: `푼 판 ${G.times.length}/3 · 걸린 시간 ${fmt(tot)}${prev ? ` (이 기기 최고 ${fmt(prev)})` : ''} · 검토 ${G.checks}번.<br>사림은 사화를 겪고도 고향의 <b>서원</b>과 <b>향약</b>을 바탕으로 힘을 키워, 선조 때 정치의 중심에 섰다.`}); }
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; for (let i = 0; i < 3; i++) if (i < G.times.length && G.built[i] < 1) G.built[i] = Math.min(1, G.built[i] + dt * .7);
+  if (G.cut) G.cutT += dt;
+  if (!G.solving) return; G.t += dt; const lim = 180, tm = panel.querySelector('#swTm'), shown = G.mode === 'hard' ? Math.max(0, lim - G.t - G.pen) : G.t + G.pen;
+  if (tm && Math.floor(shown) !== G._s) { G._s = Math.floor(shown); tm.textContent = (G.mode === 'hard' ? '남은 ' : '') + fmt(shown); tm.classList.toggle('hot', G.mode === 'hard' && shown < 30); }
+  if (G.mode === 'hard' && G.t + G.pen >= lim) { G.solving = false; app.sfx.bad(); app.toast('시간이 다 됐어요 — 강회가 끝났습니다', 'info'); setTimeout(end, 1200); } };
+/* ---------- 그리기: 수묵 산수 + 서원 ---------- */
+function ink(g, pts, col){ g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); } g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); g.closePath(); g.fill(); }
+function ridge(g, w, h, base, amp, seed, col){ const r = D.rng(seed), pts = [[0, h]]; for (let x = 0; x <= w + 40; x += 40) pts.push([x, base - r() * amp - Math.sin(x * .006 + seed) * amp * .6]); pts.push([w, h]); const gr = g.createLinearGradient(0, base - amp * 1.6, 0, base + 40); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(236,235,228,0)'); ink(g, pts, gr); }
+function pine(g, x, y, s){ g.strokeStyle = '#2a2622'; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + s * .15, y - s * .4, x - s * .2, y - s * .7, x + s * .05, y - s); g.stroke();
+  [[-.3, -.55, .32], [.25, -.7, .3], [-.15, -.95, .28], [.2, -1.05, .22], [-.05, -.4, .24]].forEach(([dx, dy, rr]) => { g.fillStyle = 'rgba(30,40,34,.82)'; g.beginPath(); g.ellipse(x + dx * s, y + dy * s, rr * s, rr * s * .35, -.15, 0, TAU); g.fill(); g.fillStyle = 'rgba(61,92,74,.55)'; g.beginPath(); g.ellipse(x + dx * s, y + dy * s - rr * s * .12, rr * s * .8, rr * s * .2, -.15, 0, TAU); g.fill(); }); }
+function hall(g, x, y, wd, ht, f){ if (f <= 0) return; g.save(); g.globalAlpha = Math.min(1, f * 1.4); const lift = (1 - D.ease(f)) * 30; g.translate(0, lift);
+  g.fillStyle = '#c9c4b4'; g.fillRect(x - wd / 2 - 6, y, wd + 12, 7); g.strokeStyle = '#1e1e1c'; g.lineWidth = 1; g.strokeRect(x - wd / 2 - 6, y, wd + 12, 7);
+  g.fillStyle = '#f4f1e6'; g.fillRect(x - wd / 2, y - ht, wd, ht); g.strokeRect(x - wd / 2, y - ht, wd, ht);
+  g.fillStyle = '#6b4a32'; for (let i = 0; i <= 4; i++) g.fillRect(x - wd / 2 + i * wd / 4 - 2, y - ht, 4, ht);
+  g.strokeStyle = 'rgba(107,74,50,.6)'; for (let i = 0; i < 4; i++) { const cx = x - wd / 2 + i * wd / 4 + 6; g.strokeRect(cx, y - ht + 6, wd / 4 - 12, ht - 12); for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(cx + k * (wd / 4 - 12) / 3, y - ht + 6); g.lineTo(cx + k * (wd / 4 - 12) / 3, y - 6); g.stroke(); } }
+  const ry = y - ht, ov = wd * .16; g.fillStyle = '#3a3a3a'; g.strokeStyle = '#1e1e1c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - wd / 2 - ov, ry + 4); g.quadraticCurveTo(x - wd / 2, ry - 2, x - wd * .32, ry - ht * .55); g.lineTo(x + wd * .32, ry - ht * .55); g.quadraticCurveTo(x + wd / 2, ry - 2, x + wd / 2 + ov, ry + 4); g.quadraticCurveTo(x, ry - 6, x - wd / 2 - ov, ry + 4); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(248,247,241,.25)'; g.lineWidth = 1; for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(x + i * wd * .05, ry - ht * .55); g.lineTo(x + i * wd * .085, ry); g.stroke(); }
+  g.fillStyle = '#1e1e1c'; g.fillRect(x - wd * .34, ry - ht * .6, wd * .68, 4); g.restore(); }
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000;
+  g.fillStyle = '#ecebe4'; g.fillRect(0, 0, w, h);
+  ridge(g, w, h, h * .42, h * .2, 3, 'rgba(30,30,28,.22)'); ridge(g, w, h, h * .55, h * .16, 9, 'rgba(30,30,28,.32)');
+  g.fillStyle = 'rgba(236,235,228,.75)'; g.fillRect(0, h * .56, w, h * .08);
+  ridge(g, w, h, h * .7, h * .08, 21, 'rgba(61,92,74,.45)');
+  g.fillStyle = '#e3e1d6'; g.fillRect(0, h * .78, w, h * .22); g.strokeStyle = 'rgba(30,30,28,.25)'; g.beginPath(); g.moveTo(0, h * .78); g.lineTo(w, h * .78); g.stroke();
+  /* 서원: 오른쪽 아래. 사당(뒤 · 높은 곳) — 강당 — 동재 · 서재 */
+  const por = h > w * 1.05, cx = por ? w * .5 : w - Math.max(250, w * .22), s = por ? Math.min(1, w / 420) : Math.min(1.3, h / 560), base = h * .86;
+  hall(g, cx, base - 96 * s, 90 * s, 34 * s, G.built[2]);   /* 사당 */
+  hall(g, cx, base - 40 * s, 150 * s, 46 * s, G.built[1]);   /* 강당 */
+  hall(g, cx - 120 * s, base + 4 * s, 80 * s, 32 * s, G.built[0]); hall(g, cx + 120 * s, base + 4 * s, 80 * s, 32 * s, G.built[0]);   /* 동재 · 서재 */
+  if (!G.built[0]) { g.strokeStyle = 'rgba(30,30,28,.3)'; g.setLineDash([4, 4]); g.strokeRect(cx - 170 * s, base - 140 * s, 340 * s, 150 * s); g.setLineDash([]); D.text(g, '서원 터', cx, base - 70 * s, {size: 14, color: '#5c5b55'}); }
+  pine(g, cx - 210 * s, base + 10, 120 * s); pine(g, cx + 205 * s, base + 14, 100 * s); pine(g, 60, h * .8, 140 * (por ? .7 : 1));
+  if (G.built[1] >= 1) { const im = pimg('sch', Object.assign({size: 120, pose: 'stand'}, SCHOLAR)), im2 = pimg('stu', Object.assign({size: 120, pose: 'wave'}, SCHOLAR, {robe: '#e8eef0', beard: 'none', face: 'happy', prop: 'none'}));
+    if (im.complete) g.drawImage(im, cx - 46 * s, base - 22 * s, 56 * s, 56 * s); if (im2.complete) g.drawImage(im2, cx + 2 * s, base - 18 * s + Math.sin(t * 2) * 1.5, 52 * s, 52 * s); }
+  const labels = [['동재 · 서재', G.built[0], cx - 120 * s, base + 26 * s], ['강당', G.built[1], cx + 104 * s, base - 70 * s], ['사당', G.built[2], cx + 74 * s, base - 128 * s]];
+  labels.forEach(([n, f, x, y]) => { if (f >= 1) D.text(g, n, x, y, {size: 12, weight: 700, color: '#b2382a', stroke: '#ecebe4', strokeW: 3}); });
+  if (G.cut && G.cutT < 3.2) { const P = PUZ[G.times.length - 1]; if (P) { g.globalAlpha = Math.min(1, G.cutT * 2, (3.2 - G.cutT) * 2); D.text(g, P.build + ' 완공', cx, h * .2, {size: 28, weight: 900, color: '#1e1e1c', stroke: '#ecebe4', strokeW: 6}); D.text(g, P.buildNote, cx, h * .2 + 34, {size: 15, color: '#3d3c37', stroke: '#ecebe4', strokeW: 4}); g.globalAlpha = 1; } }
+};
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>단서는 모두 교과 내용</b>: 단서와 인물 카드만으로 답이 하나로 정해져요.</li><li><b>사화</b>: 무오(1498) · 갑자(1504) · 기묘(1519) · 을사(1545) — 이름은 그해의 간지.</li><li><b>서원</b>: 선현 제사 + 교육. 최초는 백운동 서원(소수 서원).</li><li><b>향약</b>: 덕업상권 · 과실상규 · 예속상교 · 환난상휼.</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'easy');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { app._ag = {mode: 'easy', built: [1, 1, 1], times: [1, 1, 1], cut: 0}; } G = app._ag; G.built = [Math.min(1, t * .4), Math.min(1, Math.max(0, t * .4 - 1)), Math.min(1, Math.max(0, t * .4 - 2))]; app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+app.demo = [
+  {say: '단서 1: <b>향약은 책이 아니다.</b>', wait: 2200},
+  {say: '그러니 향약 줄의 ‘예법 책’ 칸은 한 번 눌러 <b>×</b>.', click: '#c-AB-0-0', wait: 900},
+  {say: '‘어린이 책’ 칸도 <b>×</b>.', click: '#c-AB-0-2', wait: 1100},
+  {say: '단서 2: 서원은 학문·제사 기관. 두 번 눌러 <b>○</b>!', click: '#c-AB-1-3', wait: 300},
+  {say: '', click: '#c-AB-1-3', wait: 1400},
+  {say: '○를 놓으면 같은 줄·칸의 나머지는 저절로 ×(입문 모드). 이제 향약에 남은 칸은?', wait: 2600},
+  {say: '바로 ‘마을 규약’. 이렇게 단서를 하나씩 써서 격자를 채워요.', click: '#c-AB-0-1', wait: 300},
+  {say: '', click: '#c-AB-0-1', wait: 1800}
+];
+window.__sw = {get G(){ return G; }, PUZ, sol, setCell, solvedCheck, tapCell};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

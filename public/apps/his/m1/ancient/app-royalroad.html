@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 왕의 길 전령</title>
+<meta name="description" content="페르시아 '왕의 길'의 역참마다 새 말과 전령에게 왕의 문서를 박자 맞춰 넘기며 사르디스에서 수사까지 달리는 옆 화면 계주 게임. 역참이 없던 그리스 폴리스의 달리기 전령과 비교하는 모드도 있다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.rr-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.rr-ui > *{pointer-events:auto}
+.rr-hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:10px;align-items:stretch;pointer-events:none!important;flex-wrap:wrap}
+.rr-box{background:linear-gradient(#f4ecd6,#e6dabb);color:#16274a;border:2px solid #16274a;border-radius:6px;padding:6px 11px;font-size:13px;line-height:1.35;box-shadow:0 3px 0 rgba(10,18,38,.55);position:relative}
+.rr-box::before{content:"";position:absolute;left:4px;right:4px;top:3px;height:4px;background:repeating-linear-gradient(90deg,#1f3f7a 0 10px,#5fc0b8 10px 20px,#e8b84a 20px 30px);border-radius:2px}
+.rr-box h4{margin:4px 0 0;font:900 16px var(--f-display);letter-spacing:1px}
+.rr-box .sub{font-size:12px;font-weight:700;color:#4a5a7a}
+.rr-big{font:900 22px var(--f-display);font-variant-numeric:tabular-nums;margin-top:4px}
+.rr-bar{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-top:3px;min-width:150px}
+.rr-bar i{flex:1;height:9px;border-radius:5px;background:rgba(22,39,74,.15);overflow:hidden;border:1.5px solid #16274a}
+.rr-bar i b{display:block;height:100%}
+.rr-map{flex:1;min-width:220px}
+.rr-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,14,30,.6);z-index:6;padding:14px}
+.rr-ev[hidden]{display:none}
+.rr-ev .c{position:relative;max-width:560px;width:100%;display:grid;grid-template-columns:116px 1fr;gap:12px;align-items:start;color:#16274a;border:3px solid #16274a;border-radius:8px;padding:18px 18px 16px;background:linear-gradient(#f4ecd6,#e6dabb);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.rr-ev .c::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,#1f3f7a 0 14px,#5fc0b8 14px 28px,#e8b84a 28px 42px);border-radius:5px 5px 0 0}
+.rr-ev .art svg{width:116px;height:auto}
+.rr-ev h3{margin:0 0 6px;font:900 21px var(--f-display);color:#1f3f7a;letter-spacing:1px}
+.rr-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.rr-ev button{grid-column:1/-1;justify-self:end;border:0;border-radius:8px;background:#1f3f7a;color:#f4ecd6;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #0a1226}
+.rr-pad{position:absolute;right:12px;bottom:12px;display:flex;gap:10px}
+.rr-pad button{min-width:84px;height:64px;border-radius:14px;border:2px solid #16274a;background:linear-gradient(#f4ecd6,#e6dabb);color:#16274a;font:900 15px var(--f-body);box-shadow:0 4px 0 #16274a;touch-action:none;user-select:none;-webkit-user-select:none}
+.rr-pad button.on{background:linear-gradient(#ffe08a,#e8b84a);transform:translateY(3px);box-shadow:0 1px 0 #16274a}
+.rr-pad small{display:block;font-weight:500;font-size:11px}
+@media (max-width:640px){.rr-box{font-size:12px;padding:5px 8px}.rr-big{font-size:18px}.rr-map{min-width:100%;order:3}.rr-ev .c{grid-template-columns:1fr}.rr-ev .art{display:none}.rr-pad{left:10px;right:10px;justify-content:space-between}.rr-pad button{flex:1}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 왕의 길 전령 (역사① 2단원 3차시 · 9역02-02) — 옆으로 흐르는 계주(바통 넘기기 박자) =====================
+   착안(원리만): 끝없이 달리는 게임의 '점프 · 가속 · 힘 관리', 리듬 게임의 '다가오는 고리에 맞춰 누르기', 계주의 '넘겨줄 때 속도를 잃지 않기'.
+   상대는 시간(왕이 정한 날짜) · 길의 장애물 · 지친 말.
+   역사 지식이 곧 규칙(지시 14):
+   · 페르시아의 다리우스 1세(기원전 6세기 말)는 넓은 제국을 여러 주(사트라피)로 나누어 총독(사트라프)을 두고, 수도 수사에서 소아시아의 사르디스까지 약 2,500km의 '왕의 길'을 닦았다.
+   · 헤로도토스(『역사』 5권 52~53)는 왕의 길에 하루 길마다 역참(쉬는 곳) 111곳이 있고, 걸어서 약 90일 걸린다고 적었다. 강 나루와 관문에는 지키는 군사가 있었다(할리스강 · 킬리키아 · 아르메니아 · 유프라테스).
+     같은 책(8권 98)은 역참마다 기다리는 사람과 말이 이어 달려 왕의 소식을 전했다고 적었다 — 역참에서 새 말 · 새 전령에게 문서를 넘김(바통), 넘기기가 매끄러우면 빨라진다.
+   · 관문에서는 왕의 문서 · 봉인을 보여야 지나간다. 밤에도 이어 달렸다.
+   · 비교 모드: 그리스는 작은 폴리스로 나뉘어 이런 역참망이 없었다. 기원전 490년 마라톤 싸움을 앞두고 아테네는 달리기 전령 페이디피데스를 스파르타로 보냈고,
+     헤로도토스(6권 105~106)에 따르면 그는 아테네를 떠난 이튿날 스파르타에 닿았다. 스파르타는 보름달이 뜬 뒤에 군대를 보내겠다고 답했다(종교 축제).
+   모형의 한계: 2,500km를 여섯 구간(주 이름은 헤로도토스의 순서를 따름)으로 줄였고, 하루 = 약 12초, 역참 수 · 속도 · 장애물은 게임용이다.
+     실제 왕의 길은 대부분 다진 흙길이었고, 7~10일 안팎에 소식이 닿았다는 추정은 연구마다 다르다. 마라톤에서 아테네까지 달렸다는 이야기는 훗날 생긴 전설이다. */
+const D = Draw, TAU = Math.PI * 2;
+const RIDER = [
+  {hat: 'bashlyk', coat: 'tunic', robe: '#2f5a8a', trim: '#e0b24a', sash: '#c0442e', skin: '#c99266', pants: '#7a3a5a', boots: '#5a3a22', beard: 'short', prop: 'scroll'},
+  {hat: 'bashlyk', hatColor: '#b8482e', coat: 'tunic', robe: '#3a8a7a', trim: '#e8dcc0', sash: '#e0b24a', skin: '#b07a4a', pants: '#2f4a6a', boots: '#4a3020', beard: 'long', prop: 'scroll'},
+  {hat: 'bashlyk', hatColor: '#e8dcc0', coat: 'tunic', robe: '#7a3a5a', trim: '#e0b24a', sash: '#2f5a8a', skin: '#d6a070', pants: '#5a4a2a', boots: '#5a3a22', beard: 'short', prop: 'scroll', face: 'focus'}];
+const GREEK = {hat: 'none', hair: '#2b1d16', coat: 'tunic', robe: '#f3eee0', trim: '#2f5a8a', sash: '#c0442e', skin: '#d29a6a', pants: '#d29a6a', boots: '#a57a44', beard: 'short', face: 'focus'};
+const DARIUS = {hat: 'bashlyk', hatColor: '#e0b24a', coat: 'caftan', robe: '#5a2a6a', trim: '#e0b24a', sash: '#e0b24a', skin: '#c99266', beard: 'long', face: 'focus', boots: '#5a3a22'};
+const LEGS = {
+  persia: [
+    {name: '리디아 · 프리기아', from: '사르디스', sky: ['#9fd0f0', '#f3e2b8'], hill: '#9aa86a', far: '#7f9ab8', ground: '#c9a46a', obs: 7, gate: false, river: false},
+    {name: '카파도키아', from: '할리스강 나루', sky: ['#b0d4ee', '#f0dcb0'], hill: '#b39a6a', far: '#8a8aa8', ground: '#c49a62', obs: 6, gate: true, river: true, note: '할리스강 나루 · 관문'},
+    {name: '킬리키아 관문', from: '타우로스산맥', sky: ['#a8c8e8', '#e6d8c0'], hill: '#8a8a7a', far: '#6a7a98', ground: '#b8966a', obs: 8, gate: true, river: false, note: '산 관문 두 곳'},
+    {name: '아르메니아', from: '유프라테스강 나루', sky: ['#d8e2ee', '#eef0f4'], hill: '#e8eef4', far: '#a8b8cc', ground: '#dfe6ee', obs: 7, gate: false, river: true, snow: true, note: '눈 · 유프라테스강'},
+    {name: '마티에네(아시리아)', from: '티그리스강 가', sky: ['#0e1a36', '#2a3a6a'], hill: '#1e2a48', far: '#2a3858', ground: '#4a4a5a', obs: 8, gate: true, river: false, night: true, note: '밤에도 달린다'},
+    {name: '키시아', from: '수사로', sky: ['#f6d79a', '#fff0c8'], hill: '#c9a45a', far: '#d8b880', ground: '#d8b070', obs: 7, gate: false, river: false, heat: true, note: '뜨거운 평원 · 수사'}],
+  greek: [
+    {name: '아티카', from: '아테네', sky: ['#9fd0f0', '#f3e2b8'], hill: '#9aa86a', far: '#8ab0c8', ground: '#c9a46a', obs: 6, spring: true},
+    {name: '메가라 · 이스트모스', from: '엘레우시스', sky: ['#a8d4f0', '#f0e0b8'], hill: '#8fa060', far: '#7aa0c0', ground: '#c49a62', obs: 7, spring: true, hillUp: true},
+    {name: '아르카디아 산길', from: '코린토스', sky: ['#0e1a36', '#2a3a6a'], hill: '#1e2a48', far: '#2a3858', ground: '#4a4a5a', obs: 7, spring: true, night: true, hillUp: true},
+    {name: '라코니아', from: '테게아', sky: ['#f6d79a', '#fff0c8'], hill: '#a8a45a', far: '#c0b080', ground: '#d0a868', obs: 7, spring: true}]};
+const LEGLEN = 3600, BASE = 255, GALLOP = 360, TIRED = 150;
+
+const app = AppKit({
+  id: 'm1-royalroad', theme: 'glazed', immersive: true, dark: true, back: '../index.html#u2',
+  title: '왕의 길 전령', unit: '역사① 2단원 3차시 · 페르시아와 그리스',
+  lead: '다리우스 왕의 문서를 사르디스에서 수도 수사까지! 역참마다 기다리는 새 전령에게 박자 맞춰 문서를 넘기고, 바위를 뛰어넘고, 관문에서 봉인을 보이세요. 걸으면 90일 — 우리는 며칠 만에?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, RIDER[0])),
+    say: ['나는 왕의 전령. 왕의 길을 달린다!', '역참마다 새 말과 새 전령이 기다려 —\n문서를 넘기는 순간이 가장 중요해.', '눈도, 비도, 밤도 우리를 멈추지 못한다!'],
+    symbols: ['왕의 길', '역참', '사르디스', '수사', '봉인', '사트라프', '다리우스', '폴리스']},
+  modes: [{key: 'persia', name: '사르디스 → 수사', desc: '페르시아 왕의 길 · 역참 계주', icon: '🐎'},
+          {key: 'greek', name: '아테네 → 스파르타', desc: '기원전 490 · 역참 없는 달리기 전령', icon: '🏛️'}],
+  howto: ['<b>누르기</b>(화면 · 스페이스 · [뛰기]): 바위를 뛰어넘어요.', '<b>누른 채로</b>([전속력] · 오른쪽 화살표): 빨리 달리지만 말이 빨리 지쳐요.', '역참에서 고리가 <b>문서에 겹칠 때</b> 누르면 새 전령에게 매끄럽게 넘겨요. 관문에서는 <b>봉인</b>이 뜨면 눌러요.', '강 나루 앞에서는 속도를 늦춰요. 왕이 정한 날짜 안에 닿아야 해요!'],
+  recap: '<b>페르시아 제국</b>: 다리우스 1세는 넓은 제국을 여러 주로 나누어 <b>총독(사트라프)</b>을 보내 다스리고, ‘왕의 눈과 귀’라 불린 감찰관을 두었다. 수도 수사와 사르디스를 잇는 <b>왕의 길</b>을 닦고 길마다 <b>역참</b>을 두어 명령과 소식이 빠르게 오갔다. 화폐와 도량형을 정비하고, 정복한 지역의 문화와 종교를 대체로 존중하였다(조로아스터교).<br><b>그리스 폴리스</b>: 산이 많은 그리스에는 작은 도시 국가(<b>폴리스</b>)들이 따로 섰다. <b>아테네</b>는 시민이 민회에 모여 나랏일을 정하는 <b>민주 정치</b>를 펼쳤다(추첨 · 도편 추방제). 다만 시민은 성인 남성뿐이었고 여성 · 노예 · 외국인은 참여하지 못했다. 스파르타는 군사 훈련을 중시했다.<br><b>페르시아 전쟁</b>(기원전 5세기 초): 그리스 폴리스들이 마라톤 · 살라미스 등에서 페르시아를 막아 냈고, 그 뒤 아테네가 전성기를 맞았다.<br><small>모형의 한계: 2,500km를 여섯 구간으로 줄였고, 하루 · 속도 · 장애물은 게임용이에요. 실제로 소식이 며칠 만에 닿았는지는 추정이 다르고, 마라톤에서 아테네까지 달렸다는 이야기는 훗날의 전설이에요.</small>',
+  startLabel: '문서를 받아라'
+});
+const S = app.S;
+
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'rr-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'rr-hud'}); ui.appendChild(hud);
+const pad = app.el('div', {class: 'rr-pad'}); ui.appendChild(pad);
+const ev = app.el('div', {class: 'rr-ev', hidden: ''}); ui.appendChild(ev);
+pad.innerHTML = '<button type="button" id="rrGo">전속력<small>누른 채로</small></button><button type="button" id="rrAct">뛰기<small>· 넘기기 · 봉인</small></button>';
+const bGo = pad.querySelector('#rrGo'), bAct = pad.querySelector('#rrAct');
+[pad, ev].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+bGo.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => bGo.addEventListener(k, () => hold(false)));
+bAct.addEventListener('pointerdown', e => { e.preventDefault(); act(); });
+bAct.addEventListener('click', e => { if (e.detail === 0) act(); });   /* 시범 · 키보드 */
+app.pointer({down(){ act(); }});
+addEventListener('keydown', e => { if (!G) return; if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) act(); } if (e.key === 'ArrowRight' || e.key === 'Shift') hold(true); });
+addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'Shift') hold(false); });
+function hold(on){ if (!G) return; G.gallop = on; bGo.classList.toggle('on', on); }
+
+function build(mode){ const L = LEGS[mode], ents = []; const r = D.rng(mode === 'persia' ? 11 : 23);
+  L.forEach((lg, li) => { const x0 = li * LEGLEN, st = x0 + LEGLEN;   /* 구간 끝마다 역참(마지막은 도착) */
+    const mid = x0 + LEGLEN * .5; const slots = [];
+    if (lg.river) ents.push({k: 'river', x: x0 + 900, w: 420, leg: li});
+    if (lg.gate) ents.push({k: 'gate', x: x0 + (lg.river ? 2300 : 1500), leg: li});
+    if (mode === 'persia' && li < L.length - 1) ents.push({k: 'stop', x: mid, leg: li, small: true});   /* 구간 가운데 작은 역참 */
+    if (lg.spring) ents.push({k: 'spring', x: mid, leg: li});
+    ents.push({k: li < L.length - 1 ? (mode === 'persia' ? 'stop' : 'leg') : 'end', x: st, leg: li});
+    const busy = ents.filter(e => e.leg === li).map(e => e.k === 'river' ? [e.x - 200, e.x + e.w + 150] : e.k === 'end' || e.k === 'leg' ? [e.x - 500, e.x + 100] : [e.x - 460, e.x + 160]);
+    let n = 0, x = x0 + 400; while (n < lg.obs && x < st - 300) { x += 260 + r() * 360; if (busy.some(([a, b]) => x > a && x < b) || x > st - 300) continue; ents.push({k: r() < .7 ? 'rock' : 'log', x, leg: li}); n++; } });
+  ents.sort((a, b) => a.x - b.x); return ents; }
+function newGame(mode){ const persia = mode !== 'greek'; G = {mode: persia ? 'persia' : 'greek', L: LEGS[persia ? 'persia' : 'greek'], ents: build(persia ? 'persia' : 'greek'), x: 0, y: 0, vy: 0, sp: BASE, stam: 100, t: 0, stop: 0, boost: 0, gallop: false, rider: 0, perfect: 0, good: 0, miss: 0, crash: 0, gateOk: 0, gateBad: 0, fx: [], over: false, pause: true, leg: 0, swap: null, sealed: new Set(), handed: new Set(), lastLeg: -1};
+  G.total = G.L.length * LEGLEN; hold(false); buildSide(); renderHud();
+  showEvent(persia ? '다리우스 왕의 문서' : '아테네의 부탁 — 기원전 490년', persia ? '<p>“사르디스의 총독(사트라프)이 보낸 소식을 서둘러 수사로 가져오라.” 소아시아 해안의 그리스 폴리스들이 들썩인다는 소식이다.</p><p>왕의 길에는 하루 길마다 <b>역참</b>이 있다. 지친 말과 전령은 거기서 쉬고, 새 전령이 문서를 받아 달린다. <b>8일</b> 안에 닿으면 왕이 크게 기뻐할 것이다.</p>' : '<p>페르시아 군대가 마라톤 해안에 내렸다! 아테네는 달리기 전령 <b>페이디피데스</b>를 스파르타로 보낸다.</p><p>폴리스들 사이에는 역참도 새 말도 없다 — <b>혼자</b> 달려야 한다. 샘에서 물을 마시며 힘을 아껴라. 헤로도토스는 그가 <b>이튿날</b> 닿았다고 적었다.</p>', persia ? DARIUS : GREEK); }
+function showEvent(t, html, art, next){ G.pause = true; hold(false); ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 116, pose: 'point'}, art))}</div><div><h3>${t}</h3>${html}</div><button type="button" id="rrOk">달려라</button></div>`;
+  const ok = ev.querySelector('#rrOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+const days = () => G.mode === 'persia' ? 1 + G.t / 12 : G.t / 2.2;   /* 페르시아: 날, 그리스: 시간 */
+const LIMIT = () => G.mode === 'persia' ? 12 : 48;
+/* 지금 누르면 무엇을 하나: 넘기기 → 봉인 → 샘 → 뛰기 */
+function zoneOf(){ for (const e of G.ents) { const d = e.x - G.x; if ((e.k === 'stop') && d > 40 && d < 300 && !G.handed.has(e)) return {k: 'hand', e, d}; if (e.k === 'gate' && d > 20 && d < 200 && !G.sealed.has(e)) return {k: 'seal', e, d}; if (e.k === 'spring' && d > -40 && d < 160 && !G.handed.has(e)) return {k: 'drink', e, d}; } return null; }
+const HAND_AT = 150;   /* 고리가 문서에 겹치는 거리 */
+function act(){ if (!G || G.pause || G.over || G.stop > 0) return; const z = zoneOf();
+  if (z && z.k === 'hand') { const off = Math.abs(z.d - HAND_AT); G.handed.add(z.e); if (off < 32) { G.perfect++; G.stam = 100; G.boost = 1.6; G.rider = (G.rider + 1) % RIDER.length; app.sfx.ok(); fx('완벽한 넘기기!', '#ffe08a'); } else if (off < 85) { G.good++; G.stam = 100; G.rider = (G.rider + 1) % RIDER.length; app.sfx.pop(); fx('넘겼다', '#cdeae6'); } else { G.miss++; G.stop = 1.4; G.stam = 100; G.rider = (G.rider + 1) % RIDER.length; app.sfx.bad(); fx('어긋났다 — 멈춰 서서 넘김', '#ffb59a'); } G.swap = {t: 0, from: (G.rider + RIDER.length - 1) % RIDER.length}; return; }
+  if (z && z.k === 'seal') { G.sealed.add(z.e); G.gateOk++; app.sfx.ok(); fx('왕의 봉인! 지나가라', '#ffe08a'); return; }
+  if (z && z.k === 'drink') { G.handed.add(z.e); G.stam = Math.min(100, G.stam + 45); app.sfx.drip(); fx('샘물 — 힘 +45', '#cdeae6'); return; }
+  if (G.y <= 0) { G.vy = 640; app.sfx.whoosh(); } }
+function fx(txt, col){ G.fx.push({txt, col, t: 0, life: 1.3}); }
+
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); if (G.swap) { G.swap.t += dt; if (G.swap.t > 1.4) G.swap = null; } if (G.pause) return;
+  G.t += dt; const lg = G.L[Math.min(G.L.length - 1, Math.floor(G.x / LEGLEN))], li = Math.floor(G.x / LEGLEN);
+  if (li !== G.lastLeg && li < G.L.length) { G.lastLeg = li; if (li > 0) app.toast(`${lg.name}${lg.note ? ' — ' + lg.note : ''}`, 'info'); }
+  /* 속도 */ const drain = (G.gallop ? 9 : 2.2) * (lg.heat ? 1.35 : 1) * (lg.snow ? 1.2 : 1) * (lg.hillUp ? 1.25 : 1);
+  if (G.stop > 0) { G.stop -= dt; G.sp = 0; }
+  else { G.stam = Math.max(0, G.stam - drain * dt); let tgt = G.stam <= 0 ? TIRED : G.gallop ? GALLOP : BASE; if (G.mode === 'greek') tgt *= .72; if (lg.hillUp) tgt *= .88; if (G.boost > 0) { G.boost -= dt; tgt *= 1.2; } G.sp += (tgt - G.sp) * Math.min(1, dt * 2.5); }
+  const nx = G.x + G.sp * dt;
+  /* 뛰기 */ G.vy -= 1900 * dt; G.y = Math.max(0, G.y + G.vy * dt); if (G.y === 0) G.vy = Math.min(0, G.vy);
+  /* 부딪힘 · 강 · 관문 · 역참 */
+  for (const e of G.ents) { if (e.x > nx + 40) break; if (e.done) continue;
+    if ((e.k === 'rock' || e.k === 'log') && e.x > G.x - 20 && e.x <= nx + 26) { if (G.y < (e.k === 'log' ? 26 : 38)) { e.done = true; G.crash++; G.stop = .9; G.stam = Math.max(0, G.stam - 15); app.sfx.bad(); fx(e.k === 'log' ? '통나무에 걸렸다!' : '바위에 부딪혔다!', '#ffb59a'); } else e.done = true; }
+    if (e.k === 'river' && G.x < e.x && nx >= e.x) { e.done = true; const fast = G.sp > BASE * (G.mode === 'greek' ? .8 : 1.05); G.stop = 1.1 + (fast ? 1.4 : 0); if (fast) { G.stam = Math.max(0, G.stam - 10); fx('너무 빨라 나루에서 첨벙!', '#ffb59a'); app.sfx.bad(); } else { fx('나룻배로 강을 건넌다', '#cdeae6'); app.sfx.drip(); } G.ferry = {e, t: 0}; }
+    if (e.k === 'gate' && G.x < e.x && nx >= e.x) { e.done = true; if (!G.sealed.has(e)) { G.gateBad++; G.stop = 1.3; app.sfx.bad(); fx('“통행증을 보여라!” — 멈춰 섰다', '#ffb59a'); } }
+    if (e.k === 'stop' && G.x < e.x && nx >= e.x) { e.done = true; if (!G.handed.has(e)) { G.handed.add(e); G.miss++; G.stop = 1.8; G.stam = 100; G.rider = (G.rider + 1) % RIDER.length; G.swap = {t: 0, from: (G.rider + RIDER.length - 1) % RIDER.length}; app.sfx.bad(); fx('넘기기를 놓쳐 멈춰 서서 넘김', '#ffb59a'); } }
+    if (e.k === 'leg' && G.x < e.x && nx >= e.x) { e.done = true; }
+    if (e.k === 'end' && nx >= e.x) { G.x = e.x; return arrive(); } }
+  G.x = nx; if (G.ferry) { G.ferry.t += dt; if (G.ferry.t > 3) G.ferry = null; }
+  if (days() > LIMIT()) return late();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function arrive(){ G.over = true; hold(false); app.sfx.win(); const d = days(), P = G.mode === 'persia';
+  showEvent(P ? `수사에 닿았다 — ${d.toFixed(1)}일` : `스파르타에 닿았다 — ${Math.round(d)}시간`, P ? `<p>왕이 문서를 펼친다. “이오니아의 그리스 폴리스들이 아테네의 도움을 받아 반란을 일으켰다.” — 이 일이 <b>페르시아 전쟁</b>의 실마리가 된다.</p><p>걸으면 90일 길을 역참 계주로 <b>${d.toFixed(1)}일</b>. 넓은 제국을 하나로 묶은 것은 이 길과 역참, 그리고 각 주의 총독이었다.</p>` : `<p>스파르타는 “보름달이 뜨기 전에는 군대를 낼 수 없다(축제 기간)”고 답했다. 아테네는 거의 홀로(플라타이아이와 함께) 마라톤에서 페르시아를 막아 냈다.</p><p>폴리스마다 따로 다스려 길도 역참도 없던 그리스 — 페르시아의 왕의 길과 견주어 보자.</p>`, P ? DARIUS : GREEK, end); }
+function late(){ G.over = true; hold(false); app.sfx.bad(); app.toast('정한 날이 지나 버렸다…', 'bad'); setTimeout(end, 1300); }
+function end(){ const P = G.mode === 'persia', d = days(), ok = G.x >= G.total - 1;
+  const stars = !ok ? 0 : P ? (d <= 7.6 ? 3 : d <= 9 ? 2 : 1) : (d <= 42 ? 3 : d <= 45 ? 2 : 1);
+  const score = ok ? Math.round((LIMIT() - d) * 50 + G.perfect * 30 - G.crash * 10) : 0, k = 'm1-royalroad:best-' + G.mode, prev = app.store.get(k, 0); if (score > prev) app.store.set(k, score);
+  app.finish({stars, best: score, bestValue: score, title: ok ? (stars >= 3 ? (P ? '왕의 눈과 귀' : '이튿날의 전령') : '닿았다!') : '늦었다…',
+    summary: `${ok ? '' : '왕이 정한 날 안에 닿지 못했어요.<br>'}${P ? `걸린 날 ${d.toFixed(1)}일 (걸으면 약 90일)` : `걸린 시간 ${Math.round(d)}시간`} · 완벽한 넘기기 ${G.perfect} · 넘김 ${G.good} · 놓침 ${G.miss} · 부딪힘 ${G.crash}${P ? ` · 관문 봉인 ${G.gateOk}/${G.gateOk + G.gateBad}` : ''} · 점수 ${score}${prev ? ` (최고 ${prev})` : ''}<br>${P ? '역참마다 새 말과 전령이 이어 달린 덕분에 넓은 제국의 소식이 빨리 오갔어요.' : '역참이 없는 폴리스의 전령은 혼자 힘을 아껴 달려야 했어요.'}`}); }
+
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G) return; const P = G.mode === 'persia', li = Math.min(G.L.length - 1, Math.floor(G.x / LEGLEN)), lg = G.L[li], d = days(), z = G.stop > 0 ? null : zoneOf();
+  const pct = G.x / G.total * 100;
+  hud.innerHTML = `<div class="rr-box"><h4>${lg.name}</h4><div class="sub">${P ? `${li + 1}/6 구간 · 전령 ${['가', '나', '다'][G.rider]}` : `${li + 1}/4 구간`}</div><div class="rr-big">${P ? d.toFixed(1) + '일' : Math.floor(d) + '시간'}<small style="font-size:12px;font-weight:700"> / ${P ? '8일 목표' : '이튿날 목표'}</small></div></div>
+    <div class="rr-box"><div class="rr-bar" style="margin-top:6px"><span style="width:54px">${P ? '말의 힘' : '힘'}</span><i><b style="width:${G.stam}%;background:${G.stam < 25 ? '#d0603e' : '#3a8a7a'}"></b></i></div><div class="sub" style="margin-top:5px">${z ? {hand: '역참! 고리가 문서에 겹칠 때 누르기', seal: '관문! 봉인 누르기', drink: '샘! 눌러 물 마시기'}[z.k] : G.stop > 0 ? '멈춰 섰다…' : G.gallop ? '전속력!' : '달리는 중'}</div></div>
+    <div class="rr-box rr-map"><div class="sub" style="margin-top:4px;display:flex;justify-content:space-between"><span>${P ? '사르디스' : '아테네'}</span><span>${P ? '수사' : '스파르타'}</span></div><div style="position:relative;height:18px;margin:4px 6px 0;border-top:3px dotted #16274a;top:8px">${G.L.map((_, i) => `<i style="position:absolute;left:${100 * (i + 1) / G.L.length}%;top:-8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid #16274a;background:${(i + 1) * LEGLEN <= G.x ? '#3a8a7a' : '#f4ecd6'}"></i>`).join('')}<b style="position:absolute;left:${pct}%;top:-10px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2.5px solid #16274a;background:#e8b84a"></b></div></div>`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>왕의 길</b>: 수사 ↔ 사르디스 약 2,500km, 다리우스 1세.</li><li><b>역참</b>: 하루 길마다(헤로도토스: 111곳). 새 말 · 새 전령이 문서를 이어받음 — 매끄러우면 빨라짐.</li><li><b>관문 · 나루</b>: 군사가 지킴 → 왕의 봉인을 보여야 지남.</li><li><b>밤에도</b> 이어 달림.</li><li>비교: <b>그리스 폴리스</b>에는 역참망이 없어 전령 혼자 달림(페이디피데스, 기원전 490).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">2,500km를 여섯 구간으로 줄였고(주 이름은 헤로도토스의 순서), 하루는 약 12초예요. 속도 · 장애물 · 역참 수는 게임용이고, 실제로 소식이 며칠 만에 닿았는지는 추정이 달라요. 마라톤에서 아테네까지 달렸다는 이야기는 훗날의 전설이에요.</p>'); }
+
+/* ---------- 그리기 ---------- */
+let V = {k: 1, gy: 0, rx: 0};
+const frames = {}; function horseImg(ri, ph){ const key = ri + ':' + ph; return frames[key] || (frames[key] = Figure.img(Figure.horse({size: 240, color: ['#b08a5a', '#6a4a2e', '#d8c8a8'][ri], mane: ['#3a2416', '#1e140e', '#7a6a5a'][ri], saddle: ['#2f5a8a', '#c0442e', '#3a8a7a'][ri], rider: RIDER[ri], phase: ph / 8}))); }
+const upper = {}; function personImg(look, key){ return upper[key] || (upper[key] = Figure.img(Figure.person(Object.assign({size: 200}, look)))); }
+function sx(x){ return V.rx + (x - G.x) * V.k; }
+function layerHills(g, w, h, off, col, amp, base, seed){ g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let X = 0; X <= w + 20; X += 20) { const wx = X / V.k + off; g.lineTo(X, base - (Math.sin(wx * .0021 + seed) * .6 + Math.sin(wx * .0057 + seed * 2) * .4 + 1) * amp * V.k); } g.lineTo(w, h); g.closePath(); g.fill(); }
+app.draw = (g, w, h) => { if (!G) return; const P = G.mode === 'persia'; V.k = Math.min(h / 560, w / (w < 640 ? 470 : 720)); V.gy = h * (w < 640 ? .66 : .74); V.rx = w * .24; const t = performance.now() / 1000, k = V.k;
+  const li = Math.min(G.L.length - 1, Math.max(0, Math.floor(G.x / LEGLEN))), lg = G.L[li], nlg = G.L[Math.min(G.L.length - 1, li + 1)], f = D.clamp((G.x - li * LEGLEN - LEGLEN + 600) / 600, 0, 1);
+  const mixC = (a, b) => { const A = a.match(/\w\w/g).map(x => parseInt(x, 16)), B = b.match(/\w\w/g).map(x => parseInt(x, 16)); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+  const sk = g.createLinearGradient(0, 0, 0, V.gy); sk.addColorStop(0, mixC(lg.sky[0], nlg.sky[0])); sk.addColorStop(1, mixC(lg.sky[1], nlg.sky[1])); g.fillStyle = sk; g.fillRect(0, 0, w, h);
+  if (lg.night) { g.fillStyle = '#fff'; for (let i = 0; i < 60; i++) g.fillRect((i * 97 + 13) % w, (i * 53) % (V.gy * .7), 1.6, 1.6); g.fillStyle = '#f4ecd6'; g.beginPath(); g.arc(w * .8, h * .14, 22 * k, 0, TAU); g.fill(); }
+  else { D.glow(g, w * .82, h * .16, 90 * k, lg.heat ? '255,220,140' : '255,245,210', .7); g.fillStyle = lg.heat ? '#fff0b0' : '#fff8e0'; g.beginPath(); g.arc(w * .82, h * .16, 26 * k, 0, TAU); g.fill(); }
+  layerHills(g, w, h, G.x * .15, mixC(lg.far, nlg.far), 150, V.gy - 40 * k, 1); layerHills(g, w, h, G.x * .45, mixC(lg.hill, nlg.hill), 70, V.gy - 6 * k, 4);
+  /* 땅 · 길 */ g.fillStyle = mixC(lg.ground, nlg.ground); g.fillRect(0, V.gy, w, h - V.gy); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, V.gy, w, 5 * k); g.strokeStyle = 'rgba(80,50,20,.25)'; g.lineWidth = 2; for (let X = -((G.x * k) % (60 * k)); X < w; X += 60 * k) { g.beginPath(); g.moveTo(X, V.gy + 16 * k); g.lineTo(X + 26 * k, V.gy + 16 * k); g.moveTo(X + 30 * k, V.gy + 34 * k); g.lineTo(X + 52 * k, V.gy + 34 * k); g.stroke(); }
+  /* 길가 물건 */ for (const e of G.ents) { const X = sx(e.x); if (X < -400 || X > w + 400) continue; drawEnt(g, e, X, t); }
+  /* 전령 */ const bob = G.sp > 10 ? Math.abs(Math.sin(t * (G.sp / 26))) * 4 * k : 0, gy = V.gy - G.y * k;
+  if (P) { const ph = G.sp > 10 ? Math.floor(t * G.sp / 30) % 8 : 0, im = horseImg(G.rider, ph), W = 150 * k, H = W * 290 / 250; if (im.complete && im.naturalWidth) g.drawImage(im, V.rx - W * .55, gy - H * .69 - bob * .3 + 4 * k, W, H);
+    if (G.swap && G.swap.t < 1.4) { const a = 1 - G.swap.t / 1.4, im2 = horseImg(G.swap.from, 0); g.globalAlpha = a; if (im2.complete) g.drawImage(im2, V.rx - W * .55 - G.swap.t * 200 * k, gy - H * .69 + 4 * k, W, H); g.globalAlpha = 1; } }
+  else drawRunner(g, V.rx, gy - bob * .5, k, t);
+  if (G.gallop && G.stop <= 0) { g.fillStyle = 'rgba(200,170,120,.5)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(V.rx - (40 + i * 18 + (t * 300 % 18)) * k, V.gy - (4 + (i % 3) * 5) * k, (5 + i) * k, 0, TAU); g.fill(); } }
+  /* 넘기기 고리 */ const z = G.stop > 0 ? null : zoneOf(); if (z && z.k === 'hand') { const cx = V.rx + 40 * k, cy = gy - 120 * k, r0 = 26 * k, r = r0 + Math.max(0, z.d - HAND_AT) * .35 * k; g.strokeStyle = 'rgba(255,240,180,.95)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke(); g.fillStyle = '#f1e2bf'; g.strokeStyle = '#16274a'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r0, 0, TAU); g.fill(); g.stroke(); D.text(g, '문서', cx, cy + 1, {size: 13 * Math.max(.8, k), weight: 900, color: '#16274a'}); if (Math.abs(z.d - HAND_AT) < 32) { g.strokeStyle = '#ffe08a'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r0 + 6, 0, TAU); g.stroke(); } }
+  if (z && z.k === 'seal') { const cx = V.rx + 40 * k, cy = gy - 120 * k, p = 1 + Math.sin(t * 10) * .1; g.fillStyle = '#c0442e'; g.strokeStyle = '#16274a'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 24 * k * p, 0, TAU); g.fill(); g.stroke(); D.text(g, '봉인', cx, cy + 1, {size: 13 * Math.max(.8, k), weight: 900, color: '#fff3d6'}); }
+  if (z && z.k === 'drink') D.text(g, '샘물 — 눌러요!', V.rx + 40 * k, gy - 120 * k, {size: 15, weight: 900, color: '#e6fbff', stroke: '#16274a', strokeW: 4});
+  if (lg.night) { const vg = g.createRadialGradient(V.rx + 150 * k, V.gy - 40 * k, 60 * k, V.rx + 150 * k, V.gy - 40 * k, 520 * k); vg.addColorStop(0, 'rgba(8,12,30,0)'); vg.addColorStop(1, 'rgba(8,12,30,.85)'); g.fillStyle = vg; g.fillRect(0, 0, w, h); }
+  if (lg.snow) { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 90; i++) { const X = (i * 131 - t * 90 - G.x * .6) % w, Y = (i * 71 + t * 70) % h; g.fillRect((X + w) % w, Y, 2.4, 2.4); } }
+  if (lg.heat) { g.fillStyle = 'rgba(255,240,200,.08)'; for (let i = 0; i < 4; i++) g.fillRect(0, V.gy - 30 + Math.sin(t * 3 + i) * 3 - i * 6, w, 3); }
+  G.fx.forEach(f2 => { g.globalAlpha = 1 - f2.t / f2.life; D.text(g, f2.txt, V.rx + 30 * k, gy - 160 * k - f2.t * 30, {size: 18, weight: 900, color: f2.col, stroke: '#16274a', strokeW: 5}); g.globalAlpha = 1; }); };
+function drawRunner(g, x, y, k, t){ const run = G.sp > 10, ph = t * G.sp / 22, im = personImg(GREEK, 'g'), W = 70 * k, H = W * 262 / 200;
+  /* 다리: 직접 그림(옆으로 달리기) */ const hip = [x, y - 30 * k]; g.lineCap = 'round';
+  [[0, '#a8703f'], [Math.PI, '#d29a6a']].forEach(([o, c]) => { const a = run ? Math.sin(ph + o) * .8 : 0, kn = [hip[0] + Math.sin(a) * 18 * k, hip[1] + Math.cos(a) * 18 * k], b = a - (run ? .7 * Math.max(0, Math.sin(ph + o + 1.2)) + .2 : 0), ft = [kn[0] + Math.sin(b) * 17 * k, kn[1] + Math.cos(b) * 17 * k];
+    g.strokeStyle = '#2a1a12'; g.lineWidth = 11 * k; g.beginPath(); g.moveTo(...hip); g.lineTo(...kn); g.lineTo(...ft); g.stroke(); g.strokeStyle = c; g.lineWidth = 7 * k; g.beginPath(); g.moveTo(...hip); g.lineTo(...kn); g.lineTo(...ft); g.stroke(); g.fillStyle = '#a57a44'; g.beginPath(); g.ellipse(ft[0] + 4 * k, ft[1], 7 * k, 3.5 * k, 0, 0, TAU); g.fill(); });
+  if (im.complete && im.naturalWidth) { g.save(); g.translate(x, y - 26 * k); g.rotate(run ? .12 : 0); g.drawImage(im, 0, 0, 200, 205, -W / 2, -H * 205 / 262, W, H * 205 / 262); g.restore(); } }
+function drawEnt(g, e, X, t){ const k = V.k, gy = V.gy, ink = '#16274a';
+  if (e.k === 'rock') { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X, gy + 2, 26 * k, 6 * k, 0, 0, TAU); g.fill(); g.fillStyle = '#8a8478'; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(X - 24 * k, gy); g.lineTo(X - 18 * k, gy - 26 * k); g.lineTo(X + 4 * k, gy - 36 * k); g.lineTo(X + 22 * k, gy - 18 * k); g.lineTo(X + 24 * k, gy); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(X - 14 * k, gy - 24 * k); g.lineTo(X + 2 * k, gy - 32 * k); g.lineTo(X - 2 * k, gy - 20 * k); g.fill(); }
+  else if (e.k === 'log') { g.fillStyle = '#7a5434'; g.strokeStyle = ink; g.lineWidth = 3; D.rr(g, X - 34 * k, gy - 22 * k, 68 * k, 20 * k, 9 * k); g.fill(); g.stroke(); g.fillStyle = '#c9a070'; g.beginPath(); g.ellipse(X + 30 * k, gy - 12 * k, 6 * k, 9 * k, 0, 0, TAU); g.fill(); g.stroke(); }
+  else if (e.k === 'river') { const W = e.w * k; g.fillStyle = '#3a7ab0'; g.fillRect(X, gy - 2, W, (V.gy > 0 ? 200 : 0) * k + 400); g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 8; i++) g.fillRect(X + ((i * 53 + t * 40) % (e.w)) * k, gy + 10 * k + (i % 3) * 14 * k, 22 * k, 3); g.fillStyle = '#7a5434'; g.fillRect(X - 30 * k, gy - 6 * k, 40 * k, 8 * k); g.fillRect(X + W - 10 * k, gy - 6 * k, 40 * k, 8 * k);
+    const fx2 = G.ferry && G.ferry.e === e ? X + D.clamp(G.ferry.t / 1.1, 0, 1) * (W - 80 * k) : X + 10 * k; g.fillStyle = '#9a7048'; g.strokeStyle = ink; g.lineWidth = 2.5; g.fillRect(fx2, gy - 4 * k, 80 * k, 10 * k); g.strokeRect(fx2, gy - 4 * k, 80 * k, 10 * k); D.text(g, '나루', X + W / 2, gy + 60 * k, {size: 13, weight: 700, color: '#e6fbff', stroke: ink, strokeW: 3}); }
+  else if (e.k === 'gate') { [-1, 1].forEach(s2 => { g.fillStyle = '#b8a88a'; g.strokeStyle = ink; g.lineWidth = 3; g.fillRect(X + s2 * 50 * k - 18 * k, gy - 120 * k, 36 * k, 120 * k); g.strokeRect(X + s2 * 50 * k - 18 * k, gy - 120 * k, 36 * k, 120 * k); for (let q = 0; q < 3; q++) g.fillRect(X + s2 * 50 * k - 18 * k + q * 13 * k, gy - 130 * k, 9 * k, 10 * k); });
+    g.fillStyle = '#5fc0b8'; g.fillRect(X - 68 * k, gy - 100 * k, 136 * k, 14 * k); g.strokeRect(X - 68 * k, gy - 100 * k, 136 * k, 14 * k); const im = personImg(Object.assign({}, RIDER[1], {prop: 'spear', face: 'focus'}), 'guard'); if (im.complete) g.drawImage(im, X + 72 * k, gy - 74 * k, 56 * k, 73 * k); if (G.sealed.has(e)) D.text(g, '통과', X, gy - 140 * k, {size: 13, weight: 900, color: '#ffe08a', stroke: ink, strokeW: 3}); }
+  else if (e.k === 'stop' || e.k === 'leg') { if (e.k === 'leg') { g.fillStyle = '#e8dcc0'; g.strokeStyle = ink; g.lineWidth = 2.5; g.fillRect(X - 4 * k, gy - 60 * k, 8 * k, 60 * k); g.strokeRect(X - 4 * k, gy - 60 * k, 8 * k, 60 * k); D.text(g, G.L[e.leg + 1] ? G.L[e.leg + 1].from : '', X, gy - 72 * k, {size: 13, weight: 700, color: '#f4ecd6', stroke: ink, strokeW: 3}); return; }
+    const W = (e.small ? 150 : 210) * k, H2 = (e.small ? 70 : 92) * k, x0 = X + 30 * k; g.fillStyle = '#c9a878'; g.strokeStyle = ink; g.lineWidth = 3; g.fillRect(x0, gy - H2, W, H2); g.strokeRect(x0, gy - H2, W, H2); g.fillStyle = '#1f3f7a'; g.fillRect(x0, gy - H2, W, 10 * k); for (let q = 0; q < W / (16 * k); q++) { g.fillStyle = q % 2 ? '#5fc0b8' : '#e8b84a'; g.fillRect(x0 + q * 16 * k, gy - H2 + 10 * k, 16 * k, 6 * k); }
+    g.fillStyle = '#3a2414'; g.beginPath(); g.moveTo(x0 + W * .4, gy); g.lineTo(x0 + W * .4, gy - H2 * .55); g.quadraticCurveTo(x0 + W * .5, gy - H2 * .78, x0 + W * .6, gy - H2 * .55); g.lineTo(x0 + W * .6, gy); g.fill();
+    D.text(g, e.small ? '작은 역참' : `${G.L[e.leg + 1] ? G.L[e.leg + 1].from : ''} 역참`, x0 + W / 2, gy - H2 - 14 * k, {size: 13, weight: 900, color: '#f4ecd6', stroke: ink, strokeW: 3});
+    if (!G.handed.has(e)) { const d = e.x - G.x, rel = d < 320 ? Math.max(0, d - 60) * .55 : 0, ri = (G.rider + 1) % RIDER.length, im = horseImg(ri, Math.floor(t * 8) % 8), Wh = 130 * k, Hh = Wh * 290 / 250; if (im.complete) g.drawImage(im, X - 60 * k - rel * k * 0 + (d < 320 ? -(320 - d) * .0 : 0), gy - Hh * .69 + 4 * k, Wh, Hh); } }
+  else if (e.k === 'spring') { g.fillStyle = '#9aa0a8'; g.strokeStyle = ink; g.lineWidth = 3; D.rr(g, X - 30 * k, gy - 40 * k, 60 * k, 40 * k, 6 * k); g.fill(); g.stroke(); g.fillStyle = '#5fb8e0'; g.fillRect(X - 22 * k, gy - 30 * k, 44 * k, 10 * k); g.strokeStyle = '#8fd6f0'; g.lineWidth = 3; g.beginPath(); g.moveTo(X, gy - 44 * k); g.quadraticCurveTo(X + 10 * k, gy - 60 * k, X + 18 * k, gy - 34 * k); g.stroke(); D.text(g, '샘', X, gy - 64 * k, {size: 13, weight: 900, color: '#e6fbff', stroke: ink, strokeW: 3}); }
+  else if (e.k === 'end') { const P = G.mode === 'persia'; for (let q = 0; q < 14; q++) for (let r = 0; r < 12; r++) { g.fillStyle = (q + r) % 2 ? '#1f3f7a' : '#2f5a9a'; if (P && r === 5) g.fillStyle = q % 2 ? '#e8b84a' : '#5fc0b8'; if (!P) g.fillStyle = (q + r) % 2 ? '#c9b48a' : '#b8a078'; g.fillRect(X + q * 26 * k, V.gy - (r + 1) * 18 * k, 26 * k, 18 * k); }
+    g.strokeStyle = ink; g.lineWidth = 3; g.strokeRect(X, V.gy - 216 * k, 364 * k, 216 * k); D.text(g, P ? '수사' : '스파르타', X + 182 * k, V.gy - 236 * k, {size: 20, weight: 900, color: '#f4ecd6', stroke: ink, strokeW: 5}); } }
+app.onStart = o => newGame(o.mode || 'persia');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame(app.opts.mode || 'persia'); ev.hidden = true; app._ag = 1; } G.x = (t * 300) % (G.total - 1000); G.sp = 300; G.stop = 0; G.y = Math.max(0, Math.sin(t * 2.4) * 80); app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { app._ag = 0; newGame(app.opts.mode === 'greek' ? 'greek' : 'persia'); ev.hidden = true; G.pause = false; } };
+const actBtn = () => { const r = bAct.getBoundingClientRect(), s = app.stage.getBoundingClientRect(); return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top]; };
+const nextK = k => G.ents.find(e => e.x > G.x && e.k === k && !e.done);
+app.demo = [
+  {say: '말은 저절로 달려요. 바위가 다가오면 <b>뛰기</b>(화면 누르기 · 스페이스)!', until: () => { const e = nextK('rock') || nextK('log'); return e && e.x - G.x < 170; }, wait: 0},
+  {say: '말은 저절로 달려요. 바위가 다가오면 <b>뛰기</b>(화면 누르기 · 스페이스)!', click: '#rrAct', wait: 1400},
+  {say: '<b>전속력</b>을 누른 채로 있으면 빨라지지만 말의 힘이 빨리 줄어요.', do: () => hold(true), wait: 2200},
+  {say: '역참이 보이면 고리가 줄어들어요. <b>문서에 딱 겹칠 때</b> 누르면 완벽한 넘기기!', do: () => hold(false), until: () => { const z = zoneOf(); return z && z.k === 'hand' && Math.abs(z.d - HAND_AT) < 20; }, wait: 0},
+  {say: '역참이 보이면 고리가 줄어들어요. <b>문서에 딱 겹칠 때</b> 누르면 완벽한 넘기기!', click: '#rrAct', wait: 2000},
+  {say: '새 전령 · 새 말로 힘이 가득! 관문에서는 <b>봉인</b>, 나루 앞에서는 천천히. 8일 안에 수사까지!', wait: 2600}];
+window.__rr = {get G(){ return G; }, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, act, hold, zoneOf, HAND_AT, ok: () => { const b = document.querySelector('#rrOk'); if (b) b.click(); }};   /* 점검용 */
+</script>
+</body>
+</html>

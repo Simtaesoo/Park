@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 아시아 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u2">← 사회(지리 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>아시아 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"region": {"name": "다섯 지역", "q": "도시를 알맞은 지역으로 보내자.", "bins": [["동아시아", ""], ["동남아시아", ""], ["남부아시아", ""], ["서남아시아", ""], ["중앙아시아", ""]], "cards": [["베이징", 0], ["도쿄", 0], ["방콕", 1], ["자카르타", 1], ["마닐라", 1], ["델리", 2], ["뭄바이", 2], ["리야드", 3], ["두바이", 3], ["아스타나", 4], ["타슈켄트", 4]]}, "faith": {"name": "종교 경관", "q": "경관 · 생활을 알맞은 종교로 보내자.", "bins": [["힌두교", ""], ["불교", ""], ["이슬람교", ""], ["크리스트교", ""]], "cards": [["바라나시의 가트", 0], ["디파발리", 0], ["쉐다곤 파고다", 1], ["탁발", 1], ["모스크", 2], ["라마단", 2], ["할랄", 2], ["산토니뇨 성당", 3], ["시눌로그 축제", 3]]}, "people": {"name": "인구와 산업", "q": "카드를 알맞은 상자로 보내자.", "bins": [["젊은 인구", ""], ["고령화", ""], ["자원 · 노동 집약", ""], ["첨단 · 문화", ""]], "cards": [["인도의 인구 피라미드", 0], ["필리핀의 인구 피라미드", 0], ["일본의 인구 피라미드", 1], ["합계 출산율 0.72명", 1], ["페르시아만의 석유", 2], ["방글라데시 의류 공장", 2], ["타이완 반도체", 3], ["일본 애니메이션", 3]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원운동 카트 그랑프리 · 고3 역학과 에너지 평면 운동</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/vendor/three.min.js"></script>
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학01-03] 물체에 작용하는 힘의 방향에 따라 물체의 운동 방향이 변할 수 있음을 원운동 등 다양한 예를 들어 설명할 수 있다.
+     카트 레이싱(2026-11-02, 선생님: "카트라이더처럼"): 규칙 = 원운동의 원리.
+     곡선을 돌려면 안쪽으로 향하는 구심력 mv²/r 이 필요하고, 카트에서는 타이어와 노면의 마찰력이 그 힘이다(최대 μmg).
+     필요한 구심 가속도 v²/r 이 μg 보다 크면 마찰력이 모자라 바깥으로 미끄러진다 → 화면 아래 막대.
+     모의 값: 아스팔트 μ 1.0, 눈길 μ 0.5, 얼음 구간 μ 0.3, 최고 속력 100 km/h, 추진 발판 +8 m/s. 카트 크기·트랙은 모의.
+     모형 한계: 카트를 질점으로 보고 공기 저항·기울어진 도로(뱅크)를 무시했다. 마찰 계수와 속력은 모의값이다. -->
+<script>
+const app = AppKit({
+  id: 'kart', title: '원운동 카트 그랑프리', unit: '역학과 에너지 · 01 평면 운동', back: '../../index.html#m', sim: 'sim.html#circ', dark: true, theme: 'pit', immersive: true,
+  intro: {mascot: {shape: 'blob', color: '#e85a4f', face: 'cool', prop: 'helmet'}, symbols: ['v²/r', 'μg', 'F', '🏁', 'r', '√'], say: ['안녕! 나는 카트 레이서 레디야.\n곡선을 빨리 도는 비밀, 알고 싶지?', '곡선을 돌 때는 안쪽으로 당기는 힘이 필요해.\n그 힘이 모자라면… 쭉 미끄러진다고!']},
+  modes: [{key: 'gp', icon: '🏁', name: '그랑프리', desc: '상대 카트 셋과 두 바퀴 경주'}, {key: 'ta', icon: '⏱', name: '타임 어택', desc: '혼자 두 바퀴, 내 최고 기록 깨기'}, {key: 'drift', icon: '🌀', name: '코너 마스터', desc: '곡선마다 √(μgr)에 가깝게, 미끄러지지 않게'}],
+  lead: '세 대의 상대 카트와 트랙 두 바퀴를 겨뤄요. 곡선을 돌 때는 <b>안쪽으로 향하는 힘(구심력)</b>이 필요하고, 카트에서는 <b>타이어의 마찰력</b>이 그 힘이에요. 너무 빠르면 마찰력이 모자라 바깥으로 미끄러져요!',
+  howto: ['<b>↑</b> 가속, <b>↓</b>·스페이스 브레이크, <b>← →</b> 방향. 휴대폰은 저절로 가속하고 화면 <b>왼쪽·오른쪽</b>을 누르면 방향, <b>가운데</b>는 브레이크.', '아래 <b>구심력 막대</b>가 빨간 선(최대 마찰력)을 넘으면 미끄러져요. 반지름이 작은 곡선·얼음 구간 앞에서는 속력을 줄이세요.', '노란 <b>추진 발판</b>을 밟으면 짧은 시간 큰 힘을 받아 빨라져요. 두 바퀴를 먼저 도는 사람이 우승!'],
+  options: [{key: 'surf', label: '노면', choices: [['dry', '맑은 날 (μ 1.0)'], ['snow', '눈길 (μ 0.5)']], def: 'dry'}, {key: 'players', label: '인원', choices: [[1, '1명'], [2, '2모둠'], [3, '3모둠'], [4, '4모둠']], def: 1}],
+  recap: '<b>등속 원운동</b>: 속력이 같아도 운동 방향이 계속 바뀌므로 가속도가 있다. 이 가속도는 원의 중심을 향하고 크기는 v²/r, 이를 만드는 힘이 <b>구심력</b> F = mv²/r 이다. 카트가 곡선을 도는 구심력은 타이어와 노면 사이의 <b>마찰력</b>이며 최대 μmg 이다. 그래서 돌 수 있는 최고 속력은 v = √(μgr): 반지름이 작을수록, 노면이 미끄러울수록(μ가 작을수록) 느려야 한다. 이보다 빠르면 마찰력이 모자라 바깥으로 미끄러진다 — 원심력이라는 힘이 밀어내는 것이 아니라 <b>구심력이 모자란 것</b>이다.',
+  startLabel: '출발선으로'
+});
+const {S, sfx, toast} = app, D = Draw, T = window.THREE, G0 = 9.8, VMAX = 28, HW = 7;
+let LAPS = 2;
+/* 트랙: 닫힌 곡선(미터). 직선·완만한 곡선·머리핀·S자 */
+const CP = [[0, 0], [110, 0], [160, 25], [168, 80], [138, 112], [98, 100], [80, 66], [44, 70], [16, 112], [-46, 120], [-92, 88], [-86, 36], [-46, 12]];
+const curve = T ? new T.CatmullRomCurve3(CP.map(([x, z]) => new T.Vector3(x, 0, z)), true, 'centripetal') : null;
+const NS = 900, P = curve ? curve.getSpacedPoints(NS).slice(0, NS).map(v => [v.x, v.z]) : [];
+const segLen = P.length ? (() => { let L = 0; for (let i = 0; i < NS; i++) { const a = P[i], b = P[(i + 1) % NS]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); } return L / NS; })() : 1;
+const TRACK_LEN = segLen * NS;
+const RAD = P.map((_, i) => { const a = P[(i - 10 + NS) % NS], b = P[i], c = P[(i + 10) % NS], ab = Math.hypot(b[0] - a[0], b[1] - a[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]), ca = Math.hypot(a[0] - c[0], a[1] - c[1]), cr = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); return cr < 1e-6 ? 1e4 : ab * bc * ca / (2 * cr); });
+const ICE = [Math.round(NS * .555), Math.round(NS * .62)];   // 얼음 구간(머리핀 뒤 S자)
+const BOOST = [Math.round(NS * .05), Math.round(NS * .44), Math.round(NS * .87)];
+const isIce = i => i >= ICE[0] && i <= ICE[1];
+let MU = 1;
+/* 코너 마스터: 반지름 40 m 보다 작은 곡선 구간들 */
+const CURVES = (() => { const out = []; let a = -1; for (let i = 0; i < NS; i++) { const c = RAD[i] < 40; if (c && a < 0) a = i; if (!c && a >= 0) { if (i - a > 12) out.push([a, i - 1]); a = -1; } } return out; })();
+const muAt = i => isIce(i) ? .3 : MU;
+/* 상대 카트용 속력 계획: 곡선마다 √(μgr) 이하, 앞에서 미리 감속(8 m/s²)·가속(5 m/s²) */
+let PLAN = [];
+function plan(){ const v = P.map((_, i) => Math.min(VMAX, Math.sqrt(muAt(i) * G0 * RAD[i]) * .97));
+  for (let k = 0; k < 3; k++) for (let i = NS - 1; i >= 0; i--) { const j = (i + 1) % NS; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * 8 * segLen)); }
+  for (let k = 0; k < 3; k++) for (let i = 0; i < NS; i++) { const j = (i + 1) % NS; v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * 5 * segLen)); }
+  PLAN = v; }
+function nearest(x, z, hint){ let bi = hint, bd = 1e9; for (let k = -60; k <= 60; k++) { const i = (hint + k + NS) % NS, d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; }
+function lateral(i, x, z){ const a = P[i], b = P[(i + 1) % NS], tx = b[0] - a[0], tz = b[1] - a[1], L = Math.hypot(tx, tz); return ((x - a[0]) * -tz + (z - a[1]) * tx) / L; }
+const heading = i => { const a = P[(i - 2 + NS) % NS], b = P[(i + 2) % NS]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+
+/* ---------- 3D 장면 ---------- */
+let R3 = null;
+function build3D(){ if (R3 || !T) return; const glc = document.createElement('canvas'); app.stage.insertBefore(glc, S.cv);
+  let renderer; try { renderer = new T.WebGLRenderer({canvas: glc, antialias: true}); } catch (e) { toast('이 기기에서는 3D 화면을 열 수 없어요', 'bad'); return; }
+  const scene = new T.Scene(), sky = MU < 1 ? 0xdfe8ef : 0x9fd3f0; scene.background = new T.Color(sky); scene.fog = new T.Fog(sky, 80, 260);
+  const cam = new T.PerspectiveCamera(62, 1, .3, 600);
+  scene.add(new T.HemisphereLight(0xffffff, 0x557755, 1.1)); const sun = new T.DirectionalLight(0xffffff, 1.2); sun.position.set(60, 120, 40); scene.add(sun);
+  const ground = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshLambertMaterial({color: MU < 1 ? 0xf2f5f7 : 0x6fae5a})); ground.rotation.x = -Math.PI / 2; ground.position.set(40, -.02, 60); scene.add(ground);
+  const ribbon = (w0, w1, y, colorAt) => { const pos = [], col = [], idx = []; for (let i = 0; i <= NS; i++) { const k = i % NS, h = heading(k), nx = -Math.sin(h), nz = Math.cos(h), [x, z] = P[k], c = new T.Color(colorAt(k)); pos.push(x + nx * w0, y, z + nz * w0, x + nx * w1, y, z + nz * w1); col.push(c.r, c.g, c.b, c.r, c.g, c.b); if (i < NS) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const gm = new T.BufferGeometry(); gm.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gm.setAttribute('color', new T.Float32BufferAttribute(col, 3)); gm.setIndex(idx); gm.computeVertexNormals(); const m = new T.Mesh(gm, new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide})); scene.add(m); return m; };
+  ribbon(-HW, HW, 0, k => isIce(k) ? 0xbfe6f7 : (k < 6 ? (Math.floor(k) % 2 ? 0x222222 : 0xffffff) : 0x55595f));
+  ribbon(HW, HW + 1.2, .01, k => Math.floor(k / 4) % 2 ? 0xd8392b : 0xffffff); ribbon(-HW - 1.2, -HW, .01, k => Math.floor(k / 4) % 2 ? 0xd8392b : 0xffffff);
+  ribbon(-.25, .25, .015, k => Math.floor(k / 3) % 3 ? 0x55595f : 0xe9e9e9);
+  BOOST.forEach(b => { for (let k = 0; k < 6; k++) { const i = (b + k) % NS, h = heading(i), m = new T.Mesh(new T.PlaneGeometry(2.4, 6), new T.MeshBasicMaterial({color: k % 2 ? 0xffd23f : 0xffb000})); m.rotation.x = -Math.PI / 2; m.rotation.z = -h + Math.PI / 2; m.position.set(P[i][0], .03, P[i][1]); scene.add(m); } });
+  /* 출발 아치 */ { const h = heading(0), nx = -Math.sin(h), nz = Math.cos(h), mat = new T.MeshLambertMaterial({color: 0xe04f3f}); [-1, 1].forEach(sg => { const p = new T.Mesh(new T.BoxGeometry(.8, 7, .8), mat); p.position.set(P[0][0] + nx * sg * (HW + 1.5), 3.5, P[0][1] + nz * sg * (HW + 1.5)); scene.add(p); }); const top = new T.Mesh(new T.BoxGeometry(.9, 1.4, 2 * HW + 4), mat); top.position.set(P[0][0], 7, P[0][1]); top.rotation.y = -h; scene.add(top); }
+  /* 나무·고깔 */ const rnd = D.rng(7), trunk = new T.MeshLambertMaterial({color: 0x7a5a3a}), leaf = new T.MeshLambertMaterial({color: MU < 1 ? 0xe7eef2 : 0x3f8a4a});
+  for (let n = 0; n < 160; n++) { const x = -140 + rnd() * 340, z = -70 + rnd() * 260; let d = 1e9; for (let i = 0; i < NS; i += 6) d = Math.min(d, Math.hypot(P[i][0] - x, P[i][1] - z)); if (d < HW + 6) continue; const t = new T.Mesh(new T.CylinderGeometry(.4, .5, 2.4, 6), trunk); t.position.set(x, 1.2, z); scene.add(t); const c = new T.Mesh(new T.ConeGeometry(2 + rnd() * 1.4, 5 + rnd() * 3, 7), leaf); c.position.set(x, 5, z); scene.add(c); }
+  for (let i = 0; i < NS; i += 15) if (RAD[i] < 35) { const h = heading(i), nx = -Math.sin(h), nz = Math.cos(h), side = lateral(i, P[i][0] + 1, P[i][1]) > 0 ? 1 : -1; [1, -1].forEach(sg => { const c = new T.Mesh(new T.ConeGeometry(.45, 1.1, 8), new T.MeshLambertMaterial({color: 0xff7a1a})); c.position.set(P[i][0] + nx * sg * (HW + 2.2), .55, P[i][1] + nz * sg * (HW + 2.2)); scene.add(c); }); }
+  /* 카트와 운전자(2026-11-02 다시 만듦): 앞이 +x, 오른쪽이 +z. 머리가 큰 귀여운 비율(카트 게임 캐릭터), 얼굴·헬멧·바이저·팔·장갑·핸들·다리·신발,
+     차체는 바닥판·옆 포드·코·번호판·앞뒤 범퍼·엔진·배기관·뒷날개·브레이크등, 바퀴는 타이어·휠 살·허브로 굴러가고 앞바퀴는 조향을 따라 꺾인다. 바닥에 그림자. */
+  const MAT = (c, o) => new T.MeshPhongMaterial(Object.assign({color: c, shininess: 40}, o || {}));
+  const between = (a, b, r, mat) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), L = d.length(), m = new T.Mesh(new T.CapsuleGeometry(r, Math.max(.01, L - 2 * r), 4, 10), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return m; };
+  const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = T.SRGBColorSpace; return t; };
+  const shadowTex = tex(128, 128, (q, w) => { const gr = q.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, w); });
+  const mkKart = (color, o) => { o = o || {}; const g = new T.Group(), P2 = {spinF: [], spinR: [], pivots: [], spin: 0},
+      paint = MAT(color, {shininess: 90, specular: 0x666666}), dark = MAT(0x1d2026), metal = MAT(0xc9ced6, {shininess: 120, specular: 0xffffff}), skin = MAT(0xf6d2b4, {shininess: 10}), suit = MAT(o.suit || color), white = MAT(0xffffff), black = MAT(0x111111, {shininess: 80});
+    const sh = new T.Mesh(new T.PlaneGeometry(4.2, 2.6), new T.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false})); sh.rotation.x = -Math.PI / 2; sh.position.y = .03; g.add(sh);
+    const floor = new T.Mesh(new T.BoxGeometry(2.7, .1, 1.3), dark); floor.position.y = .32; g.add(floor);
+    [-1, 1].forEach(sd => { const pod = new T.Mesh(new T.CapsuleGeometry(.2, 1.05, 4, 12), paint); pod.rotation.z = Math.PI / 2; pod.position.set(.05, .48, sd * .7); g.add(pod); const st2 = new T.Mesh(new T.BoxGeometry(1, .05, .02), white); st2.position.set(.05, .56, sd * .91); g.add(st2); });
+    const nose = new T.Mesh(new T.BoxGeometry(.75, .28, 1.05), paint); nose.position.set(1.28, .46, 0); nose.rotation.z = -.12; g.add(nose);
+    const plate = new T.Mesh(new T.PlaneGeometry(.5, .3), new T.MeshBasicMaterial({map: tex(128, 80, (q, w, h) => { q.fillStyle = '#fff'; q.beginPath(); q.roundRect ? q.roundRect(4, 4, w - 8, h - 8, 14) : q.rect(4, 4, w - 8, h - 8); q.fill(); q.fillStyle = '#111'; q.font = '900 56px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(o.num || 1), w / 2, h / 2 + 3); })}));
+    plate.position.set(1.665, .5, 0); plate.rotation.y = Math.PI / 2; plate.rotation.x = -.12; g.add(plate);
+    [[1.72, .36], [-1.5, .4]].forEach(([x, y]) => { const b = new T.Mesh(new T.CylinderGeometry(.05, .05, 1.45, 10), metal); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0); g.add(b); });
+    const eng = new T.Mesh(new T.BoxGeometry(.5, .38, .42), metal); eng.position.set(-1.0, .6, -.36); g.add(eng); const fin = new T.Mesh(new T.BoxGeometry(.46, .04, .44), dark); fin.position.set(-1.0, .82, -.36); g.add(fin);
+    const pipe = new T.Mesh(new T.CylinderGeometry(.07, .09, .6, 12), metal); pipe.rotation.z = Math.PI / 2; pipe.position.set(-1.45, .7, -.36); g.add(pipe);
+    const flame = new T.Mesh(new T.ConeGeometry(.16, .9, 12), new T.MeshBasicMaterial({color: 0xffa531, transparent: true, opacity: .85})); flame.rotation.z = Math.PI / 2; flame.position.set(-2.0, .7, -.36); flame.visible = false; g.add(flame); P2.flame = flame;
+    const wing = new T.Mesh(new T.BoxGeometry(.32, .05, 1.35), paint); wing.position.set(-1.38, 1.18, 0); wing.rotation.z = .12; g.add(wing); [-1, 1].forEach(sd => { const post = new T.Mesh(new T.BoxGeometry(.05, .5, .05), dark); post.position.set(-1.36, .93, sd * .45); g.add(post); });
+    const bl = MAT(0x5a0f0f, {emissive: 0x000000}); [-1, 1].forEach(sd => { const l = new T.Mesh(new T.BoxGeometry(.03, .06, .22), bl); l.position.set(-1.55, 1.16, sd * .45); g.add(l); }); P2.brake = bl;
+    /* 바퀴: 피벗(조향) → 회전체(구름) → 타이어·휠 살·허브 */
+    [[.95, .78, .3, .26, true], [.95, -.78, .3, .26, true], [-.92, .8, .34, .34, false], [-.92, -.8, .34, .34, false]].forEach(([x, z, r, w, front]) => { const pv = new T.Group(); pv.position.set(x, r, z); const sp = new T.Group(); pv.add(sp);
+      const tire = new T.Mesh(new T.CylinderGeometry(r, r, w, 20), black); tire.rotation.x = Math.PI / 2; sp.add(tire); const rim = new T.Mesh(new T.CylinderGeometry(r * .6, r * .6, w + .01, 16), metal); rim.rotation.x = Math.PI / 2; sp.add(rim);
+      for (let k = 0; k < 5; k++) { const s = new T.Mesh(new T.BoxGeometry(r * 1.1, .05, .02), dark); s.rotation.z = k * Math.PI / 5; s.position.z = Math.sign(z) * (w / 2 + .012); sp.add(s); }
+      const hub = new T.Mesh(new T.CylinderGeometry(.06, .06, w + .04, 10), MAT(color)); hub.rotation.x = Math.PI / 2; sp.add(hub); g.add(pv); (front ? P2.spinF : P2.spinR).push(sp); if (front) P2.pivots.push(pv); });
+    /* 운전자 */ const seat = new T.Mesh(new T.CapsuleGeometry(.3, .35, 4, 12), dark); seat.position.set(-.55, .78, 0); seat.rotation.z = .35; g.add(seat);
+    const drv = new T.Group(); g.add(drv); P2.drv = drv;
+    [-1, 1].forEach(sd => { drv.add(between([-.3, .62, sd * .17], [.75, .5, sd * .2], .11, suit)); const shoe = new T.Mesh(new T.CapsuleGeometry(.1, .14, 4, 8), white); shoe.rotation.z = Math.PI / 2; shoe.position.set(.88, .5, sd * .2); drv.add(shoe); });
+    const torso = new T.Mesh(new T.CapsuleGeometry(.27, .38, 6, 14), suit); torso.position.set(-.38, 1.12, 0); torso.rotation.z = .3; drv.add(torso);
+    const zip = new T.Mesh(new T.BoxGeometry(.02, .45, .08), white); zip.position.set(-.15, 1.15, 0); zip.rotation.z = .3; drv.add(zip);
+    const wheelG = new T.Group(); wheelG.position.set(.32, 1.0, 0); wheelG.rotation.z = .55; drv.add(wheelG); P2.wheel = wheelG;
+    const sw = new T.Mesh(new T.TorusGeometry(.2, .035, 8, 24), black); sw.rotation.y = Math.PI / 2; wheelG.add(sw); const sb = new T.Mesh(new T.BoxGeometry(.02, .04, .36), black); wheelG.add(sb);
+    const col = between([.32, 1.0, 0], [.75, .62, 0], .03, metal); drv.add(col);
+    [-1, 1].forEach(sd => { drv.add(between([-.32, 1.38, sd * .27], [-.02, 1.12, sd * .3], .085, suit)); drv.add(between([-.02, 1.12, sd * .3], [.3, 1.02, sd * .19], .08, suit)); const glove = new T.Mesh(new T.SphereGeometry(.1, 12, 10), white); glove.position.set(.31, 1.02, sd * .19); drv.add(glove); });
+    const head = new T.Group(); head.position.set(-.3, 1.85, 0); drv.add(head); P2.head = head;
+    /* 얼굴: 마스코트와 같은 그림체를 캔버스에 그려 구에 입힌다(앞 = 구의 u 0.5) — 반짝이는 큰 눈·눈썹·볼터치·웃는 입 */
+    const faceTex = tex(1024, 512, (q, w, h) => { q.fillStyle = '#f6d2b4'; q.fillRect(0, 0, w, h); const cx = w / 2, cy = h * .52;
+      const sh = q.createRadialGradient(cx, cy - 40, 20, cx, cy, 300); sh.addColorStop(0, 'rgba(255,240,225,.6)'); sh.addColorStop(1, 'rgba(200,140,110,.25)'); q.fillStyle = sh; q.fillRect(0, 0, w, h);
+      [-1, 1].forEach(sd => { const ex = cx + sd * 50, ey = cy - 6; q.fillStyle = '#2a1a12'; q.beginPath(); q.ellipse(ex, ey, 20, 36, 0, 0, 7); q.fill(); q.fillStyle = 'rgba(110,70,50,.6)'; q.beginPath(); q.ellipse(ex, ey + 14, 14, 14, 0, 0, 7); q.fill();
+        q.fillStyle = '#fff'; q.beginPath(); q.arc(ex + 7, ey - 14, 9, 0, 7); q.fill(); q.beginPath(); q.arc(ex - 7, ey + 14, 4, 0, 7); q.fill();
+        q.strokeStyle = '#4a2f22'; q.lineWidth = 8; q.lineCap = 'round'; q.beginPath(); q.moveTo(ex - 22, ey - 52); q.quadraticCurveTo(ex, ey - 64, ex + 22, ey - 54); q.stroke();
+        q.fillStyle = 'rgba(255,127,138,.5)'; q.beginPath(); q.ellipse(cx + sd * 92, cy + 40, 26, 15, 0, 0, 7); q.fill(); });
+      q.fillStyle = '#7a2b2b'; q.beginPath(); q.moveTo(cx - 30, cy + 46); q.quadraticCurveTo(cx, cy + 92, cx + 30, cy + 46); q.closePath(); q.fill(); q.fillStyle = '#ff7d8a'; q.beginPath(); q.ellipse(cx, cy + 68, 14, 8, 0, 0, 7); q.fill(); });
+    const face = new T.Mesh(new T.SphereGeometry(.4, 40, 28), new T.MeshPhongMaterial({map: faceTex, shininess: 12})); face.rotation.y = 0; head.add(face);
+    /* 헬멧: 정수리 덮개 + 얼굴 쪽(+x, three.js 구의 φ = π)만 열린 옆·뒤 껍데기 */
+    const hm = MAT(o.helmet || 0xffffff, {shininess: 140, specular: 0xffffff, side: T.DoubleSide});
+    head.add(new T.Mesh(new T.SphereGeometry(.46, 28, 10, 0, Math.PI * 2, 0, Math.PI * .3), hm));
+    head.add(new T.Mesh(new T.SphereGeometry(.46, 28, 14, Math.PI * 1.3, Math.PI * 1.4, Math.PI * .3, Math.PI * .48), hm));
+    head.add(new T.Mesh(new T.SphereGeometry(.468, 28, 3, Math.PI * 1.3, Math.PI * 1.4, Math.PI * .34, Math.PI * .08), MAT(color, {side: T.DoubleSide})));   /* 헬멧 띠(옆·뒤만) */
+    const visor = new T.Mesh(new T.SphereGeometry(.485, 24, 8, Math.PI * .7, Math.PI * .6, Math.PI * .1, Math.PI * .1), new T.MeshPhongMaterial({color: 0x9ad8ff, transparent: true, opacity: .45, shininess: 160, side: T.DoubleSide})); head.add(visor);
+    if (o.name) { const sp2 = new T.Sprite(new T.SpriteMaterial({map: tex(256, 72, (q, w, h) => { q.fillStyle = 'rgba(16,24,40,.85)'; q.beginPath(); q.roundRect ? q.roundRect(2, 2, w - 4, h - 4, 30) : q.rect(2, 2, w - 4, h - 4); q.fill(); q.fillStyle = '#' + color.toString(16).padStart(6, '0'); q.beginPath(); q.arc(36, h / 2, 14, 0, 7); q.fill(); q.fillStyle = '#fff'; q.font = '700 34px sans-serif'; q.textBaseline = 'middle'; q.fillText(o.name, 62, h / 2 + 2); }), depthTest: false})); sp2.scale.set(2.4, .68, 1); sp2.position.set(0, 3.0, 0); g.add(sp2); }
+    g.userData = P2; scene.add(g); return g; };
+  const puffs = Array.from({length: 24}, () => { const m = new T.Mesh(new T.SphereGeometry(.5, 6, 5), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0})); scene.add(m); return {m, life: 0}; });
+  R3 = {renderer, scene, cam, glc, mkKart, puffs, pi: 0, karts: []};
+}
+
+/* ---------- 경기 ---------- */
+let me, rivals, phase, cd, raceT, ctl = {l: false, r: false, up: false, dn: false}, touch = {on: false, side: null}, auto = false, tooFast = false, stats, flash = '', flashT = 0;
+const RIV = [['파랑', 0x2e86c1, .9, -3, 0xffd34d], ['초록', 0x27ae60, .94, 3, 0xffffff], ['보라', 0x8e44ad, .86, 0, 0xff8fb1]];
+function newRace(){ MU = app.opts.surf === 'snow' ? .5 : 1; plan();
+  if (R3 && R3.mu !== MU) { R3.glc.remove(); R3 = null; } build3D(); if (!R3) return; R3.mu = MU; R3.karts.forEach(k => R3.scene.remove(k)); R3.karts = [];
+  const h0 = heading(NS - 8);
+  me = {x: P[NS - 8][0] - Math.sin(h0) * 2, z: P[NS - 8][1] + Math.cos(h0) * 2, th: h0, ph: h0, v: 0, st: 0, i: NS - 8, prog: -8 * segLen, lapT: [], lap0: 0, g: R3.mkKart(0xe04f3f, {num: 1, helmet: 0xffffff}), slide: false};
+  LAPS = app.opts.mode === 'drift' ? 1 : 2; me.cv = null; me.cScore = [];
+  rivals = app.opts.mode !== 'gp' ? [] : RIV.map(([n, c, sk, off, hc], k) => ({n, sk, off, s: -(14 + k * 7) * segLen, v: 0, g: R3.mkKart(c, {num: k + 2, helmet: hc, name: n}), done: false, t: 0, h: 0}));
+  R3.karts = [me.g, ...rivals.map(r => r.g)]; phase = 'count'; cd = 3; raceT = 0; stats = {slides: 0, maxAc: 0, boosts: 0}; flash = ''; }
+app.onStart = () => { app.ui = {p: app.panel('이번 경기'), f: app.panel('구심력 계산', '<p class="note-c">곡선에 들어가 보세요.</p>')}; app.ui.p.className = 'mission'; newRace(); };
+app.onDemo = on => { auto = on; tooFast = false; };
+const keyMap = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'dn', KeyS: 'dn', Space: 'dn'};
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || !keyMap[e.code]) return; ctl[keyMap[e.code]] = true; touch.on = false; e.preventDefault(); });
+addEventListener('keyup', e => { if (keyMap[e.code]) ctl[keyMap[e.code]] = false; });
+const tside = x => x < S.w * .35 ? 'l' : x > S.w * .65 ? 'r' : 'dn';
+app.pointer({down(x){ touch.on = true; touch.side = tside(x); }, move(x, y, dn){ if (dn) touch.side = tside(x); }, up(){ touch.side = null; }});
+
+function stepMe(dt){ const i = me.i, mu = muAt(i), off = Math.abs(lateral(i, me.x, me.z)) > HW + 1.2;
+  let steer = 0, gas = false, brake = false;
+  if (auto) { const look = (i + Math.round(9 / segLen)) % NS, tx = P[look][0], tz = P[look][1], want = Math.atan2(tz - me.z, tx - me.x); let d = want - me.th; d = Math.atan2(Math.sin(d), Math.cos(d)); steer = D.clamp(d * 2.6, -1, 1); const tv = PLAN[(i + 6) % NS] * (tooFast ? 1.6 : .95); gas = me.v < tv; brake = me.v > tv + 2; }
+  else { steer = (ctl.l || touch.side === 'l' ? -1 : 0) + (ctl.r || touch.side === 'r' ? 1 : 0); gas = ctl.up || (touch.on && touch.side !== 'dn'); brake = ctl.dn || touch.side === 'dn'; }
+  me.st += (steer - me.st) * Math.min(1, dt * 8);
+  const vcap = off ? 9 : VMAX; let a = 0; if (brake) a = -9; else if (gas) a = me.v < vcap ? 7 * (1 - me.v / (vcap + 6)) : -3; else a = -1.2; if (off && me.v > vcap) a = -10;
+  me.v = Math.max(0, me.v + a * dt);
+  /* 원운동: 조향으로 원하는 회전 반지름 r = 1.6 m / tan(δ), 필요한 구심 가속도 v²/r 와 최대 마찰 μg 비교 */
+  const del = me.st * .42 / (1 + me.v / 22), wantW = me.v * Math.tan(del) / 1.6, need = Math.abs(me.v * wantW), amax = mu * G0;
+  let w = wantW; me.slide = need > amax && me.v > 4; if (me.slide) { w = Math.sign(wantW) * amax / me.v; me.v = Math.max(0, me.v - 4 * dt); stats.slides += dt; }
+  me.need = need; me.amax = amax; stats.maxAc = Math.max(stats.maxAc, Math.min(need, amax));
+  me.th += wantW * dt * (me.slide ? 1.25 : 1); me.ph += w * dt; let dd = me.th - me.ph; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); if (!me.slide) me.ph += dd * Math.min(1, dt * 6); else me.th = me.ph + D.clamp(dd, -.7, .7);
+  me.x += Math.cos(me.ph) * me.v * dt; me.z += Math.sin(me.ph) * me.v * dt;
+  const ni = nearest(me.x, me.z, me.i); let di = ni - me.i; if (di < -NS / 2) di += NS; if (di > NS / 2) di -= NS; me.prog += di * segLen; me.i = ni;
+  if (app.opts.mode === 'drift') { const ci = CURVES.findIndex(([a, b]) => ni >= a && ni <= b);
+    if (ci >= 0) { if (!me.cv || me.cv.i !== ci) me.cv = {i: ci, maxV: 0, slid: false, lim: Math.min(...RAD.slice(CURVES[ci][0], CURVES[ci][1] + 1).map((r, k) => Math.sqrt(muAt(CURVES[ci][0] + k) * G0 * r)))}; me.cv.maxV = Math.max(me.cv.maxV, me.v); if (me.slide) me.cv.slid = true; }
+    else if (me.cv) { const f = me.cv.maxV / me.cv.lim, pts = me.cv.slid ? 10 : f >= .85 ? 100 : f >= .7 ? 60 : 30; me.cScore.push(pts); app.addScore(pts); flash = me.cv.slid ? `미끄러짐! +${pts}` : `${pts === 100 ? '완벽 코너링' : '안전 코너링'} ${(me.cv.maxV * 3.6).toFixed(0)} / 한계 ${(me.cv.lim * 3.6).toFixed(0)} km/h +${pts}`; flashT = 2; pts === 100 ? sfx.ok() : sfx.tick(); me.cv = null; } }
+  if (BOOST.some(b => ((ni - b + NS) % NS) < 6) && !me.boosted) { me.boosted = true; me.v = Math.min(36, me.v + 8); stats.boosts++; sfx.zap(); flash = '추진 발판! 짧은 시간 큰 힘 → 속력 +29 km/h'; flashT = 1.6; } if (!BOOST.some(b => ((ni - b + NS) % NS) < 10)) me.boosted = false;
+  if (Math.abs(lateral(ni, me.x, me.z)) > HW + 18) { const h = heading(ni); me.x = P[ni][0]; me.z = P[ni][1]; me.th = me.ph = h; me.v = 4; toast('트랙으로 돌아왔어요', 'info'); }
+  const lap = Math.floor(me.prog / TRACK_LEN); if (lap > me.lapT.length && me.prog > 0) { me.lapT.push(raceT - me.lap0); me.lap0 = raceT; if (me.lapT.length < LAPS) { toast(`${me.lapT.length}바퀴! ${me.lapT[me.lapT.length - 1].toFixed(1)}초`, 'good'); sfx.ok(); } else endRace(); }
+  if (me.slide && R3) { const p = R3.puffs[R3.pi++ % R3.puffs.length]; p.m.position.set(me.x - Math.cos(me.th) * 1.2, .4, me.z - Math.sin(me.th) * 1.2); p.life = .7; }
+}
+function stepRivals(dt){ rivals.forEach(r => { if (r.done) { r.v = Math.max(0, r.v - 6 * dt); } const i = ((Math.floor(r.s / segLen) % NS) + NS) % NS, tv = PLAN[i] * r.sk; r.v += D.clamp(tv - r.v, -8 * dt, 5 * dt); if (BOOST.some(b => ((i - b + NS) % NS) < 2)) r.v = Math.min(36, r.v + 5 * dt * 10); r.s += r.v * dt; if (!r.done && r.s >= TRACK_LEN * LAPS) { r.done = true; r.t = raceT; } }); }
+function place(){ const all = [{n: '나', p: me.prog, me: 1}, ...rivals.map(r => ({n: r.n, p: r.s}))].sort((a, b) => b.p - a.p); return all.findIndex(a => a.me) + 1; }
+function endRace(){ phase = 'done'; const mode = app.opts.mode, pos = place(), tot = me.lapT.reduce((a, b) => a + b, 0);
+  let pts; if (mode === 'gp') { pts = [300, 200, 140, 90][pos - 1] + Math.max(0, Math.round(120 - stats.slides * 20)); toast(`${pos}등! ${tot.toFixed(1)}초 +${pts}`, 'good'); }
+  else if (mode === 'ta') { pts = Math.max(20, Math.round(700 - tot * 7)); toast(`기록 ${tot.toFixed(1)}초 +${pts}`, 'good'); }
+  else { pts = 0; toast(`코너 ${me.cScore.length}개 · ${me.cScore.reduce((a, b) => a + b, 0)}점`, 'good'); }
+  if (pts) app.addScore(pts); sfx.win(); app.confetti(mode !== 'gp' || pos === 1 ? 120 : 60);
+  setTimeout(() => { if (app.multi && app.state.turn < app.state.players.length - 1) { app.nextTurn(); newRace(); return; }
+    const sc = app.player.score, nc = Math.max(1, me.cScore.length), cs = me.cScore.reduce((a, b) => a + b, 0); app.finish({stars: app.multi ? 3 : mode === 'gp' ? (pos === 1 ? 3 : pos === 2 ? 2 : 1) : mode === 'ta' ? (tot < 66 ? 3 : tot < 80 ? 2 : 1) : (cs >= nc * 85 ? 3 : cs >= nc * 55 ? 2 : 1), best: sc + '점', bestValue: sc,
+      summary: (app.multi ? '모둠별 점수입니다.<br>' : mode === 'drift' ? `<b>코너 ${me.cScore.length}개</b> · ${me.cScore.map(x => x === 100 ? '★' : x >= 60 ? '○' : '△').join(' ')}<br>` : `<b>${mode === 'gp' ? pos + '등 · ' : ''}${tot.toFixed(1)}초</b> (바퀴 ${me.lapT.map(t => t.toFixed(1)).join(' / ')}초)<br>`) + `미끄러진 시간 ${stats.slides.toFixed(1)}초 · 추진 발판 ${stats.boosts}번 · 가장 큰 구심 가속도 ${stats.maxAc.toFixed(1)} m/s² (최대 마찰 μg = ${(MU * G0).toFixed(1)})<br><span style="opacity:.8">가장 급한 곡선(반지름 약 ${Math.min(...RAD).toFixed(0)} m)을 미끄러지지 않고 도는 최고 속력: √(μgr) = ${(Math.sqrt(MU * G0 * Math.min(...RAD)) * 3.6).toFixed(0)} km/h</span>`}); }, 2600); }
+app.step = dt => { if (!R3 || !me) return; if (phase === 'count') { cd -= dt; if (Math.ceil(cd) !== Math.ceil(cd + dt) && cd > 0) sfx.tick(); if (cd <= 0) { phase = 'race'; sfx.ok(); flash = '출발!'; flashT = 1; } }
+  else if (phase === 'race') { raceT += dt; stepMe(dt); stepRivals(dt); } else if (phase === 'done') { me.v = Math.max(0, me.v - 6 * dt); me.x += Math.cos(me.ph) * me.v * dt; me.z += Math.sin(me.ph) * me.v * dt; stepRivals(dt); }
+  flashT -= dt; R3.puffs.forEach(p => { p.life -= dt; p.m.material.opacity = Math.max(0, p.life * .7); p.m.position.y += dt * .8; p.m.scale.setScalar(1 + (.7 - p.life) * 2); }); };
+function draw3D(W, H){ const r = R3, d = devicePixelRatio || 1; if (r.glc.width !== Math.round(W * d) || r.glc.height !== Math.round(H * d)) { r.renderer.setPixelRatio(d); r.renderer.setSize(W, H, false); r.cam.aspect = W / H; r.cam.updateProjectionMatrix(); }
+  const now = performance.now() / 1000, fdt = Math.min(.05, now - (r.lt || now)); r.lt = now;
+  /* 바퀴 구름(각 = 거리 ÷ 반지름), 앞바퀴·핸들 조향, 몸을 곡선 안쪽으로 기울임, 브레이크등·배기 불꽃 */
+  const anim = (k, v, st, brake, boost) => { const u = k.userData; u.spin += v * fdt; u.spinF.forEach(sp => sp.rotation.z = -u.spin / .3); u.spinR.forEach(sp => sp.rotation.z = -u.spin / .34); u.pivots.forEach(pv => pv.rotation.y = -st * .42);
+    u.wheel.rotation.x = st * 1.1; u.drv.rotation.x = st * .12; u.head.rotation.x = st * .18; u.head.rotation.y = -st * .15; u.brake.emissive.setHex(brake ? 0xff2a2a : 0x000000); u.flame.visible = !!boost; if (boost) u.flame.scale.set(1, .7 + Math.random() * .6, 1); };
+  me.g.position.set(me.x, 0, me.z); me.g.rotation.y = -me.th; me.g.rotation.x = me.slide ? Math.sin(now * 16) * .03 : 0;
+  anim(me.g, me.v, me.st, (me.lastV || 0) - me.v > .08 && me.v > .5, flashT > 0 && /추진/.test(flash)); me.lastV = me.v;
+  rivals.forEach(k => { const i = ((Math.floor(k.s / segLen) % NS) + NS) % NS, h = heading(i), nx = -Math.sin(h), nz = Math.cos(h); k.g.position.set(P[i][0] + nx * k.off, 0, P[i][1] + nz * k.off); k.g.rotation.y = -h;
+    let dh = h - k.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); k.h = h; const st = D.clamp(dh / Math.max(.001, fdt) / Math.max(1, k.v) * 6, -1, 1); k.st = (k.st || 0) + (st - (k.st || 0)) * .15; anim(k.g, k.v, k.st, (k.lv || 0) - k.v > .05, false); k.lv = k.v; });
+  const back = 9, cx = me.x - Math.cos(me.th) * back, cz = me.z - Math.sin(me.th) * back; if (!r.cp) r.cp = new T.Vector3(cx, 4.5, cz); r.cp.lerp(new T.Vector3(cx, 4.2, cz), .12); r.cam.position.copy(r.cp); r.cam.lookAt(me.x + Math.cos(me.th) * 6, 1.2, me.z + Math.sin(me.th) * 6);
+  r.renderer.render(r.scene, r.cam); }
+app.draw = (g, W, H) => { g.clearRect(0, 0, W, H); if (!R3 || !me) return; draw3D(W, H); const fs = W < 560 ? 11 : 13;
+  /* 계기판 */ g.fillStyle = 'rgba(16,30,27,.78)'; D.rr(g, 10, 10, W < 560 ? 150 : 190, 70, 12); g.fill(); D.text(g, `${(me.v * 3.6).toFixed(0)} km/h`, 22, 33, {size: W < 560 ? 20 : 24, color: '#f6d365', align: 'left', display: true});
+  D.text(g, `${Math.min(LAPS, me.lapT.length + 1)}/${LAPS}바퀴 · ${rivals.length ? place() + "등 · " : ""}${raceT.toFixed(1)}초`, 22, 60, {size: fs - 1, color: '#f2efe4', align: 'left'});
+  /* 코스 지도 */ const mw = W < 560 ? 92 : 130, mx = W - mw - 12, my = 10, sx = mw / 270, ox = 100, oz = 80, M = (x, z) => [mx + mw / 2 + (x - 38) * sx, my + mw * .5 + (z - 60) * sx]; g.fillStyle = 'rgba(16,30,27,.6)'; D.rr(g, mx - 6, my - 4, mw + 12, mw * .9, 10); g.fill(); g.strokeStyle = '#ddd'; g.lineWidth = 3; g.beginPath(); P.forEach(([x, z], k) => { const [a, b] = M(x, z); k ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.stroke();
+  g.strokeStyle = '#8ecdf2'; g.lineWidth = 4; g.beginPath(); for (let k = ICE[0]; k <= ICE[1]; k++) { const [a, b] = M(...P[k]); k === ICE[0] ? g.moveTo(a, b) : g.lineTo(a, b); } g.stroke();
+  rivals.forEach((k, j) => { const i = ((Math.floor(k.s / segLen) % NS) + NS) % NS, [a, b] = M(...P[i]); g.fillStyle = ['#2e86c1', '#27ae60', '#8e44ad'][j]; g.beginPath(); g.arc(a, b, 4, 0, 7); g.fill(); }); { const [a, b] = M(me.x, me.z); g.fillStyle = '#e04f3f'; g.beginPath(); g.arc(a, b, 5.5, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  /* 구심력 막대: 필요한 v²/r 과 최대 μg */ if (phase !== 'count') { const bw = Math.min(360, W - 40), bx = (W - bw) / 2, by = H - (touch.on ? 92 : 58) - (app.demoOn ? 74 : 0), need = me.need || 0, amax = me.amax || MU * G0, scl = bw / 16;
+    g.fillStyle = 'rgba(16,30,27,.78)'; D.rr(g, bx - 10, by - 22, bw + 20, 46, 10); g.fill(); g.fillStyle = me.slide ? '#ff5a4a' : need > amax * .8 ? '#ffcf33' : '#7ee08f'; g.fillRect(bx, by, Math.min(bw, need * scl), 12); g.strokeStyle = '#fff'; g.strokeRect(bx, by, bw, 12);
+    g.strokeStyle = '#ff3b2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx + amax * scl, by - 5); g.lineTo(bx + amax * scl, by + 17); g.stroke();
+    D.text(g, `필요한 구심 가속도 v²/r = ${need.toFixed(1)} m/s²   |   빨간 선: 최대 마찰 μg = ${amax.toFixed(1)}${isIce(me.i) ? ' (얼음!)' : ''}`, W / 2, by - 11, {size: fs - 2, color: '#f2efe4', weight: 700}); }
+  if (me.slide) { D.text(g, '미끄러짐! 구심력(마찰력)이 모자라요', W / 2, H * .3, {size: fs + 5, color: '#ffcf33', weight: 700, display: true}); }
+  if (phase === 'count') D.text(g, cd > 0 ? String(Math.ceil(cd)) : '', W / 2, H * .38, {size: 72, color: '#f6d365', display: true});
+  if (flashT > 0 && flash) D.text(g, flash, W / 2, H * .22, {size: fs + 4, color: '#fff', weight: 700, display: true});
+  if (touch.on) { [['◀ 왼쪽', .175], ['브레이크', .5], ['오른쪽 ▶', .825]].forEach(([t, f], k) => { g.fillStyle = touch.side === ['l', 'dn', 'r'][k] ? 'rgba(246,211,101,.35)' : 'rgba(255,255,255,.1)'; g.fillRect(W * [0, .35, .65][k], H - 30, W * [.35, .3, .35][k], 30); D.text(g, t, W * f, H - 15, {size: fs, color: '#fff', weight: 700}); }); }
+  const ap = app.ui && app.ui.f; if (ap && phase === 'race' && Math.floor(raceT * 4) % 2 === 0) { const r = RAD[me.i]; ap.innerHTML = `<p>지금 곡선 반지름 <b>${r > 400 ? '직선' : r.toFixed(0) + ' m'}</b><br>노면 μ = <b>${muAt(me.i)}</b>${isIce(me.i) ? ' (얼음)' : ''}<br>미끄러지지 않는 최고 속력<br>√(μgr) = <b style="color:var(--yellow)">${r > 400 ? '—' : (Math.sqrt(muAt(me.i) * G0 * r) * 3.6).toFixed(0) + ' km/h'}</b></p>`; }
+};
+/* 타이틀 뒤 살아 있는 장면: 위에서 본 트랙을 카트 넷이 √(μgr) 계획대로 돈다 */
+plan(); const att = [0, 40, 80, 120].map((o, k) => ({s: -o, c: ['#e04f3f', '#2e86c1', '#27ae60', '#8e44ad'][k], sk: [1, .97, .94, .91][k]}));
+let attT = null;
+app.attract = (g, W, H, t) => { const dt = attT == null ? 0 : Math.min(.05, t - attT); attT = t;
+  g.fillStyle = '#15233d'; g.fillRect(0, 0, W, H); g.save(); g.globalAlpha = .06; for (let x = -H; x < W; x += 28) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, H); g.lineTo(x + 14, H); g.lineTo(x + 14 + H, 0); g.lineTo(x + H, 0); g.fill(); } g.restore();
+  const sc = W < 700 ? Math.min(W / 300, H / 200) : Math.min(W * .52 / 290, H * .8 / 150), ox = W < 700 ? W / 2 : W * .7, oy = H * .52, M = (x, z) => [ox + (x - 38) * sc, oy + (z - 60) * sc];
+  g.lineJoin = 'round'; [[HW * 2 + 3, '#fff'], [HW * 2 + 2.2, '#d8392b'], [HW * 2, '#3b414b']].forEach(([w, c], k) => { g.strokeStyle = c; g.lineWidth = w * sc; if (k === 1) g.setLineDash([3 * sc, 3 * sc]); g.beginPath(); P.forEach(([x, z], i) => { const [a, b] = M(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.stroke(); g.setLineDash([]); });
+  g.strokeStyle = '#bfe6f7'; g.lineWidth = HW * 2 * sc; g.beginPath(); for (let i = ICE[0]; i <= ICE[1]; i++) { const [a, b] = M(...P[i]); i === ICE[0] ? g.moveTo(a, b) : g.lineTo(a, b); } g.stroke();
+  att.forEach(k => { const i = ((Math.floor(k.s / segLen) % NS) + NS) % NS; k.s += PLAN[i] * k.sk * dt * 1.6; const [a, b] = M(...P[i]), h = heading(i); for (let q = 1; q < 7; q++) { const j = (i - q * 3 + NS) % NS, [c, d] = M(...P[j]); g.fillStyle = k.c; g.globalAlpha = .25 - q * .03; g.beginPath(); g.arc(c, d, 3.2 * sc, 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.save(); g.translate(a, b); g.rotate(h); g.fillStyle = k.c; D.rr(g, -2.4 * sc, -1.3 * sc, 4.8 * sc, 2.6 * sc, 1 * sc); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-.4 * sc, 0, .8 * sc, 0, 7); g.fill(); g.restore(); }); };
+/* 시범: 자동 운전으로 한 바퀴 일부를 돌며 설명, 한 번은 일부러 너무 빠르게 */
+const curveAhead = () => me && RAD[(me.i + 8) % NS] < 30;
+app.demo = [
+  {say: '3, 2, 1 출발! <b>↑</b> 가속, <b>← →</b> 방향 (휴대폰: 화면 왼쪽·오른쪽 누르기).', until: () => phase === 'race' && me.v > 18, wait: 300},
+  {say: '곡선을 돌려면 원의 <b>중심 쪽</b>으로 향하는 힘(구심력)이 필요해요. 카트에서는 <b>타이어 마찰력</b>!', until: curveAhead, wait: 1800},
+  {say: '아래 막대가 필요한 구심 가속도 <b>v²/r</b>, 빨간 선이 마찰이 낼 수 있는 최대 <b>μg</b>. 선 안이면 길을 따라 돌아요.', wait: 3200},
+  {say: '일부러 너무 빠르게 들어가 볼게요… 막대가 빨간 선을 넘으면?', do: () => { tooFast = true; }, until: () => me.slide, wait: 1600},
+  {say: '<b>미끄러짐!</b> 바깥으로 밀어내는 힘이 생긴 게 아니라 <b>구심력이 모자란</b> 거예요. 그래서 곡선 앞에서 속력을 줄여요.', do: () => { tooFast = false; }, wait: 3400},
+  {say: '반지름이 작을수록, 얼음(하늘색)처럼 μ가 작을수록 더 천천히! 노란 발판은 추진 가속.', wait: 2600}];
+</script>
+</body>
+</html>

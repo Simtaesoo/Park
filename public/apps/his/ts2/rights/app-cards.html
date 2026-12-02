@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 인권보장과 헌법 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u1">← 통합사회2 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>인권보장과 헌법 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"gen": {"name": "인권의 확장", "q": "알맞은 권리로 보내자.", "bins": [["자유권", ""], ["참정권", ""], ["사회권", ""]], "cards": [["프랑스 인권 선언", 0], ["신체의 자유", 0], ["보통 선거", 1], ["여성 참정권", 1], ["바이마르 헌법", 2], ["교육받을 권리", 2]]}, "device": {"name": "헌법의 장치와 시민 참여", "q": "알맞은 상자로 보내자.", "bins": [["헌법의 장치", ""], ["시민 참여", ""]], "cards": [["권력 분립", 0], ["헌법 재판", 0], ["복수 정당제", 0], ["국민 동의 청원", 1], ["진정", 1], ["시민 불복종", 1]]}, "labor": {"name": "청소년 노동권", "q": "맞을까?", "bins": [["맞다", ""], ["틀리다", ""]], "cards": [["계약서는 첫날", 0], ["최저 임금은 나이 무관", 0], ["체불은 1350에 상담", 0], ["청소년은 시급을 덜 받음", 1], ["계약서는 나중에", 1], ["체불은 참아야 함", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

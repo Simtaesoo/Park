@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 지중해 무역선</title>
+<meta name="description" content="십자군 시대 베네치아의 갤리선 선장이 되어 바람에 맞춰 돛 각도를 돌리고 맞바람에는 노를 저어, 제노바 배보다 먼저 야파 · 알렉산드리아 · 콘스탄티노폴리스에 닿는 옆에서 보는 항해 경주.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.gl-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.gl-ui > *{pointer-events:auto}
+.gl-row{position:absolute;right:12px;bottom:12px;width:120px;height:92px;border-radius:50%;border:3px solid #14323a;background:radial-gradient(circle at 40% 35%,#f4d070,#c8862a);color:#14323a;font:900 17px var(--f-display);box-shadow:0 5px 0 #6a3a10;touch-action:none;user-select:none}
+.gl-row small{display:block;font:700 11.5px var(--f-body)}
+.gl-row.on{transform:translateY(3px);box-shadow:0 2px 0 #6a3a10;background:radial-gradient(circle at 40% 35%,#ffe8a0,#e0a040)}
+.gl-say{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(560px,calc(100% - 20px));pointer-events:none!important;background:#f4ead0;color:#14323a;border:2px solid #14323a;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.gl-say.on{opacity:1}.gl-say.bad{background:#ffd8cc}.gl-say.good{background:#d8f0e0}
+.gl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,14,18,.62);z-index:6;padding:14px}
+.gl-ev[hidden]{display:none}
+.gl-ev .c{max-width:590px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#14323a;border:3px solid #14323a;border-radius:6px;padding:16px 18px;background:linear-gradient(#f8f0d8,#e8d8b0);box-shadow:0 0 0 4px #c83a2a,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.gl-ev .art svg{width:110px;height:auto}
+.gl-ev h3{margin:0 0 6px;font:700 21px var(--f-display);color:#8a2a1a;letter-spacing:1px}
+.gl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.gl-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:6px;background:#14323a;color:#f4ead0;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #061418}
+@media (max-width:640px){.gl-ev .c{grid-template-columns:1fr}.gl-ev .art{display:none}.gl-row{width:104px;height:80px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 지중해 무역선 (역사① 3단원 6차시 · 십자군 전쟁: 충돌과 교류) — 옆에서 보는 돛 각도 항해 경주 =====================
+   착안(원리만): 요트 · 항해 게임의 '바람 쪽에 맞춰 돛을 돌리는 손맛'(돛이 바람을 받는 각도의 반쯤이 가장 빠름), 레이스의 마주 달리는 상대(제노바 배), 노 젓기 기운 관리.
+   역사 지식이 곧 규칙(지시 14):
+   · 베네치아 · 제노바 등 이탈리아 도시의 배가 십자군 · 순례자 · 물자를 실어 날랐고, 그 대가로 항구에 상관(거리)과 특권을 얻어 지중해 무역이 커졌다 → 두 도시의 경쟁 = 상대 배.
+   · 갤리선: 삼각돛 + 노 — 맞바람에는 노꾼이 저었다(노꾼의 기운).
+   · 1막 1100 베네치아 → 야파(1099 예루살렘 점령 뒤 순례자 · 목재). 2막 1190년대 → 알렉산드리아(1187 살라딘이 예루살렘을 되찾은 뒤에도 이슬람 항구에서 후추 · 계피 · 설탕을 삼 — 교황은 무기 · 목재 팔기를 막음).
+     3막 1202~1204 4차 십자군: 뱃삯 빚 때문에 자라(1202) → 콘스탄티노폴리스로. 다르다넬스 해협의 맞바람 · 물살. 1204 같은 크리스트교 도시를 약탈 → 베네치아가 크레타 등을 얻음.
+   모형의 한계: 배 빠르기 표(바람 각도에 따른 빠르기)와 거리 · 시간은 게임용으로 줄였다. 실제 항해는 여러 주가 걸렸고 섬마다 들러 물을 실었다. 맞바람을 지그재그로 거슬러 가는 기술(태킹)은 노 젓기로 대신했다. 바닷길은 대략적인 모형이다. */
+const D = Draw;
+const ME = {hat: 'venice', hatColor: '#8a2a2a', coat: 'caftan', robe: '#5a2340', trim: '#e8b850', sash: '#14323a', beard: 'short', face: 'smile'};
+const DOGE = {hat: 'venice', hatColor: '#e8b850', coat: 'caftan', robe: '#c83a2a', trim: '#f4ead0', sash: '#e8b850', beard: 'long', hair: '#e8e0d0', face: 'focus'};
+const KNIGHT = {hat: 'nasal', coat: 'tunic', robe: '#f0ece0', trim: '#c83a2a', sash: '#8a2a1a', armor: true, beard: 'short', face: 'focus'};
+const MERCH = {hat: 'turban', hatColor: '#f4ead0', coat: 'caftan', robe: '#2a6a5a', trim: '#e8b850', sash: '#8a3a1a', skin: '#c48a5a', beard: 'long', face: 'smile'};
+const PORT = {ven: ['베네치아', 12.3, 45.4], zara: ['자라', 15.2, 44.1], rag: ['라구사', 18.1, 42.6], corfu: ['코르푸', 19.9, 39.6], crete: ['크레타', 25.1, 35.3], jaffa: ['야파', 34.75, 32.05], alex: ['알렉산드리아', 29.9, 31.2], dard: ['다르다넬스', 26.4, 40.2], kon: ['콘스탄티노폴리스', 28.97, 41.0]};
+const ACTS = [
+  {n: '1막 · 1100년, 야파로', route: ['ven', 'rag', 'corfu', 'crete', 'jaffa'], dist: 100, rival: .83, wind: [[0, 120, 175], [.35, 80, 150], [.7, 100, 170]],
+    card: ['1099년, 예루살렘 소식', '<p>1095년 클레르몽에서 교황이 호소한 뒤 1차 십자군이 1099년 예루살렘을 점령했다. 이제 순례자 · 목재 · 무기를 실어 나를 배가 필요하다.</p><p>그대는 <b>베네치아</b>의 갤리선 선장. <b>제노바</b> 배보다 먼저 야파에 닿아 항구의 특권을 얻자! 바람에 맞춰 <b>돛을 돌리고</b>, 맞바람에는 <b>노</b>를 저어요.</p>', ME],
+    end: ['야파에 닿았다', '<p>순례자와 목재를 내렸다. 이탈리아 도시들은 배를 내준 대가로 십자군 나라의 항구에 <b>상관(자기 거리)</b>과 세금 특권을 얻었다 — 지중해 무역이 커진다.</p>', MERCH]},
+  {n: '2막 · 1190년대, 알렉산드리아로', route: ['ven', 'corfu', 'crete', 'alex'], dist: 100, rival: .87, wind: [[0, 90, 170], [.3, 40, 110], [.6, 110, 180], [.85, 60, 120]],
+    card: ['1187년, 살라딘', '<p>아이유브 왕조의 <b>살라딘</b>이 1187년 예루살렘을 되찾았다(1099년과 달리 많은 주민이 몸값을 내고 떠날 수 있었다). 3차 십자군이 다시 떠났다.</p><p>그래도 상인의 배는 이슬람 항구 <b>알렉산드리아</b>로 간다 — 인도양을 건너온 후추 · 계피 · 설탕을 사려고. 교황은 무기 · 목재 팔기만은 막았다. 바람이 자주 바뀌어요!</p>', DOGE],
+    end: ['알렉산드리아의 시장', '<p>후추 · 계피 · 생강 · 설탕을 샀다. 전쟁 중에도 교역은 이어졌다 — <b>충돌과 교류</b>가 함께 있었다. 이 물건들은 베네치아를 거쳐 유럽 곳곳으로 팔려 간다.</p>', MERCH]},
+  {n: '3막 · 1202~1204, 4차 십자군', route: ['ven', 'zara', 'corfu', 'dard', 'kon'], dist: 110, rival: .85, wind: [[0, 110, 170], [.25, 60, 130], [.55, 90, 160], [.8, 15, 40]],
+    card: ['4차 십자군과 뱃삯 빚', '<p>베네치아는 십자군을 실어 줄 배를 지었지만, 십자군은 <b>뱃삯</b>을 다 내지 못했다. 늙은 도제 <b>단돌로</b>는 빚 대신 크리스트교 도시 <b>자라</b>를 치게 했고(1202), 배는 다시 <b>콘스탄티노폴리스</b>로 향한다.</p><p>마지막 다르다넬스 해협은 거센 맞바람 · 물살 — 노꾼의 기운을 아껴 두세요.</p>', DOGE],
+    end: ['1204년, 콘스탄티노폴리스', '<p>십자군은 예루살렘이 아니라 같은 크리스트교 도시 <b>콘스탄티노폴리스</b>를 공격해 약탈했다. 베네치아는 크레타 등 섬과 무역 특권을 얻었다.</p><p>이 일은 ‘성스러운 전쟁’이라는 말에 무엇을 묻게 할까? 원정이 거듭 실패하며 교황의 권위는 흔들리고 왕권이 커졌다.</p>', KNIGHT]}];
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-galley', theme: 'portolan', immersive: true, dark: true, back: '../index.html#u3',
+  title: '지중해 무역선', unit: '역사① 3단원 6차시 · 십자군 전쟁: 충돌과 교류',
+  lead: '십자군 시대 베네치아 갤리선의 선장 — 바람에 맞춰 <b>돛을 돌리고</b>, 맞바람에는 <b>노</b>를 저어 제노바 배보다 먼저 항구에 닿으세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['베네치아의 갤리선 선장이오! 십자군 · 순례자 · 물자를 싣고 동쪽으로.', '바람을 보고 돛을 돌려라 — 맞바람이면 노를 저어라!', '제노바 녀석들보다 먼저 닿아야 항구의 특권을 얻지.'],
+    symbols: ['1099', '1187', '1204', '베네치아', '제노바', '후추', '⚓', '≈']},
+  modes: [{key: 'race', name: '제노바와 겨루기', desc: '세 막 · 야파 · 알렉산드리아 · 콘스탄티노폴리스', icon: '⛵'}, {key: 'trial', name: '바람 익히기', desc: '상대 없이 한 바닷길 · 가장 좋은 돛 각도를 보여 줌', icon: '🧭'}],
+  howto: ['오른쪽 위 <b>나침반</b>을 끌어 돌리면 돛이 돌아가요(키보드 ← →). 초록 줄 <b>바람</b>이 불어 가는 쪽을 보고 돛을 맞춰요.', '바람이 뒤에서 오면 돛을 <b>가로로</b>, 옆에서 오면 <b>비스듬히</b> — 돛이 펄럭이면 각도가 틀린 거예요.', '바람이 앞에서 오면(맞바람) 돛으로는 못 가요 — <b>노 젓기</b>를 누르고 있어요(스페이스). 노꾼의 기운이 줄어요.', '제노바 배보다 먼저 항구에 닿으면 이 막을 이겨요.'],
+  recap: '<b>십자군 전쟁</b>: 비잔티움 황제가 셀주크 튀르크에 맞설 도움을 청하자 교황이 예루살렘을 되찾자고 호소했다(1095 클레르몽). 1차 십자군이 1099년 예루살렘을 점령했으나 1187년 살라딘이 되찾았다. 4차 십자군은 베네치아에 진 뱃삯 빚 때문에 1204년 같은 크리스트교 도시 콘스탄티노폴리스를 약탈했다. 교황(교회의 힘) · 영주와 기사(땅과 명예) · 상인(무역) · 농민(믿음)의 동기가 섞여 있었다.<br><b>결과</b>: 지중해 무역이 커져 베네치아 · 제노바 등이 성장했고, 이슬람 세계의 물건과 학문이 유럽에 더 알려졌다. 원정이 실패를 거듭하며 교황의 권위가 흔들리고 왕권이 커졌다.<br><b>사료 비판</b>: 아랍 쪽 기록은 이들을 ‘프랑크인’이라 불렀고, ‘십자군’이라는 말은 한참 뒤에 굳어졌다.',
+  startLabel: '돛을 올리다'
+});
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'gl-ui'}); app.stage.appendChild(ui);
+const say = app.el('div', {class: 'gl-say'}); ui.appendChild(say);
+const rowB = app.el('button', {class: 'gl-row', type: 'button', id: 'glRow'}, '노 젓기<small>누르고 있기</small>'); ui.appendChild(rowB);
+const ev = app.el('div', {class: 'gl-ev', hidden: ''}); ui.appendChild(ev);
+ev.addEventListener('pointerdown', e => e.stopPropagation());
+let sayT = 0; function tell(m, k){ say.innerHTML = m; say.className = 'gl-say on ' + (k || ''); sayT = 3.4; }
+let rowing = false;
+rowB.addEventListener('pointerdown', e => { e.stopPropagation(); rowing = true; rowB.classList.add('on'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => rowB.addEventListener(t, () => { rowing = false; rowB.classList.remove('on'); }));
+addEventListener('keydown', e => { if (!G) return; if (e.code === 'Space') { rowing = true; rowB.classList.add('on'); e.preventDefault(); } if (e.key === 'ArrowLeft') { G.sail = Math.max(0, G.sail - 6); e.preventDefault(); } if (e.key === 'ArrowRight') { G.sail = Math.min(90, G.sail + 6); e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.code === 'Space') { rowing = false; rowB.classList.remove('on'); } });
+function newGame(mode){ G = {mode, act: 0, wins: 0, log: [], over: false, pause: true}; startAct(0); }
+function startAct(i){ const A = ACTS[G.mode === 'trial' ? 0 : i]; G.act = i; G.A = A; Object.assign(G, {d: 0, rd: 0, t: 0, sail: 10, wr: A.wind[0][1] + 20, wt: A.wind[0][1] + 20, wNext: 4, warn: 0, sta: 1, v: 0, rv: 0, eff: 0, waveT: 0, done: false, rowT: 0});
+  buildSide(); card(`${A.n} — ${A.card[0]}`, A.card[1], A.card[2]); }
+function card(t, html, look, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}</div><button type="button" class="ok" id="glOk">계속</button></div>`;
+  const ok = ev.querySelector('#glOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+/* ---------- 바람 · 빠르기 ----------
+   wr = 바람이 오는 쪽과 뱃머리 사이 각도(0 = 맞바람, 180 = 뒤바람). 돛 각도 sail(0 = 배와 나란히, 90 = 가로). 가장 좋은 돛 = wr의 반쯤. */
+const maxSpd = r => r < 45 ? 0 : r < 90 ? (r - 45) / 45 * .95 : r < 150 ? .95 + .1 * Math.sin((r - 90) / 60 * Math.PI) : .95 - (r - 150) / 30 * .07;
+const bestSail = r => D.clamp(r / 2, 12, 90);
+const sailEff = (r, a) => Math.pow(Math.max(0, Math.cos((a - bestSail(r)) * 1.6 * Math.PI / 180)), 1.5);
+function windSeg(f){ let s = G.A.wind[0]; for (const w of G.A.wind) if (f >= w[0]) s = w; return s; }
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'gl-say'; G.waveT += dt; if (G.pause) return; G.t += dt; const A = G.A, f = G.d / A.dist;
+  /* 바람 바뀜(1.5초 전 예고) */ if ((G.wNext -= dt) <= 0) { const sg = windSeg(f); G.wt = sg[1] + Math.random() * (sg[2] - sg[1]); G.wNext = 6 + Math.random() * 4; G.warn = 0; }
+  if (G.wNext < 1.5 && !G.warn) { G.warn = 1; }
+  G.wr += (G.wt - G.wr) * Math.min(1, dt * 1.2);
+  G.eff = sailEff(G.wr, G.sail); const sv = maxSpd(G.wr) * G.eff, row = rowing && G.sta > 0 ? .45 : 0; if (row) { G.sta = Math.max(0, G.sta - dt * .11); G.rowT += dt; } else G.sta = Math.min(1, G.sta + dt * .05);
+  G.v += ((sv + row) * 1.35 - G.v) * Math.min(1, dt * 1.5); G.d += G.v * dt;
+  /* 제노바 배: 좋은 돛 각도 + 맞바람엔 노 */ if (G.mode === 'race') { const rr = G.wr + Math.sin(G.t * .7) * 8, tv = (maxSpd(rr) * .96 + (rr < 50 ? .36 : 0)) * 1.35 * A.rival; G.rv += (tv - G.rv) * Math.min(1, dt); G.rd += G.rv * dt; }
+  if (G.mode === 'race' && G.rd >= A.dist && !G.done) return endAct(false);
+  if (G.d >= A.dist && !G.done) return endAct(true);
+  if (Math.floor(G.t) !== G._s) { G._s = Math.floor(G.t); if (G.wr < 45 && !rowing && G.sta > .2) tell('맞바람! 돛으로는 못 가요 — <b>노 젓기</b>를 누르고 있어요'); else if (G.eff < .5 && maxSpd(G.wr) > .3) tell('돛이 펄럭인다 — 나침반을 돌려 돛을 바람에 맞춰요'); } };
+function endAct(won){ G.done = true; G.pause = true; const A = G.A, sec = Math.round(G.t); if (G.mode === 'trial') { const prev = app.store.get('m1-galley:best-trial', 0); if (!prev || sec < prev) app.store.set('m1-galley:best-trial', sec); G.over = true;
+    return setTimeout(() => app.finish({stars: sec <= 70 ? 3 : sec <= 90 ? 2 : 1, best: `야파 ${sec}초`, bestValue: -sec, title: '야파에 닿았다', summary: `베네치아 → 야파 ${sec}초${prev ? ` (가장 빠른 기록 ${Math.min(prev, sec)}초)` : ''} · 노를 저은 시간 ${Math.round(G.rowT)}초<br>바람이 뒤에서 오면 돛을 가로로, 옆에서 오면 비스듬히 — 맞바람에는 갤리선의 노!`}), 300); }
+  if (won) G.wins++; G.log.push({n: A.n, won, sec, gap: Math.round((won ? A.dist - G.rd : G.d - A.dist) * 10) / 10});
+  if (won) { app.sfx.win(); app.confetti(50); } else app.sfx.bad();
+  const head = won ? `<p><b>제노바 배보다 먼저</b> 닿았다! (${sec}초)</p>` : `<p>제노바 배가 먼저 닿았다… 남은 거리 ${Math.round(A.dist - G.d)}.</p>`;
+  card(`${A.end[0]}`, head + A.end[1], A.end[2], () => { if (G.act < 2) startAct(G.act + 1); else finishGame(); }); }
+function finishGame(){ G.over = true; const stars = G.wins; app.finish({stars, best: `${G.wins}승`, bestValue: G.wins * 1000 - G.log.reduce((a, l) => a + l.sec, 0), title: stars >= 3 ? '지중해의 여왕, 베네치아' : stars >= 2 ? '제노바와 엎치락뒤치락' : stars ? '한 번은 먼저 닿았다' : '제노바가 바다를 차지했다',
+  summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.won ? '승' : '패'} ${l.sec}초`).join(' · ')}<br>십자군의 배를 낸 이탈리아 도시들은 항구 특권과 무역으로 커졌어요. 전쟁(충돌) 속에서도 후추 · 설탕 · 학문이 오갔어요(교류).`}); }
+/* ---------- 화면 글 ---------- */
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>베네치아 · 제노바</b>: 십자군 · 순례자를 실어 나르고 항구 특권을 얻어 무역으로 성장 — 서로 경쟁.</li><li><b>갤리선</b>: 삼각돛 + 노. 맞바람에는 노꾼이 저었다.</li><li><b>1099</b> 예루살렘 점령 → <b>1187</b> 살라딘이 되찾음 → 그래도 알렉산드리아에서 후추 · 설탕 교역.</li><li><b>1202~1204</b> 4차 십자군: 뱃삯 빚 → 자라 → 콘스탄티노폴리스 약탈.</li></ul>');
+  app.panel('돛과 바람', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">돛이 바람을 받는 각도의 반쯤으로 돛을 두면 가장 빨라요. 뒤바람 → 돛을 가로로, 옆바람 → 비스듬히(가장 빠름), 앞바람(맞바람) → 돛으로는 못 감.</p>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">배 빠르기 표와 거리 · 시간은 게임용으로 줄였어요. 실제 항해는 여러 주가 걸렸고 섬마다 들러 물을 실었어요. 맞바람을 지그재그로 거슬러 가는 기술은 노 젓기로 대신했어요. 바닷길은 대략적인 모형이에요.</p>'); }
+/* ---------- 배치 · 그리기 ---------- */
+let LY = null;
+function layout(w, h){ const por = h > w * 1.05; LY = {por, sea: h * (por ? .6 : .62), cmp: por ? [w - 74, 196, 62] : [w - 110, 120, 90], map: por ? [10, 10, w - 160, 120] : [10, 10, 300, 170]}; }
+const proj = (lon, lat) => { const [mx, my, mw, mh] = LY.map; return [mx + 10 + (lon - 11) / 26 * (mw - 20), my + 10 + (46.5 - lat) / 16 * (mh - 20)]; };
+function routePt(route, f){ const pts = route.map(k => proj(PORT[k][1], PORT[k][2])); const seg = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let x = f * tot; for (let i = 0; i < seg.length; i++) { if (x <= seg[i]) { const t = x / seg[i]; return [D.lerp(pts[i][0], pts[i + 1][0], t), D.lerp(pts[i][1], pts[i + 1][1], t)]; } x -= seg[i]; } return pts[pts.length - 1]; }
+function galley(g, x, y, s, sail, eff, col, t, rowOn, flap){ g.save(); g.translate(x, y); g.scale(s, s); const bob = Math.sin(t * 2 + x * .01) * 2; g.translate(0, bob); g.rotate(Math.sin(t * 1.3 + x) * .02);
+  /* 노 */ for (let k = 0; k < 9; k++) { const ox = -70 + k * 17, ph = rowOn ? Math.sin(t * 7 + k * .3) : 0; g.strokeStyle = '#5a3a1a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ox, 2); g.lineTo(ox - 10 + ph * 10, 30 + ph * 3); g.stroke(); }
+  /* 선체 */ g.fillStyle = '#6a3a1a'; g.beginPath(); g.moveTo(-96, -12); g.quadraticCurveTo(-90, 14, -60, 16); g.lineTo(70, 16); g.quadraticCurveTo(100, 10, 118, -16); g.lineTo(96, -12); g.closePath(); g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = col; g.fillRect(-88, -12, 180, 6); g.fillStyle = '#e8b850'; g.fillRect(-88, -6, 180, 2); g.fillStyle = '#3a2010'; g.beginPath(); g.moveTo(96, -12); g.lineTo(132, -22); g.lineTo(120, -12); g.fill();   /* 충각(뱃부리) */
+  /* 돛대 · 삼각돛: 옆에서 보면 돛이 가로일수록 좁게(우리 쪽을 향함) */ g.fillStyle = '#4a2a10'; g.fillRect(-4, -110, 6, 100); const span = 58 * (1 - sail / 90 * .75) + 14, wob = flap ? Math.sin(t * 22) * 8 * (1 - eff) : 0;
+  g.strokeStyle = '#4a2a10'; g.lineWidth = 3; g.beginPath(); g.moveTo(-span * 1.4, -46); g.lineTo(span * 1.2, -118); g.stroke();
+  const belly = eff * 18; g.fillStyle = '#f4ead0'; g.beginPath(); g.moveTo(-span * 1.4, -46); g.quadraticCurveTo(-span * .2 + belly + wob, -70, span * 1.2, -118); g.lineTo(-2, -16); g.closePath(); g.fill(); g.strokeStyle = 'rgba(60,40,20,.5)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = col; g.globalAlpha = .75; g.beginPath(); g.moveTo(-span * .8, -54); g.lineTo(-span * .2, -64); g.lineTo(-4, -30); g.closePath(); g.fill(); g.globalAlpha = 1;
+  g.fillStyle = col; g.beginPath(); g.moveTo(2, -118); g.lineTo(30 + Math.sin(t * 6) * 4, -112); g.lineTo(2, -106); g.fill(); g.restore(); }
+function coast(g, w, y, f, t, A){ /* 지나가는 섬 · 해안 실루엣 */ const off = (G.d * 40) % (w + 400); g.fillStyle = 'rgba(40,70,60,.55)'; for (let k = 0; k < 3; k++) { const x = w - ((off + k * (w + 400) / 3) % (w + 400)) + 200; g.beginPath(); g.moveTo(x - 160, y); g.quadraticCurveTo(x - 80, y - 50 - k * 12, x, y - 20); g.quadraticCurveTo(x + 70, y - 60, x + 160, y); g.fill(); } }
+function portCity(g, x, y, k){ g.fillStyle = '#c8b890'; if (k === 'kon') { g.fillRect(x - 80, y - 40, 160, 40); g.beginPath(); g.arc(x, y - 40, 34, Math.PI, 0); g.fill(); [-60, 60].forEach(d => { g.fillRect(x + d - 4, y - 90, 8, 50); }); }
+  else if (k === 'alex') { g.fillRect(x - 70, y - 30, 140, 30); g.fillRect(x + 40, y - 110, 18, 80); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(x + 49, y - 116, 8, 0, 7); g.fill(); }
+  else { g.fillRect(x - 80, y - 34, 160, 34); for (let q = -3; q <= 3; q++) g.fillRect(x + q * 22 - 6, y - 50, 12, 16); g.fillRect(x - 10, y - 80, 20, 46); } }
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000, A = G.A, sea = LY.sea, f = Math.min(1, G.d / A.dist);
+  const sky = g.createLinearGradient(0, 0, 0, sea); sky.addColorStop(0, '#5a9ac8'); sky.addColorStop(1, '#d8e8e0'); g.fillStyle = sky; g.fillRect(0, 0, w, sea);
+  /* 구름: 바람 따라 */ const wx = Math.cos(G.wr * Math.PI / 180); for (let k = 0; k < 6; k++) { const cx = ((k * 260 - G.t * 30 * (-wx) * 1.5 - G.d * 20) % (w + 300) + w + 300) % (w + 300) - 150, cy = 60 + (k % 3) * 40; g.fillStyle = 'rgba(255,255,255,.8)'; [0, 30, 60].forEach((dx, j) => { g.beginPath(); g.arc(cx + dx, cy - (j === 1 ? 12 : 0), 26, 0, 7); g.fill(); }); }
+  coast(g, w, sea, f, t, A);
+  if (f > .85) portCity(g, w - (f - .85) / .15 * w * .4, sea, A.route[A.route.length - 1]);
+  /* 바다 */ const sg = g.createLinearGradient(0, sea, 0, h); sg.addColorStop(0, '#2a7a8a'); sg.addColorStop(1, '#0e3a48'); g.fillStyle = sg; g.fillRect(0, sea, w, h - sea);
+  for (let r = 0; r < 6; r++) { const yy = sea + 8 + r * (h - sea) / 6, sp = 40 + r * 25; g.strokeStyle = `rgba(255,255,255,${.12 + r * .03})`; g.lineWidth = 2; g.beginPath(); for (let x = -40; x < w + 40; x += 30) { const xx = x - (G.d * sp) % 30; g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 4, xx + 16, yy); } g.stroke(); }
+  /* 제노바 배(앞 · 뒤로 보임) */ if (G.mode === 'race') { const dx = (G.rd - G.d) * 26, rx = w * .4 + dx; if (rx > -200 && rx < w + 200) galley(g, rx, sea + 18, .62, 55, .8, '#2a4a9a', t, G.wr < 50, false); D.text(g, '제노바', D.clamp(rx, 40, w - 40), sea - 76, {size: 13, weight: 700, color: '#2a4a9a', stroke: '#fff', strokeW: 3}); }
+  const sc = LY.por ? .8 : 1.15; galley(g, w * .4, sea + (LY.por ? 60 : 80), sc, G.sail, G.eff, '#c83a2a', t, rowing && G.sta > 0, true);
+  /* 바다 지도(포르톨라노) */ const [mx, my, mw, mh] = LY.map; g.fillStyle = 'rgba(244,234,208,.94)'; D.rr(g, mx, my, mw, mh, 6); g.fill(); g.strokeStyle = '#8a2a1a'; g.lineWidth = 2; g.stroke(); g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
+  const c0 = proj(20, 38); g.strokeStyle = 'rgba(200,58,42,.25)'; g.lineWidth = 1; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; g.beginPath(); g.moveTo(c0[0], c0[1]); g.lineTo(c0[0] + Math.cos(a) * 400, c0[1] + Math.sin(a) * 400); g.stroke(); }
+  Object.entries(PORT).forEach(([k, [n, lo, la]]) => { const [x, y] = proj(lo, la), on = A.route.includes(k); g.fillStyle = on ? '#8a2a1a' : 'rgba(20,50,58,.4)'; g.beginPath(); g.arc(x, y, on ? 3.5 : 2.5, 0, 7); g.fill(); if (on) D.text(g, n, k === 'kon' ? x + 4 : k === 'dard' ? x - 4 : x + 5, k === 'kon' ? y - 9 : k === 'dard' ? y + 10 : y - 6, {size: 10.5, weight: 700, color: '#14323a', align: k === 'dard' ? 'right' : 'left'}); });
+  g.strokeStyle = '#14323a'; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.beginPath(); A.route.forEach((k, i) => { const [x, y] = proj(PORT[k][1], PORT[k][2]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+  if (G.mode === 'race') { const [rx, ry] = routePt(A.route, Math.min(1, G.rd / A.dist)); g.fillStyle = '#2a4a9a'; g.beginPath(); g.arc(rx, ry, 5, 0, 7); g.fill(); }
+  const [px, py] = routePt(A.route, f); g.fillStyle = '#c83a2a'; g.beginPath(); g.arc(px, py, 6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore();
+  D.text(g, A.n, mx + 6, my + mh + 14, {size: 13, weight: 700, color: '#f4ead0', align: 'left', stroke: '#14323a', strokeW: 3});
+  /* 나침반: 위에서 본 배 · 바람 · 돛 */ const [cx, cy, R] = LY.cmp; g.fillStyle = 'rgba(244,234,208,.95)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.strokeStyle = '#14323a'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; g.strokeStyle = k % 4 ? 'rgba(20,50,58,.3)' : '#8a2a1a'; g.lineWidth = k % 4 ? 1 : 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * .82, cy + Math.sin(a) * R * .82); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+  /* 배는 오른쪽(동쪽)을 봄. 바람은 wr 쪽에서 옴: 0 = 오른쪽(앞)에서 */ const wa = G.wr * Math.PI / 180, fromX = Math.cos(wa), fromY = -Math.sin(wa); for (let k = -1; k <= 1; k++) { const ox = -fromY * k * R * .25, oy = fromX * k * R * .25; D.arrow(g, cx + fromX * R * .95 + ox, cy + fromY * R * .95 + oy, cx + fromX * R * .25 + ox, cy + fromY * R * .25 + oy, '#3a9a5a', 3); }
+  g.fillStyle = '#6a3a1a'; g.beginPath(); g.ellipse(cx, cy, R * .42, R * .14, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx + R * .42, cy); g.lineTo(cx + R * .56, cy); g.lineTo(cx + R * .4, cy - R * .06); g.fill();
+  const sa = G.sail * Math.PI / 180, side = fromY > 0 ? -1 : 1; g.strokeStyle = G.eff > .75 ? '#e8b850' : G.eff > .4 ? '#f4ead0' : '#ffb59a'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Math.cos(sa) * R * .6, cy + side * Math.sin(sa) * R * .6); g.stroke(); g.strokeStyle = '#14323a'; g.lineWidth = 1.5; g.stroke();
+  if (G.mode === 'trial') { const ba = bestSail(G.wr) * Math.PI / 180; g.strokeStyle = 'rgba(58,154,90,.6)'; g.setLineDash([4, 4]); g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Math.cos(ba) * R * .7, cy + side * Math.sin(ba) * R * .7); g.stroke(); g.setLineDash([]); }
+  D.text(g, '돛을 끌어 돌려요', cx, cy + R + 14, {size: 11.5, weight: 700, color: '#f4ead0', stroke: '#14323a', strokeW: 3});
+  /* 게이지 */ const gx = LY.por ? 12 : 12, gy = h - (LY.por ? 64 : 70), gw = LY.por ? Math.min(220, w - 140) : 260; [['빠르기', G.v / 1.9, '#e8b850'], ['돛 맞춤', G.eff * (maxSpd(G.wr) > 0 ? 1 : 0), '#6ac0a0'], ['노꾼 기운', G.sta, '#c83a2a']].forEach(([n, v, c], i) => { const y = gy + i * 20; g.fillStyle = 'rgba(6,20,24,.7)'; D.rr(g, gx, y, gw, 15, 7); g.fill(); g.fillStyle = c; D.rr(g, gx + 70, y + 3, (gw - 76) * D.clamp(v, 0, 1), 9, 4); g.fill(); D.text(g, n, gx + 8, y + 8, {size: 11.5, weight: 700, color: '#f4ead0', align: 'left'}); });
+  const wn = G.wr < 45 ? '맞바람' : G.wr < 110 ? '옆바람' : G.wr < 150 ? '비낀 뒤바람' : '뒤바람'; D.text(g, `바람: ${wn}${G.warn ? ' · 곧 바뀐다!' : ''}`, gx, gy - 12, {size: 14, weight: 900, color: G.warn ? '#ffe08a' : '#f4ead0', align: 'left', stroke: '#14323a', strokeW: 4});
+  if (G.mode === 'race') { const lead = G.d - G.rd; D.text(g, lead >= 0 ? `제노바보다 ${lead.toFixed(1)} 앞` : `제노바보다 ${(-lead).toFixed(1)} 뒤`, gx + gw, gy - 12, {size: 13, weight: 700, color: lead >= 0 ? '#9be3b5' : '#ffb59a', align: 'right', stroke: '#14323a', strokeW: 3}); } };
+/* ---------- 돛 돌리기 ---------- */
+let turning = false;
+function setSailFrom(x, y){ const [cx, cy] = LY.cmp, dx = x - cx, dy = y - cy; const a = Math.atan2(Math.abs(dy), -dx) * 180 / Math.PI; G.sail = D.clamp(a, 0, 90); }
+app.pointer({down(x, y){ if (!G || G.pause || !LY) return; const [cx, cy, R] = LY.cmp; if (Math.hypot(x - cx, y - cy) <= R + 20) { turning = true; setSailFrom(x, y); } }, move(x, y, d){ if (turning && d) setSailFrom(x, y); }, up(){ turning = false; }});
+app.onStart = o => { rowing = false; newGame(o.mode || 'race'); };
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('race'); ev.hidden = true; G.pause = false; app._ag = 1; } G.sail = bestSail(G.wr); app.step(1 / 60); if (G.d > G.A.dist * .8) { G.d = 0; G.rd = 0; } G.done = false; G.pause = false; app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+const cmpAt = a => { const [cx, cy, R] = LY.cmp, side = -Math.sin(G.wr * Math.PI / 180) > 0 ? -1 : 1, r = a * Math.PI / 180; return [cx - Math.cos(r) * R * .6, cy + side * Math.sin(r) * R * .6]; };
+app.onDemo = on => { if (on) { app._ag = 0; newGame('trial'); ev.hidden = true; G.pause = false; G.wr = G.wt = 170; G.wNext = 99; G.sail = 15; } else rowing = false; };
+app.demo = [
+  {say: '뒤에서 바람이 불어요(초록 화살표). 돛이 배와 나란해 <b>펄럭이고</b> 느려요.', wait: 2400},
+  {say: '나침반의 돛을 끌어 <b>가로로</b> 돌려요 — 바람을 가득 받아 빨라져요!', drag: () => [cmpAt(15), cmpAt(85)], ms: 1400, wait: 1800},
+  {say: '이제 <b>옆바람</b>. 돛을 <b>비스듬히</b>(바람 각도의 반쯤) — 가장 빠른 바람이에요.', do: () => { G.wt = 95; }, drag: () => [cmpAt(85), cmpAt(48)], ms: 1400, wait: 2200},
+  {say: '<b>맞바람</b>이면 돛으로는 못 가요 — [노 젓기]를 누르고 있어요. 노꾼의 기운이 줄어요.', do: () => { G.wt = 20; rowing = true; rowB.classList.add('on'); }, wait: 3000},
+  {say: '제노바 배보다 먼저 야파 · 알렉산드리아 · 콘스탄티노폴리스에!', do: () => { rowing = false; rowB.classList.remove('on'); }, wait: 2400}];
+window.__gl = {get G(){ return G; }, bestSail, maxSpd, setRow: v => { rowing = v; }, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#glOk'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

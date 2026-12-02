@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스턴트 착지 학교 · 충격을 줄이는 방법 탐색</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:10px;justify-content:center;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:18px;min-height:68px;flex:0 1 260px;padding:4px 12px;border-radius:18px;border:3px solid #2a1206;color:#2a1206;background:#ffb347;box-shadow:0 5px 0 #2a1206;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.tb button small{display:block;font-size:11px;font-weight:700;opacity:.8}
+.tb button:active{transform:translateY(3px);box-shadow:0 2px 0 #2a1206}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.tb[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:92px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #2a1206;background:#fff;color:#2a1206;box-shadow:0 3px 0 #2a1206;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-03] 충격량과 운동량, 충돌에서 충격을 줄이는 방법 탐색 — 역학 시스템 5차시(탐구 활동) 게임.
+     스턴트 착지 학교(2026-11-07): 떨어지는 순간에 맞춰 버튼을 누르는 타이밍 액션 게임에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 5차시 '멈추는 거리와 멈추는 시간' 모형): 일정하게 느려진다고 하면 멈추는 시간 Δt = 2 × 멈추는 거리 d ÷ 처음 빠르기 v.
+     충격량(운동량 변화량) mv는 같은 높이면 같고, 평균 힘 F = mv ÷ Δt. 정리하면 F ÷ 몸무게 = 높이 h ÷ 멈추는 거리 d.
+     값: 몸 60 kg, v = √(2gh) (g = 9.8 m/s²). 무릎 편 채 딱딱한 바닥 d ≈ 1 cm, 무릎을 제때 굽히면 +15 cm, 체조 매트 +8 cm, 두꺼운 매트 +25 cm (1 m에서 1 cm → 약 100배, 16 cm → 약 6배, 41 cm → 약 2.4배 — 슬라이드 표와 같은 모형).
+     모형 한계: 실제 착지에서 힘은 일정하지 않고 몸무게(바닥이 떠받치는 힘)도 더해지며, 안전 기준(몸무게의 13배·25배)은 게임용으로 정한 값이다.
+     무릎 굽히기 타이밍 창과 슬로 모션 배율(×0.4)도 게임용이다. 실제로 높은 곳에서 뛰어내리면 다칠 수 있다. -->
+<script>
+const M = 60, G = 9.8, SLOW = .4;
+const JUMPS = [{h: 1, mat: 0, say: '첫 점프는 1 m! 발이 닿는 순간 🦵 무릎 굽히기를 눌러요.'}, {h: 1.5, mat: 0, say: '1.5 m. 너무 일찍 누르면 무릎이 덜 굽혀지고, 늦으면 이미 멈춘 뒤예요.'},
+  {h: 2, mat: 1, say: '2 m — 체조 매트를 깔았어요. 매트가 눌리는 만큼 멈추는 거리가 늘어요.'}, {h: 3, mat: 1, say: '3 m! 같은 높이면 충격량은 같아요. 멈추는 시간을 늘려 힘을 줄여요.'},
+  {h: 4, mat: 2, say: '4 m — 스턴트용 두꺼운 매트 등장!'}, {h: 5, mat: 2, say: '마지막 5 m! 매트와 무릎을 함께 써요.'}];
+const MATS = [{n: '맨바닥', d: 0, c: '#8a8a8a'}, {n: '체조 매트', d: .08, c: '#2f6fd0'}, {n: '두꺼운 매트', d: .25, c: '#e04a3c'}];
+const QM = [{q: '🧠 체조 매트를 깔면 평균 힘이 줄어드는 까닭은?', o: ['멈추는 거리·시간이 늘어나 같은 충격량을 더 긴 시간 동안 받으므로', '매트가 충격량(운동량 변화량)을 없애 주므로', '떨어지는 빠르기가 줄어들므로'], a: 0, ex: '충격량 mv는 같아요. 매트가 눌리는 동안 멈추는 시간이 길어져 평균 힘(= 충격량 ÷ 시간)이 작아져요.'},
+  {q: '🧠 1 m에서 멈추는 거리가 1 cm → 40 cm로 40배가 되면 평균 힘은?', o: ['1/40배', '40배', '그대로'], a: 0, ex: '멈추는 시간도 40배 → 평균 힘은 1/40배(약 100배 → 2.5배). F ÷ 몸무게 = 높이 ÷ 멈추는 거리.'}];
+const app = AppKit({
+  id: 'stunt', title: '스턴트 착지 학교', unit: '고1 · 통합과학1 · 06 역학 시스템 · 5차시', back: '../../index.html#hi1', sim: 'sim.html#explore', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'tee', color: '#2a2a2a', shirt: '#2a2a2a', skin: '#e8b48a', hair: '#c83a1a', hairStyle: 'pony', hat: 'band', hatColor: '#ffb347', face: 'happy', pose: 'wave'}, say: ['스턴트 착지 학교에 온 걸 환영해!', '높은 곳에서 떨어지면 충격량(운동량 변화량)은 피할 수 없어.', '하지만 멈추는 시간을 늘리면 몸이 받는 힘은 확 줄어! 무릎 타이밍을 익혀 보자.'], symbols: ['🦵', '⏱', 'Δt', 'F', '🛏', '🎬']},
+  modes: [{key: 'std', icon: '🎬', name: '스턴트 수업 6번', desc: '1 m → 5 m, 매트 2종'}, {key: 'pro', icon: '🦵', name: '무릎 타이밍 8번', desc: '매트 없이 0.5~2 m'}],
+  lead: '배우가 떨어져 <b>발이 닿는 순간</b> <b>[🦵 무릎 굽히기]</b>(스페이스바)를 누르세요. 제때 누르면 <b>멈추는 거리·시간</b>이 늘어 <b>평균 힘</b>이 작아져요. 충격량은 같아요! (화면은 ×0.4 슬로 모션)',
+  howto: ['발이 바닥(매트)에 닿는 순간에 맞춰 누르기 — 노란 띠 안이면 최고!', '너무 일찍: 공중에서 굽혀 덜 굽혀짐 · 너무 늦게: 이미 멈춘 뒤(딱딱하게 착지).', '결과 카드: 충격량 mv · 멈추는 거리 · 멈추는 시간 · 평균 힘(몸무게의 몇 배).', '실제로 따라 하지 마세요 — 높은 곳에서 뛰어내리면 다쳐요!'],
+  recap: '같은 높이에서 떨어지면 <b>충격량(운동량 변화량) mv</b>는 같아요. 평균 힘 = 충격량 ÷ <b>충돌 시간</b>이므로, 무릎 굽히기·매트·에어백·헬멧처럼 <b>멈추는 거리와 시간을 늘리면</b> 평균 힘이 줄어요. 일정하게 느려진다고 하면 멈추는 시간 = 2 × 멈추는 거리 ÷ 처음 빠르기, 평균 힘 ÷ 몸무게 = 높이 ÷ 멈추는 거리.',
+  startLabel: '수업 시작', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'tee', color: '#2a2a2a', shirt: '#2a2a2a', skin: '#e8b48a', hair: '#c83a1a', hairStyle: 'pony', hat: 'band', hatColor: '#ffb347'};
+const COACH = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => COACH[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130}))));
+const ACT = {}; [['fall', 'wow', 'cheer'], ['ok', 'happy', 'cheer'], ['meh', 'worry', 'stand'], ['bad', 'worry', 'stand'], ['ready', 'focus', 'stand']].forEach(([k, f, p]) => ACT[k] = Person.img(Person.svg({outfit: 'vest', color: '#ffb347', shirt: '#1a3a6a', pants: '#2a2a3a', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#1a3a6a', face: f, pose: p, size: 160})));
+let phase = 'idle', mode = 'std', ji = -1, J = null, t = 0, tc = 0, tp = null, res = null, log = [], auto = false, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, asked = false;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function nextJump(){ ji++; const N = mode === 'std' ? JUMPS.length : 8; if (ji >= N) return mode === 'std' ? choose(QM[1], finish) : finish();
+  J = mode === 'std' ? JUMPS[ji] : {h: Math.round((.5 + Math.random() * 1.5) * 10) / 10, mat: 0, say: '무릎 타이밍!'}; if (mode === 'std' && ji === 2 && !asked) { asked = true; return choose(QM[0], ready); } ready(); }
+function ready(){ app.setLevel(ji, mode === 'std' ? JUMPS.length : 8); tp = null; res = null; t = 0; tc = Math.sqrt(2 * J.h / G); phase = 'ready'; tb.hidden = false; talk(`🎬 ${J.h} m · ${MATS[J.mat].n}. ${J.say}`, 'focus', 3.6); setTimeout(() => { if (phase === 'ready') { phase = 'fall'; t = 0; sfx.click && sfx.click(); } }, auto ? 400 : 2200); }
+function press(){ if (phase === 'fall' && tp == null) { tp = t; sfx.click && sfx.click(); } }
+function land(){ const v = Math.sqrt(2 * G * J.h), dtt = tp == null ? 9 : tp - tc; let q = 0, how;
+  if (tp == null) { q = 0; how = '무릎을 안 굽혔어요(편 채 착지)'; } else if (dtt < -.13) { q = .35; how = '너무 일찍 — 공중에서 굽혀 덜 굽혀졌어요'; } else if (dtt > .07) { q = 0; how = '너무 늦게 — 이미 딱딱하게 멈춘 뒤예요'; } else { q = Math.max(0, Math.min(1, 1 - Math.max(0, Math.abs(dtt + .03) - .02) / .08)); how = q > .85 ? '딱 맞는 타이밍!' : '조금 어긋난 타이밍'; }
+  const d = .01 + .15 * q + MATS[J.mat].d, dt = 2 * d / v, F = M * v / dt, ratio = F / (M * G); const grade = ratio <= 13 ? 'ok' : ratio <= 25 ? 'meh' : 'bad';
+  res = {v, p: M * v, d, dt, F, ratio, grade, how, q}; log.push({h: J.h, mat: J.mat, ...res}); tot++; if (grade === 'ok') ok++;
+  const pts = grade === 'ok' ? 150 : grade === 'meh' ? 70 : 10; score += pts; app.addScore(pts); grade === 'ok' ? sfx.win() : grade === 'meh' ? sfx.ok() : sfx.bad(); if (grade === 'ok' && app.confetti) app.confetti(20);
+  talk(`${grade === 'ok' ? '✅ 안전 착지!' : grade === 'meh' ? '😬 아슬아슬해요.' : '⚠ 충격이 커요 — 다시 연습!'} ${how} · 멈추는 거리 ${(d * 100).toFixed(0)} cm → 평균 힘 = 몸무게의 ${ratio.toFixed(1)}배`, grade === 'ok' ? 'wow' : 'worry', 4.5);
+  renderLog(); phase = 'land'; tb.hidden = true; t = 0; setTimeout(nextJump, auto ? 900 : 4600); }
+function renderLog(){ app.panel('착지 기록', '<table style="width:100%;font-size:12px;border-collapse:collapse"><tr><th>높이</th><th>충격량</th><th>멈춘 거리</th><th>시간</th><th>힘(몸무게×)</th></tr>' + log.map(r => `<tr><td>${r.h} m</td><td>${Math.round(r.p)} N·s</td><td>${(r.d * 100).toFixed(0)} cm</td><td>${(r.dt * 1000).toFixed(0)} ms</td><td><b>${r.ratio.toFixed(1)}</b></td></tr>`).join('') + '</table><p style="font-size:12px">같은 높이 → 충격량 같음. 멈추는 시간이 길수록 힘이 작아요.</p>'); }
+function finish(){ phase = 'over'; tb.hidden = true; const st = ok >= tot - 1 ? 3 : ok >= tot * .6 ? 2 : 1;
+  app.finish({stars: st, title: '스턴트 수업 끝 🎬', summary: `안전 착지 ${log.filter(r => r.grade === 'ok').length}/${log.length} · 점수 ${score}<br>과학 한 줄: 같은 높이면 <b>충격량</b>은 같아요. 무릎·매트로 <b>멈추는 시간</b>을 늘리면 <b>평균 힘</b>이 작아져요(평균 힘 ÷ 몸무게 = 높이 ÷ 멈추는 거리).`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ phase = 'q'; tb.hidden = true; talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+tb.innerHTML = '<button type="button" data-a="knee">🦵 무릎 굽히기<small>발이 닿는 순간 · 스페이스바</small></button>'; tb.querySelector('button').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+addEventListener('keydown', e => { if (e.key === ' ' && (phase === 'fall' || phase === 'ready')) { e.preventDefault(); if (!e.repeat) press(); } });
+app.onStart = o => { mode = o.mode || 'std'; ji = -1; score = 0; ok = 0; tot = 0; log = []; asked = false; if (choiceUI) { choiceUI.remove(); choiceUI = null; } renderLog(); phase = 'wait'; talk('첫 점프 준비!', 'happy', 2); setTimeout(nextJump, auto ? 200 : 1500); };
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (auto && choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); }
+  if (phase === 'fall') { t += dt * SLOW; if (auto && tp == null && t >= tc - .03) press(); if (t >= tc) { t = tc; land(); } }
+  if (phase === 'land') t += dt; };
+app.onDemo = on => { auto = on; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function studio(g, W, H){ const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a2a4a'); bg.addColorStop(1, '#1a1220'); g.fillStyle = bg; g.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { const x = W * (.25 + i * .25); const sp = g.createRadialGradient(x, 60, 10, x, 60, H * .9); sp.addColorStop(0, 'rgba(255,230,180,.18)'); sp.addColorStop(1, 'rgba(255,230,180,0)'); g.fillStyle = sp; g.beginPath(); g.moveTo(x - 20, 60); g.lineTo(x + 160, H); g.lineTo(x - 200, H); g.closePath(); g.fill(); } }
+app.draw = (g, W, H) => { studio(g, W, H); const nar = W < 720, gy = H * (nar ? .66 : .8); g.fillStyle = '#5a4a3a'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#6a5a48'; for (let x = 0; x < W; x += 60) g.fillRect(x, gy, 2, H - gy); if (phase === 'idle' || !J) return;
+  const top = nar ? 190 : 150, k = (gy - top - 40) / 5.2, cx = W * (nar ? .55 : .5), mat = MATS[J.mat], mh = J.mat ? (J.mat === 2 ? 46 : 18) : 0;
+  /* 눈금 기둥 */ g.fillStyle = '#c8b090'; g.fillRect(cx - 150, top - 20, 10, gy - top + 20); g.font = '800 11px sans-serif'; g.textAlign = 'right'; for (let m = 0; m <= 5; m++) { const y = gy - mh - m * k; g.fillStyle = '#f4e4c8'; g.fillRect(cx - 156, y - 1, 22, 2); g.fillText(m + ' m', cx - 160, y + 4); }
+  /* 발판 */ const py = gy - mh - J.h * k; g.fillStyle = '#7a5a3a'; g.fillRect(cx - 140, py, 110, 12); g.fillStyle = '#4a3420'; g.fillRect(cx - 132, py + 12, 8, gy - py - 12); g.fillRect(cx - 46, py + 12, 8, gy - py - 12);
+  /* 매트 */ const squash = phase === 'land' && res ? Math.min(1, t / .25) : 0; if (J.mat) { const mY = gy - mh + (res ? mat.d / (mat.d + .15) * mh * .6 * Math.sin(Math.min(1, squash) * Math.PI) : 0); const mg = g.createLinearGradient(0, mY, 0, gy); mg.addColorStop(0, mat.c); mg.addColorStop(1, '#1a1a2a'); g.fillStyle = mg; rr(g, cx - 10, mY, 170, gy - mY, 8); g.fill(); g.strokeStyle = '#0a0a14'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(mat.n, cx + 75, gy - 4); }
+  /* 배우 */ const lx = cx + 75; let y, img, sq = 1; if (phase === 'ready' || phase === 'q' || phase === 'wait') { y = py; img = ACT.ready; } else if (phase === 'fall') { y = py + .5 * G * t * t * k; img = ACT.fall; } else { y = gy - mh; img = res ? ACT[res.grade] : ACT.ready; sq = res ? 1 - (.12 + res.q * .28) * Math.sin(Math.min(1, squash) * Math.PI / 2) * (1 - Math.max(0, (t - .6) / .6)) : 1; sq = Math.max(.6, Math.min(1, sq)); }
+  const x = phase === 'ready' || phase === 'q' || phase === 'wait' ? cx - 85 : phase === 'fall' ? cx - 85 + (lx - cx + 85) * Math.min(1, t / tc) : lx; const sh = Math.max(.2, 1 - (gy - mh - y) / (5 * k)); g.fillStyle = `rgba(0,0,0,${.35 * sh})`; g.beginPath(); g.ellipse(x, gy - mh, 30 * sh, 6 * sh, 0, 0, 7); g.fill();
+  if (img.complete) { const w = 64, h = 92; g.drawImage(img, x - w / 2 * (2 - sq), y - h * sq, w * (2 - sq), h * sq); }
+  if (phase === 'fall') { /* 타이밍 띠 */ const bw = Math.min(W - 40, 420), bx = (W - bw) / 2, by = gy + (nar ? 24 : 26); g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, bx, by, bw, 14, 7); g.fill(); const T0 = tc - .25, sc = bw / .35, w0 = bx + (tc - .13 - T0) * sc, w1 = bx + (tc + .07 - T0) * sc; g.fillStyle = 'rgba(255,210,63,.75)'; g.fillRect(w0, by, w1 - w0, 14); g.fillStyle = '#fff'; g.fillRect(bx + (tc - T0) * sc - 1, by - 4, 2, 22); const nx = bx + Math.max(0, Math.min(.35, t - T0)) * sc; g.fillStyle = '#ff4a5a'; g.beginPath(); g.arc(nx, by + 7, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('발 닿음', bx + (tc - T0) * sc, by + 32); g.fillText(`🎬 슬로 모션 ×${SLOW}`, bx + bw - 50, by - 8); }
+  /* 결과 카드 */ if (phase === 'land' && res) { const cw = nar ? W - 16 : 330, cxx = nar ? 8 : W - cw - 10, cy = nar ? gy + 8 : 150; g.fillStyle = 'rgba(255,248,234,.96)'; rr(g, cxx, cy, cw, 118, 12); g.fill(); g.strokeStyle = '#2a1206'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1206'; g.textAlign = 'left'; g.font = '900 13px sans-serif'; g.fillText(`${J.h} m · 닿는 빠르기 ${res.v.toFixed(1)} m/s`, cxx + 12, cy + 22); g.font = '800 12px sans-serif'; g.fillText(`충격량 mv = 60 kg × ${res.v.toFixed(1)} = ${Math.round(res.p)} N·s`, cxx + 12, cy + 42); g.fillText(`멈추는 거리 ${(res.d * 100).toFixed(0)} cm → 멈추는 시간 ${(res.dt * 1000).toFixed(0)} ms`, cxx + 12, cy + 60); g.fillText(`평균 힘 = 충격량 ÷ 시간 ≈ ${Math.round(res.F).toLocaleString()} N`, cxx + 12, cy + 78);
+    const bw2 = cw - 24, r = Math.min(1, res.ratio / 100); g.fillStyle = '#e8dcc8'; rr(g, cxx + 12, cy + 88, bw2, 16, 8); g.fill(); g.fillStyle = res.grade === 'ok' ? '#3fbf5a' : res.grade === 'meh' ? '#ffb347' : '#e04a3c'; rr(g, cxx + 12, cy + 88, Math.max(10, bw2 * r), 16, 8); g.fill(); g.fillStyle = '#2a1206'; g.font = '900 11px sans-serif'; g.fillText(`몸무게의 ${res.ratio.toFixed(1)}배 (= 높이 ÷ 멈추는 거리)`, cxx + 18, cy + 100); }
+  if (say) { const fs = nar ? 12 : 13.5, sw = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,234,.97)'; rr(g, sx, sy, sw, sh2, 12); g.fill(); g.strokeStyle = '#2a1206'; g.lineWidth = 2; g.stroke(); const fi = COACH[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#2a1206'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { studio(g, W, H); const gy = H * .8; g.fillStyle = '#5a4a3a'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#e04a3c'; rr(g, W * .55, gy - 40, 170, 40, 8); g.fill(); const ph = (tm % 2.4) / 2.4, y = gy - 40 - 240 * (1 - ph * ph); const img = ph > .9 ? ACT.ok : ACT.fall; if (img.complete) g.drawImage(img, W * .55 + 53, y - 92, 64, 92); };
+app.demo = [
+  {say: '배우가 떨어지면 아래 <b>타이밍 띠</b>의 빨간 점이 움직여요. <b>노란 칸</b>(발 닿는 순간)에서 <b>🦵 무릎 굽히기</b>!', wait: 6000},
+  {say: '결과 카드: 같은 높이면 <b>충격량</b>은 같지만, <b>멈추는 시간</b>이 길수록 <b>평균 힘</b>이 작아져요.', wait: 6000}];
+</script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 간다라 조각가</title>
+<meta name="description" content="쿠샨 왕조 간다라의 조각가가 되어 회청색 편암 덩어리를 끌로 깎아 불상을 드러내고, 그리스 조각을 닮은 깊은 옷 주름 · 곱슬머리를 새기는 정밀 깎기 게임. 붉은 사암의 마투라 불상과 비교하는 모드도 있다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.gd-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.gd-ui > *{pointer-events:auto}
+.gd-hud{position:absolute;left:10px;top:10px;width:min(290px,calc(100% - 20px));pointer-events:none!important;color:#eee8dc;background:rgba(30,34,38,.9);border:2px solid #6a7068;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.gd-hud h4{margin:0;font:700 17px var(--f-display);letter-spacing:1px;color:#e8a85a}
+.gd-hud .sub{font-size:12px;color:#b6b2a8}
+.gd-bar{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-top:4px}
+.gd-bar i{flex:1;height:9px;border-radius:5px;background:#14171a;overflow:hidden;border:1px solid #6a7068}
+.gd-bar i b{display:block;height:100%}
+.gd-tip{margin-top:5px;font-size:12.5px;font-weight:700;color:#cfe8c0;border-top:1px dashed rgba(238,232,220,.3);padding-top:4px}
+.gd-tip.warn{color:#ffb59a}
+.gd-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
+.gd-tools button{min-width:86px;min-height:58px;border-radius:10px;border:2px solid #14171a;background:linear-gradient(#eee8dc,#cfc8b8);color:#23272a;font:700 13px var(--f-body);box-shadow:0 3px 0 #14171a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px}
+.gd-tools button svg{width:34px;height:20px}
+.gd-tools button[aria-pressed="true"]{background:linear-gradient(#ffd08a,#e8a85a)}
+.gd-tools button.feat{min-width:120px;font-size:12.5px}
+.gd-tools button.feat[aria-pressed="true"]{background:linear-gradient(#cfe8c0,#8ab8a0)}
+.gd-tools button:disabled{opacity:.45}
+.gd-tools .done{background:linear-gradient(#e8a85a,#c07a3a);color:#14171a}
+.gd-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,14,.6);z-index:6;padding:14px}
+.gd-ev[hidden]{display:none}
+.gd-ev .c{max-width:560px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#23272a;border:3px solid #23272a;border-radius:10px;padding:16px 18px;background:linear-gradient(#eee8dc,#d8d0c0);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.gd-ev .art svg{width:110px;height:auto}
+.gd-ev h3{margin:0 0 6px;font:700 21px var(--f-display);color:#7a4a1e}
+.gd-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.gd-ev button{grid-column:1/-1;justify-self:end;border:0;border-radius:8px;background:#4a5048;color:#eee8dc;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #14171a}
+@media (max-width:640px){.gd-hud{font-size:12px;padding:6px 9px}.gd-tools button{min-width:70px;min-height:50px;font-size:12px}.gd-tools button.feat{min-width:46%}.gd-ev .c{grid-template-columns:1fr}.gd-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 간다라 조각가 (역사① 2단원 6차시 · 9역02-03) — 돌 덩어리를 깎아 불상을 드러내는 정밀 깎기 =====================
+   착안(원리만): 조각 · 다듬기 게임의 '조금씩 깎아 모양이 드러나는 손맛', 따라 그리기 게임의 '선을 따라가는 정확도', 시간 · 힘 관리(돌이 갈라짐).
+   상대는 시간과 돌(너무 세게 몰아 깎으면 금이 감).
+   역사 지식이 곧 규칙(지시 14):
+   · 쿠샨 왕조(1~3세기, 카니슈카 왕)는 비단길의 한가운데를 차지해 동서 교역으로 번성했고, 불교를 보호했다(카니슈카 금화에는 그리스 글자 · 여러 나라의 신).
+   · 간다라(지금의 파키스탄 북부)는 알렉산드로스 원정 뒤 그리스 사람들이 나라를 세우기도 한 땅 — 헬레니즘 조각의 영향으로 사람 모습의 불상이 만들어졌다.
+     회청색 편암에 새겼고, 물결 모양 곱슬머리 · 깊고 두꺼운 옷 주름 · 오뚝한 코, 두 어깨를 덮은 옷, 콧수염이 있는 것도 있다.
+   · 마투라(인도 북부)에서도 비슷한 때 불상이 만들어졌다 — 붉은 사암, 둥근 얼굴과 미소, 몸에 붙는 얇은 옷, 오른 어깨를 드러낸 모습이 많다(인도 고유의 양식).
+   · 공통된 부처의 모습: 정수리의 육계, 이마의 백호, 긴 귓불, 머리 뒤 광배.
+   · 불교와 불상은 비단길을 따라 중앙아시아 · 중국으로, 372년 고구려까지 전해졌다.
+   모형의 한계: 불상의 윤곽 · 주름은 여러 유물을 참고해 단순하게 그린 것이고 특정 유물의 복제가 아니다. 깎는 시간 · 금이 가는 규칙은 게임용이며,
+     실제 조각은 여러 달이 걸렸고 밑그림 · 끌 · 숫돌 등 여러 도구를 썼다. 간다라와 마투라 가운데 어디서 먼저 불상이 만들어졌는지는 연구자 사이에 의견이 갈린다. */
+const D = Draw;
+const SCULPTOR = {hat: 'turban', hatColor: '#d8d0c0', coat: 'tunic', robe: '#8a6a4a', trim: '#e8dcc0', sash: '#4a5048', skin: '#b5814f', pants: '#6a5a4a', boots: '#5a3a22', beard: 'short', face: 'focus'};
+const KANISHKA = {hat: 'turban', hatColor: '#c0604a', coat: 'caftan', robe: '#5a3a5a', trim: '#e8a85a', sash: '#e8a85a', skin: '#c99266', beard: 'long', face: 'focus', boots: '#3a2a1e', prop: 'scroll'};
+const MONK = {hat: 'none', hair: '#c99266', coat: 'po', robe: '#c0703a', trim: '#e8a85a', sash: '#a05a2a', skin: '#c99266', face: 'smile', boots: '#5a3a22'};
+const W = 96, H = 128;
+const STYLE = {
+  gandhara: {name: '간다라 불상', stone: [106, 112, 104], stoneName: '회청색 편암', time: [60, 45], folds: 'deep',
+    feats: [{k: 'curl', n: '물결 모양 곱슬머리', ok: true}, {k: 'folds', n: '두껍고 깊은 옷 주름', ok: true}, {k: 'moust', n: '콧수염', ok: true}, {k: 'halo', n: '머리 뒤 광배', ok: true}, {k: 'thin', n: '몸에 붙는 얇은 옷', ok: false}, {k: 'bare', n: '오른 어깨 드러내기', ok: false}]},
+  mathura: {name: '마투라 불상', stone: [168, 98, 72], stoneName: '붉은 사암', time: [60, 40], folds: 'thin',
+    feats: [{k: 'smile', n: '둥근 얼굴과 미소', ok: true}, {k: 'thin', n: '몸에 붙는 얇은 옷', ok: true}, {k: 'bare', n: '오른 어깨 드러내기', ok: true}, {k: 'halo', n: '머리 뒤 광배', ok: true}, {k: 'curl', n: '물결 모양 곱슬머리', ok: false}, {k: 'moust', n: '콧수염', ok: false}]}};
+const COMMON = [{k: 'ushnisha', n: '정수리 육계'}, {k: 'urna', n: '이마의 백호'}, {k: 'ears', n: '긴 귓불'}];
+
+const app = AppKit({
+  id: 'm1-gandhara', theme: 'schist', immersive: true, dark: true, back: '../index.html#u2',
+  title: '간다라 조각가', unit: '역사① 2단원 6차시 · 인도의 종교와 유라시아 교류',
+  lead: '쿠샨 왕조의 카니슈카 왕이 절에 모실 불상을 부탁했습니다. 돌 덩어리를 끌로 깎아 부처의 모습을 드러내고, 옷 주름과 머리를 새기세요. 너무 몰아 깎으면 돌에 금이 갑니다.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, SCULPTOR)),
+    say: ['나는 간다라의 돌장이. 그리스 조각가의 솜씨를 이어받았지.', '부처님을 사람 모습으로 새긴다 — 곱슬머리, 깊은 옷 주름!', '살살, 꼼꼼히. 돌이 갈라지면 처음부터야.'],
+    symbols: ['간다라', '쿠샨', '카니슈카', '헬레니즘', '불상', '마투라', '비단길', '372']},
+  modes: [{key: 'gandhara', name: '간다라 불상', desc: '회청색 편암 · 그리스 조각을 닮은 모습', icon: '🗿'}, {key: 'mathura', name: '마투라 불상', desc: '붉은 사암 · 인도 고유의 모습', icon: '🪨'}],
+  howto: ['<b>1. 깎아 내기</b>: 돌을 문질러 깎아요. 점선(밑그림) <b>밖</b>만 깎고, 안쪽은 다치지 않게! 가장자리는 <b>작은 끌</b>로.', '한꺼번에 몰아 깎으면 <b>금</b> 게이지가 차서 돌이 갈라져요. 쉬엄쉬엄.', '<b>2. 새기기</b>: 흐린 선을 따라 문질러 옷 주름 · 머리를 새겨요. 선에서 벗어나면 흠집.', '<b>3. 모습 고르기</b>: 이 불상다운 모습을 골라 마무리해요.'],
+  recap: '<b>쿠샨 왕조</b>(1~3세기): 중앙아시아에서 북인도까지 다스리며 비단길 한가운데에서 동서 교역으로 번성했다. 카니슈카 왕은 불교를 보호했고, 금화에는 그리스 글자와 여러 나라의 신이 새겨졌다.<br><b>간다라 미술</b>: 알렉산드로스 원정 뒤 퍼진 <b>헬레니즘</b>(그리스 문화)과 불교가 만나, 부처를 사람의 모습으로 새긴 <b>불상</b>이 만들어졌다 — 곱슬머리, 깊은 옷 주름, 사실적인 얼굴. 같은 무렵 인도의 <b>마투라</b>에서는 붉은 사암으로 인도 고유의 모습을 한 불상이 만들어졌다.<br><b>전파</b>: 불교와 불상은 비단길을 따라 중앙아시아 · 중국으로 전해졌고, 372년 고구려(소수림왕)에 불교가 들어왔다. 비단길로는 물건뿐 아니라 종교 · 기술 · 사람도 오갔다.<br><b>인도의 종교</b>: 굽타 왕조 무렵 브라만교에 민간 신앙이 더해진 <b>힌두교</b>가 자리 잡았다.<br><small>모형의 한계: 불상 모양은 여러 유물을 참고해 단순하게 그렸고, 깎는 시간 · 금이 가는 규칙은 게임용이에요. 간다라와 마투라 중 어디가 먼저인지는 의견이 갈려요.</small>',
+  startLabel: '끌을 들다'
+});
+const S = app.S;
+/* ---------- 밑그림(서 있는 부처) → 칸 가면 · 높이 ---------- */
+function silhouette(g, mode){ g.fillStyle = '#000'; g.beginPath(); g.arc(48, 25, 19, 0, 7); g.fill();   /* 광배 */
+  g.fillRect(14, 112, 68, 16);   /* 받침 */ g.fillRect(44, 32, 8, 12);
+  g.beginPath(); g.moveTo(30, 42); g.quadraticCurveTo(48, 37, 66, 42); g.lineTo(70, 52); g.lineTo(78, 50); g.lineTo(80, 62); g.lineTo(70, 66); g.quadraticCurveTo(74, 88, 73, 106); g.lineTo(78, 110); g.lineTo(18, 110); g.lineTo(22, 104); g.quadraticCurveTo(18, 84, 23, 66); g.quadraticCurveTo(21, 54, 30, 42); g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(48, 25, 10, 11.5, 0, 0, 7); g.fill(); g.beginPath(); g.arc(48, 13, mode === 'mathura' ? 5.5 : 5, 0, 7); g.fill(); }
+let MASK = null, HGT = null, PART = null;
+function buildMask(mode){ const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); silhouette(g, mode); const d = g.getImageData(0, 0, W, H).data; MASK = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) MASK[i] = d[i * 4 + 3] > 120 ? 1 : 0;
+  /* 부분: 0 몸 1 광배 2 받침 */ PART = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!MASK[i]) continue; if (y >= 112) PART[i] = 2; else if (Math.hypot(x - 48, y - 25) < 19.5 && !(Math.hypot((x - 48) / 10, (y - 25) / 11.5) < 1) && !(Math.hypot(x - 48, y - 13) < 6) && y < 37) PART[i] = 1; }
+  /* 거리 변환(안쪽으로 얼마나 깊은가) → 둥근 높이 */ const dist = new Float32Array(W * H).fill(0); for (let i = 0; i < W * H; i++) dist[i] = MASK[i] ? 99 : 0;
+  for (let p = 0; p < 2; p++) { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!MASK[i]) continue; dist[i] = Math.min(dist[i], dist[i - 1] + 1, dist[i - W] + 1, dist[i - W - 1] + 1.4, dist[i - W + 1] + 1.4); }
+    for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; if (!MASK[i]) continue; dist[i] = Math.min(dist[i], dist[i + 1] + 1, dist[i + W] + 1, dist[i + W + 1] + 1.4, dist[i + W - 1] + 1.4); } }
+  HGT = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const p = PART[i]; HGT[i] = !MASK[i] ? 0 : p === 1 ? Math.min(1.5, dist[i]) * .6 : p === 2 ? Math.min(3, dist[i]) : Math.sqrt(Math.min(dist[i], 14)) * 3.2; } }
+/* 새길 선(옷 주름 · 머리) */
+function guides(mode){ const L = [], q = (x0, y0, cx, cy, x1, y1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const t = k / n; pts.push([(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1]); } L.push(pts); };
+  if (mode === 'gandhara') { for (let k = 0; k < 6; k++) q(27 + k * .4, 52 + k * 8.5, 46, 64 + k * 9, 68 - k * .3, 50 + k * 8.5, 14); q(25, 70, 23, 88, 25, 104, 10); q(70, 68, 72, 88, 71, 104, 10); for (let k = 0; k < 3; k++) q(40 + k, 16 + k * 3.5, 48, 13 + k * 3.5, 56 - k, 16 + k * 3.5, 8); }
+  else { for (let k = 0; k < 4; k++) q(30, 58 + k * 12, 48, 61 + k * 12, 66, 58 + k * 12, 12); q(30, 44, 40, 52, 50, 60, 8); }
+  return L; }
+
+/* ---------- 상태 ---------- */
+let G = null, tool = 'big';
+const ui = app.el('div', {class: 'gd-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'gd-hud'}); ui.appendChild(hud);
+const tools = app.el('div', {class: 'gd-tools'}); ui.appendChild(tools);
+const ev = app.el('div', {class: 'gd-ev', hidden: ''}); ui.appendChild(ev);
+[tools, ev].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+function newGame(mode){ const M = STYLE[mode] ? mode : 'gandhara'; buildMask(M);
+  G = {mode: M, st: STYLE[M], stage: 1, t: 0, stone: new Uint8Array(W * H).fill(1), chip: 0, crack: 0, cracks: 0, stress: 0, removedOut: 0, totalOut: 0, lines: guides(M), carved: null, scratches: 0, picks: new Set(), over: false, pause: true, fx: [], dust: []};
+  for (let i = 0; i < W * H; i++) if (!MASK[i]) G.totalOut++; G.carved = G.lines.map(l => l.map(() => 0));
+  tool = 'big'; renderTools(); renderHud(); buildSide(); img = null;
+  showEvent('카니슈카 왕의 부탁', `<p>“비단길로 오가는 상인들이 절을 세웠다. 그곳에 모실 부처님을 ${G.st.stoneName}에 새겨 다오.”</p><p>${M === 'gandhara' ? '간다라에서는 그리스 조각처럼 <b>사람의 모습</b>으로 부처를 새긴다 — 곱슬머리, 깊은 옷 주름.' : '마투라에서는 인도 고유의 모습으로 — 둥근 얼굴, 몸에 붙는 얇은 옷.'}</p><p><b>1. 깎아 내기</b> — 점선 밖의 돌을 깎아 내요(${G.st.time[0]}초).</p>`, KANISHKA); }
+function showEvent(t, html, look, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}</div><button type="button" id="gdOk">계속</button></div>`;
+  const ok = ev.querySelector('#gdOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+/* ---------- 깎기 ---------- */
+function carveAt(cx, cy){ if (!G || G.pause || G.over) return; if (G.stage === 1) { const R = tool === 'big' ? 5 : 1.8; let n = 0, bad = 0;
+    for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { if (x < 0 || y < 0 || x >= W || y >= H || Math.hypot(x - cx, y - cy) > R) continue; const i = y * W + x; if (!G.stone[i]) continue; G.stone[i] = 0; n++; if (MASK[i]) { bad++; G.chip++; } else G.removedOut++; }
+    if (n) { G.stress += n * (tool === 'big' ? .055 : .035); dirty = true; if (Math.random() < .3) app.sfx.tick(); for (let k = 0; k < Math.min(3, n); k++) G.dust.push({x: cx, y: cy, vx: (Math.random() - .5) * 30, vy: -Math.random() * 30, t: 0}); }
+    if (bad) { if (!G._chipT || G.t - G._chipT > 1.2) { G._chipT = G.t; app.sfx.bad(); G.fx.push({x: cx, y: cy, txt: '앗, 부처님이 깎였다!', col: '#ffb59a', t: 0, life: 1.2}); } } }
+  else if (G.stage === 2) { let hit = false; G.lines.forEach((l, a) => l.forEach(([x, y], b) => { if (Math.hypot(x - cx, y - cy) < 2.6) { if (!G.carved[a][b]) { G.carved[a][b] = 1; hit = true; } } }));
+    if (hit) { dirty = true; app.sfx.tick(); } else { const i = Math.round(cy) * W + Math.round(cx); const near = G.lines.some(l => l.some(([x, y]) => Math.hypot(x - cx, y - cy) < 5)); if (MASK[i] && PART[i] === 0 && !near) { G.scratches++; G.scr = G.scr || []; G.scr.push([cx, cy]); dirty = true; if (!G._scT || G.t - G._scT > 1) { G._scT = G.t; app.sfx.bad(); } } } } }
+function crackStone(){ G.cracks++; G.crack = 0; app.sfx.bad(); app.toast('쩍! 돌에 금이 갔다 — 한꺼번에 몰아 깎지 말아요', 'bad'); let x = 20 + Math.random() * 56, y = 50 + Math.random() * 50; const ang = Math.random() * Math.PI; for (let k = 0; k < 18; k++) { x += Math.cos(ang) * 1.3 + (Math.random() - .5); y += Math.sin(ang) * 1.3 + (Math.random() - .5); const i = Math.round(y) * W + Math.round(x); if (i >= 0 && i < W * H && G.stone[i]) { G.stone[i] = 0; if (MASK[i]) G.chip++; } } dirty = true; }
+const pctOut = () => G.removedOut / G.totalOut, pctLines = () => { let a = 0, b = 0; G.carved.forEach(l => l.forEach(v => { a += v; b++; })); return a / b; };
+app.step = dt => { if (!G || G.over) return; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); G.dust.forEach(p => { p.t += dt; p.vy += 80 * dt; p.x += p.vx * dt * .1; p.y += p.vy * dt * .1; }); G.dust = G.dust.filter(p => p.t < .8); if (G.pause) return;
+  G.t += dt; G.crack = Math.max(0, G.crack + G.stress - dt * 9); G.stress = 0; if (G.crack >= 100) crackStone();
+  const lim = G.stage === 1 ? G.st.time[0] : G.stage === 2 ? G.st.time[1] : 1e9;
+  if (G.stage === 1 && (G.t >= lim || pctOut() > .985)) nextStage(); else if (G.stage === 2 && (G.t >= lim || pctLines() > .97)) nextStage();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function nextStage(){ if (G.stage === 1) { G.s1 = {out: pctOut(), chip: G.chip}; G.stage = 2; G.t = 0; tool = 'fine'; for (let i = 0; i < W * H; i++) if (!MASK[i]) G.stone[i] = 0; dirty = true; renderTools();
+    showEvent('윤곽이 드러났다', `<p>남은 부스러기는 제자들이 털어 냈다. 깎아 낸 돌 ${Math.round(G.s1.out * 100)}% · 다친 곳 ${G.chip}칸.</p><p><b>2. 새기기</b> — 흐린 선을 따라 문질러 ${G.mode === 'gandhara' ? '두꺼운 옷 주름과 <b>물결 모양 곱슬머리</b>를 새겨요. 그리스 조각가들이 옷자락을 새기던 방식이에요.' : '몸에 붙는 <b>얇은 옷</b>의 가는 주름을 새겨요.'}(${G.st.time[1]}초)</p>`, SCULPTOR); }
+  else if (G.stage === 2) { G.s2 = {lines: pctLines(), scr: G.scratches}; G.stage = 3; G.t = 0; renderTools(); showEvent('마무리 — 어떤 모습일까?', `<p><b>3. 모습 고르기</b> — 모든 부처상에 있는 <b>육계 · 백호 · 긴 귓불</b>은 이미 새겼다. 아래에서 <b>${G.st.name}</b>다운 모습을 골라 마무리해요(4가지가 맞아요).</p>`, MONK); } }
+function finishStatue(){ if (G.stage !== 3 || G.over) return; G.over = true; const F = G.st.feats, right = F.filter(f => f.ok && G.picks.has(f.k)).length, wrong = F.filter(f => !f.ok && G.picks.has(f.k)).length;
+  const s1 = Math.round(G.s1.out * 100 - G.s1.chip * .35 - G.cracks * 6), s2 = Math.round(G.s2.lines * 100 - G.s2.scr * 1.5), s3 = Math.round((right - wrong) / 4 * 100), total = Math.max(0, Math.round(s1 * .4 + s2 * .35 + s3 * .25));
+  const stars = total >= 80 ? 3 : total >= 60 ? 2 : total >= 35 ? 1 : 0; const k = 'm1-gandhara:best-' + G.mode, prev = app.store.get(k, 0); if (total > prev) app.store.set(k, total);
+  app.sfx.win(); app.confetti(stars * 40); dirty = true;
+  setTimeout(() => app.finish({stars, best: total, bestValue: total, title: stars >= 3 ? '절에 모셔졌다' : stars >= 2 ? '부처님이 드러났다' : '다시 다듬어야겠다',
+    summary: `깎아 내기 ${Math.max(0, s1)}점(다친 곳 ${G.s1.chip}칸 · 금 ${G.cracks}번) · 새기기 ${Math.max(0, s2)}점(흠집 ${G.s2.scr}) · 모습 ${right}/4${wrong ? ` (다른 양식 ${wrong})` : ''} · 종합 ${total}점${prev ? ` (최고 ${prev})` : ''}<br>${G.mode === 'gandhara' ? '그리스 조각의 솜씨(헬레니즘)와 인도의 불교가 만난 간다라 미술이에요.' : '인도 고유의 모습을 담은 마투라 불상이에요. 간다라 모드와 견주어 보세요.'} 불상은 비단길을 따라 중국 · 고구려까지 전해졌어요.`}), 1600); }
+/* ---------- 화면 글 · 도구 ---------- */
+const IC = {big: '<path d="M2 14l18-8 4 4-18 8z" fill="#8a8a8a" stroke="#14171a" stroke-width="1.5"/><path d="M20 6l12-4-2 6-6 2z" fill="#8a5a32" stroke="#14171a" stroke-width="1.5"/>', fine: '<path d="M4 15l20-9 2 2-20 9z" fill="#b8b8b8" stroke="#14171a" stroke-width="1.3"/><path d="M24 6l8-3-1 4-5 2z" fill="#8a5a32" stroke="#14171a" stroke-width="1.3"/>'};
+function renderTools(){ if (!G) return; if (G.stage === 1) tools.innerHTML = ['big', 'fine'].map(k => `<button type="button" data-t="${k}" aria-pressed="${tool === k}"><svg viewBox="0 0 34 20" aria-hidden="true">${IC[k]}</svg>${k === 'big' ? '큰 끌' : '작은 끌'}</button>`).join('') + '<button type="button" id="gdNext" class="done">다 깎았다</button>';
+  else if (G.stage === 2) tools.innerHTML = '<button type="button" aria-pressed="true"><svg viewBox="0 0 34 20" aria-hidden="true">' + IC.fine + '</svg>새김 끌</button><button type="button" id="gdNext" class="done">다 새겼다</button>';
+  else tools.innerHTML = G.st.feats.map(f => `<button type="button" class="feat" data-f="${f.k}" aria-pressed="${G.picks.has(f.k)}">${f.n}</button>`).join('') + '<button type="button" id="gdNext" class="done">마무리</button>';
+  tools.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; app.sfx.click(); renderTools(); });
+  tools.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f; if (G.picks.has(k)) G.picks.delete(k); else if (G.picks.size < 4) G.picks.add(k); app.sfx.click(); dirty = true; renderTools(); });
+  const nx = tools.querySelector('#gdNext'); if (nx) nx.onclick = () => { app.sfx.click(); if (G.stage === 3) finishStatue(); else nextStage(); }; }
+function renderHud(){ if (!G) return; const lim = G.stage === 1 ? G.st.time[0] : G.stage === 2 ? G.st.time[1] : 0, left = Math.max(0, lim - G.t);
+  const tip = G.stage === 1 ? (G.crack > 70 ? ['돌이 떨린다! 잠깐 쉬어요', true] : pctOut() > .85 ? ['가장자리는 작은 끌로 살살'] : ['점선 밖의 돌을 문질러 깎아요']) : G.stage === 2 ? ['흐린 선을 따라 문질러 새겨요'] : ['이 불상다운 모습을 4가지 골라요'];
+  hud.innerHTML = `<h4>${G.st.name} · ${['', '1. 깎아 내기', '2. 새기기', '3. 모습 고르기'][G.stage]}</h4><div class="sub">${G.st.stoneName}${lim ? ` · 남은 때 ${Math.ceil(left)}초` : ''}</div>
+    ${G.stage === 1 ? `<div class="gd-bar"><span style="width:62px">깎아 냄</span><i><b style="width:${pctOut() * 100}%;background:#8ab8a0"></b></i></div><div class="gd-bar"><span style="width:62px">금</span><i><b style="width:${G.crack}%;background:${G.crack > 70 ? '#c0604a' : '#e8a85a'}"></b></i></div><div class="sub">다친 곳 ${G.chip}칸 · 금 ${G.cracks}번</div>` : ''}
+    ${G.stage === 2 ? `<div class="gd-bar"><span style="width:62px">새김</span><i><b style="width:${pctLines() * 100}%;background:#8ab8a0"></b></i></div><div class="sub">흠집 ${G.scratches}</div>` : ''}
+    <div class="gd-tip${tip[1] ? ' warn' : ''}">${tip[0]}</div>`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>쿠샨 왕조 · 카니슈카</b>: 비단길 한가운데, 불교 보호.</li><li><b>간다라</b>: 헬레니즘 + 불교 → 사람 모습의 불상. 회청색 편암, 곱슬머리 · 깊은 옷 주름 · 콧수염.</li><li><b>마투라</b>: 붉은 사암, 둥근 얼굴 · 얇은 옷 · 오른 어깨 드러냄.</li><li><b>공통</b>: 육계 · 백호 · 긴 귓불 · 광배.</li><li>불교는 비단길로 중국 · 고구려(372)까지.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">불상 모양은 여러 유물을 참고해 단순하게 그린 것이고 특정 유물의 복제가 아니에요. 깎는 시간 · 금이 가는 규칙은 게임용이고, 실제 조각은 여러 달이 걸렸어요. 간다라와 마투라 중 어디가 먼저인지는 의견이 갈려요.</p>'); }
+/* ---------- 그리기 ---------- */
+let img = null, dirty = true, V = {s: 4, ox: 0, oy: 0};
+function rebuild(){ if (!img) { img = document.createElement('canvas'); img.width = W; img.height = H; } const g = img.getContext('2d'), id = g.createImageData(W, H), d = id.data, [sr, sg, sb] = G.st.stone, rr = D.rng(9);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, o = i * 4; if (!G.stone[i]) { d[o + 3] = 0; continue; }
+    let r = sr, gg = sg, b = sb, a = 255, n = (rr() - .5) * 14;
+    if (MASK[i]) { const hx = (HGT[i - 1] || 0) - (HGT[i + 1] || 0), hy = (HGT[i - W] || 0) - (HGT[i + W] || 0); let sh = D.clamp(1 + (hx * .55 + hy * .75) * .16 + HGT[i] * .012, .68, 1.28); if (G.stage === 1) sh = sh * .55 + .45; r = r * sh + n * .5; gg = gg * sh + n * .5; b = b * sh + n * .5; }
+    else { const k = .82 + ((x * 7 + y * 13) % 11) / 60; r = r * k + n; gg = gg * k + n; b = b * k + n; }
+    d[o] = D.clamp(r, 0, 255); d[o + 1] = D.clamp(gg, 0, 255); d[o + 2] = D.clamp(b, 0, 255); d[o + 3] = a; }
+  g.putImageData(id, 0, 0); dirty = false; }
+app.draw = (g, w, h) => { if (!G) return; const por = h > w * 1.05, top = por ? 150 : 20, bot = por ? (G.stage === 3 ? 230 : 80) : 20, left = por ? 10 : 320, right = por ? 10 : 140, s = Math.min((w - left - right) / W, (h - top - bot) / H); V = {s, ox: left + (w - left - right - W * s) / 2, oy: top + (h - top - bot - H * s) / 2};
+  const gr = g.createRadialGradient(w * .5, h * .3, 40, w * .5, h * .5, Math.max(w, h) * .8); gr.addColorStop(0, '#4a4038'); gr.addColorStop(1, '#181b1e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); D.glow(g, w * .15, h * .2, 220, '232,168,90', .25);
+  g.fillStyle = '#3a3028'; g.fillRect(V.ox - 12, V.oy + H * s, W * s + 24, 14); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(V.ox + W * s / 2, V.oy + H * s + 16, W * s * .6, 10, 0, 0, 7); g.fill();
+  if (dirty || !img) rebuild(); g.imageSmoothingEnabled = false; g.drawImage(img, V.ox, V.oy, W * s, H * s); g.imageSmoothingEnabled = true;
+  const P = (x, y) => [V.ox + x * s, V.oy + y * s];
+  if (G.stage === 1) { /* 밑그림 점선 */ g.save(); g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,230,180,.75)'; g.lineWidth = 1.5; g.beginPath(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (MASK[i] && (!MASK[i - 1] || !MASK[i + 1] || !MASK[i - W] || !MASK[i + W]) && (x + y) % 2 === 0) { const [a, b] = P(x + .5, y + .5); g.rect(a, b, 1, 1); } } g.stroke(); g.restore(); }
+  /* 새길 선 · 새긴 홈 */ if (G.stage >= 2) G.lines.forEach((l, a) => { for (let b = 1; b < l.length; b++) { const [x0, y0] = P(...l[b - 1]), [x1, y1] = P(...l[b]), done = G.carved[a][b] && G.carved[a][b - 1];
+      if (done) { g.strokeStyle = 'rgba(20,20,18,.55)'; g.lineWidth = s * (G.st.folds === 'deep' ? 1.2 : .7); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = s * .4; g.beginPath(); g.moveTo(x0 + s * .5, y0 + s * .5); g.lineTo(x1 + s * .5, y1 + s * .5); g.stroke(); }
+      else if (G.stage === 2) { g.strokeStyle = 'rgba(255,230,180,.55)'; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); } } });
+  (G.scr || []).forEach(([x, y]) => { const [a, b] = P(x, y); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a - 3, b - 2); g.lineTo(a + 3, b + 2); g.stroke(); });
+  /* 얼굴(공통 특징은 늘 새김) */ if (G.stage >= 2) { const ink = 'rgba(20,20,18,.6)'; const [ex, ey] = P(48, 25); g.strokeStyle = ink; g.lineWidth = Math.max(1, s * .45); [-4, 4].forEach(d => { g.beginPath(); g.arc(ex + d * s, ey - s * .5, s * 1.6, .2, Math.PI - .2); g.stroke(); });
+    g.beginPath(); g.moveTo(ex, ey - s); g.lineTo(ex - s * .7, ey + s * 3); g.lineTo(ex + s * .3, ey + s * 3.2); g.stroke(); const smile = G.picks.has('smile') ? 1.6 : .7; g.beginPath(); g.arc(ex, ey + s * 4.2, s * 2.2, .3, Math.PI - .3); g.stroke(); if (smile > 1) { g.beginPath(); g.arc(ex, ey + s * 3.6, s * 3, .4, Math.PI - .4); g.stroke(); }
+    g.fillStyle = ink; g.beginPath(); g.arc(ex, ey - s * 4.5, s * .8, 0, 7); g.fill();   /* 백호 */ [-10.5, 10.5].forEach(d => { g.beginPath(); g.ellipse(ex + d * s, ey + s * 3, s * 1, s * 4, 0, 0, 7); g.stroke(); });   /* 긴 귓불 */
+    if (G.picks.has('moust')) { g.lineWidth = s * .8; g.beginPath(); g.moveTo(ex - s * 2.6, ey + s * 3.9); g.quadraticCurveTo(ex, ey + s * 3, ex + s * 2.6, ey + s * 3.9); g.stroke(); }
+    if (G.picks.has('curl')) { g.lineWidth = s * .5; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(ex - s * 6 + k * s * 3, ey - s * 8.6, s * 1.4, Math.PI, 0); g.stroke(); } }
+    if (G.picks.has('halo')) { const [hx, hy] = P(48, 25); g.strokeStyle = 'rgba(255,240,200,.55)'; g.lineWidth = s * .8; g.beginPath(); g.arc(hx, hy, s * 17.5, 0, 7); g.stroke(); }
+    if (G.picks.has('bare')) { const [ax, ay] = P(62, 44); g.fillStyle = 'rgba(255,240,220,.18)'; g.beginPath(); g.ellipse(ax, ay + s * 4, s * 6, s * 5, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.lineWidth = s * .6; g.beginPath(); g.moveTo(P(36, 42)[0], P(36, 42)[1]); g.lineTo(P(60, 58)[0], P(60, 58)[1]); g.stroke(); }
+    if (G.picks.has('thin')) { g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = s * .35; for (let k = 0; k < 8; k++) { const [a, b] = P(30 + k * 1, 60 + k * 6); g.beginPath(); g.moveTo(a, b); g.lineTo(a + s * 36, b); g.stroke(); } } }
+  G.dust.forEach(p => { const [a, b] = P(p.x, p.y); g.fillStyle = `rgba(220,210,190,${1 - p.t / .8})`; g.fillRect(a, b, 3, 3); });
+  if (G.crack > 60 && G.stage === 1) { g.strokeStyle = `rgba(255,180,150,${(G.crack - 60) / 40})`; g.lineWidth = 3; g.strokeRect(V.ox - 6, V.oy - 6, W * s + 12, H * s + 12); }
+  /* 조각가 */ if (!por) { const im = sculpt(); if (im.complete && im.naturalWidth) g.drawImage(im, V.ox + W * s + 10, V.oy + H * s - 150, 115, 150); }
+  if (hoverP && G.stage < 3) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2; g.beginPath(); g.arc(V.ox + hoverP[0] * s, V.oy + hoverP[1] * s, (G.stage === 1 && tool === 'big' ? 5 : G.stage === 1 ? 1.8 : 2.6) * s, 0, 7); g.stroke(); }
+  for (const f of G.fx) { const [a, b] = P(f.x, f.y); g.globalAlpha = 1 - f.t / f.life; D.text(g, f.txt, a, b - 20 - f.t * 30, {size: 15, weight: 900, color: f.col, stroke: '#14171a', strokeW: 4}); g.globalAlpha = 1; } };
+let simg = null; const sculpt = () => simg || (simg = Figure.img(Figure.person(Object.assign({size: 120, pose: 'point'}, SCULPTOR))));
+/* ---------- 누르기 · 끌기 ---------- */
+let hoverP = null, lastP = null;
+const toCell = (x, y) => [(x - V.ox) / V.s, (y - V.oy) / V.s];
+function strokeTo(p){ if (!lastP) { carveAt(...p); lastP = p; return; } const d = Math.hypot(p[0] - lastP[0], p[1] - lastP[1]), n = Math.max(1, Math.ceil(d / 1.2)); for (let k = 1; k <= n; k++) carveAt(lastP[0] + (p[0] - lastP[0]) * k / n, lastP[1] + (p[1] - lastP[1]) * k / n); lastP = p; }
+app.pointer({down(x, y){ lastP = null; strokeTo(toCell(x, y)); }, move(x, y, d){ hoverP = toCell(x, y); if (d) strokeTo(hoverP); }, up(){ lastP = null; }});
+app.onStart = o => newGame(o.mode || 'gandhara');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame(app.opts.mode || 'gandhara'); ev.hidden = true; app._ag = 1; } const f = (t * .08) % 1.2; G.stone.fill(1); for (let i = 0; i < W * H; i++) { const y = Math.floor(i / W); if (!MASK[i] && y / H < f) G.stone[i] = 0; } G.stage = f > 1 ? 2 : 1; dirty = true; app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+const scr = (x, y) => [V.ox + x * V.s, V.oy + y * V.s];
+app.onDemo = on => { if (on) { app._ag = 0; newGame(app.opts.mode || 'gandhara'); ev.hidden = true; G.pause = false; } };
+app.demo = [
+  {say: '점선이 부처님 밑그림이에요. <b>점선 밖</b>의 돌을 문질러 깎아요.', drag: () => [scr(4, 60), scr(4, 4)], ms: 1400, wait: 300},
+  {say: '<b>큰 끌</b>은 빨리 깎이지만 가장자리에서는 부처님까지 깎일 수 있어요.', drag: () => [scr(88, 4), scr(90, 100)], ms: 1600, wait: 400},
+  {say: '가장자리는 <b>작은 끌</b>로 살살. 한꺼번에 몰아 깎으면 <b>금</b>이 차요.', click: '[data-t="fine"]', wait: 300},
+  {say: '가장자리는 <b>작은 끌</b>로 살살. 한꺼번에 몰아 깎으면 <b>금</b>이 차요.', drag: () => [scr(84, 64), scr(77, 96)], ms: 1400, wait: 800},
+  {say: '다 깎으면 <b>새기기</b> — 흐린 선을 따라 옷 주름 · 곱슬머리를 새기고, 마지막에 이 불상다운 모습을 골라요.', wait: 2800}];
+window.__gd = {get G(){ return G; }, carveAt, MASK: () => MASK, W, H, nextStage, finishStatue, setTool: k => { tool = k; }, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#gdOk'); if (b) b.click(); }, render: renderTools};   /* 점검용 */
+</script>
+</body>
+</html>

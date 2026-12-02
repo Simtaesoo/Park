@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 글로컬 버거 거리</title>
+<meta name="description" content="세계적인 버거 가게를 델리 · 서울 인사동 · 두바이 · 멕시코시티에 연다. 어디서나 같은 메뉴(등질화)만 고집하면 손님이 떠나고, 지역의 문화에 맞게 메뉴 · 간판을 바꾸면(현지화) 손님이 몰린다. 셋째 날에는 서울의 떡볶이가 세계로 퍼진다(지역 → 세계).">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.gl-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.gl-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.gl-hud span{background:rgba(255,248,236,.95);color:#2a1a14;border:2px solid #2a1a14;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.gl-hud b{font:400 15px var(--f-display);color:#d0402a}
+.gl-pal{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;padding:6px 8px;pointer-events:auto;background:rgba(255,248,236,.97);border-top:3px solid #2a1a14;overflow-x:auto;align-items:center}
+.gl-pal button{flex:0 0 auto;border:2px solid #2a1a14;border-radius:10px;background:#fff;color:#2a1a14;font:800 12px var(--f-body);padding:3px 7px;min-height:52px;min-width:66px;box-shadow:0 3px 0 #2a1a14;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.gl-pal button i{font-style:normal;font-size:20px}
+.gl-pal button.on{background:#ffd84a;box-shadow:0 0 0 3px #d0402a;transform:translateY(-3px)}
+.gl-pal button.new{animation:glnew 1s ease-in-out infinite alternate}
+@keyframes glnew{to{box-shadow:0 0 0 4px #ff7ab0}}
+.gl-pal .lab{flex:0 0 auto;font:800 11px var(--f-body);color:#6a5040;writing-mode:vertical-rl}
+.gl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(30,15,10,.55);z-index:6;padding:12px}
+.gl-ev[hidden]{display:none}
+.gl-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a1a14;border:3px solid #2a1a14;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff8ec;box-shadow:0 7px 0 #d0402a}
+.gl-ev .art svg{width:104px;height:auto}
+.gl-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.gl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.gl-ev small{color:#6a5040}
+.gl-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.gl-ev .acts.grid{display:grid;grid-template-columns:1fr}
+.gl-ev button{border:2px solid #2a1a14;border-radius:10px;background:#fff8ec;color:#2a1a14;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #2a1a14;text-align:left}
+.gl-ev button.go2{background:#d0402a;color:#fff;text-align:center}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.gl-hud span{font-size:11.5px;padding:1px 6px}.gl-ev .c{grid-template-columns:1fr}.gl-ev .art{display:none}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 글로컬 버거 거리 (사회 지리 1단원 4차시 · 9사(지리)01-03 세계화와 지역의 힘) — 세계 체인점 현지화 운영 =====================
+   착안(원리만): 가게 운영 타이쿤의 '손님마다 바라는 것이 다르다 — 칸이 모자라니 무엇을 올릴지 고르고, 바뀌는 수요에 맞춰 바꾸기'.
+   사회(지리) 과목 처음 쓰는 장르: 가게 운영(메뉴 칸에 상품 올리기 · 간판 바꾸기, 손님이 실시간으로 들어옴).
+   교과 개념이 곧 규칙:
+   · 등질화: 콜라 · 감자튀김 같은 '어디서나 같은 메뉴'는 모든 가게에서 팔린다.
+   · 현지화: 지역마다 바라는 메뉴가 다르고(델리 감자 패티 버거, 두바이 할랄 치킨, 멕시코시티 할라피뇨), 지역 문화와 맞지 않는 메뉴(델리 — 소를 신성하게 여기는 힌두교도가 많아 소고기, 두바이 — 이슬람교의 돼지고기)는 평판을 깎는다. 인사동은 전통 공예 거리라 한글 간판을 달아야 손님이 든다.
+   · 지역 → 세계: 셋째 날, 서울의 떡볶이가 한류(드라마 · 대중음악)를 타고 세계 모든 가게에서 찾는 메뉴가 된다(남이섬 「겨울연가」처럼).
+   · 끝: 글로컬 시민 — 세계적으로 생각하고 지역에서 실천하기.
+   모형의 한계: 실제 기업의 현지화는 메뉴 · 간판 말고도 값 · 광고 · 일하는 방식까지 넓다. 한 나라 안에도 다양한 사람이 산다 — 한 가지 특징으로 일반화하지 않는다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'cap', coat: 'tunic', robe: '#d0402a', trim: '#ffd84a', sash: '#2a1a14', pants: '#2a2a3a', skin: '#e0b088', boots: '#2a1e14', face: 'happy'}, o || {}));
+const ITEMS = {
+  cola: {n: '콜라', ic: '🥤', std: true}, fries: {n: '감자튀김', ic: '🍟', std: true}, beef: {n: '소고기 버거', ic: '🍔', std: true},
+  aloo: {n: '감자 패티 버거', ic: '🥔'}, halal: {n: '할랄 치킨', ic: '🍗'}, bacon: {n: '베이컨 버거', ic: '🥓'}, jala: {n: '할라피뇨 버거', ic: '🌶'}, tea: {n: '전통차', ic: '🍵'}, ddeok: {n: '떡볶이', ic: '🍢', kwave: true}};
+const STORES = [
+  {id: 'del', n: '델리(인도)', want: {cola: 2, fries: 2, aloo: 4, halal: 2}, taboo: {beef: '소를 신성하게 여기는 힌두교도가 많아요'}, sky: '#f0c070', wall: '#e8a050', tip: '인도의 매장에는 소고기 버거가 없어요.'},
+  {id: 'ins', n: '서울 인사동', want: {cola: 2, fries: 2, beef: 2, tea: 4}, sign: true, sky: '#a8c8e0', wall: '#c8a878', tip: '전통 공예 거리 — 세계적인 커피 회사도 한글 간판을 달았어요.'},
+  {id: 'dxb', n: '두바이', want: {cola: 2, fries: 2, halal: 4, beef: 1}, taboo: {bacon: '이슬람교에서는 돼지고기를 먹지 않아요'}, sky: '#f0d8a0', wall: '#d8c090', tip: '이슬람교의 율법에 맞는 할랄 음식을 찾아요.'},
+  {id: 'mex', n: '멕시코시티', want: {cola: 2, fries: 2, beef: 2, jala: 4, bacon: 1}, sky: '#f0a8a0', wall: '#e07a6a', tip: '매운 고추(할라피뇨)를 즐겨 먹어요.'}];
+const DAYS = [{n: '첫째 날', stores: 2, len: 50, d: '델리와 서울 인사동에 가게를 열었어요. 본사 지시: “세계 어디서나 같은 메뉴(🍔 🍟 🥤)로!” — 정말 그럴까요?'},
+  {n: '둘째 날', stores: 4, len: 60, d: '두바이와 멕시코시티에도 가게를 열었어요. 지역마다 바라는 메뉴와 피해야 할 메뉴를 살펴요.'},
+  {n: '셋째 날 · 한류', stores: 4, len: 60, d: '서울의 드라마 · 대중음악이 영상 플랫폼을 타고 세계로! 이제 세계 모든 가게에서 <b>🍢 떡볶이</b>를 찾아요 — <b>지역 → 세계</b>.'}];
+const app = AppKit({
+  id: 'sg-glocal', theme: 'street', immersive: true, dark: false, back: '../index.html#u1', players: false,
+  title: '글로컬 버거 거리', unit: '사회(지리) 1단원 4차시 · 세계화와 지역의 힘',
+  lead: '세계적인 버거 가게의 점장이 되었어요! 어디서나 <b>같은 메뉴</b>(등질화)만으로 될까요? 지역의 문화에 맞게 <b>메뉴 · 간판을 바꾸면</b>(현지화) 손님이 몰려요. 셋째 날엔 <b>서울의 떡볶이</b>가 세계로!',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['같은 간판,\n다른 메뉴!', '인도엔 소고기 버거가\n없어요', '지역이 세계를\n바꾸기도 해'],
+    symbols: ['등질화', '현지화', '세계 → 지역', '지역 → 세계', '한류', '글로컬']},
+  modes: [{key: 'story', name: '사흘 운영', desc: '두 가게 → 네 가게 → 한류', icon: '🍔'},
+          {key: 'rush', name: '바쁜 점심', desc: '네 가게, 손님 두 배 — 최고 매출', icon: '⏰'}],
+  howto: ['아래에서 <b>메뉴</b>를 고르고 가게의 <b>메뉴 칸</b>(셋)을 눌러 올려요. 같은 칸을 다시 누르면 비워요.', '손님 말풍선의 메뉴가 있으면 사 가요(💰). 없으면 그냥 떠나요.', '지역 문화와 맞지 않는 메뉴를 올려 두면 <b>평판</b>이 깎여 손님이 줄어요. 가게 이름 아래 💡를 눌러 봐요.', '인사동 가게는 <b>간판</b>(영문 ↔ 한글)을 눌러 바꿀 수 있어요.'],
+  recap: '<b>같아지는 세계(등질화)</b>: 같은 상품 · 같은 유행이 세계로 퍼진다(같은 상표 · 같은 가게 모습).<br><b>지역의 자율성 · 현지화</b>: 지역은 받아들이며 자기 방식으로 바꾼다 — 인도 매장에는 소고기 버거가 없고(소를 신성하게 여기는 힌두교도), 서울 인사동의 세계적 커피 회사는 한글 간판을 달았다. 두 흐름은 동시에 일어난다.<br><b>지역 → 세계</b>: 한국의 대중음악 · 드라마가 인터넷을 타고 세계로(한국어 · 한국 음식에 관심), 「겨울연가」로 춘천 남이섬에 아시아 관광객, 2018 스웨덴의 한 학생의 기후 파업 → 2019 100개 넘는 나라로. 세계화에서 영향은 세계 → 지역으로만 흐르지 않는다.<br><b>글로컬 시민</b>: 세계적으로 생각하고, 지역에서 실천하고, 다시 세계로.',
+  startLabel: '가게 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'gl-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="gl-hud"></div><div class="gl-pal"><span class="lab">메뉴</span>' + Object.entries(ITEMS).map(([k, it]) => `<button type="button" data-k="${k}"${it.kwave ? ' hidden' : ''}><i>${it.ic}</i>${it.n}</button>`).join('') + '</div>';
+const ev = app.el('div', {class: 'gl-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.gl-hud'), palEl = ui.querySelector('.gl-pal');
+[ev, palEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+palEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (!G || G.pause) return; G.sel = G.sel === b.dataset.k ? null : b.dataset.k; b.classList.remove('new'); syncPal(); app.sfx.click(); });
+function syncPal(){ palEl.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', !!G && G.sel === b.dataset.k)); }
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+const SHOPPERS = ['#c8502a', '#2a6ab8', '#2a8a5a', '#8a4ab8', '#c8a02a', '#3a3a5a'].map((c, i) => Figure.person({size: 120, pose: 'stand', hairStyle: ['short', 'bun', 'braid', 'cap', 'short', 'curly'][i], hair: ['#1a1410', '#3a2a1a', '#1a1410', '#2a1a10', '#5a3a1a', '#1a1410'][i], coat: 'tunic', robe: c, trim: '#fff', sash: '#2a2a2a', skin: ['#c89070', '#e0b088', '#a87050', '#e8c0a0', '#d8a878', '#8a5a3a'][i], face: 'smile', pants: '#2a2a3a'}));
+
+/* ---------- 배치 ---------- */
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h, por: h > w * 1.05}; const top = 44 + 30, bot = 72; const n = G ? G.open : 4, cols = L.por ? (n > 2 ? 2 : 1) : Math.min(n, 4), rows = Math.ceil(n / cols); L.sw = (w - 16) / cols; L.sh = (h - top - bot) / rows; L.cols = cols; L.top = top; }
+function shopRect(i){ const c = i % L.cols, r = Math.floor(i / L.cols); return [8 + c * L.sw, L.top + r * L.sh, L.sw, L.sh]; }
+/* ---------- 판 ---------- */
+function newGame(mode){ G = {mode, day: 0, open: mode === 'rush' ? 4 : 2, t: 0, sales: 0, lost: 0, taboo: 0, coins: 0, pause: true, over: false, sel: null, fx: [], shops: STORES.map(s => ({id: s.id, menu: ['beef', 'fries', 'cola'], sign: 'en', rep: 1, q: [], next: 1 + Math.random(), served: 0, missed: 0})), kwave: false}; layout(); renderHud(); }
+function startDay(i){ const Dy = G.mode === 'rush' ? {n: '바쁜 점심', stores: 4, len: 75, d: '네 가게에 손님이 두 배! 지역마다 바라는 메뉴를 빠르게 맞춰요. (떡볶이도 세계에서 인기)'} : DAYS[i]; G.day = i; G.Dy = Dy; G.t = 0; G.open = Dy.stores; if (G.mode === 'rush' || i === 2) { G.kwave = true; const b = palEl.querySelector('[data-k="ddeok"]'); b.hidden = false; b.classList.add('new'); }
+  if (G.mode !== 'rush') app.setLevel(i, DAYS.length); layout(); renderHud(); card(ME({face: i === 2 ? 'wow' : 'focus'}), Dy.n, `<p>${Dy.d}</p>`, [['영업 시작', () => {}]]); }
+function renderHud(){ if (!G) return; hudEl.innerHTML = `<span><b>${G.Dy ? G.Dy.n : ''}</b></span><span>남은 시간 <b>${Math.max(0, Math.ceil((G.Dy ? G.Dy.len : 0) - G.t))}</b>초</span><span>매출 <b>💰${G.coins}</b></span><span>판 손님 <b>${G.sales}</b> · 떠난 손님 <b>${G.lost}</b></span>`; }
+function wantOf(st){ const w = Object.assign({}, st.want); if (G.kwave) w.ddeok = 3; return w; }
+function pick(w){ let s = 0; for (const k in w) s += w[k]; let r = Math.random() * s; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return Object.keys(w)[0]; }
+app.step = dt => { if (!G || G.over || G.pause) return; dt = Math.min(dt, .05); G.t += dt;
+  G.shops.slice(0, G.open).forEach((sh, i) => { const st = STORES[i]; sh.next -= dt; const tabooOn = sh.menu.find(k => st.taboo && st.taboo[k]), signBad = st.sign && sh.sign !== 'ko';
+    sh.rep = D.clamp(sh.rep + dt * (tabooOn || signBad ? -.08 : .05), .25, 1);
+    if (sh.next <= 0) { sh.next = (G.mode === 'rush' ? 1.1 : 2.1) * (.7 + Math.random() * .6) / sh.rep; if (sh.q.length < 4) sh.q.push({k: pick(wantOf(st)), t: 0, sv: SHOPPERS[Math.floor(Math.random() * SHOPPERS.length)], x: -1}); }
+    sh.q.forEach(c => { c.t += dt; c.x = Math.min(c.x + dt * 1.2, 0); });
+    const c = sh.q[0]; if (c && c.t > 1.1) { if (sh.menu.includes(c.k)) { sh.q.shift(); sh.served++; G.sales++; const v = ITEMS[c.k].std ? 3 : 5; G.coins += v; app.addScore(v); G.fx.push({i, k: 'coin', t: 0, v}); } else if (c.t > 3.2) { sh.q.shift(); sh.missed++; G.lost++; G.fx.push({i, k: 'leave', t: 0, w: c.k}); } } });
+  G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1);
+  if (Math.floor(G.t * 2) !== Math.floor((G.t - dt) * 2)) renderHud();
+  if (G.t >= G.Dy.len) endDay(); };
+function endDay(){ G.pause = true; app.sfx.win(); const rows = G.shops.slice(0, G.open).map((sh, i) => `<li><b>${STORES[i].n}</b> — 판 ${sh.served} · 떠남 ${sh.missed} · 평판 ${'★'.repeat(Math.round(sh.rep * 5))}</li>`).join('');
+  const last = G.mode === 'rush' || G.day >= DAYS.length - 1;
+  card(ME({face: 'happy'}), `${G.Dy.n} 장사 끝`, `<ul style="margin:0 0 8px;padding-left:18px;font-size:14px">${rows}</ul>${G.day === 0 && G.mode !== 'rush' ? '<p><small>같은 메뉴(🍔 🍟 🥤)는 어디서나 팔리지만, 지역마다 바라는 메뉴가 따로 있어요 — <b>등질화와 현지화는 동시에</b> 일어나요.</small></p>' : ''}`, [[last ? '마무리' : '다음 날', () => last ? glocal() : startDay(G.day + 1)]]); }
+const GQ = [{q: '세계화가 되면 모든 지역이 똑같아질까?', a: [['🌏 같아지는 흐름과 지역에 맞게 바뀌는 흐름이 함께 일어난다', 1], ['🟰 모든 지역이 똑같아진다', 0]], why: '등질화와 함께 지역의 자율성(현지화)도 나타나요.'},
+  {q: '세계화에서 영향은 어디로 흐를까?', a: [['🔄 세계 → 지역, 지역 → 세계 둘 다', 1], ['⬇ 세계 → 지역으로만', 0]], why: '한류 · 남이섬 · 한 학생의 기후 파업처럼 지역이 세계를 바꾸기도 해요.'},
+  {q: '글로컬 시민으로서 나는?', a: [['🏘 우리 동네에서 할 수 있는 일부터 실천하고, 세계와 나누기', 1], ['🙅 개인의 실천은 세계 문제와 관계없다', 0]], why: '지역의 실천이 모이면 세계가 바뀌어요.'}];
+function glocal(i = 0){ const Q = GQ[i]; if (!Q) return finishAll(); card(ME({face: 'focus'}), `글로컬 생각 ${i + 1}/3`, `<p>${Q.q}</p>`, Q.a.map(([t, ok]) => [t, () => { G.gq = (G.gq || 0) + ok; app.sfx[ok ? 'ok' : 'bad'](); app.toast((ok ? '✔ ' : '✗ ') + Q.why, ok ? 'good' : 'bad'); G.pause = true; setTimeout(() => glocal(i + 1), 1400); }]), true); }
+function finishAll(){ G.over = true; const ratio = G.sales / Math.max(1, G.sales + G.lost); app.finish({stars: ratio >= .7 && G.taboo <= 1 && (G.gq || 0) >= 3 ? 3 : ratio >= .58 ? 2 : ratio >= .4 ? 1 : 0, title: ratio >= .58 ? '세계와 지역을 잇는 글로컬 점장' : '지역을 더 살펴봐요', best: G.coins, bestValue: G.coins, summary: `매출 💰${G.coins} · 판 손님 ${G.sales} · 떠난 손님 ${G.lost} · 맞춘 비율 ${Math.round(ratio * 100)}% · 문화와 맞지 않는 메뉴 ${G.taboo}번 · 글로컬 ${G.gq || 0}/3`}); }
+/* 칸 · 간판 누르기 */
+function slotRects(i){ const [x, y, w, h] = shopRect(i), sw = Math.min(92, (w - 40) / 3.4, h * .2), sy = y + h * .3; return [0, 1, 2].map(k => [x + w / 2 + (k - 1) * (sw + 8) - sw / 2, sy, sw, sw]); }
+function signRect(i){ const [x, y, w, h] = shopRect(i); return [x + w * .2, y + h * .1, w * .6, h * .14]; }
+function tipRect(i){ const [x, y, w, h] = shopRect(i); return [x + w - 40, y + 6, 32, 28]; }
+const inR = (x, y, [a, b, c, d]) => x >= a && x <= a + c && y >= b && y <= b + d;
+app.pointer({down(x, y){ if (!G || G.pause || !ev.hidden) return; for (let i = 0; i < G.open; i++) { const sh = G.shops[i], st = STORES[i];
+    if (inR(x, y, tipRect(i))) { app.toast(`💡 ${st.n}: ${st.tip}`, 'info'); return; }
+    if (st.sign && inR(x, y, signRect(i))) { sh.sign = sh.sign === 'en' ? 'ko' : 'en'; app.sfx.pop(); app.toast(sh.sign === 'ko' ? '한글 간판으로 바꿨어요 — 거리의 성격에 맞추었어요' : '영문 간판으로 바꿨어요', 'info'); return; }
+    const k = slotRects(i).findIndex(r => inR(x, y, r)); if (k < 0) continue;
+    if (!G.sel) { sh.menu[k] = null; app.sfx.click(); return; } if (sh.menu.includes(G.sel)) return app.toast('이미 올린 메뉴예요', 'info');
+    sh.menu[k] = G.sel; app.sfx.pop(); if (st.taboo && st.taboo[G.sel]) { G.taboo++; app.sfx.bad(); app.toast(`⚠ ${st.n}: ${ITEMS[G.sel].n} — ${st.taboo[G.sel]}. 평판이 떨어져요`, 'bad'); } return; } }});
+
+/* ---------- 그리기 ---------- */
+function shop(g, i, t){ const [x, y, w, h] = shopRect(i), sh = G.shops[i], st = STORES[i], pad = 6;
+  const sky = g.createLinearGradient(0, y, 0, y + h); sky.addColorStop(0, st.sky); sky.addColorStop(1, '#fff4e4'); g.fillStyle = sky; g.fillRect(x + pad, y + pad, w - pad * 2, h - pad * 2);
+  /* 건물 */ g.fillStyle = st.wall; g.fillRect(x + pad + 8, y + h * .08, w - pad * 2 - 16, h * .72); g.strokeStyle = '#2a1a14'; g.lineWidth = 2; g.strokeRect(x + pad + 8, y + h * .08, w - pad * 2 - 16, h * .72);
+  if (st.id === 'dxb') { g.fillStyle = '#c8b080'; g.fillRect(x + w - 40, y + h * .02, 12, h * .3); g.beginPath(); g.arc(x + w - 34, y + h * .02, 8, Math.PI, 0); g.fill(); }
+  if (st.id === 'ins') { g.fillStyle = '#5a3a2a'; g.beginPath(); g.moveTo(x + pad + 4, y + h * .1); g.quadraticCurveTo(x + w / 2, y + h * .02, x + w - pad - 4, y + h * .1); g.lineTo(x + w - pad - 10, y + h * .14); g.lineTo(x + pad + 10, y + h * .14); g.closePath(); g.fill(); }
+  /* 차양 줄무늬 · 창 · 문 */ { const ax = x + pad + 8, aw = w - pad * 2 - 16, ay = y + h * .25 + 10, n = Math.max(6, Math.round(aw / 28)); for (let k = 0; k < n; k++) { g.fillStyle = k % 2 ? '#fff' : '#d0402a'; g.beginPath(); g.moveTo(ax + k * aw / n, ay); g.lineTo(ax + (k + 1) * aw / n, ay); g.lineTo(ax + (k + 1) * aw / n, ay + 12); g.quadraticCurveTo(ax + (k + .5) * aw / n, ay + 20, ax + k * aw / n, ay + 12); g.fill(); }
+    const wy = y + h * .58, wh = h * .2; g.fillStyle = 'rgba(160,210,240,.75)'; g.fillRect(ax + 10, wy, aw * .32, wh); g.fillRect(ax + aw - 10 - aw * .32, wy, aw * .32, wh); g.strokeStyle = '#2a1a14'; g.lineWidth = 2; g.strokeRect(ax + 10, wy, aw * .32, wh); g.strokeRect(ax + aw - 10 - aw * .32, wy, aw * .32, wh); g.fillStyle = '#7a4a2a'; g.fillRect(ax + aw / 2 - aw * .1, wy - 6, aw * .2, y + h * .8 - wy + 6); g.strokeRect(ax + aw / 2 - aw * .1, wy - 6, aw * .2, y + h * .8 - wy + 6); g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(ax + aw / 2 + aw * .06, wy + wh * .6, 3, 0, TAU); g.fill(); }
+  /* 간판 */ const [sx, sy, sw2, sh2] = signRect(i), ko = st.sign ? sh.sign === 'ko' : false; g.fillStyle = ko ? '#2a1a14' : '#d0402a'; D.rr(g, sx, sy, sw2, sh2, 6); g.fill(); g.strokeStyle = '#ffd84a'; g.lineWidth = 2; g.stroke(); D.text(g, ko ? '버거 가게' : 'BURGER', sx + sw2 / 2, sy + sh2 / 2 + 1, {size: Math.min(20, sh2 * .6), weight: 800, color: ko ? '#ffe9b0' : '#fff'});
+  if (st.sign) D.text(g, '↻ 간판', sx + sw2 + 4, sy + sh2 / 2, {size: 10.5, weight: 800, color: '#2a1a14', align: 'left', stroke: '#fff', strokeW: 3});
+  D.text(g, st.n, x + w / 2, y + h * .26, {size: 14, weight: 800, color: '#2a1a14', stroke: '#fff4e4', strokeW: 4}); const [tx, ty] = tipRect(i); D.text(g, '💡', tx + 16, ty + 14, {size: 18});
+  /* 메뉴 칸 */ slotRects(i).forEach(([a, b, c, d], k) => { const it = sh.menu[k], bad = it && st.taboo && st.taboo[it]; g.fillStyle = bad ? '#ffd0c8' : '#fffaf0'; D.rr(g, a, b, c, d, 8); g.fill(); g.strokeStyle = bad ? '#d0302a' : G.sel ? '#d0402a' : '#2a1a14'; g.lineWidth = G.sel ? 3 : 2; g.stroke(); if (it) { D.text(g, ITEMS[it].ic, a + c / 2, b + d * .42, {size: c * .5}); D.text(g, ITEMS[it].n, a + c / 2, b + d * .86, {size: Math.max(8.5, c * .14), weight: 800, color: '#2a1a14'}); } else D.text(g, '+', a + c / 2, b + d / 2, {size: c * .4, color: '#b8a088'}); });
+  /* 평판 */ const rw = Math.min(120, w * .4); g.fillStyle = '#e8d8c0'; const ry = slotRects(i)[0][1] + slotRects(i)[0][3] + 8; g.fillRect(x + w / 2 - rw / 2, ry, rw, 7); g.fillStyle = sh.rep > .6 ? '#2a9a5a' : sh.rep > .4 ? '#e0a020' : '#d0302a'; g.fillRect(x + w / 2 - rw / 2, ry, rw * sh.rep, 7); D.text(g, '평판', x + w / 2 - rw / 2 - 6, ry + 4, {size: 10.5, weight: 800, color: '#2a1a14', align: 'right'});
+  /* 손님 줄 */ const gy = y + h - pad - 4, ph = Math.min(110, h * .28); sh.q.forEach((c, k) => { const cx = x + w * .2 + k * ph * .62 + c.x * 40; const im = Figure.img(c.sv); if (im.complete) g.drawImage(im, cx - ph * .38, gy - ph, ph * .76, ph);
+    if (k === 0 && c.t > .3) { const has = sh.menu.includes(c.k); g.fillStyle = '#fff'; D.rr(g, cx + ph * .25, gy - ph - 22, 46, 28, 10); g.fill(); g.strokeStyle = has ? '#2a9a5a' : c.t > 2.2 ? '#d0302a' : '#2a1a14'; g.lineWidth = 2; g.stroke(); D.text(g, ITEMS[c.k].ic, cx + ph * .25 + 23, gy - ph - 8, {size: 17}); } });
+  G.fx.filter(f => f.i === i).forEach(f => { g.globalAlpha = 1 - f.t; if (f.k === 'coin') D.text(g, `+💰${f.v}`, x + w * .2, gy - Math.min(110, h * .28) - 30 - f.t * 30, {size: 15, weight: 800, color: '#2a9a5a'}); else D.text(g, `😞 ${ITEMS[f.w].ic} 없네…`, x + w * .2, gy - Math.min(110, h * .28) - 30 - f.t * 20, {size: 13, weight: 800, color: '#d0302a'}); g.globalAlpha = 1; });
+  g.strokeStyle = '#2a1a14'; g.lineWidth = 3; g.strokeRect(x + pad, y + pad, w - pad * 2, h - pad * 2); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); g.fillStyle = '#f0e0c8'; g.fillRect(0, 0, w, h); if (!G) return; const t = performance.now() / 1000; for (let i = 0; i < G.open; i++) shop(g, i, t); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#f0e0c8'; g.fillRect(0, 0, w, h); const items = Object.values(ITEMS); for (let i = 0; i < 24; i++) { const x = (i * 97 + t * 30) % (w + 60) - 30, y = (i * 53) % h; D.text(g, items[i % items.length].ic, x, y, {size: 28}); } };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); palEl.querySelector('[data-k="ddeok"]').hidden = true; newGame(CAMP.mode);
+  app.panel('네 가게', '<ul class="rules" style="padding-left:18px;margin:0">' + STORES.map(s => `<li><b>${s.n}</b> — ${s.tip}</li>`).join('') + '</ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 현지화는 메뉴 · 간판 말고도 값 · 광고 · 일하는 방식까지 넓어요. 한 나라 안에도 다양한 사람이 살아요 — 한 가지 특징으로 일반화하지 않아요.</p>');
+  startDay(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story'}; newGame('story'); G.Dy = DAYS[0]; G.pause = false; G.shops[0].q.push({k: 'aloo', t: 0, sv: SHOPPERS[0], x: 0}); G.shops[0].next = 99; G.shops[1].next = 99; } };
+const slotAt = (i, k) => () => { const [a, b, c, d] = slotRects(i)[k]; return [a + c / 2, b + d / 2]; };
+app.demo = [
+  {say: '델리 가게의 손님이 <b>🥔 감자 패티 버거</b>를 찾아요. 메뉴판엔 🍔 소고기 버거가…', wait: 2000},
+  {say: '아래에서 <b>감자 패티 버거</b>를 고르고…', click: '.gl-pal [data-k="aloo"]', wait: 800},
+  {say: '<b>소고기 버거 칸</b>을 눌러 바꿔요 — 인도엔 소를 신성하게 여기는 힌두교도가 많아요.', tap: slotAt(0, 0), wait: 2200},
+  {say: '손님이 사 갔어요! 인사동은 <b>간판</b>을 눌러 한글 간판으로 — 거리의 성격에 맞추기.', tap: () => { const [a, b, c, d] = signRect(1); return [a + c / 2, b + d / 2]; }, wait: 2200}];
+window.__gl = {get G(){ return G; }, get L(){ return L; }, slotRects, signRect, STORES, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

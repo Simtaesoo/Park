@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 냉전과 열전 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u2">← 역사로 탐구하는 현대 세계 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>냉전과 열전 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ un:{name:'약속과 한계',q:'카드를 알맞은 상자로 보내자.',bins:[['약속',''],['한계',''],['넘어서려는 노력','']],cards:[
+  ['국제 연합 헌장',0],['세계 인권 선언',0],['제노사이드 협약',0],['난민 협약',0],
+  ['거부권',1],['르완다 평화 유지군 감축',1],['스레브레니차 안전 지역',1],['킬링필드 앞의 침묵',1],
+  ['국제 형사 재판소',2],['보호 책임(R2P)',2],['캄보디아 특별 재판소',2]]},
+ war:{name:'세 열전',q:'카드를 알맞은 전쟁으로 보내자.',bins:[['한국 전쟁',''],['베트남 전쟁',''],['아프가니스탄 전쟁','']],cards:[
+  ['안보리 결의 83호',0],['인천 상륙 작전',0],['흥남 철수',0],['정전 협정',0],
+  ['디엔비엔푸',1],['구정 공세',1],['파리 평화 협정',1],['고엽제',1],
+  ['무자헤딘',2],['1979년 침공',2],['1989년 철수',2]]},
+ mem:{name:'기념 시설',q:'시설을 알맞은 나라로 보내자.',bins:[['한국',''],['미국 · 베트남',''],['일본 · 독일 · 르완다','']],cards:[
+  ['전쟁기념관',0],['유엔 기념 공원',0],['노근리 평화 공원',0],
+  ['베트남 참전 용사 기념비',1],['전쟁 증적 박물관',1],
+  ['평화 기념 자료관',2],['유슈칸',2],['유대인 학살 기념비',2],['슈톨퍼슈타인',2],['키갈리 기념관',2]]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

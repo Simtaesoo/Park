@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 도전받는 세계 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u5">← 역사로 탐구하는 현대 세계 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>도전받는 세계 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ glob:{name:'세계화의 흐름',q:'카드를 알맞은 시기로 보내자.',bins:[['출발','1940~1980년대'],['가속','1990년대'],['위기와 재편','2000년대~']],cards:[
+  ['GATT',0],['브레턴우즈 체제',0],['컨테이너선',0],['선전 경제특구',0],
+  ['WTO 출범',1],['NAFTA',1],['유럽 연합 출범',1],['아시아 외환 위기',1],
+  ['세계 금융 위기',2],['월가 점령 시위',2],['브렉시트',2],['코로나19 공급망 위기',2]]},
+ move:{name:'이주와 공존',q:'카드를 알맞은 상자로 보내자.',bins:[['이주의 원인',''],['갈등',''],['공존의 노력','']],cards:[
+  ['일자리 · 임금 격차',0],['내전 · 박해',0],['국적 박탈',0],
+  ['노팅힐 인종 폭동(1958)',1],['반이민 시위',1],['국경 장벽 논쟁',1],
+  ['난민 협약',2],['인종 차별 철폐 협약',2],['고용 허가제',2],['다문화주의법(캐나다)',2]]},
+ norm:{name:'국제 규범',q:'카드를 알맞은 규범으로 보내자.',bins:[['문화 다양성',''],['평화 · 정의',''],['기후','']],cards:[
+  ['세계 유산 협약',0],['무형 문화유산 보호 협약',0],['문화 다양성 선언(2001)',0],['줄다리기 공동 등재',0],
+  ['국제 연합 헌장 제2조',1],['국제 형사 재판소',1],['총회 결의 ES-11/1',1],
+  ['파리 협정',2],['교토 의정서',2],['기후를 위한 학교 파업',2]]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>푸른 섬 마을 만들기 · 도시 건설 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(10,40,50,.55));scrollbar-width:thin}
+.bar button{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:12.5px;line-height:1.2;width:84px;padding:6px 4px;border-radius:14px;border:2px solid #1a4a5a;background:#f4fbf6;color:#13343e;cursor:pointer;box-shadow:0 3px 0 #1a4a5a;text-align:center}
+.bar button canvas{position:static!important;inset:auto!important;display:block;margin:0 auto 2px;width:46px;height:40px}
+.bar button small{display:block;font-weight:700;font-size:10.5px;opacity:.8}
+.bar button.on{background:#ffe06b;transform:translateY(-3px)}
+.bar button:disabled{opacity:.45;cursor:not-allowed}
+.bar button:focus-visible,.side button:focus-visible{outline:3px solid #ff7a2f;outline-offset:2px}
+.side{position:absolute;right:10px;top:70px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.side button{font-family:inherit;font-weight:800;font-size:12.5px;min-width:76px;min-height:40px;border-radius:12px;border:2px solid #1a4a5a;background:#f4fbf6;color:#13343e;cursor:pointer;box-shadow:0 3px 0 #1a4a5a}
+.side button.on{background:#ffb0a0}
+</style>
+</head>
+<body>
+<!-- 중1 [9과01-03] 지속가능한 삶을 위한 과학기술의 역할 — 생활 속 탄소 발자국을 계산하고 줄이는 방법의 효과를 비교한다.
+     푸른 섬 마을 만들기(2026-11-03): 아이소메트릭 도시 건설 게임(아이들이 즐기는 마을·도시 짓기 게임에서 '자원 균형 · 해마다 목표 · 배치가 효과를 바꿈' 원리만 얻음).
+     섬 마을을 키우면서(인구) 해마다 낮아지는 '탄소 배출 목표선' 아래로 순배출(배출 − 숲 흡수)을 지킨다.
+     배출 비율은 3차시 시뮬(탄소 발자국 계산)과 같은 비율을 쓴다: 승용차 0.21 : 버스 0.06 kg/km(약 3.5배), 소고기 3.0 : 채소 위주 0.4 kg/끼(약 7.5배).
+     전기: 석탄 화력은 1 kWh에 약 0.8~1 kg, 태양광·풍력은 운영할 때 거의 배출이 없고 만들 때 배출(전 과정 약 0.01~0.05 kg/kWh) — 게임 값 0.9 : 0.04 : 0.02.
+     숲: 30년생 소나무 1그루가 1년에 약 6.6 kg CO₂ 흡수(국립산림과학원) — 숲 한 칸은 '나무 여러 그루'로 보고 게임 값으로 줄였다.
+     태양광은 낮에만, 풍력은 바람이 있을 때만 전기를 만든다 → 날씨 소식이 오고, 발전 방식을 섞어야 한다.
+     모형 한계: 숫자는 실제 값의 '비율'을 참고한 게임 값이며 실제 섬·도시의 배출량이 아니다. 전기 저장, 발전소를 짓고 없앨 때의 배출, 사람들의 생활 방식 차이 등은 뺐다. 숲 흡수량은 나무 나이·종류에 따라 크게 다르다. -->
+<script>
+const B = {
+  house: {n: '집', cost: 20, ic: '🏠', d: '100명이 살아요 · 전기 10 · 음식 1 · 교통·쓰레기 배출'},
+  coal: {n: '석탄 발전소', cost: 50, ic: '🏭', d: '전기 60 · 값싸지만 배출 많음(전기 1에 0.9)'},
+  solar: {n: '태양광', cost: 40, ic: '☀', d: '전기 14(맑은 낮) · 배출 아주 적음 · 흐리면 줄어요'},
+  wind: {n: '풍력', cost: 60, ic: '🌀', d: '전기 18(바람 불 때) · 배출 아주 적음 · 바람 없으면 줄어요'},
+  bus: {n: '버스 정류장', cost: 30, ic: '🚌', d: '둘레 2칸 집의 교통 배출을 약 3.5분의 1로'},
+  bike: {n: '자전거길', cost: 10, ic: '🚲', d: '붙어 있는 집의 교통 배출 20% 줄임'},
+  veg: {n: '채소 농장', cost: 35, ic: '🥬', d: '음식 4 · 배출 1.6'},
+  ranch: {n: '목장', cost: 25, ic: '🐄', d: '음식 4 · 배출 12(소고기는 채소의 약 7.5배)'},
+  recycle: {n: '재활용 센터', cost: 40, ic: '♻', d: '둘레 3칸 집의 쓰레기 배출 60% 줄임'},
+  forest: {n: '숲', cost: 15, ic: '🌲', d: '해마다 이산화 탄소 3 흡수'}};
+const ORDER = ['house', 'solar', 'wind', 'coal', 'bus', 'bike', 'veg', 'ranch', 'recycle', 'forest'];
+const YEARS = [{pop: 400, cap: 150}, {pop: 700, cap: 120}, {pop: 1000, cap: 90}, {pop: 1300, cap: 65}, {pop: 1500, cap: 45}];
+const YLEN = 32, N = 9;
+const app = AppKit({
+  id: 'island', title: '푸른 섬 마을 만들기', unit: '중1 · 01 과학과 지속가능한 삶 · 3차시', back: '../../index.html#g1', sim: 'sim.html#carbon', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'overall', shirt: '#ffd23f', color: '#2e86de', hat: 'hardhat', hatColor: '#ff9a3a', skin: '#8a5a3a', hair: '#1a0f0a', hairStyle: 'curly', face: 'happy', pose: 'point', prop: 'clipboard'}, symbols: ['🏝', '☀', '🌀', '🚌', '🌲', 'CO₂'],
+    say: ['푸른 섬 마을 건축가 다온이에요!\n섬에 사람들이 이사 오고 싶대요.', '집이 늘면 전기·음식·교통이 필요해.\n그때마다 이산화 탄소가 나와!', '해마다 탄소 목표선이 낮아져요.\n배출을 줄이며 마을을 키워 봐요!']},
+  modes: [{key: 'five', icon: '🏝', name: '5년 계획', desc: '해마다 인구·탄소 목표'}, {key: 'free', icon: '🧱', name: '자유 건설', desc: '목표 없이 · 돈 넉넉'}],
+  lead: '아래 건물 카드를 고르고 <b>섬의 빈 칸을 눌러</b> 지어요. 해마다 <b>인구 목표</b>를 채우면서 <b>순배출(배출 − 숲 흡수)</b>을 <b>탄소 목표선</b> 아래로!',
+  howto: ['집은 전기 10 · 음식 1이 필요해요. 모자라면 사람들이 이사 오지 않아요(정전!).', '석탄 발전소는 싸지만 배출이 많아요. 태양광은 맑은 낮에만, 풍력은 바람 불 때만 — 섞어 쓰세요.', '버스 정류장 · 자전거길 · 재활용 센터는 근처 집에만 효과가 있어요 — 놓는 자리가 중요!', '지은 건물을 누르면 정보를 보고 허물 수 있어요(돈 절반 돌려받음).'],
+  recap: '<b>탄소 발자국</b>: 우리가 생활하며 직접·간접으로 내놓는 이산화 탄소의 양. 전기를 만들 때(특히 화석 연료), 자동차를 탈 때, 음식을 기르고 옮길 때, 쓰레기를 처리할 때 배출돼요. 같은 일을 하더라도 <b>방법을 바꾸면</b>(재생 에너지, 대중교통·자전거, 채소 위주 식단, 재활용) 배출을 크게 줄일 수 있어요. <b>지속가능한 발전</b>: 미래 세대가 쓸 몫을 해치지 않으면서 지금의 필요를 채우는 발전 — 과학기술은 문제를 만들기도 하지만 해결하는 데도 쓰여요.',
+  startLabel: '섬으로 출발', options: []
+});
+const {S, sfx, toast} = app;
+/* ---------- 상태 ---------- */
+let grid, money = 0, yi = 0, yt = 0, phase = 'idle', pick = 'house', sel = null, weather = 'sun', wtime = 0, carbonY = 0, absorbY = 0, hist = [], say = null, auto = false, free = false, fast = false, pop = 0, popT = 0, met = 0, view = null, stats = null, partsS = [];
+const isLand = (i, j) => Math.hypot(i - 4, j - 4) < 4.4 && !(i === 0 && j === 0);
+function newGame(){ grid = Array.from({length: N}, (_, i) => Array.from({length: N}, (_, j) => ({land: isLand(i, j), b: null, age: 0}))); [[4, 4, 'house'], [5, 4, 'house'], [3, 5, 'coal'], [4, 6, 'ranch'], [2, 3, 'forest'], [6, 6, 'forest']].forEach(([i, j, b]) => grid[i][j].b = b);
+  money = free ? 900 : 120; yi = 0; yt = 0; carbonY = 0; absorbY = 0; hist = []; met = 0; pop = 200; weather = 'sun'; wtime = 8; calc(); }
+app.onStart = () => { free = app.opts.mode === 'free'; newGame(); phase = 'play'; app.setLevel(0, free ? 1 : YEARS.length); talk(free ? '자유 건설! 마음껏 지어 보며 배출이 어떻게 바뀌는지 봐요.' : `1년째: 인구 ${YEARS[0].pop}명 · 순배출 ${YEARS[0].cap} 아래로!`, 'happy', 5); buildBar();
+  app.panel('탄소 발자국', '<p>전기 · 교통 · 음식 · 쓰레기에서 배출<br>방법을 바꾸면 줄일 수 있어요</p>'); app.panel('순배출', '<p>순배출 = 배출 − 숲이 흡수한 양</p>'); };
+function talk(t, face, sec){ say = {t, face: face || 'happy', life: sec || 4}; }
+/* ---------- 계산 ---------- */
+const near = (i, j, type, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < N && y < N && Math.abs(a) + Math.abs(b) <= r && grid[x][y].b === type) return true; } return false; };
+function calc(){ const s = {house: 0, elecNeed: 0, elec: 0, food: 0, foodNeed: 0, e: {elec: 0, trans: 0, food: 0, waste: 0}, abs: 0, n: {}};
+  const sunF = weather === 'cloud' ? .3 : weather === 'night' ? 0 : 1, windF = weather === 'calm' ? .15 : weather === 'storm' ? 1.3 : 1;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const b = grid[i][j].b; if (!b) continue; s.n[b] = (s.n[b] || 0) + 1;
+    if (b === 'house') { s.house++; s.elecNeed += 10; s.foodNeed += 1; const bus = near(i, j, 'bus', 2), bike = near(i, j, 'bike', 1), rec = near(i, j, 'recycle', 3); s.e.trans += 4 * (bus ? 1 / 3.5 : 1) * (bike ? .8 : 1); s.e.waste += 1.5 * (rec ? .4 : 1); }
+    if (b === 'coal') s.coalCap = (s.coalCap || 0) + 60; if (b === 'solar') s.elec += 14 * sunF; if (b === 'wind') s.elec += 18 * windF;
+    if (b === 'veg') { s.food += 4; s.e.food += 1.6; } if (b === 'ranch') { s.food += 4; s.e.food += 12; } if (b === 'forest') s.abs += 3; }
+  /* 화력은 모자란 만큼만 돌린다 */ const coalUse = Math.min(s.coalCap || 0, Math.max(0, s.elecNeed - s.elec)); s.e.elec = coalUse * .9 + s.elec * .03; s.elec += coalUse; s.coalUse = coalUse;
+  s.total = s.e.elec + s.e.trans + s.e.food + s.e.waste; s.net = s.total - s.abs; s.ok = s.elec >= s.elecNeed - .01 && s.food >= s.foodNeed; s.cap = s.house * 100; stats = s; return s; }
+/* ---------- 건설 ---------- */
+function place(i, j){ const c = grid[i][j]; if (!c.land) return; if (c.b) { sel = [i, j]; sfx.click(); return; } const d = B[pick]; if (money < d.cost) { sfx.bad(); talk(`돈이 모자라요(${d.cost}). 해가 바뀌면 세금이 들어와요.`, 'worry', 3); return; } money -= d.cost; c.b = pick; c.age = 0; sel = null; sfx.ok(); calc(); updBar();
+  const tip = {coal: '석탄 발전소는 전기는 많지만 배출도 많아요(전기 1에 0.9).', ranch: '목장은 같은 음식에 채소 농장보다 배출이 약 7.5배!', bus: '버스 정류장 둘레 집들의 교통 배출이 확 줄었어요.', forest: '숲은 이산화 탄소를 흡수해요 — 그래도 흡수보다 배출을 줄이는 게 먼저!', solar: '태양광은 밤과 흐린 날엔 전기를 거의 못 만들어요.', wind: '풍력은 바람이 약하면 전기가 줄어요.'}[pick]; if (tip && !(hist.tips = hist.tips || {})[pick]) { hist.tips[pick] = 1; talk(tip, 'happy', 4); } }
+function demolish(){ if (!sel) return; const [i, j] = sel, c = grid[i][j]; if (!c.b) return; money += Math.floor(B[c.b].cost / 2); c.b = null; sel = null; sfx.whoosh && sfx.whoosh(); calc(); updBar(); }
+/* ---------- 진행 ---------- */
+const WX = [['sun', '맑음 ☀'], ['cloud', '흐림 ☁ — 태양광 줄어듦'], ['calm', '바람 잔잔 — 풍력 줄어듦'], ['storm', '센 바람 🌬 — 풍력 늘어남']];
+app.step = dt => { if (phase !== 'play') return; dt = Math.min(dt, .05) * (fast ? 3 : 1); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoPlay(dt);
+  yt += dt; const dayF = (yt % 8) / 8; const night = dayF > .75; wtime -= dt; if (wtime <= 0) { const w = WX[Math.floor(Math.random() * WX.length)]; weather = w[0]; wtime = 6 + Math.random() * 6; if (w[0] !== 'sun') toast('날씨: ' + w[1]); }
+  const wNow = night ? 'night' : weather; const keep = weather; weather = wNow; calc(); weather = keep;
+  carbonY += stats.total * dt / YLEN; absorbY += stats.abs * dt / YLEN;
+  /* 인구: 전기·음식이 넉넉하면 집 수용량까지 늘어난다 */ const can = stats.elec >= stats.elecNeed - .01 && stats.food >= stats.foodNeed; popT += dt; if (popT > .5) { popT = 0; if (can && pop < stats.cap) pop = Math.min(stats.cap, pop + 10); else if (!can && pop > 100) pop = Math.max(100, pop - 5); }
+  money += (pop / 100) * 1.6 * dt;
+  partsS = partsS.filter(p => (p.life -= dt) > 0); partsS.forEach(p => { p.y -= p.vy * dt; p.x += .3 * dt; });
+  if (yt >= YLEN) endYear(); };
+function endYear(){ const Y = YEARS[yi], net = carbonY - absorbY, okPop = pop >= Y.pop, okC = net <= Y.cap; hist.push({pop, net, cap: Y.cap, okPop, okC}); if (okPop && okC) { met++; sfx.win(); app.addScore(300); app.confetti && app.confetti(); } else sfx.bad();
+  talk(`${yi + 1}년째 결과: 인구 ${pop}명 ${okPop ? '✔' : '✘'}(${Y.pop}) · 순배출 ${Math.round(net)} ${okC ? '✔' : '✘'}(목표 ${Y.cap} 아래). ${!okC ? '가장 많이 나온 배출을 막대에서 찾아 줄여 봐요!' : ''}`, okPop && okC ? 'wow' : 'worry', 6);
+  yi++; yt = 0; carbonY = 0; absorbY = 0; money += 40; if (!free && yi >= YEARS.length) return finish(); if (free) yi = Math.min(yi, YEARS.length - 1); app.setLevel(Math.min(yi, YEARS.length - 1), free ? 1 : YEARS.length); updBar(); }
+function finish(){ phase = 'over'; const last = hist[hist.length - 1] || {}; app.finish({stars: met >= 5 ? 3 : met >= 3 ? 2 : 1, title: '푸른 섬 5년 계획 끝!', summary: `목표를 지킨 해 <b>${met}/5</b> · 마지막 인구 <b>${pop}명</b> · 마지막 해 순배출 <b>${Math.round(last.net || 0)}</b><br>과학 한 줄: 같은 일을 하더라도 방법을 바꾸면(재생 에너지 · 대중교통 · 채소 위주 식단 · 재활용) 탄소 배출을 줄일 수 있어요. 숲의 흡수도 돕지만 먼저 배출을 줄여야 해요.`, best: met + '/5년', bestValue: met * 10000 + pop}); }
+function autoPlay(){ if (sel) sel = null; const s = stats; let want = null; if (s.elec + (s.coalCap || 0) - s.coalUse < s.elecNeed + 8 || s.elec < s.elecNeed * .7) want = (s.n.wind || 0) <= (s.n.solar || 0) ? 'wind' : 'solar'; else if (s.food < s.foodNeed + 1) want = 'veg'; else if (s.e.trans > 6 && !(s.n.bus >= 2)) want = 'bus'; else if (s.e.waste > 4 && !s.n.recycle) want = 'recycle'; else want = 'house';
+  if ((s.n.ranch || 0) > 0 && money > 60) { for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (grid[i][j].b === 'ranch') { sel = [i, j]; demolish(); return; } }
+  if (money < B[want].cost) return; const spots = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (grid[i][j].land && !grid[i][j].b) spots.push([i, j]); if (!spots.length) return; let sp = spots[0];
+  if (want === 'house') sp = spots.find(([i, j]) => near(i, j, 'bus', 2)) || spots[0]; if (want === 'bus') sp = spots.sort((a, b) => countNear(b, 'house') - countNear(a, 'house'))[0]; pick = want; place(sp[0], sp[1]); }
+const countNear = ([i, j], t) => { let n = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < N && y < N && grid[x][y].b === t) n++; } return n; };
+/* ---------- 아이소 그림 ---------- */
+let G = null;
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16), r = Math.min(255, Math.max(0, ((n >> 16) & 255) * k)), g = Math.min(255, Math.max(0, ((n >> 8) & 255) * k)), b = Math.min(255, Math.max(0, (n & 255) * k)); return `rgb(${r | 0},${g | 0},${b | 0})`; }
+function box(g, x, y, w, d, h, col){ /* 바닥 가운데 (x,y), 가로 w(타일 비율), 높이 h px */ const tw = G.tw * w / 2, th = G.th * w / 2;
+  g.fillStyle = shade(col, .78); g.beginPath(); g.moveTo(x - tw, y); g.lineTo(x, y + th); g.lineTo(x, y + th - h); g.lineTo(x - tw, y - h); g.closePath(); g.fill();
+  g.fillStyle = shade(col, .6); g.beginPath(); g.moveTo(x + tw, y); g.lineTo(x, y + th); g.lineTo(x, y + th - h); g.lineTo(x + tw, y - h); g.closePath(); g.fill();
+  g.fillStyle = col; g.beginPath(); g.moveTo(x, y - th - h); g.lineTo(x + tw, y - h); g.lineTo(x, y + th - h); g.lineTo(x - tw, y - h); g.closePath(); g.fill(); g.strokeStyle = 'rgba(20,30,40,.35)'; g.lineWidth = 1; g.stroke(); }
+function roof(g, x, y, w, h, col){ const tw = G.tw * w / 2, th = G.th * w / 2; g.fillStyle = shade(col, .8); g.beginPath(); g.moveTo(x - tw, y - h); g.lineTo(x, y + th - h); g.lineTo(x, y - h - th * 1.6); g.closePath(); g.fill(); g.fillStyle = shade(col, 1.05); g.beginPath(); g.moveTo(x + tw, y - h); g.lineTo(x, y + th - h); g.lineTo(x, y - h - th * 1.6); g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,20,10,.4)'; g.stroke(); }
+function tree(g, x, y, s, tm, k){ g.fillStyle = '#6a4a2a'; g.fillRect(x - s * .08, y - s * .5, s * .16, s * .5); const sw = Math.sin(tm * 1.5 + k) * s * .04; g.fillStyle = '#2f7a3a'; g.beginPath(); g.moveTo(x - s * .4, y - s * .4); g.lineTo(x + sw, y - s * 1.5); g.lineTo(x + s * .4, y - s * .4); g.fill(); g.fillStyle = '#3f9a4a'; g.beginPath(); g.moveTo(x - s * .3, y - s * .8); g.lineTo(x + sw, y - s * 1.7); g.lineTo(x + s * .3, y - s * .8); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x + sw, y - s * 1.6); g.lineTo(x - s * .2, y - s * .9); g.lineTo(x, y - s * .9); g.fill(); }
+function drawB(g, b, x, y, tm, i, j){ const s = G.tw;
+  if (b === 'house') { box(g, x, y, .62, .62, s * .32, ['#f4e2c0', '#e8d0e8', '#d0e8f4', '#f4d8c0'][(i * 3 + j) % 4]); roof(g, x, y, .62, s * .32, ['#c84a3a', '#3a6ac8', '#5a8a3a', '#a85a2a'][(i + j) % 4]); g.fillStyle = (stats && stats.ok) || !stats ? '#ffe9a0' : '#3a4050'; [[-.17, .1], [-.09, .14]].forEach(([dx, dy]) => g.fillRect(x + dx * s, y - s * .2 + dy * s * .3, s * .05, s * .07)); g.fillStyle = '#6a4a2a'; g.fillRect(x + s * .08, y - s * .1, s * .06, s * .1); }
+  if (b === 'coal') { box(g, x, y, .8, .8, s * .28, '#8a8a90'); g.fillStyle = '#6a6a70'; g.fillRect(x + s * .1, y - s * .78, s * .1, s * .5); g.fillStyle = '#c84a3a'; g.fillRect(x + s * .1, y - s * .76, s * .1, s * .05); if (G.ox && stats && stats.coalUse > 0 && Math.random() < .3) partsS.push({x: x + s * .15, y: y - s * .8, vy: 18 + Math.random() * 10, life: 2.5, r: s * .06}); }
+  if (b === 'solar') { g.fillStyle = '#8a9aa8'; g.fillRect(x - 1, y - s * .12, 2, s * .12); for (let k = -1; k <= 1; k += 2) { g.save(); g.translate(x + k * s * .14, y - s * .1); g.fillStyle = '#1a3a7a'; g.beginPath(); g.moveTo(-s * .16, 0); g.lineTo(0, s * .07); g.lineTo(s * .16, -s * .02); g.lineTo(0, -s * .12); g.closePath(); g.fill(); g.strokeStyle = '#7ab0e8'; g.lineWidth = 1; g.stroke(); g.beginPath(); g.moveTo(-s * .08, -s * .03); g.lineTo(s * .08, s * .04); g.moveTo(-s * .08, s * .03); g.lineTo(s * .08, -s * .07); g.stroke(); g.restore(); } }
+  if (b === 'wind') { g.fillStyle = '#e8eef4'; g.beginPath(); g.moveTo(x - s * .04, y); g.lineTo(x - s * .015, y - s * .9); g.lineTo(x + s * .015, y - s * .9); g.lineTo(x + s * .04, y); g.fill(); const sp = weather === 'calm' ? .4 : weather === 'storm' ? 6 : 2.5; for (let k = 0; k < 3; k++) { const a = tm * sp + k * 2.09 + i; g.strokeStyle = '#f4f8fc'; g.lineWidth = s * .035; g.beginPath(); g.moveTo(x, y - s * .9); g.lineTo(x + Math.cos(a) * s * .38, y - s * .9 + Math.sin(a) * s * .38); g.stroke(); } g.fillStyle = '#c8d0d8'; g.beginPath(); g.arc(x, y - s * .9, s * .04, 0, 7); g.fill(); }
+  if (b === 'bus') { g.fillStyle = '#5a6a7a'; g.fillRect(x - s * .2, y - s * .3, s * .03, s * .3); g.fillStyle = '#2e86de'; g.fillRect(x - s * .26, y - s * .34, s * .2, s * .06); box(g, x + s * .08, y + 2, .45, .3, s * .12, '#ffcf3a'); g.fillStyle = '#9ad0f0'; g.fillRect(x - s * .04, y - s * .1, s * .08, s * .04); }
+  if (b === 'bike') { g.strokeStyle = '#3a8a5a'; g.lineWidth = s * .05; g.beginPath(); g.moveTo(x - G.tw * .4, y); g.lineTo(x + G.tw * .4, y); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x - G.tw * .38, y); g.lineTo(x + G.tw * .38, y); g.stroke(); g.setLineDash([]); g.font = `${s * .22}px sans-serif`; g.textAlign = 'center'; g.fillText('🚲', x + Math.sin(tm + i) * s * .2, y - s * .04); }
+  if (b === 'veg' || b === 'ranch') { const fc = b === 'veg' ? '#6aa84a' : '#a8c86a'; g.fillStyle = fc; g.beginPath(); g.moveTo(x, y - G.th * .4); g.lineTo(x + G.tw * .4, y); g.lineTo(x, y + G.th * .4); g.lineTo(x - G.tw * .4, y); g.fill();
+    if (b === 'veg') { g.fillStyle = '#2f7a2a'; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) { if (Math.abs(r) + Math.abs(c) > 3) continue; g.beginPath(); g.arc(x + (r - c) * G.tw * .07, y + (r + c) * G.th * .07, s * .035, 0, 7); g.fill(); } }
+    else { g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.5; g.stroke(); [[-.12, -.02], [.1, .04]].forEach(([dx, dy], k) => { const cx2 = x + dx * s + Math.sin(tm * .5 + k) * 3, cy2 = y + dy * s; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx2, cy2 - s * .06, s * .08, s * .05, 0, 0, 7); g.fill(); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(cx2 - s * .02, cy2 - s * .07, s * .025, 0, 7); g.fill(); g.fillStyle = '#f0c0b0'; g.beginPath(); g.arc(cx2 + s * .08, cy2 - s * .08, s * .03, 0, 7); g.fill(); }); } }
+  if (b === 'recycle') { box(g, x, y, .66, .66, s * .22, '#5ab88a'); g.fillStyle = '#fff'; g.font = `800 ${s * .18}px sans-serif`; g.textAlign = 'center'; g.fillText('♻', x, y - s * .25); }
+  if (b === 'forest') { [[-.12, -.04], [.12, -.02], [0, .08], [-.02, -.12]].forEach(([dx, dy], k) => tree(g, x + dx * s, y + dy * s * .6, s * .32, tm, k + i * 3 + j)); } }
+app.pointer({tap(x, y){ if (phase !== 'play' || !G) return; const ij = pickTile(x, y); if (ij) place(ij[0], ij[1]); else sel = null; }, move(x, y){ view = G ? pickTile(x, y) : null; }});
+function pickTile(x, y){ const a = (x - G.ox) / (G.tw / 2), b = (y - G.oy) / (G.th / 2), i = Math.floor((a + b) / 2), j = Math.floor((b - a) / 2); return i >= 0 && j >= 0 && i < N && j < N && grid[i][j].land ? [i, j] : null; }
+const MASC = {}; ['happy', 'worry', 'wow'].forEach(f => MASC[f] = Person.img(Person.svg({outfit: 'overall', shirt: '#ffd23f', color: '#2e86de', hat: 'hardhat', hatColor: '#ff9a3a', skin: '#8a5a3a', hair: '#1a0f0a', hairStyle: 'curly', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 200})));
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+app.draw = (g, W, H) => { if (phase === 'idle' || !grid) return; const tm = performance.now() / 1000, narrow = W < 640, barH = 92, dayF = (yt % 8) / 8, night = dayF > .75;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, night ? '#1a2a5a' : '#8fd8f0'); sky.addColorStop(1, night ? '#0e2a40' : '#3aa0c8'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 30; k++) { g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; const wx = (k * 173 + tm * 12) % (W + 60) - 30, wy = (k * 97) % H; g.beginPath(); g.arc(wx, wy, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  const panelW = narrow ? 0 : 250, avW = W - panelW - 20, avH = H - barH - (narrow ? 176 : 70), tw = Math.min(avW / (N * .98), avH / (N * .5), 112), th = tw / 2; G = {tw, th, ox: (narrow ? W / 2 : 10 + avW / 2), oy: (narrow ? 112 : 62) + Math.max(0, (avH - N * th) / 2)};
+  /* 섬 바닥 */ for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const c = grid[i][j]; if (!c.land) continue; const x = G.ox + (i - j) * tw / 2, y = G.oy + (i + j) * th / 2 + th / 2;
+    g.fillStyle = '#d8c48a'; g.beginPath(); g.moveTo(x - tw / 2, y); g.lineTo(x, y + th / 2); g.lineTo(x, y + th / 2 + 10); g.lineTo(x - tw / 2, y + 10); g.fill(); g.fillStyle = '#c0a870'; g.beginPath(); g.moveTo(x + tw / 2, y); g.lineTo(x, y + th / 2); g.lineTo(x, y + th / 2 + 10); g.lineTo(x + tw / 2, y + 10); g.fill();
+    g.fillStyle = (i + j) % 2 ? '#8ccf6a' : '#82c662'; g.beginPath(); g.moveTo(x, y - th / 2); g.lineTo(x + tw / 2, y); g.lineTo(x, y + th / 2); g.lineTo(x - tw / 2, y); g.closePath(); g.fill();
+    const hv = view && view[0] === i && view[1] === j, sl = sel && sel[0] === i && sel[1] === j; if (hv || sl) { g.strokeStyle = sl ? '#ff7a2f' : c.b ? '#fff' : '#ffe06b'; g.lineWidth = 3; g.stroke(); }
+    if (hv && !c.b && pick) { /* 효과 범위 미리보기 */ const r = {bus: 2, bike: 1, recycle: 3}[pick]; if (r) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.abs(a) + Math.abs(b) > r) continue; const x2 = G.ox + (i + a - j - b) * tw / 2, y2 = G.oy + (i + a + j + b) * th / 2 + th / 2; g.fillStyle = 'rgba(255,224,107,.28)'; g.beginPath(); g.moveTo(x2, y2 - th / 2); g.lineTo(x2 + tw / 2, y2); g.lineTo(x2, y2 + th / 2); g.lineTo(x2 - tw / 2, y2); g.fill(); } } }
+  for (let s2 = 0; s2 < N * 2; s2++) for (let i = 0; i < N; i++) { const j = s2 - i; if (j < 0 || j >= N) continue; const c = grid[i][j]; if (!c.land || !c.b) continue; drawB(g, c.b, G.ox + (i - j) * tw / 2, G.oy + (i + j) * th / 2 + th / 2, tm, i, j); }
+  partsS.forEach(p => { g.fillStyle = `rgba(90,90,100,${Math.min(.55, p.life / 3)})`; g.beginPath(); g.arc(p.x, p.y, p.r * (2.6 - p.life * .5), 0, 7); g.fill(); });
+  if (night) { g.fillStyle = 'rgba(10,20,60,.28)'; g.fillRect(0, 0, W, H); }
+  /* 정보판 */ const s = stats, Y = YEARS[Math.min(yi, YEARS.length - 1)], px = narrow ? 8 : W - panelW - 8, py = narrow ? H - barH - 156 : 60, pw = narrow ? W - 16 : panelW, ph = narrow ? 150 : 300;
+  g.fillStyle = 'rgba(10,40,50,.86)'; rr(g, px, py, pw, ph, 12); g.fill(); g.fillStyle = '#eafaf6'; g.textAlign = 'left'; g.font = `800 ${narrow ? 12.5 : 14}px sans-serif`;
+  g.fillText(`${free ? '자유 건설' : (yi + 1) + '년째'} · ${Math.ceil(YLEN - yt)}초 · 💰 ${Math.floor(money)}`, px + 12, py + 20); g.font = `700 ${narrow ? 11.5 : 12.5}px sans-serif`;
+  g.fillText(`👥 인구 ${pop}/${s.cap}${free ? '' : ` (목표 ${Y.pop})`} · ${night ? '🌙 밤' : weather === 'cloud' ? '☁ 흐림' : weather === 'calm' ? '🍃 잔잔' : weather === 'storm' ? '🌬 센바람' : '☀ 맑음'}`, px + 12, py + 38);
+  const eOk = s.elec >= s.elecNeed - .01, fOk = s.food >= s.foodNeed; g.fillStyle = eOk ? '#9af0b0' : '#ff9a8a'; g.fillText(`⚡ 전기 ${Math.round(s.elec)}/${s.elecNeed}${s.coalUse ? ` (석탄 ${Math.round(s.coalUse)})` : ''}`, px + 12, py + 56); g.fillStyle = fOk ? '#9af0b0' : '#ff9a8a'; g.fillText(`🍽 음식 ${s.food}/${s.foodNeed}`, px + (narrow ? pw / 2 + 6 : 12), py + (narrow ? 56 : 74));
+  /* 배출 막대 */ const bx = px + 12, by = py + (narrow ? 66 : 86), bw = pw - 24, rows = [['전기', s.e.elec, '#ff9a5a'], ['교통', s.e.trans, '#ffd23f'], ['음식', s.e.food, '#e87ab0'], ['쓰레기', s.e.waste, '#b0a090'], ['숲 흡수', -s.abs, '#5ad08a']], mx = Math.max(20, ...rows.map(r => Math.abs(r[1])));
+  if (narrow) { const seg = bw / rows.length; rows.forEach(([n, v, c], k) => { const h = Math.abs(v) / mx * 34; g.fillStyle = c; g.fillRect(bx + k * seg + seg * .2, by + 38 - h, seg * .6, h); g.fillStyle = '#eafaf6'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText(`${n} ${v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}`, bx + k * seg + seg / 2, by + 50); }); g.textAlign = 'left'; }
+  else rows.forEach(([n, v, c], k) => { const yy = by + k * 24; g.fillStyle = '#cfe8e4'; g.font = '700 12px sans-serif'; g.fillText(n, bx, yy + 13); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(bx + 54, yy + 3, bw - 96, 13); g.fillStyle = c; g.fillRect(bx + 54, yy + 3, (bw - 96) * Math.abs(v) / mx, 13); g.fillStyle = '#eafaf6'; g.textAlign = 'right'; g.fillText((v < 0 ? '−' : '') + Math.abs(v).toFixed(1), bx + bw, yy + 14); g.textAlign = 'left'; });
+  const netNow = carbonY - absorbY, prog = yt / YLEN, gy = py + (narrow ? 132 : 216); g.font = `800 ${narrow ? 11.5 : 12.5}px sans-serif`; g.fillStyle = '#eafaf6'; g.fillText(`올해 순배출 ${Math.round(netNow)}${free ? '' : ` / 목표선 ${Y.cap}`}`, bx, gy); if (!free) { const gw = bw, gx = bx; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(gx, gy + 6, gw, 10); const proj = prog > .05 ? netNow / prog : s.net; g.fillStyle = proj > Y.cap ? '#ff7a6a' : '#7ae0a0'; g.fillRect(gx, gy + 6, Math.min(gw, gw * Math.max(0, netNow) / (Y.cap * 1.4)), 10); g.fillStyle = '#fff'; g.fillRect(gx + gw / 1.4, gy + 2, 2, 18); if (!narrow) { g.font = '600 11px sans-serif'; g.fillText(`이대로면 한 해 ${Math.round(proj)} ${proj > Y.cap ? '— 넘겠어요!' : '— 괜찮아요'}`, gx, gy + 34); } }
+  if (sel) { const [i, j] = sel, c = grid[i][j]; if (c.b) { const t = `${B[c.b].ic} ${B[c.b].n}: ${B[c.b].d}`, x = G.ox + (i - j) * tw / 2, y = G.oy + (i + j) * th / 2 - tw * .6; g.font = '700 12px sans-serif'; const w = Math.min(W - 20, g.measureText(t).width + 20); const lx = Math.max(10, Math.min(W - w - 10, x - w / 2)); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, lx, y - 26, w, 24, 8); g.fill(); g.fillStyle = '#13343e'; g.textAlign = 'center'; g.fillText(t, lx + w / 2, y - 9); } }
+  if (say) { const fs = narrow ? 12.5 : 14, im = MASC[say.face], ms = narrow ? 56 : 80, bw2 = Math.min(W - ms - 36, 460); g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw2 - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line);
+    const bh = 12 + ls.length * fs * 1.45, sy = narrow ? 8 : 10; if (im.complete) g.drawImage(im, 8, sy, ms, ms * 1.31); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, ms + 14, sy + 6, bw2, bh, 12); g.fill(); g.fillStyle = '#13343e'; g.textAlign = 'left'; ls.forEach((l, k) => g.fillText(l, ms + 26, sy + 12 + fs + k * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#3aa0c8'; g.fillRect(0, 0, W, H); g.fillStyle = '#8ccf6a'; g.beginPath(); g.ellipse(W / 2, H * .6, W * .3, H * .18, 0, 0, 7); g.fill(); for (let k = 0; k < 3; k++) { const x = W * (.38 + k * .12), y = H * .52; g.fillStyle = '#e8eef4'; g.fillRect(x - 2, y - 60, 4, 60); for (let b = 0; b < 3; b++) { const a = tm * 2 + b * 2.09 + k; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y - 60); g.lineTo(x + Math.cos(a) * 26, y - 60 + Math.sin(a) * 26); g.stroke(); } } };
+/* ---------- 카드 줄 ---------- */
+const bar = app.el('div', {class: 'bar'}); app.stage.appendChild(bar); bar.addEventListener('pointerdown', e => e.stopPropagation());
+const side = app.el('div', {class: 'side'}); side.innerHTML = '<button type="button" data-s="del">🧹 허물기</button><button type="button" data-s="fast">⏩ 빨리</button>'; app.stage.appendChild(side); side.addEventListener('pointerdown', e => e.stopPropagation());
+side.querySelector('[data-s=del]').onclick = () => { if (sel) demolish(); else toast('먼저 허물 건물을 눌러요'); }; side.querySelector('[data-s=fast]').onclick = e => { fast = !fast; e.currentTarget.classList.toggle('on', fast); };
+function buildBar(){ bar.innerHTML = ORDER.map(k => `<button type="button" data-b="${k}" title="${B[k].d}"><canvas width="92" height="80"></canvas>${B[k].n}<small>💰${B[k].cost}</small></button>`).join('');
+  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { pick = b.dataset.b; sel = null; updBar(); sfx.click(); talk(`${B[pick].ic} ${B[pick].n}: ${B[pick].d}`, 'happy', 4); };
+    const c = b.querySelector('canvas'), g = c.getContext('2d'), keep = G; G = {tw: 64, th: 32}; drawB(g, b.dataset.b, 46, 62, 0, 1, 2); G = keep; }); updBar(); }
+function updBar(){ bar.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.b === pick); b.disabled = money < B[b.dataset.b].cost; }); }
+setInterval(() => { if (phase === 'play') updBar(); }, 700);
+app.onDemo = on => { auto = on; fast = on; };
+app.demo = [
+  {say: '아래 카드에서 건물을 고르고 섬의 빈 칸을 누르면 지어져요. (시범은 자동)', do: () => { auto = true; }, wait: 4500},
+  {say: '오른쪽 막대에서 <b>어디서 배출이 많은지</b> 보세요. 전기 · 교통 · 음식 · 쓰레기!', wait: 4500},
+  {say: '버스 정류장 · 재활용 센터는 근처 집에만 효과가 있어요. 배치가 중요해요!', wait: 4000}];
+</script>
+</body>
+</html>

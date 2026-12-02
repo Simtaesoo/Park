@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 전후 체제와 탐구 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u1">← 역사로 탐구하는 현대 세계 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>전후 체제와 탐구 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ order:{name:'전후 체제',q:'카드를 알맞은 기둥으로 보내자.',bins:[['평화',''],['경제',''],['정의 · 인권','']],cards:[
+  ['국제 연합',0],['안전 보장 이사회',0],['거부권',0],['얄타 회담',0],
+  ['IMF',1],['세계은행',1],['GATT',1],['고정 환율',1],
+  ['뉘른베르크 재판',2],['도쿄 재판',2],['세계 인권 선언',2],['인도에 반한 죄',2]]},
+ year:{name:'출발점 후보',q:'사건을 알맞은 해로 보내자.',bins:[['1914',''],['1945',''],['1957',''],['1989~1991','']],cards:[
+  ['총력전',0],['제국의 해체 시작',0],
+  ['국제 연합 출범',1],['원자 폭탄',1],
+  ['스푸트니크 1호',2],['우주 경쟁',2],
+  ['베를린 장벽 개방',3],['소련 해체',3],['월드 와이드 웹',3]]},
+ src:{name:'자료 비판',q:'자료 카드를 알맞은 확인 질문으로 보내자.',bins:[['누가 만들었나',''],['언제 만들었나',''],['왜 만들었나 · 무엇을 뺐나','']],cards:[
+  ['정부가 낸 보도 자료',0],['당사자의 회고록',0],['적국의 선전물',0],
+  ['50년 뒤의 증언',1],['사건 당일의 일기',1],['한참 뒤 복원한 사진',1],
+  ['여러 장 가운데 고른 사진',2],['선거 홍보 포스터',2],['편집된 뉴스 영상',2]]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>놀이공원 스릴 측정단 · 놀이기구의 가속도</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tr{position:absolute;left:0;right:0;bottom:10px;z-index:3;display:flex;gap:10px;justify-content:center;padding:0 8px;pointer-events:none}
+.tr[hidden]{display:none!important}
+.tr button{pointer-events:auto;font:inherit;font-weight:900;font-size:17px;min-width:200px;min-height:64px;border-radius:32px;border:3px solid #1a1030;background:linear-gradient(#ffe36a,#ff9a3c);color:#1a1030;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 5px 0 #1a1030}
+.tr button.on{transform:translateY(4px);box-shadow:0 1px 0 #1a1030;background:linear-gradient(#ff7ad8,#b63cff);color:#fff}
+.tr button small{display:block;font-size:10.5px;font-weight:700}
+.tr button:focus-visible,.qz button:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+.qz{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff8ec;border:3px solid #1a1030;border-radius:16px;padding:12px;color:#1a1030;font-weight:700}
+.qz p{margin:0 0 8px;line-height:1.45}
+.qz button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1a1030;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험2 [12과탐2-01-02] 생활 속 과학 탐구(놀이기구의 가속도) — 2차시 게임 '놀이공원 스릴 측정단'(2026-11-07).
+     착안: 리듬·타이밍 게임의 '구간 동안 누르고 있기(홀드 노트)'와 체험 측정 콘텐츠에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 2차시): 가속도 a = 속도 변화량 ÷ 걸린 시간 = Δv/Δt. 스마트폰 기록의 속력–시간 그래프에서 구간의 처음·끝 속력과 시간을 읽는다.
+       구간 값(슬라이드 기록 예): 수직 낙하 자유 낙하 0 → 24.5 m/s, 2.5 s → 9.8 m/s²(1.0 g) · 제동 24.5 → 0, 1.0 s → −24.5 m/s²(2.5 g)
+       롤러코스터 45° 내리막 2 → 22.8 m/s, 3.0 s → 6.9 m/s²(0.71 g) · 발사형 코스터 0 → 27.8 m/s, 2.5 s → 11.1 m/s²(1.13 g) · 범퍼카 충돌 1.5 → 0, 0.15 s → −10 m/s²(1.0 g).
+       내리막의 가속도가 g 보다 작은 까닭: 중력의 비탈 방향 성분만 속력을 바꾼다(g sin45° ≈ 6.9).
+     모형 한계: 그래프는 구간마다 직선(일정한 가속도)으로 단순화했고 마찰·공기 저항은 구간 값에 이미 들어 있다고 보았다. 범퍼카 충돌은 화면을 4배 느리게 보여 준다. -->
+<script>
+const G = 9.8;
+const RIDES = [
+  {n: '자이로 타워 — 자유 낙하', seg: [[1.2, 0, 0], [2.5, 0, 24.5, 1], [1, 24.5, 0], [1, 0, 0]], slow: 1},
+  {n: '자이로 타워 — 제동', seg: [[1.2, 0, 0], [2.5, 0, 24.5], [1, 24.5, 0, 1], [1, 0, 0]], slow: 1},
+  {n: '하늘 코스터 — 45° 내리막', seg: [[1.5, 2, 2], [3, 2, 22.8, 1], [2, 22.8, 15]], slow: 1},
+  {n: '번개 발사 코스터 — 발사', seg: [[1.2, 0, 0], [2.5, 0, 27.8, 1], [2, 27.8, 20]], slow: 1},
+  {n: '범퍼카 — 충돌 (4배 느린 화면)', seg: [[1.5, 1.5, 1.5], [.15, 1.5, 0, 1], [1, 0, 0]], slow: 4}];
+const MODES = {std: {tol: .15, show: true}, strict: {tol: .08, show: true}, calc: {tol: .15, show: false}};
+const app = AppKit({
+  id: 'thrill', title: '놀이공원 스릴 측정단', unit: '고1 · 과학탐구실험2 · 01 생활 속 과학 탐구 · 2차시', back: '../../index.html', sim: 'sim.html#ride', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'tee', color: '#ff5ab4', skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'pony', hat: 'cap', hatColor: '#ffd23f', face: 'happy', pose: 'wave', prop: 'tablet'}, say: ['안녕! 놀이공원 잡지 「스릴 지수」 기자 다빈이야. 오늘 측정단으로 함께 타 보자!', '내 스마트폰이 탑승 중 속력을 기록해. 목표 구간이 시작되면 기록 단추를 누르고, 끝나면 떼!', 'a = Δv ÷ Δt — 어느 놀이기구가 가장 큰 가속도일까? 중력 가속도 g 와도 비교해 보자.'], symbols: ['Δv', 'Δt', 'g', '🎢', '📈', '📱']},
+  modes: [{key: 'std', icon: '🎢', name: '측정 탑승', desc: '기구 5개'}, {key: 'strict', icon: '🎯', name: '정밀 측정', desc: '오차 8 % 안'}, {key: 'calc', icon: '🧮', name: '계산 기자', desc: '가속도는 직접 계산'}],
+  lead: '<b>가속도 a = Δv/Δt</b> — 속도가 얼마나 빨리 바뀌는지. 탑승 중 그려지는 <b>속력–시간 그래프</b>에서 목표 구간이 오면 <b>기록 단추를 누르고 있다가</b> 구간이 끝날 때 떼요. 그 사이 속력 변화와 시간으로 가속도를 재고, <b>g(9.8 m/s²)의 몇 배</b>인지 비교해요!',
+  howto: ['목표 구간(그래프에 노란 띠로 예고)이 시작될 때 📍 기록을 누르고(스페이스), 끝날 때 떼요.', '기록한 구간의 Δv 와 Δt 로 가속도가 계산돼요. 실제 값과 가까울수록 점수!', '범퍼카 충돌은 0.15초라 화면을 4배 느리게 보여 줘요.', '마지막에 가장 큰 가속도를 고르는 퀴즈!'],
+  recap: '<b>가속도</b> = 속도 변화량 ÷ 걸린 시간. 속력–시간 그래프의 <b>기울기</b>가 가속도예요. 자유 낙하 1 g, 낙하 기구 제동 약 2.5 g, 발사형 코스터 약 1.1 g, 45° 내리막 약 0.7 g(중력의 비탈 성분만), 범퍼카 충돌 약 1 g(짧은 시간에 멈춤). <b>멈출 때</b> 가속도가 크면 몸이 큰 힘을 받아 위험해요.',
+  startLabel: '줄 서기', options: []
+});
+const {S, sfx} = app;
+const DB = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => DB[f] = Person.img(Person.svg({outfit: 'tee', color: '#ff5ab4', skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'pony', hat: 'cap', hatColor: '#ffd23f', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 120})));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ri = -1, R = null, t = 0, T = 0, hist = [], rec = null, results = [], score = 0, good = 0, holding = false, qz = null;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const vAt = (Rr, tq) => { let a = 0; for (const s of Rr.seg) { if (tq <= a + s[0]) return s[1] + (s[2] - s[1]) * (tq - a) / s[0]; a += s[0]; } return Rr.seg[Rr.seg.length - 1][2]; };
+const tgt = Rr => { let a = 0; for (const s of Rr.seg) { if (s[3]) return {t0: a, t1: a + s[0], v0: s[1], v1: s[2], acc: (s[2] - s[1]) / s[0]}; a += s[0]; } };
+/* ---------- 단추 ---------- */
+const tr = app.el('div', {class: 'tr', hidden: ''}); tr.innerHTML = '<button type="button" id="rb">📍 기록 (누르는 동안)<small>스페이스 · 구간 시작에 누르고 끝에 떼기</small></button>'; app.stage.appendChild(tr); tr.addEventListener('pointerdown', e => e.stopPropagation()); const rb = tr.querySelector('#rb');
+rb.addEventListener('pointerdown', e => { e.preventDefault(); rb.setPointerCapture && rb.setPointerCapture(e.pointerId); down(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => rb.addEventListener(k, up)); rb.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && phase === 'ride') { e.preventDefault(); down(); } }); addEventListener('keyup', e => { if (e.code === 'Space') up(); });
+function down(){ if (phase !== 'ride' || rec || holding) return; holding = true; rb.classList.add('on'); rec = {t0: t, v0: vAt(R, t)}; sfx.tick(); }
+function up(){ if (!holding) return; holding = false; rb.classList.remove('on'); if (phase !== 'ride' || !rec || rec.t1 != null) return; rec.t1 = t; rec.v1 = vAt(R, t); sfx.tick(); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; ri = -1; results = []; score = 0; good = 0; app.panel('측정 수첩', '<p>a = Δv ÷ Δt (m/s²)</p><p>g = 9.8 m/s² — "몇 g" = a ÷ 9.8</p><p>그래프 기울기 = 가속도</p><p>음수 가속도 = 느려짐(제동)</p>'); nextRide(); };
+function nextRide(){ ri++; if (ri >= RIDES.length) return quiz(); R = RIDES[ri]; t = 0; T = R.seg.reduce((a, s) => a + s[0], 0); hist = []; rec = null; holding = false; rb.classList.remove('on'); phase = 'wait'; tr.hidden = false; app.setLevel(ri, RIDES.length); talk(`🎢 ${ri + 1}. ${R.n} — 노란 띠 구간 동안 기록을 누르고 있어요!`, 'focus', 4); setTimeout(() => { if (phase === 'wait') phase = 'ride'; }, auto ? 400 : 2200); }
+function endRide(){ phase = 'res'; holding = false; rb.classList.remove('on'); const T0 = tgt(R); let msg; if (!rec || rec.t1 == null) { msg = '기록이 없어요! 노란 띠가 시작될 때 누르고 끝날 때 떼요.'; sfx.bad(); results.push({n: R.n, a: null, ta: T0.acc}); }
+  else { const dt = rec.t1 - rec.t0, dv = rec.v1 - rec.v0, a = dt > .02 ? dv / dt : 0, err = Math.abs(a - T0.acc) / Math.abs(T0.acc), ok = err <= P.tol; results.push({n: R.n, a, ta: T0.acc}); if (ok) { good++; const pts = Math.round(120 * (1 - err)); score += pts; app.addScore(pts); sfx.win(); } else sfx.bad();
+    msg = `Δv = ${rec.v1.toFixed(1)} − ${rec.v0.toFixed(1)} = ${dv.toFixed(1)} m/s, Δt = ${dt.toFixed(2)} s → a = ${P.show || ok ? a.toFixed(1) : '?'} m/s² (${P.show ? (Math.abs(a) / G).toFixed(2) + ' g' : '몇 g?'}). 실제 ${T0.acc.toFixed(1)} m/s² — ${ok ? '정확한 측정!' : err > .5 ? '구간을 벗어났어요.' : '조금 어긋났어요.'}`; }
+  talk(msg, rec && rec.t1 != null && Math.abs((rec.v1 - rec.v0) / Math.max(.02, rec.t1 - rec.t0) - T0.acc) / Math.abs(T0.acc) <= P.tol ? 'wow' : 'worry', 6.5); setTimeout(nextRide, auto ? 1300 : 5800); }
+function quiz(){ phase = 'quiz'; tr.hidden = true; qz = app.el('div', {class: 'qz'}); const opts = [['자이로 타워 제동 (약 2.5 g)', 1], ['자유 낙하 (1 g)', 0], ['발사형 코스터 발사 (약 1.1 g)', 0], ['45° 내리막 (약 0.7 g)', 0]]; qz.innerHTML = '<p>📰 잡지 표지 질문: 오늘 탄 기구 가운데 <b>가속도의 크기가 가장 큰</b> 순간은?</p>' + opts.map(([s, k]) => `<button type="button" data-k="${k}">${s}</button>`).join(''); app.stage.appendChild(qz); qz.addEventListener('pointerdown', e => e.stopPropagation());
+  qz.querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.k; qz.remove(); if (k) { score += 80; app.addScore(80); sfx.ok(); } else sfx.bad(); talk(k ? '정답! 24.5 m/s 에서 1초 만에 멈추는 제동이 2.5 g — 멈출 때가 가장 커요.' : '아쉬워요 — 정답은 제동(약 2.5 g). 짧은 시간에 큰 속도 변화!', k ? 'wow' : 'worry', 5); setTimeout(finish, auto ? 600 : 3500); }); }
+function finish(){ if (phase === 'over') return; phase = 'over'; const st = good >= 5 ? 3 : good >= 3 ? 2 : 1;
+  app.finish({stars: st, title: good >= 5 ? '스릴 지수 편집장 🎢' : '측정 끝', summary: `정확한 측정 ${good}/5 · 점수 ${score}<br>${results.map(r => `${r.n}: ${r.a == null ? '기록 없음' : r.a.toFixed(1) + ' m/s²'} (실제 ${r.ta.toFixed(1)})`).join('<br>')}<br>과학 한 줄: 가속도 = Δv/Δt = 속력–시간 그래프의 기울기. 멈출 때(제동·충돌) 가속도가 커서 안전장치가 중요해요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'ride') return; const sp = 1 / R.slow * (auto ? 1 : .8); t += dt * sp; hist.push([t, vAt(R, t)]); if (auto) { const T0 = tgt(R); if (!rec && t >= T0.t0) down(); if (rec && rec.t1 == null && t >= T0.t1) up(); } if (t >= T) endRide(); };
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({ri, phase, good});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 놀이기구 장면 — 움직인 거리는 속력 기록을 적분한 값이고 그림은 그 거리와 같은 축척이다.
+   자이로 타워: 자유 낙하 30.6 m + 제동 12.3 m = 약 43 m(아래 29 % 가 자석 제동 구간). 하늘 코스터: 45° 비탈 37.2 m(높이 26.3 m), 그 뒤 15 m 올라가며 22.8 → 15 m/s(역학적 에너지로 맞춘 높이).
+   발사 코스터: 수평 발사 구간 34.8 m, 그 뒤 19 m 올라가며 27.8 → 20 m/s. 범퍼카: 1.5 m/s 로 가다 고무 완충 벽에 닿아 0.15 초 동안 멈춤(상대 차를 세워 두면 운동량 보존에 어긋나 벽으로 그림).
+   한계: 모퉁이를 꺾은선으로 그렸고 사람·차 크기는 보기 좋게 키웠다. 탑승자는 안전 바를 한 모습으로만 그린다(지시 32) */
+const dist = tq => { let d = 0; for (let x = 0; x < tq; x += .02) d += vAt(R, x) * .02; return d; };
+function park(g, sx, sy, sw, sh, gy){ const sk = g.createLinearGradient(0, sy, 0, sy + sh); sk.addColorStop(0, '#1d1446'); sk.addColorStop(.7, '#7a3f78'); sk.addColorStop(1, '#f08a6c'); g.fillStyle = sk; g.fillRect(sx, sy, sw, sh); g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 26; i++) g.fillRect(sx + (i * 137) % sw, sy + (i * 59) % (sh * .5), 1.6, 1.6);
+  /* 먼 대관람차 */ const fx = sx + sw * .82, fy = gy - 62, fr = 46; g.strokeStyle = 'rgba(40,20,70,.75)'; g.lineWidth = 2; g.beginPath(); g.arc(fx, fy, fr, 0, 7); for (let i = 0; i < 8; i++) { const a = i * .785 + tt * .05; g.moveTo(fx, fy); g.lineTo(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr); } g.moveTo(fx - 22, gy); g.lineTo(fx, fy); g.lineTo(fx + 22, gy); g.stroke(); for (let i = 0; i < 8; i++) { const a = i * .785 + tt * .05; g.fillStyle = ['#ffd23f', '#5ae0ff', '#ff5ab4'][i % 3]; g.beginPath(); g.arc(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr + 4, 3.5, 0, 7); g.fill(); }
+  g.fillStyle = '#241a3e'; g.fillRect(sx, gy, sw, sy + sh - gy); g.fillStyle = '#3a2c5c'; g.fillRect(sx, gy, sw, 4); for (let i = 0; i < 12; i++) { g.fillStyle = ['#ffd23f', '#5ae0ff', '#ff5ab4'][i % 3]; g.beginPath(); g.arc(sx + (i + .5) * sw / 12, sy + 14 + Math.sin(i * 1.3) * 3 + 6 * Math.sin((i + .5) / 12 * Math.PI), 2.5, 0, 7); g.fill(); } }
+function rider(g, x, y, r, c){ g.fillStyle = c; g.beginPath(); g.arc(x, y - r * .2, r * 1.05, Math.PI, 0); g.fill(); g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#1a1030'; g.beginPath(); g.arc(x - r * .35, y, 1.1, 0, 7); g.arc(x + r * .35, y, 1.1, 0, 7); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 1; g.beginPath(); g.arc(x, y + r * .25, r * .4, .2, Math.PI - .2); g.stroke(); }
+function coaster(g, sx, sy, sw, sh, gy, pts, d, launch){ const mw = Math.max(...pts.map(q => q[0])), mh = Math.max(...pts.map(q => q[1])), sc = Math.min((sw - 30) / mw, (gy - sy - 60) / mh), X = m => sx + 15 + m * sc, Y = m => gy - m * sc;
+  g.strokeStyle = '#8a80a8'; g.lineWidth = 2.5; for (let m = 2; m < mw; m += 7) { let y = 0; for (let i = 1; i < pts.length; i++) if (m >= pts[i - 1][0] && m <= pts[i][0]) y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (m - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); g.beginPath(); g.moveTo(X(m), Y(y)); g.lineTo(X(m), gy); g.stroke(); if (y > 8) { g.lineWidth = 1; g.beginPath(); g.moveTo(X(m), Y(y * .5)); g.lineTo(X(m + 7), Y(0)); g.stroke(); g.lineWidth = 2.5; } }
+  if (launch) { g.fillStyle = '#ffd23f'; for (let m = launch[0]; m < launch[1]; m += 2.2) g.fillRect(X(m), Y(pts[1][1]) + 3, sc * 1.3, 5); g.fillStyle = '#ffd23f'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText('선형 모터 발사 구간', X((launch[0] + launch[1]) / 2), Y(pts[1][1]) + 22); }
+  g.lineJoin = 'round'; [[6, '#3a2c5c'], [3, '#ff5ab4']].forEach(q => { g.strokeStyle = q[1]; g.lineWidth = q[0]; g.beginPath(); pts.forEach((pt, i) => i ? g.lineTo(X(pt[0]), Y(pt[1])) : g.moveTo(X(pt[0]), Y(pt[1]))); g.stroke(); });
+  const at = dd => { let r = Math.max(0, dd); for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (r <= L || i === pts.length - 1) { const u = Math.min(1, r / L); return [X(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u), Y(pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u), Math.atan2(-(pts[i][1] - pts[i - 1][1]), pts[i][0] - pts[i - 1][0])]; } r -= L; } };
+  for (let c = 2; c >= 0; c--) { const q = at(d - c * 4.2); g.save(); g.translate(q[0], q[1]); g.rotate(q[2]); rider(g, -4, -17, 4.5, ['#5ae0ff', '#ffd23f', '#7be07a'][c]); rider(g, 6, -17, 4.5, ['#ff8a3d', '#c8a0ff', '#ff5ab4'][c]); g.fillStyle = c ? '#ffd23f' : '#ff8a3d'; rr(g, -13, -15, 26, 12, 4); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#1a1030'; g.beginPath(); g.arc(-8, -2.5, 2.8, 0, 7); g.arc(8, -2.5, 2.8, 0, 7); g.fill(); g.restore(); }
+  return {X, Y, sc}; }
+function rideScene(g, sx, sy, sw, sh, k, v){ const gy = sy + sh - 26; park(g, sx, sy, sw, sh, gy);
+  if (k <= 1) { /* 자이로 타워 */ const tx = sx + sw * .42, h0 = sy + 34, tot = 42.9, sc = (gy - h0 - 26) / tot, yTop = h0 + 10, fy = yTop + Math.min(tot, dist(t)) * sc, by0 = yTop + 30.6 * sc;
+    g.fillStyle = 'rgba(90,224,255,.16)'; g.fillRect(tx - 34, by0, 68, gy - by0); g.strokeStyle = '#5ae0ff'; g.lineWidth = 2; for (let y = by0 + 5; y < gy - 4; y += 9) { g.beginPath(); g.moveTo(tx - 15, y); g.lineTo(tx - 24, y); g.moveTo(tx + 15, y); g.lineTo(tx + 24, y); g.stroke(); } g.fillStyle = '#5ae0ff'; g.font = '800 10px sans-serif'; g.textAlign = 'left'; g.fillText('자석 제동 구간', tx + 40, by0 + 12);
+    g.strokeStyle = '#d8d0e8'; g.lineWidth = 3; g.beginPath(); g.moveTo(tx - 10, h0); g.lineTo(tx - 10, gy); g.moveTo(tx + 10, h0); g.lineTo(tx + 10, gy); g.stroke(); g.lineWidth = 1.2; g.beginPath(); for (let y = h0; y < gy - 14; y += 20) { g.moveTo(tx - 10, y); g.lineTo(tx + 10, y + 20); g.moveTo(tx + 10, y); g.lineTo(tx - 10, y + 20); g.moveTo(tx - 10, y); g.lineTo(tx + 10, y); } g.stroke();
+    g.fillStyle = '#ff5ab4'; rr(g, tx - 20, h0 - 12, 40, 14, 5); g.fill(); g.fillStyle = Math.sin(tt * 6) > 0 ? '#ffd23f' : '#a8802a'; g.beginPath(); g.arc(tx, h0 - 16, 4, 0, 7); g.fill(); g.fillStyle = '#4a3c6c'; g.fillRect(tx - 46, gy - 8, 92, 8);
+    g.fillStyle = '#e8e0ff'; g.font = '700 10px sans-serif'; g.textAlign = 'right'; for (let m = 0; m <= 40; m += 10) { const y = yTop + (tot - m) * sc + 22; if (y < h0 + 8) continue; g.fillRect(tx - 62, y, 10, 1.5); g.fillText(m + ' m', tx - 66, y + 4); }
+    for (let i = 0; i < 4; i++) rider(g, tx - 30 + i * 20, fy + 6, 5.5, ['#5ae0ff', '#ffd23f', '#7be07a', '#ff8a3d'][i]); g.fillStyle = '#ff5ab4'; rr(g, tx - 44, fy + 10, 88, 15, 6); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(tx - 42, fy + 22, 84, 3); }
+  else if (k === 2) coaster(g, sx, sy, sw, sh, gy, [[0, 29.3], [6, 29.3], [32.3, 3], [67.1, 18]], 3 + dist(t));
+  else if (k === 3) coaster(g, sx, sy, sw, sh, gy, [[0, 3], [6, 3], [40.75, 3], [84.6, 22]], 6 + dist(t), [6, 40.75]);
+  else { /* 범퍼카와 고무 완충 벽 */ const fy = gy - 6, sc = sw * .34 / 2.36, wx = sx + sw * .7, x1 = wx - 44 - (2.36 - Math.min(2.36, dist(t))) * sc, hit = t > 1.5 && t < 1.65;
+    g.fillStyle = '#34285a'; g.fillRect(sx, fy - 4, sw, 30); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); for (let x = sx; x < sx + sw; x += 28) { g.moveTo(x, fy - 4); g.lineTo(x - 14, sy + sh); } g.stroke();
+    g.strokeStyle = 'rgba(216,208,232,.5)'; g.lineWidth = 1; g.beginPath(); for (let x = sx; x < sx + sw; x += 16) { g.moveTo(x, sy + sh * .3); g.lineTo(x + 16, sy + sh * .3 + 8); g.moveTo(x + 16, sy + sh * .3); g.lineTo(x, sy + sh * .3 + 8); } g.stroke(); g.fillStyle = '#4a3c6c'; g.fillRect(sx, sy + sh * .3 - 3, sw, 3);
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#1a1030'; g.beginPath(); g.ellipse(wx + 8, fy - 12 - i * 22, hit ? 8 : 10, 11, 0, 0, 7); g.fill(); g.fillStyle = '#4a4458'; g.beginPath(); g.ellipse(wx + 8, fy - 12 - i * 22, 3.5, 5, 0, 0, 7); g.fill(); } g.fillStyle = '#ff5ab4'; g.fillRect(wx + 18, fy - 96, 8, 96); g.fillStyle = '#e8e0ff'; g.font = '800 10px sans-serif'; g.textAlign = 'left'; g.fillText('고무 완충 벽', wx + 30, fy - 80);
+    g.strokeStyle = '#d8d0e8'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1 - 22, fy - 34); g.lineTo(x1 - 22, sy + sh * .3 + 8); g.stroke(); rider(g, x1 - 4, fy - 44, 8, '#5ae0ff'); g.fillStyle = '#3a8aff'; rr(g, x1 - 34, fy - 38, 68, 28, 12); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#1a1030'; rr(g, x1 - 40, fy - 16, 84, 10, 5); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x1 + 30, fy - 28, 3.5, 0, 7); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x1 + 8, fy - 36); g.lineTo(x1 + 14, fy - 46); g.stroke();
+    if (hit) { g.strokeStyle = '#ffd23f'; g.lineWidth = 2; [8, 15, 22].forEach(r => { g.beginPath(); g.arc(x1 + 44, fy - 20, r, -.9, .9); g.stroke(); }); } if (t > 1.5) { g.fillStyle = '#ffd23f'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('0.15초 동안 멈춤', x1, fy - 64); } }
+  g.fillStyle = 'rgba(10,6,24,.75)'; rr(g, sx + 8, sy + 28, 108, 24, 8); g.fill(); g.fillStyle = '#5ae0ff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`속력 ${v.toFixed(1)} m/s`, sx + 16, sy + 45); }
+app.draw = (g, W, H) => { const nar = W < 720; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#2a1650'); sky.addColorStop(1, '#ff8a6a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (!R) return; const top = nar ? 150 : 96;
+  /* 놀이기구 장면 */ const sw = nar ? W - 16 : W * .38, sh = nar ? (H - top) * .32 : H - top - 110, sx = 8, sy = top; g.save(); rr(g, sx, sy, sw, sh, 14); g.clip(); const v = vAt(R, Math.min(t, T)), k = ri;
+  rideScene(g, sx, sy, sw, sh, k, v);
+  if (DB.happy.complete) g.drawImage(DB[v > 15 ? 'wow' : 'happy'], sx + sw - 70, sy + sh - 84, 64, 76); g.restore();
+  /* 그래프 */ const gx = nar ? 8 : sx + sw + 16, gy = nar ? sy + sh + 10 : top, gw = nar ? W - 16 : W - gx - 10, gh = nar ? H - gy - 96 : H - top - 110; g.fillStyle = 'rgba(10,6,24,.88)'; rr(g, gx, gy, gw, gh, 14); g.fill(); const px = gx + 40, pw = gw - 56, pt = gy + 26, ph = gh - 54, vmax = 30, X = tq => px + tq / T * pw, Y = vv => pt + ph - vv / vmax * ph;
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, pt); g.lineTo(px, pt + ph); g.lineTo(px + pw, pt + ph); g.stroke(); g.fillStyle = '#e8e0ff'; g.font = '700 10px sans-serif'; g.textAlign = 'right'; [0, 10, 20, 30].forEach(vv => g.fillText(vv, px - 4, Y(vv) + 3)); g.textAlign = 'center'; for (let s = 0; s <= T; s += (T > 4 ? 1 : .5)) g.fillText(`${(s * 1).toFixed(s % 1 ? 1 : 0)} s`, X(s), pt + ph + 14); g.textAlign = 'left'; g.font = '800 12px sans-serif'; g.fillText('📱 속력–시간 기록 (m/s)', gx + 10, gy + 16);
+  const T0 = tgt(R); g.fillStyle = 'rgba(255,210,63,.18)'; g.fillRect(X(T0.t0), pt, X(T0.t1) - X(T0.t0), ph); g.fillStyle = '#ffd23f'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('목표 구간', (X(T0.t0) + X(T0.t1)) / 2, pt + 12);
+  if (rec) { g.fillStyle = 'rgba(255,90,180,.3)'; g.fillRect(X(rec.t0), pt, X(rec.t1 == null ? t : rec.t1) - X(rec.t0), ph); }
+  g.strokeStyle = '#5ae0ff'; g.lineWidth = 3; g.beginPath(); hist.forEach(([tq, vv], i) => i ? g.lineTo(X(tq), Y(vv)) : g.moveTo(X(tq), Y(vv))); g.stroke(); if (phase === 'ride' || phase === 'res') { g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(Math.min(t, T)), pt); g.lineTo(X(Math.min(t, T)), pt + ph); g.stroke(); g.setLineDash([]); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(255,248,236,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#1a1030'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`🎢 ${R.n.split(' — ')[0]} · 정확 ${good} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,236,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a1030'; g.lineWidth = 2; g.stroke(); const fi = DB[face] || DB.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a1030'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#2a1650'); sky.addColorStop(1, '#ff8a6a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); g.strokeStyle = '#5ae0ff'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x < W; x += 6) { const ph = (x / W * 4 + tm * .5) % 1; g.lineTo(x, H * .7 - (ph < .5 ? ph * 2 : 2 - ph * 2) * H * .4); } g.stroke(); };
+app.demo = [
+  {say: '그래프의 <b>노란 띠</b>가 목표 구간이에요. 선이 띠에 들어설 때 📍 기록을 <b>누르고</b>, 나갈 때 <b>떼요</b>.', until: () => phase === 'res', wait: 2500},
+  {say: '기록한 구간의 Δv ÷ Δt 가 가속도! 그래프 기울기가 가파를수록 가속도가 커요.', until: () => ri >= 2, wait: 600},
+  {say: '이제 직접! 멈출 때(제동)의 기울기를 잘 봐요.', wait: 2000}];
+</script>
+</body>
+</html>

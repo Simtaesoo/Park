@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>컬링과 부레 물고기 · 마찰력과 부력</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:17px;min-width:150px;min-height:60px;padding:2px 16px;border-radius:16px;border:3px solid #0e2a44;background:#f0f8ff;color:#0e2a44;box-shadow:0 4px 0 #0e2a44;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.bar button.on{transform:translateY(3px);box-shadow:0 1px 0 #0e2a44;background:#ffd23f}
+.bar button:focus-visible,.lq button:focus-visible{outline:3px solid #ff8a1a;outline-offset:2px}
+.bar[hidden]{display:none!important}
+.lq{position:absolute;left:0;right:0;bottom:84px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.lq button{font:inherit;font-weight:900;font-size:14px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #0e2a44;background:#f0f8ff;color:#0e2a44;box-shadow:0 3px 0 #0e2a44;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 중1 [9과05-02] 마찰력과 부력 — 3차시. 슬라이드 3차시 내용만:
+     마찰력 = 두 물체의 접촉면에서 운동을 방해하는 힘, 방향은 움직이는(움직이려는) 방향과 반대, 접촉면이 거칠수록·무게가 클수록 크고 넓이와는 거의 관계없음.
+     마찰력을 작게: 스케이트 날·윤활유·볼링 레인 왁스 / 크게: 운동화 무늬·눈길 체인·빙판길 모래.
+     부력 = 액체나 기체가 그 속의 물체를 위로 밀어 올리는 힘, 잠긴 부피가 클수록·액체가 진할수록(소금물) 크다. 물고기 부레(공기양 조절로 뜨고 가라앉음), 구명조끼, 사해.
+     겨울·여름 물 위 대회(2026-11-06): 컬링 경기와 부력 조절 수영 게임에서 원리만 얻음(베끼지 않음). 규칙 = 마찰력, 부력.
+     1부 컬링: 누르고 있다 놓아 미는 세기를 정한다. 돌은 마찰력(운동 반대 방향, 화살표) 때문에 점점 느려지다 멈춘다. 🧹 비질을 하면 얼음 면이 매끄러워져 마찰력이 작아진다.
+        구역별 마찰 정도(모형 값): 얼음 0.012 · 비질한 얼음 0.007 · 왁스 칠한 구역 0.005 · 눈 덮인 구역 0.05 · 모래 뿌린 구역 0.12 (중력 가속도 9.8을 곱해 느려지는 정도).
+     2부 부레 물고기: 누르고 있으면 부레가 부풀어 몸의 부피(잠긴 부피)가 커지고 부력이 커진다. 부력 = 물의 진하기 × 잠긴 부피, 물고기 무게는 그대로. 진한 소금물 구간(진하기 1.2배)에서는 같은 부피여도 부력이 커서 더 뜬다.
+     모형 한계: 컬링은 화면 시간을 4배 빠르게 했고 돌이 휘어 가는 움직임(컬)과 돌끼리 부딪힘은 뺐다. 마찰 정도 값은 비교를 위한 어림값이다. 물고기의 부레 조절은 실제보다 훨씬 빠르게 했고, 진한 소금물에는 실제로 물고기가 살기 어렵다(부력 비교를 위한 상상 수조). 물의 저항은 단순한 값으로 넣었다. -->
+<script>
+const MU = {ice: .012, sweep: .007, wax: .005, snow: .05, sand: .12};
+const ZN = {ice: '얼음', wax: '왁스 칠한 얼음', snow: '눈 덮인 구역', sand: '모래 뿌린 구역'};
+const ENDS = [{n: '1엔드 · 매끈한 얼음', zones: [], rival: 33.2, q: null},
+  {n: '2엔드 · 눈 덮인 구역', zones: [[12, 17, 'snow']], rival: 35.0, q: {q: '돌이 눈 덮인 구역에 들어가면?', o: ['더 빨리 느려진다', '더 멀리 미끄러진다', '아무 변화 없다'], a: 0, ex: '눈 덮인 면은 얼음보다 거칠어 마찰력이 커요. 운동을 방해하는 힘이 커지니 더 빨리 느려져요.'}},
+  {n: '3엔드 · 왁스 구역과 모래', zones: [[8, 14, 'wax'], [26, 28, 'sand']], rival: 36.5, q: {q: '왁스를 칠한 얼음 구역에서 돌은?', o: ['더 빨리 멈춘다', '덜 느려진다(더 멀리 간다)', '뒤로 밀린다'], a: 1, ex: '왁스는 접촉면을 더 매끄럽게 해 마찰력을 작게 해요(볼링 레인 왁스와 같아요).'}}];
+const HOUSE = 36, HR = 1.83, SHEET = 42;
+const ASK = {q: '컬링에서 선수들이 돌 앞의 얼음을 빗자루로 문지르는(비질) 까닭은?', o: ['돌을 무겁게 하려고', '얼음 면을 매끄럽게 해 마찰력을 줄이려고', '부력을 키우려고'], a: 1, ex: '비질로 얼음 면이 더 매끄러워지면 접촉면에서 운동을 방해하는 마찰력이 작아져 돌이 더 멀리 가요.'};
+const app = AppKit({
+  id: 'curl', title: '컬링과 부레 물고기', unit: '중1 · 05 힘의 작용 · 3차시', back: '../../index.html#g1', sim: 'sim.html#kinds', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'tee', color: '#d83a4a', skin: '#f6d2b0', hair: '#1a1210', hairStyle: 'pony', hat: 'beanie', hatColor: '#2a6ad8', face: 'happy'}, say: ['겨울·여름 물 위 대회에 온 걸 환영해요!', '1부 컬링은 마찰력, 2부 부레 물고기는 부력 — 힘을 알아야 이겨요!'], symbols: ['🥌', '🧹', '❄', '🐟', '🫧', '🌊']},
+  modes: [{key: 'std', icon: '🏅', name: '두 종목', desc: '컬링 3엔드 + 부레 물고기'}, {key: 'curl', icon: '🥌', name: '컬링만', desc: '마찰력'}, {key: 'fish', icon: '🐟', name: '부레 물고기만', desc: '부력'}],
+  lead: '1부 <b>컬링</b>: 누르고 있다 놓아 돌을 밀어요. <b>마찰력</b>이 운동 반대 방향으로 작용해 돌이 멈춰요. <b>🧹 비질</b>로 얼음을 매끄럽게 하면 마찰력이 작아져요. 2부 <b>부레 물고기</b>: 누르고 있으면 부레가 부풀어 <b>잠긴 부피가 커지고 부력이 커져요</b>.',
+  howto: ['컬링: 🥌 밀기 단추(스페이스)를 누르고 있으면 힘 막대가 차요 — 놓으면 출발.', '돌이 미끄러지는 동안 🧹 비질(스페이스)을 누르고 있으면 얼음 마찰력이 작아져요(눈·모래 구역에서는 소용없어요).', '돌이 과녁 가운데에 상대 돌보다 가까우면 승리!', '부레 물고기: 🫧 부레(스페이스)를 누르고 있으면 뜨고, 떼면 가라앉아요. 고리를 지나가요.'],
+  recap: '<b>마찰력</b>은 두 물체의 접촉면에서 운동을 방해하는 힘으로, 움직이는(움직이려는) 방향과 <b>반대</b>로 작용해요. 접촉면이 <b>거칠수록</b>(눈·모래), 물체의 <b>무게가 클수록</b> 크고, 접촉면의 넓이와는 거의 관계가 없어요. 비질·왁스·스케이트 날은 마찰력을 줄이고, 운동화 무늬·체인·모래는 키워요. <b>부력</b>은 액체나 기체가 물체를 <b>위로</b> 밀어 올리는 힘으로, <b>잠긴 부피가 클수록</b>, <b>액체가 진할수록</b> 커요 — 물고기는 부레로 부피를 바꿔 뜨고 가라앉아요.',
+  startLabel: '대회 시작', options: []
+});
+const {S, sfx, toast} = app;
+const ME = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'tee', color: '#d83a4a', skin: '#f6d2b0', hair: '#1a1210', hairStyle: 'pony', hat: 'beanie', hatColor: '#2a6ad8', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+const SWEEP = Person.img(Person.svg({outfit: 'tee', color: '#d83a4a', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', hat: 'beanie', hatColor: '#2a6ad8', face: 'focus', pose: 'hold', size: 100}));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], si = 0, stage = null, ei = 0, st = null, hold = 0, pw = 0, pwDir = 1, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, wins = 0, rings = 0, fish = null, course = [], camX = 0, qOk = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 컬링 ---------- */
+function zoneAt(y){ const z = ENDS[ei].zones.find(([a, b]) => y >= a && y <= b); return z ? z[2] : 'ice'; }
+function endStart(){ const E = ENDS[ei]; app.setLevel(ei, ENDS.length + (plan.includes('fish') ? 1 : 0)); st = {y: 0, v: 0, moving: false, done: false, sweep: 0}; pw = 0; hold = 0; phase = 'aim'; bar.hidden = false; setBtn('🥌 밀기 (누르고 있다 놓기)');
+  if (E.q) { phase = 'q'; ask(E.q, () => { phase = 'aim'; talk(E.n + ' — 세기를 정해 밀어요!', 'focus', 3); }); } else talk(E.n + ' — 누르고 있다 놓아 돌을 밀어요. 상대 돌(노랑)보다 과녁 가운데에 가깝게!', 'focus', 4.5); }
+function ask(Q, then){ const q = app.el('div', {class: 'lq'}); q.innerHTML = Q.o.map((t2, i) => `<button type="button" data-i="${i}">${t2}</button>`).join(''); app.stage.appendChild(q); q.addEventListener('pointerdown', e => e.stopPropagation()); talk('🔮 ' + Q.q, 'focus', 60);
+  q.querySelectorAll('button').forEach(b => b.onclick = () => { const ok = +b.dataset.i === Q.a; if (ok) { qOk++; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); q.remove(); talk(`${ok ? '정답!' : '땡!'} ${Q.ex}`, ok ? 'wow' : 'worry', 5); setTimeout(then, auto ? 50 : 2600); }); }
+function throwIt(){ st.v = 1.6 + pw * 2.6; st.moving = true; phase = 'slide'; sfx.click(); setBtn('🧹 비질 (누르고 있기)'); talk(`출발! 처음 빠르기 ${st.v.toFixed(1)} m/s — 🧹 비질로 마찰력을 줄여요.`, 'focus', 3); }
+function slide(dt){ dt *= 4; const z = zoneAt(st.y), sw = hold && z === 'ice'; st.sweep = hold ? 1 : 0; const mu = sw ? MU.sweep : MU[z]; st.mu = mu; st.z = z;
+  st.v = Math.max(0, st.v - mu * 9.8 * dt); st.y += st.v * dt; if (st.y > SHEET) { st.v = 0; st.y = SHEET; }
+  if (hold && z !== 'ice' && Math.random() < dt * .3 && !say) talk(`${ZN[z]}은 비질해도 그대로예요 — 거친 면은 마찰력이 커요.`, 'worry', 2.5);
+  if (st.v <= 0) { st.moving = false; endJudge(); } }
+function endJudge(){ phase = 'judged'; bar.hidden = true; const E = ENDS[ei], me = Math.abs(st.y - HOUSE), rv = Math.abs(E.rival - HOUSE), win = me < rv && me < HR + .15;
+  if (win) { wins++; const pts = 120 + Math.round((HR - Math.min(HR, me)) * 40); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(30); talk(`승리! 과녁 가운데에서 ${me.toFixed(1)} m — 상대 돌(${rv.toFixed(1)} m)보다 가까워요.`, 'wow', 4); }
+  else { sfx.bad(); talk(st.y < HOUSE - HR ? `짧았어요(${st.y.toFixed(1)} m). 마찰력이 돌을 멈췄어요 — 더 세게 밀거나 얼음에서 비질을!` : st.y > HOUSE + HR ? `너무 멀리 갔어요(${st.y.toFixed(1)} m). 비질을 줄이거나 살살!` : `상대 돌이 더 가까워요(나 ${me.toFixed(1)} m · 상대 ${rv.toFixed(1)} m).`, 'worry', 4.5); }
+  setTimeout(() => { ei++; if (ei < ENDS.length) return endStart(); nextStage(); }, auto ? 250 : 3600); }
+/* ---------- 부레 물고기 ---------- */
+function fishStart(){ app.setLevel(plan.includes('curl') ? ENDS.length : 0, plan.includes('curl') ? ENDS.length + 1 : 1); phase = 'q'; bar.hidden = false; setBtn('🫧 부레 부풀리기 (누르고 있기)');
+  fish = {x: 0, y: 6, vy: 0, B: 1, salt: false, buoy: 1}; camX = 0; course = []; for (let i = 0; i < 12; i++) course.push({x: 18 + i * 14, y: [4, 9, 3, 8, 10, 5, 2, 7, 3, 6, 2, 8][i], got: false}); rings = 0;
+  ask({q: '물고기가 부레에 공기를 채워 몸의 부피를 키우면?', o: ['부력이 커져 떠오른다', '무게가 커져 가라앉는다', '아무 변화 없다'], a: 0, ex: '물체가 물에 잠긴 부피가 클수록 부력이 커요. 무게는 그대로라 부력이 더 크면 떠올라요.'}, () => { phase = 'swim'; talk('🫧 누르고 있으면 부레가 부풀어 떠오르고, 떼면 가라앉아요. 고리를 지나가요!', 'focus', 4); }); }
+const SALT0 = 110, LEN = 190;
+function swim(dt){ const f = fish; f.x += 4.2 * dt; f.salt = f.x > SALT0; f.B += (hold ? 1 : -1) * 1.1 * dt; f.B = Math.max(.75, Math.min(1.25, f.B)); const rho = f.salt ? 1.2 : 1, buoy = rho * f.B, W = 1;
+  f.vy += (-(buoy - W) * 32 - f.vy * 2.6) * dt; f.y += f.vy * dt;   /* y는 깊이(아래가 +), vy는 아래로 빠르기 */
+  f.buoy = buoy; if (f.y < 0) { f.y = 0; f.vy = Math.max(0, f.vy); } if (f.y > 11) { f.y = 11; f.vy = Math.min(0, f.vy); }
+  course.forEach(r => { if (!r.got && Math.abs(r.x - f.x) < .6 && Math.abs(r.y - f.y) < 1.2) { r.got = true; rings++; score += 40; app.addScore(40); sfx.ok(); } });
+  if (!f.saltTold && f.salt) { f.saltTold = true; talk('진한 소금물 구간! 같은 부피여도 물이 진해 부력이 커요 — 부레를 덜 부풀려야 해요.', 'wow', 4.5); }
+  camX = f.x - 6; if (f.x > LEN) { phase = 'done2'; bar.hidden = true; const ok = rings >= 9; if (ok) { sfx.win(); app.confetti && app.confetti(40); } talk(`도착! 고리 ${rings}/12`, ok ? 'wow' : 'happy', 3); setTimeout(nextStage, auto ? 200 : 2600); } }
+/* ---------- 흐름 ---------- */
+function nextStage(){ si++; if (si >= plan.length) return finish(); stage = plan[si]; if (stage === 'curl') { ei = 0; endStart(); } else fishStart(); }
+function finish(){ phase = 'over'; bar.hidden = true; const hasC = plan.includes('curl'), hasF = plan.includes('fish'), good = (hasC ? wins / 3 : 1) * .5 + (hasF ? rings / 12 : 1) * .5, stars = good >= .85 ? 3 : good >= .55 ? 2 : 1;
+  app.finish({stars, title: '물 위 대회 끝 🏅', summary: `${hasC ? `컬링 승리 ${wins}/3 · ` : ''}${hasF ? `고리 ${rings}/12 · ` : ''}예측 ${pred + qOk}개 맞힘 · 점수 ${score}<br>과학 한 줄: 마찰력은 운동을 방해하는 방향으로 작용하고 접촉면이 거칠수록 커요. 부력은 위로 작용하고 잠긴 부피가 클수록, 액체가 진할수록 커요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); bar.innerHTML = '<button type="button" data-a="h">🥌 밀기</button>'; app.stage.appendChild(bar); const btn = bar.querySelector('button');
+function setBtn(t){ btn.textContent = t; }
+function press(on){ if (on) { hold = 1; btn.classList.add('on'); } else { if (hold && phase === 'aim' && pw > .02) throwIt(); hold = 0; btn.classList.remove('on'); } }
+btn.addEventListener('pointerdown', e => { e.stopPropagation(); press(true); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => press(false)));
+addEventListener('keydown', e => { if (e.code !== 'Space' || !['aim', 'slide', 'swim'].includes(phase)) return; e.preventDefault(); if (!e.repeat) press(true); }); addEventListener('keyup', e => { if (e.code === 'Space') press(false); });
+app.onStart = o => { plan = o.mode === 'curl' ? ['curl'] : o.mode === 'fish' ? ['fish'] : ['curl', 'fish']; si = -1; score = 0; pred = 0; qOk = 0; wins = 0; rings = 0; st = null; fish = null; document.querySelectorAll('.lq').forEach(e => e.remove());
+  app.panel('마찰력', '<p>접촉면에서 운동을 방해 · 방향은 운동과 반대 · 거칠수록·무게가 클수록 큼 · 넓이와는 거의 관계없음</p>'); app.panel('부력', '<p>액체·기체가 위로 밀어 올리는 힘 · 잠긴 부피가 클수록, 액체가 진할수록 큼</p>');
+  phase = 'ask'; bar.hidden = true; ask(ASK, () => { pred = qOk; qOk = 0; nextStage(); }); };
+/* ---------- 자동 ---------- */
+const APW = [.5, .6, .62];
+function stopAt(y, v){ for (let i = 0; i < 4000 && v > 0; i++) { v = Math.max(0, v - MU[zoneAt(y)] * 9.8 * .02); y += v * .02; } return y; }
+function autoStep(dt){ const q = document.querySelector('.lq'); if (q && (aw += dt) > .7) { aw = 0; const Q = phase === 'ask' ? ASK : stage === 'fish' ? {a: 0} : ENDS[ei].q || ASK; q.querySelector(`[data-i="${Q.a}"]`).click(); return; }
+  if (phase === 'aim') { if (!hold) press(true); else if (pw >= APW[ei]) press(false); }
+  if (phase === 'slide') hold = zoneAt(st.y) === 'ice' && stopAt(st.y, st.v) < HOUSE - .2 ? 1 : 0;
+  if (phase === 'swim') { const nx = course.find(r => !r.got && r.x > fish.x - .3); const ty = nx ? nx.y : 5, lead = fish.y + fish.vy * .5; hold = lead > ty ? 1 : 0; } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt);
+  if (phase === 'aim' && hold) { pw += pwDir * dt * .55; if (pw > 1) { pw = 1; pwDir = -1; } if (pw < 0) { pw = 0; pwDir = 1; } } if (phase === 'aim' && !hold) pwDir = 1;
+  if (phase === 'slide') for (let k = 0; k < 2; k++) if (phase === 'slide') slide(dt / 2); if (phase === 'swim') swim(dt); };
+app.onDemo = on => { auto = on; aw = 0; if (!on) hold = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function arrowH(g, x0, y0, x1, y1, col, lab){ const a = Math.atan2(y1 - y0, x1 - x0); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1 + Math.cos(a) * 10, y1 + Math.sin(a) * 10); g.lineTo(x1 + Math.cos(a + 2.5) * 10, y1 + Math.sin(a + 2.5) * 10); g.lineTo(x1 + Math.cos(a - 2.5) * 10, y1 + Math.sin(a - 2.5) * 10); g.fill(); if (lab) { g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(lab, x1 + 8, y1 + 4); g.fillStyle = '#fff'; g.fillText(lab, x1 + 8, y1 + 4); } }
+function stone(g, x, y, r, col){ g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + 3, y + 4, r, r * .9, 0, 0, 7); g.fill(); const gr = g.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); gr.addColorStop(0, '#d8d8de'); gr.addColorStop(1, '#6a6a74'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r * .62, 0, 7); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = col; rr(g, x - r * .15, y - r * .7, r * .3, r * .6, 4); g.fill(); g.stroke(); }
+function drawCurl(g, W, H){ const nar = W < 720, top = nar ? 150 : 70, bot = 90, sw = Math.min(nar ? W * .5 : 220, 260), sx = nar ? W * .42 - sw / 2 : W * .5 - sw / 2 - 60, L = H - top - bot, Y = d => top + L - (d / SHEET) * L, E = ENDS[ei];
+  /* 경기장(2026-11-15, 지시 30): 어두운 실내 경기장 · 관중석 줄 · 천장 조명, 시트 = 가장자리 보드 · 얼음 알갱이(페블) · 가운데 선 · 호그 라인(티 라인 앞 6.4 m) · 티 라인 */
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e1628'); bg.addColorStop(1, '#22344e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) { const lx = (i + .5) * W / 7, lg = g.createRadialGradient(lx, 0, 2, lx, 0, 120); lg.addColorStop(0, 'rgba(255,248,220,.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = lg; g.fillRect(lx - 120, 0, 240, 120); }
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 46; i++) { const x = (i + (row % 2) * .5) * W / 46, y = H * (.12 + row * .045); if (x > sx - 30 && x < sx + sw + 30) continue; g.fillStyle = ['#d8484a', '#3a6ad8', '#e8c040', '#e8e8e8', '#4aa86a'][(i * 7 + row * 3) % 5]; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = '#e8c4a0'; g.beginPath(); g.arc(x, y - 4, 2.2, 0, 7); g.fill(); }
+  g.fillStyle = '#5a3a2a'; g.fillRect(sx - 10, top - 6, sw + 20, L + 12);   /* 보드 */
+  const ig = g.createLinearGradient(sx, 0, sx + sw, 0); ig.addColorStop(0, '#e2eef8'); ig.addColorStop(.5, '#f6fbff'); ig.addColorStop(1, '#e2eef8'); g.fillStyle = ig; g.fillRect(sx, top, sw, L);
+  g.fillStyle = 'rgba(150,180,210,.35)'; for (let i = 0; i < 260; i++) g.fillRect(sx + ((i * 53) % 100) / 100 * sw, top + ((i * 37) % 100) / 100 * L, 1.5, 1.5);   /* 페블 */
+  g.strokeStyle = 'rgba(40,60,90,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + sw / 2, top); g.lineTo(sx + sw / 2, top + L); g.stroke();
+  g.strokeStyle = '#2a6ad8'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx, Y(HOUSE - 6.4)); g.lineTo(sx + sw, Y(HOUSE - 6.4)); g.stroke(); g.fillStyle = '#c8dcf0'; g.font = '800 10px sans-serif'; g.textAlign = 'left'; g.fillText('호그 라인', sx + sw + 8, Y(HOUSE - 6.4) + 4);
+  g.strokeStyle = '#8ab0d0'; g.lineWidth = 2; g.strokeRect(sx, top, sw, L);
+  E.zones.forEach(([a, b, k]) => { g.fillStyle = k === 'snow' ? '#ffffff' : k === 'wax' ? 'rgba(160,220,255,.7)' : '#d8b878'; g.fillRect(sx, Y(b), sw, Y(a) - Y(b)); if (k === 'snow') { g.fillStyle = '#c8d8e8'; for (let i = 0; i < 30; i++) g.fillRect(sx + (i * 37) % sw, Y(b) + (i * 23) % (Y(a) - Y(b)), 3, 3); } if (k === 'sand') { g.fillStyle = '#a8884a'; for (let i = 0; i < 50; i++) g.fillRect(sx + (i * 29) % sw, Y(b) + (i * 13) % (Y(a) - Y(b)), 2, 2); } if (k === 'wax') { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(sx + i * sw / 6, Y(b)); g.lineTo(sx + i * sw / 6 + 20, Y(a)); g.stroke(); } }
+    g.fillStyle = '#e8f4ff'; g.font = `800 ${nar ? 10 : 12}px sans-serif`; g.textAlign = 'left'; g.fillText(`${ZN[k]} (마찰 ${MU[k]})`, sx + sw + 8, (Y(a) + Y(b)) / 2 + 4); });
+  /* 과녁 */ const hy = Y(HOUSE), pr = HR / SHEET * L; [[1, '#2a6ad8'], [.66, '#fff'], [.33, '#d83a4a'], [.1, '#fff']].forEach(([k, c]) => { g.fillStyle = c; g.beginPath(); g.ellipse(sx + sw / 2, hy, Math.min(sw * .45, pr * 1.4) * k / 1, pr * k, 0, 0, 7); g.fill(); });
+  g.strokeStyle = '#d83a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, Y(2)); g.lineTo(sx + sw, Y(2)); g.stroke(); g.strokeStyle = 'rgba(30,40,60,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, hy); g.lineTo(sx + sw, hy); g.stroke(); g.fillStyle = '#c8dcf0'; g.font = '800 11px sans-serif'; g.textAlign = 'right'; for (let d = 0; d <= 40; d += 10) g.fillText(d + ' m', sx - 6, Y(d) + 4);
+  const r = Math.max(9, Math.min(16, sw * .07)); stone(g, sx + sw / 2 + r * 1.6, Y(E.rival), r, '#ffd23f');
+  if (st) { const x = sx + sw / 2, y = Y(st.y); stone(g, x, y, r, '#d83a4a'); if (st.moving) { const fl = Math.max(14, st.mu / .12 * 70); arrowH(g, x, y + r + 4, x, y + r + 4 + fl, '#ff6a3a', `마찰력 (${ZN[st.z === 'ice' && st.sweep ? 'ice' : st.z]}${st.sweep && st.z === 'ice' ? '·비질' : ''})`); arrowH(g, x - r - 30, y, x - r - 30, y - 30, '#2ab060', '운동 방향');
+      if (st.sweep) { g.strokeStyle = '#8a5a2a'; g.lineWidth = 4; const k = Math.sin(tt * 30) * 10; g.beginPath(); g.moveTo(x - 30, y - r - 30); g.lineTo(x + k, y - r - 12); g.stroke(); g.fillStyle = '#e84a5a'; rr(g, x + k - 12, y - r - 16, 24, 8, 3); g.fill(); if (SWEEP.complete) g.drawImage(SWEEP, x - 70, y - r - 70, 44, 60); } } }
+  /* 판 */ const px = nar ? 8 : W - 290, py = nar ? 52 : 70, pw2 = nar ? W - 16 : 276; if (!nar || true) { g.fillStyle = 'rgba(10,20,40,.85)'; rr(g, px, nar ? H - 150 : py, pw2, nar ? 54 : 150, 12); g.fill(); const yy = nar ? H - 150 : py; g.fillStyle = '#ffe27a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(E.n, px + 10, yy + 20);
+    g.fillStyle = '#fff'; g.font = `800 ${nar ? 11 : 12}px sans-serif`; g.fillText(st && st.moving ? `빠르기 ${st.v.toFixed(2)} m/s · 거리 ${st.y.toFixed(1)} m` : `승리 ${wins} · 상대 돌 ${E.rival} m`, px + 10, yy + 40);
+    if (!nar) { g.fillStyle = '#c8d8f0'; g.font = '700 11.5px sans-serif'; ['🧹 비질: 얼음 면을 매끄럽게 → 마찰력 ↓', '눈·모래: 거친 면 → 마찰력 ↑', '왁스: 더 매끄럽게 → 마찰력 ↓'].forEach((l, i) => g.fillText(l, px + 10, yy + 66 + i * 20)); } }
+  if (phase === 'aim' || (phase === 'slide' && false)) { const bx = nar ? W - 44 : sx + sw + 70, by = top + 20, bh = L * .6; g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, bx, by, 26, bh, 8); g.fill(); const gr = g.createLinearGradient(0, by + bh, 0, by); gr.addColorStop(0, '#7ad06a'); gr.addColorStop(.6, '#ffd23f'); gr.addColorStop(1, '#ff5a4a'); g.fillStyle = gr; rr(g, bx + 3, by + bh - bh * pw, 20, bh * pw, 6); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('미는 세기', bx + 13, by - 6); } }
+function drawFish(g, W, H){ const nar = W < 720, top = nar ? 150 : 80, bot = 90, sc = (H - top - bot) / 12, U = W / (nar ? 14 : 24), X = x => (x - camX) * U, Y = y => top + y * sc;
+  g.fillStyle = '#bfe6ff'; g.fillRect(0, 0, W, top); const sxp = X(SALT0); const wg = g.createLinearGradient(0, top, 0, H); wg.addColorStop(0, '#3aa0e0'); wg.addColorStop(1, '#0e3a6a'); g.fillStyle = wg; g.fillRect(0, top, W, H - top); if (sxp < W) { const sg = g.createLinearGradient(0, top, 0, H); sg.addColorStop(0, '#5ac8c0'); sg.addColorStop(1, '#1a5a5a'); g.fillStyle = sg; g.fillRect(Math.max(0, sxp), top, W, H - top); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; if (sxp > -200) g.fillText('🧂 진한 소금물 구간 (진하기 1.2배)', Math.max(8, sxp + 8), top + 20); }
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, top + Math.sin(x / 30 + tt * 2) * 3); g.stroke();
+  g.fillStyle = '#c8a86a'; g.fillRect(0, Y(11.6), W, H); for (let i = 0; i < 30; i++) { const x = ((i * 90 - camX * U) % (W + 100) + W + 100) % (W + 100) - 50; g.strokeStyle = '#2a8a4a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, Y(11.6)); g.quadraticCurveTo(x + Math.sin(tt + i) * 10, Y(10.6), x + 4, Y(9.8 + (i % 3) * .4)); g.stroke(); }
+  course.forEach(r => { const x = X(r.x), y = Y(r.y); if (x < -40 || x > W + 40) return; g.strokeStyle = r.got ? 'rgba(160,255,160,.5)' : '#ffd23f'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, 10, sc * 1.1, 0, 0, 7); g.stroke(); });
+  if (!fish) return; const f = fish, fx = X(f.x), fy = Y(f.y), s = sc * .9 * (.8 + .4 * f.B); g.save(); g.translate(fx, fy); g.rotate(Math.max(-.4, Math.min(.4, f.vy * .08)));
+  const gr = g.createLinearGradient(0, -s, 0, s); gr.addColorStop(0, '#ff9a4a'); gr.addColorStop(1, '#e85a2a'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, s * 1.4, s * .8, 0, 0, 7); g.fill(); g.strokeStyle = '#6a2a10'; g.lineWidth = 2.5; g.stroke(); g.beginPath(); g.moveTo(-s * 1.3, 0); g.lineTo(-s * 2.1, -s * .7); g.lineTo(-s * 2.1, s * .7); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(220,240,255,.85)'; g.beginPath(); g.ellipse(-s * .1, s * .05, s * .55 * f.B, s * .3 * f.B, 0, 0, 7); g.fill(); g.strokeStyle = '#4a8ac8'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#2a4a6a'; g.font = `800 ${Math.max(8, s * .28)}px sans-serif`; g.textAlign = 'center'; g.fillText('부레', -s * .1, s * .14);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .8, -s * .2, s * .26, 0, 7); g.fill(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(s * .86, -s * .2, s * .14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .9, -s * .26, s * .05, 0, 7); g.fill(); g.strokeStyle = '#6a2a10'; g.lineWidth = 2; g.beginPath(); g.arc(s * 1.1, s * .2, s * .16, .2, 2.4); g.stroke(); g.restore();
+  /* 힘 화살표 */ const k = sc * 1.4; arrowH(g, fx, fy - s * .8, fx, fy - s * .8 - f.buoy * k, '#4ae0ff', `부력 ${f.buoy.toFixed(2)}`); arrowH(g, fx + 6, fy + s * .8, fx + 6, fy + s * .8 + k, '#ff8a3a', '중력 1.00');
+  const px = nar ? 8 : W - 290, py = nar ? 52 : 90; g.fillStyle = 'rgba(10,20,40,.85)'; rr(g, px, nar ? H - 150 : py, nar ? W - 16 : 276, nar ? 54 : 110, 12); g.fill(); const yy = nar ? H - 150 : py; g.fillStyle = '#ffe27a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`부레 물고기 · 고리 ${rings}/12`, px + 10, yy + 20); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.fillText(`잠긴 부피 ${f.B.toFixed(2)} · 물 진하기 ${f.salt ? '1.2 (소금물)' : '1.0'}`, px + 10, yy + 40); if (!nar) { g.fillStyle = '#c8d8f0'; g.font = '700 11.5px sans-serif'; g.fillText('부력 = 물의 진하기 × 잠긴 부피 (모형)', px + 10, yy + 64); g.fillText(f.buoy > 1.01 ? '부력 > 중력 → 떠올라요' : f.buoy < .99 ? '부력 < 중력 → 가라앉아요' : '부력 = 중력 → 제자리', px + 10, yy + 86); } }
+app.draw = (g, W, H) => { if (stage === 'fish' || (phase === 'idle' && false)) drawFish(g, W, H); else if (stage === 'curl') drawCurl(g, W, H); else { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a2a4a'); bg.addColorStop(1, '#3a5a8a'); g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+  const nar = W < 720; if (say) { const fs = nar ? 12 : 13.5, bw = nar ? W - 16 : Math.min(W - 340, 620), bx = nar ? 8 : 16, by = nar ? 52 : 60; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#0e2a44'; g.lineWidth = 2; g.stroke(); const fi = ME[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#0e2a44'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; g.fillStyle = '#1a2a4a'; g.fillRect(0, 0, W, H); const x0 = W * (W > 900 ? .6 : .1); g.fillStyle = '#eef6fc'; g.fillRect(x0, H * .2, W * .3, H * .3); stone(g, x0 + W * .05 + ((tm * 60) % (W * .2)), H * .35, 16, '#d83a4a'); const wg = g.createLinearGradient(0, H * .55, 0, H); wg.addColorStop(0, '#3aa0e0'); wg.addColorStop(1, '#0e3a6a'); g.fillStyle = wg; g.fillRect(x0, H * .55, W * .3, H * .35); g.fillStyle = '#ff8a3a'; g.beginPath(); g.ellipse(x0 + W * .15, H * .72 + Math.sin(tm * 2) * 20, 24, 14, 0, 0, 7); g.fill(); };
+app.demo = [
+  {say: '1부 컬링: <b>🥌 밀기</b>를 누르고 있다가 놓으면 출발! 돌이 미끄러지는 동안 <b>🧹 비질</b>로 마찰력을 줄여요.', wait: 6500},
+  {say: '<b>눈·모래</b>처럼 거친 면에서는 마찰력이 커서 빨리 멈춰요. 과녁 가운데에 가깝게!', wait: 6000}];
+</script>
+</body>
+</html>

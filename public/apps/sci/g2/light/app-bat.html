@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>메아리 박쥐 · 소리 비행</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sctl{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:10px;z-index:3;pointer-events:none;flex-wrap:wrap;padding:0 8px}
+.sctl .grp{pointer-events:auto;display:flex;align-items:center;gap:6px;background:rgba(14,10,30,.82);border:1px solid rgba(190,170,255,.35);border-radius:16px;padding:6px 8px;color:#e8e2ff;font-weight:800;font-size:13px;line-height:1.1;font-family:inherit}
+.sctl .grp span{min-width:58px;text-align:center}
+.sctl button{font-weight:900;font-size:18px;line-height:1;font-family:inherit;width:46px;height:46px;border-radius:12px;border:2px solid #1a1236;background:#c9b8ff;color:#1a1236;box-shadow:0 3px 0 #1a1236;cursor:pointer;touch-action:manipulation}
+.sctl button.tone{width:auto;padding:0 12px;font-size:14px;background:#ffd86b}
+.sctl button:active{transform:translateY(2px);box-shadow:0 1px 0 #1a1236}
+.sctl button:focus-visible{outline:3px solid #ffd86b;outline-offset:2px}
+.sctl [hidden]{display:none}
+@media (max-width:520px){.sctl{gap:6px}.sctl button{width:40px;height:40px;font-size:16px}.sctl .grp span{min-width:44px;font-size:12px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과10-04] 파동(진폭·파장·진동수), 소리의 세기·높낮이·맵시 ↔ 진폭·진동수·파형, 소리는 매질(공기)의 진동이 퍼져 나가는 파동.
+     메아리 박쥐(2026-11-03): 옆으로 흐르는 동굴 비행(아이들이 즐기는 '날며 통과하기' 장르에서 원리만 얻음). 규칙 = 소리의 3요소.
+     - 수정 문마다 '디지털 소리 측정기' 그래프(진폭·진동수·파형)가 그려져 있다. 박쥐 소리를 같은 그래프로 맞추면 수정이 울려(공명) 열린다.
+     - 쉿 구역(고드름): 진폭이 큰 소리 = 전달하는 에너지가 큼 → 고드름이 흔들려 떨어진다.
+     - 박쥐 앞의 줄무늬 = 공기 알갱이가 빽빽·듬성한 곳(종파). 높은 소리일수록 줄 사이(파장)가 좁다. 알갱이는 제자리에서 떨 뿐 앞으로 가지 않는다(에너지만 전달).
+     - 실제 소리가 난다: 낮음 262 Hz · 중간 523 Hz · 높음 1046 Hz, 맵시 = 사인(피리)·사각(클라리넷)·톱니(바이올린)에 가까운 파형.
+     - 목소리 모드: 마이크 소리는 이 기기 안에서만 분석(녹음·전송 없음). 높낮이는 자기상관으로, 세기는 실효값으로 잰다. 약 0.05~0.1초 늦게 반응한다. 마이크가 없으면 단추로.
+     모형 한계: 소리의 높낮이·세기를 세 단계로만 나눈 모형이다. 실제 박쥐는 사람이 듣지 못하는 높은 소리(초음파)를 쓰고, 고드름이 떨어지는 것은 큰 에너지를 보여 주기 위한 과장이다. -->
+<script>
+const FQ = [262, 523, 1046], FN = ['낮게', '중간', '높게'], AN = ['작게', '보통', '크게'], WN = ['피리(매끈)', '클라리넷(네모)', '바이올린(톱니)'], WT = ['sine', 'square', 'sawtooth'];
+const STAGES = [
+  {name: '첫째 굴 · 높낮이', use: {f: 1, A: 0, w: 0}, gates: 7, speed: 120, quiet: 0, say: '수정 문에 그려진 그래프를 봐! 줄이 촘촘하면 진동수가 큰 높은 소리야. ← → 로 높낮이를 맞춰!'},
+  {name: '둘째 굴 · 세기와 쉿 구역', use: {f: 1, A: 1, w: 0}, gates: 8, speed: 135, quiet: 2, say: '이제 진폭(세기)도! ↑ ↓ 로 맞춰. 고드름이 달린 쉿 구역에서는 작게!'},
+  {name: '셋째 굴 · 맵시', use: {f: 1, A: 1, w: 1}, gates: 9, speed: 150, quiet: 2, say: '같은 높이·세기라도 악기마다 그래프 모양(파형)이 달라. 스페이스로 맵시를 바꿔!'}];
+const app = AppKit({
+  id: 'bat', title: '메아리 박쥐', unit: '중2 · 03 빛과 파동 · 4차시', back: '../../index.html#g2', sim: 'sim.html#wave', theme: 'cosmos', immersive: true,
+  intro: {mascot: {shape: 'round', color: '#8b6cff', face: 'happy', pose: 'wave', prop: 'none'}, symbols: ['Hz', '진폭', '진동수', '파형', '🦇', '🎵'],
+    say: ['안녕! 나는 메아리 박쥐 삐요야.\n소리로 동굴을 날아다니지!', '수정 문은 딱 맞는 소리를 들어야\n울리면서 열려.', '세기는 진폭, 높낮이는 진동수,\n맵시는 파형! 그래프를 잘 읽어 줘.']},
+  modes: [{key: 'cave', icon: '🦇', name: '동굴 탐험', desc: '세 굴 · 높낮이 → 세기 → 맵시'}, {key: 'endless', icon: '♾️', name: '끝없는 비행', desc: '세 요소 모두 · 점점 빨라져요'}, {key: 'voice', icon: '🎤', name: '목소리 비행', desc: '내 목소리의 높낮이·세기로(기기 안에서만 분석)'}],
+  lead: '수정 문에 그려진 <b>소리 그래프</b>와 같은 소리를 내면 문이 열려요. <b>높낮이 = 진동수</b>, <b>세기 = 진폭</b>, <b>맵시 = 파형</b>!',
+  howto: ['← → : 높낮이(진동수) 낮게 · 중간 · 높게', '↑ ↓ : 세기(진폭) 작게 · 보통 · 크게', '스페이스 : 맵시(파형) 피리 · 클라리넷 · 바이올린', '아래 단추로도 바꿀 수 있어요. 고드름 쉿 구역에서는 작게!', '🎤 목소리 비행: 높은 소리·큰 소리를 내 보세요. 휘파람도 좋아요.'],
+  recap: '<b>파동</b>은 진동이 퍼져 나가는 현상이고, 소리는 <b>공기(매질)</b>가 진동하며 전달돼요. 매질은 제자리에서 진동할 뿐이고 <b>에너지</b>가 전달돼요. <b>진폭</b>이 클수록 큰 소리(에너지가 큼), <b>진동수</b>(1초 동안 진동 횟수, Hz)가 클수록 높은 소리, <b>파형</b>이 다르면 맵시(음색)가 달라요. 소리는 매질이 없는 진공에서는 전달되지 않아요.',
+  startLabel: '날아오르기', options: []
+});
+const {S, sfx, toast, store} = app;
+let st = null, si = 0, cam = 0, speed = 120, gates = [], quiet = [], me = {f: 0, A: 1, w: 0}, hearts = 3, passed = 0, total = 0, combo = 0, best = 0, phase = 'idle', say = null, flap = 0, callT = 0, shake = 0, falls = [], sparks = [], auto = false, dist = 0, endless = false, voice = null, gateN = 0, hitFlash = 0;
+const use = () => endless ? {f: 1, A: 1, w: 1} : app.opts.mode === 'voice' ? {f: 1, A: 1, w: 0} : st.use;
+/* ---------- 소리 내기(실제 소리) ---------- */
+let ac = null; function chirp(){ if (store.get('muted', false) || app.opts.mode === 'voice') return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = WT[use().w ? me.w : 0]; o.frequency.value = FQ[me.f]; const v = [.035, .08, .15][use().A ? me.A : 1] * (o.type === 'sine' ? 1 : .45); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0005, t + .22); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .25); } catch (e) {} }
+/* ---------- 목소리(마이크) — 기기 안에서만 ---------- */
+async function startVoice(){ try { const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an); voice = {stream, ctx, an, buf: new Float32Array(2048), hz: 0, rms: 0}; talk('마이크 준비 끝! 높은 소리·낮은 소리, 크게·작게 내 보세요. (소리는 이 기기 안에서만 분석해요)', 'happy', 5); }
+  catch (e) { voice = null; talk('마이크를 쓸 수 없어서 단추로 할게요. (← → 높낮이, ↑ ↓ 세기)', 'worry', 5); } }
+function stopVoice(){ if (voice) { voice.stream.getTracks().forEach(t => t.stop()); voice.ctx.close(); voice = null; } }
+function readVoice(){ const v = voice; if (!v) return; v.an.getFloatTimeDomainData(v.buf); const b = v.buf, n = b.length; let rms = 0; for (let i = 0; i < n; i++) rms += b[i] * b[i]; rms = Math.sqrt(rms / n); v.rms = v.rms * .7 + rms * .3;
+  if (rms > .015) { const sr = v.ctx.sampleRate, minL = Math.floor(sr / 1400), maxL = Math.floor(sr / 90); let bestL = 0, bestC = 0; for (let L = minL; L < maxL; L++) { let c = 0; for (let i = 0; i < 1024; i++) c += b[i] * b[i + L]; if (c > bestC) { bestC = c; bestL = L; } } if (bestL) v.hz = v.hz ? v.hz * .6 + sr / bestL * .4 : sr / bestL; }
+  me.A = v.rms < .045 ? 0 : v.rms < .12 ? 1 : 2; if (v.rms > .015) me.f = v.hz < 280 ? 0 : v.hz < 480 ? 1 : 2; }
+/* ---------- 동굴 ---------- */
+const ceil = x => 70 + Math.sin(x * .004) * 26 + Math.sin(x * .011 + 1) * 14, floorY = x => 70 + Math.sin(x * .0035 + 2) * 24 + Math.sin(x * .013) * 12;
+function makeGate(x){ const u = use(); const g = {x, f: Math.floor(Math.random() * 3), A: u.A ? Math.floor(Math.random() * 3) : 1, w: u.w ? Math.floor(Math.random() * 3) : 0, state: 0}; if (gates.length) { const p = gates[gates.length - 1]; if (g.f === p.f && g.A === p.A && g.w === p.w) g.f = (g.f + 1) % 3; } return g; }
+function load(i){ si = i; st = STAGES[i]; cam = 0; dist = 0; gates = []; quiet = []; falls = []; gateN = endless ? 9999 : app.opts.mode === 'voice' ? 8 : st.gates; speed = endless ? 125 : app.opts.mode === 'voice' ? 95 : st.speed;
+  let x = 700; for (let k = 0; k < Math.min(gateN, 40); k++) { gates.push(makeGate(x)); x += 520 + Math.random() * 160; }
+  const nq = endless ? 30 : app.opts.mode === 'voice' ? 1 : st.quiet; for (let k = 0; k < nq; k++) { const g0 = gates[2 + k * 3]; if (!g0) break; quiet.push({x0: g0.x + 140, x1: g0.x + 420}); }
+  if (!use().A) quiet = []; app.setLevel(endless ? 0 : i, endless ? 1 : STAGES.length); talk(endless ? '끝없는 비행! 세 요소를 모두 맞춰야 해.' : app.opts.mode === 'voice' ? '목소리로 높낮이와 세기를 맞춰 보자!' : st.say, 'happy', 6); }
+app.onStart = () => { endless = app.opts.mode === 'endless'; hearts = 3; passed = total = combo = best = 0; me = {f: 0, A: 1, w: 0}; phase = 'play'; load(0); ctlUI(); if (app.opts.mode === 'voice' && !voice) startVoice(); if (app.opts.mode !== 'voice') stopVoice();
+  app.panel('소리의 3요소', '<p>세기 ↔ <b>진폭</b><br>높낮이 ↔ <b>진동수</b>(Hz)<br>맵시 ↔ <b>파형</b></p>'); app.panel('파동', '<p>매질(공기)은 제자리에서 진동하고, <b>에너지</b>가 전달돼요. 진공에서는 소리가 전달되지 않아요.</p>'); };
+/* ---------- 조작 ---------- */
+const sc = app.el('div', {class: 'sctl'}); sc.innerHTML = '<div class="grp"><button type="button" id="fD" aria-label="낮게">◀</button><span id="fV">높낮이<br>낮게</span><button type="button" id="fU" aria-label="높게">▶</button></div><div class="grp" id="gA"><button type="button" id="aD" aria-label="작게">▼</button><span id="aV">세기<br>보통</span><button type="button" id="aU" aria-label="크게">▲</button></div><div class="grp" id="gW"><button type="button" class="tone" id="wB">🎵 피리</button></div>';
+app.stage.appendChild(sc); sc.addEventListener('pointerdown', e => e.stopPropagation());
+function ctlUI(){ const u = use(); sc.querySelector('#gA').hidden = !u.A; sc.querySelector('#gW').hidden = !u.w; sc.querySelector('#fV').innerHTML = `높낮이<br>${FN[me.f]}`; sc.querySelector('#aV').innerHTML = `세기<br>${AN[me.A]}`; sc.querySelector('#wB').textContent = '🎵 ' + WN[me.w].replace(/\(.*\)/, ''); }
+const setP = (k, d) => { if (k === 'w') me.w = (me.w + 1) % 3; else me[k] = Math.max(0, Math.min(2, me[k] + d)); sfx.click(); chirp(); ctlUI(); };
+sc.querySelector('#fD').onclick = () => setP('f', -1); sc.querySelector('#fU').onclick = () => setP('f', 1); sc.querySelector('#aD').onclick = () => setP('A', -1); sc.querySelector('#aU').onclick = () => setP('A', 1); sc.querySelector('#wB').onclick = () => setP('w');
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || phase !== 'play' || e.repeat) return; const u = use(), m = {ArrowLeft: ['f', -1], ArrowRight: ['f', 1], ArrowDown: u.A && ['A', -1], ArrowUp: u.A && ['A', 1], Space: u.w && ['w']}[e.code]; if (m) { setP(...m); e.preventDefault(); } });
+/* ---------- 진행 ---------- */
+function talk(t, face, sec){ say = {t, face: face || 'smile', life: sec || 4}; }
+const BX = () => S.w * .24;
+app.step = dt => { if (!st || phase !== 'play') return; dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } hitFlash = Math.max(0, hitFlash - dt);
+  if (voice) { readVoice(); ctlUI(); }
+  if (auto) autoSet();
+  if (endless) speed = Math.min(240, 125 + passed * 4);
+  cam += speed * dt; dist += speed * dt; flap += dt * 9; callT -= dt; if (callT <= 0) { callT = .5; chirp(); }
+  const bx = cam + BX(), u = use();
+  /* 쉿 구역 */ const qz = quiet.find(q => bx > q.x0 && bx < q.x1); if (qz && u.A) { if (me.A >= 1) { shake += dt * (me.A === 2 ? 1.6 : .7); if (shake > 1) { shake = 0; falls.push({x: bx + 60, y: 0, vy: 0}); hearts--; hitFlash = .6; sfx.bad(); combo = 0; talk(`쿵! ${AN[me.A]} 소리는 진폭이 커서 에너지가 커요 → 고드름이 떨어졌어요. 쉿 구역에선 작게!`, 'worry', 4); } } else shake = Math.max(0, shake - dt); } else shake = Math.max(0, shake - dt * 2);
+  /* 문 */ gates.forEach(g => { if (g.state || g.x > bx + 6) return; const ok = me.f === g.f && (!u.A || me.A === g.A) && (!u.w || me.w === g.w); total++;
+    if (ok) { g.state = 1; passed++; combo++; best = Math.max(best, combo); app.addScore(100 + combo * 10); sfx.win(); for (let k = 0; k < 24; k++) sparks.push({x: g.x, y: S.h * .5, vx: (Math.random() - .3) * 300, vy: (Math.random() - .5) * 300, t: .8, c: ['#bfa8ff', '#7cf0ff', '#ffd86b'][k % 3]}); talk(['공명! 수정이 울리며 열렸어요', '딱 맞는 소리!', '멋진 귀야!'][passed % 3], 'happy', 1.4); }
+    else { g.state = 2; hearts--; combo = 0; hitFlash = .6; sfx.bad(); cam -= 40; const why = []; if (me.f !== g.f) why.push(`높낮이(진동수)가 ${FN[g.f]}여야`); if (u.A && me.A !== g.A) why.push(`세기(진폭)가 ${AN[g.A]}여야`); if (u.w && me.w !== g.w) why.push(`맵시(파형)가 ${WN[g.w].replace(/\(.*\)/, '')}여야`); talk(`쿵! ${why.join(', ')} 했어요.`, 'worry', 3.5); } });
+  if (endless && gates.length && gates[gates.length - 1].x < cam + S.w * 2) { const x = gates[gates.length - 1].x + 480 + Math.random() * 140; gates.push(makeGate(x)); if (Math.random() < .35) quiet.push({x0: x + 140, x1: x + 400}); gates = gates.filter(g => g.x > cam - 400); }
+  falls.forEach(f => { f.vy += 900 * dt; f.y += f.vy * dt; }); falls = falls.filter(f => f.y < S.h + 50); sparks.forEach(s => { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; }); sparks = sparks.filter(s => s.t > 0);
+  if (hearts <= 0) { phase = 'over'; setTimeout(() => finish(false), 900); return; }
+  if (!endless && gates.length && gates.every(g => g.state) && gates.length >= gateN) { phase = 'between'; sfx.win(); app.confetti && app.confetti(); if (app.opts.mode === 'cave' && si + 1 < STAGES.length) { talk('굴 하나 통과! 다음 굴로…', 'happy', 2); setTimeout(() => { phase = 'play'; load(si + 1); ctlUI(); }, 1800); } else setTimeout(() => finish(true), 1200); }
+};
+function finish(win){ phase = 'over'; stopVoice(); const acc = total ? Math.round(passed / total * 100) : 0; app.finish({stars: endless ? (passed >= 30 ? 3 : passed >= 15 ? 2 : 1) : !win ? 1 : acc >= 90 ? 3 : acc >= 70 ? 2 : 1, title: endless ? `수정 문 ${passed}개 통과!` : win ? '동굴을 빠져나왔어요!' : '날개가 지쳤어요…', summary: `통과 <b>${passed}/${total}</b> (${acc}%) · 최고 연속 ${best}<br>과학 한 줄: 소리의 세기는 진폭, 높낮이는 진동수, 맵시는 파형으로 정해져요. 진폭이 큰 소리일수록 더 큰 에너지를 전달해요.`, best: endless ? passed + '개' : acc + '%', bestValue: endless ? passed : acc}); }
+function autoSet(){ const g = gates.find(g => !g.state && g.x > cam + BX()); if (!g || g.x - (cam + BX()) > 260) return; const u = use(); if (me.f !== g.f && Math.random() < .08) setP('f', g.f > me.f ? 1 : -1); else if (u.A && me.A !== g.A && Math.random() < .08) setP('A', g.A > me.A ? 1 : -1); else if (u.w && me.w !== g.w && Math.random() < .08) setP('w');
+  const bx = cam + BX(); if (quiet.some(q => bx > q.x0 - 40 && bx < q.x1) && me.A > 0 && Math.random() < .2) setP('A', -1); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function wavePath(g, x, y, w, h, f, A, wt, ph){ /* 측정기 그래프: 칸 높이 h, 진폭 1·2·3칸, 진동수 → 화면 속 주기 수 */ const cyc = [1.5, 3, 6][f], amp = h * (A + 1) / 3.4; g.beginPath(); for (let i = 0; i <= 120; i++) { const t = i / 120, p = (t * cyc + (ph || 0)) % 1; let v = wt === 0 ? Math.sin(p * Math.PI * 2) : wt === 1 ? (p < .5 ? 1 : -1) : 1 - 2 * p; g[i ? 'lineTo' : 'moveTo'](x + t * w, y - v * amp); } }
+function scope(g, x, y, w, h, f, A, wt, col, ph, title){ g.fillStyle = 'rgba(8,20,18,.92)'; rr(g, x, y, w, h, 10); g.fill(); g.strokeStyle = 'rgba(124,240,200,.18)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * w / 8, y + 4); g.lineTo(x + i * w / 8, y + h - 4); g.stroke(); } for (let j = 1; j < 6; j++) { g.beginPath(); g.moveTo(x + 4, y + j * h / 6); g.lineTo(x + w - 4, y + j * h / 6); g.stroke(); }
+  g.strokeStyle = col; g.lineWidth = 2.5; g.shadowColor = col; g.shadowBlur = 8; wavePath(g, x + 6, y + h / 2, w - 12, h / 2 - 8, f, A, wt, ph); g.stroke(); g.shadowBlur = 0; if (title) { g.fillStyle = col; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(title, x + 8, y + 5); } }
+function drawBat(g, x, y, s, t, face){ const wing = Math.sin(t) * .55;
+  [-1, 1].forEach(side => { g.save(); g.translate(x + side * s * .25, y - s * .05); g.scale(side, 1); g.rotate(-wing * .9 - .2); const wg = g.createLinearGradient(0, 0, s * 1.2, 0); wg.addColorStop(0, '#4a2f8a'); wg.addColorStop(1, '#2b1a5a'); g.fillStyle = wg; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * .5, -s * .55, s * 1.15, -s * .28); g.quadraticCurveTo(s * .95, -s * .05, s * 1.0, s * .12); g.quadraticCurveTo(s * .78, 0, s * .72, s * .22); g.quadraticCurveTo(s * .5, s * .08, s * .42, s * .3); g.quadraticCurveTo(s * .25, s * .12, 0, s * .2); g.closePath(); g.fill(); g.strokeStyle = '#1a0f38'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(200,180,255,.45)'; g.lineWidth = 1.5; [[1.0, .12], [.72, .22], [.42, .3]].forEach(([a, b]) => { g.beginPath(); g.moveTo(s * .08, 0); g.lineTo(s * a, s * b * .3 - s * .1); g.stroke(); }); g.restore(); });
+  const bg = g.createRadialGradient(x - s * .12, y - s * .2, 2, x, y, s * .55); bg.addColorStop(0, '#a58cff'); bg.addColorStop(1, '#5b3fb0'); g.fillStyle = bg; g.beginPath(); g.ellipse(x, y, s * .42, s * .46, 0, 0, 7); g.fill(); g.strokeStyle = '#1a0f38'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = '#d9ccff'; g.beginPath(); g.ellipse(x, y + s * .16, s * .24, s * .22, 0, 0, 7); g.fill();
+  [-1, 1].forEach(side => { g.fillStyle = '#5b3fb0'; g.beginPath(); g.moveTo(x + side * s * .12, y - s * .36); g.lineTo(x + side * s * .36, y - s * .78); g.lineTo(x + side * s * .38, y - s * .26); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff9ec0'; g.beginPath(); g.moveTo(x + side * s * .2, y - s * .36); g.lineTo(x + side * s * .33, y - s * .62); g.lineTo(x + side * s * .33, y - s * .32); g.closePath(); g.fill(); });
+  [-1, 1].forEach(side => { const ex = x + side * s * .15, ey = y - s * .1; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey, s * .11, s * .13, 0, 0, 7); g.fill(); g.fillStyle = '#1a0f38'; const py = face === 'worry' ? 2 : 0; g.beginPath(); g.ellipse(ex + s * .02, ey + s * .02 + py, s * .065, s * .08, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + s * .045, ey - s * .03, s * .025, 0, 7); g.fill();
+    if (face === 'worry') { g.strokeStyle = '#1a0f38'; g.lineWidth = 2; g.beginPath(); g.moveTo(ex - side * s * .1, ey - s * .2); g.lineTo(ex + side * s * .06, ey - s * .16); g.stroke(); } g.fillStyle = 'rgba(255,120,170,.5)'; g.beginPath(); g.ellipse(x + side * s * .27, y + s * .04, s * .07, s * .04, 0, 0, 7); g.fill(); });
+  const open = face === 'happy' || (performance.now() / 500 % 1) < .25; g.fillStyle = '#5a1030'; g.beginPath(); g.ellipse(x, y + s * .1, s * .07, open ? s * .06 : s * .02, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; [-1, 1].forEach(side => { g.beginPath(); g.moveTo(x + side * s * .05, y + s * .07); g.lineTo(x + side * s * .03, y + s * .13); g.lineTo(x + side * s * .01, y + s * .07); g.fill(); }); }
+app.draw = (g, W, H) => { if (!st) return; const tm = performance.now() / 1000, narrow = W < 600, bx = BX(), mid = H * .46;
+  const bgG = g.createLinearGradient(0, 0, 0, H); bgG.addColorStop(0, '#120a26'); bgG.addColorStop(.5, '#1d1240'); bgG.addColorStop(1, '#0b0718'); g.fillStyle = bgG; g.fillRect(0, 0, W, H);
+  /* 먼 바위 */ g.fillStyle = 'rgba(70,50,120,.35)'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 20) g.lineTo(x, H * .78 - Math.sin((x + cam * .3) * .01) * 30 - Math.sin((x + cam * .3) * .023) * 14); g.lineTo(W, H); g.fill();
+  /* 공기 알갱이: 제자리에서 앞뒤로 떨림(종파) */ const lam = [220, 110, 55][me.f], ampP = [3, 6, 10][use().A ? me.A : 1]; g.fillStyle = 'rgba(200,190,255,.35)'; for (let i = 0; i < 70; i++) { const x0 = ((i * 53.3) % (W - bx)) + bx + 20, y0 = mid - 70 + (i * 37 % 140), ph = (x0 - bx) / lam * Math.PI * 2 - tm * 12; g.beginPath(); g.arc(x0 + Math.sin(ph) * ampP, y0, 1.8, 0, 7); g.fill(); }
+  /* 소리 줄무늬(빽빽한 곳) */ g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 14; k++) { const x = bx + 30 + ((tm * 340) % lam) + k * lam; if (x > W) break; const a = (use().A ? [.1, .18, .3][me.A] : .18) * (1 - (x - bx) / W); g.strokeStyle = `rgba(160,140,255,${a})`; g.lineWidth = 6; g.beginPath(); g.arc(bx - 60, mid, x - bx + 60, -.5, .5); g.stroke(); } g.restore();
+  /* 천장·바닥 */ const rock = (top) => { g.beginPath(); g.moveTo(0, top ? 0 : H); for (let x = 0; x <= W; x += 10) { const wx = x + cam; g.lineTo(x, top ? ceil(wx) : H - floorY(wx)); } g.lineTo(W, top ? 0 : H); g.closePath(); const rg = g.createLinearGradient(0, top ? 0 : H - 120, 0, top ? 120 : H); rg.addColorStop(top ? 0 : 1, '#2a1c4a'); rg.addColorStop(top ? 1 : 0, '#4a3478'); g.fillStyle = rg; g.fill(); g.strokeStyle = '#7a5cc0'; g.lineWidth = 2; g.stroke(); };
+  rock(true); rock(false);
+  for (let k = Math.floor(cam / 90); k < (cam + W) / 90 + 1; k++) { const wx = k * 90 + (k * 37 % 50), x = wx - cam, h = 20 + (k * 53 % 30); g.fillStyle = '#3a2866'; g.beginPath(); g.moveTo(x - 9, ceil(wx) - 2); g.lineTo(x, ceil(wx) + h); g.lineTo(x + 9, ceil(wx) - 2); g.fill(); if (k % 4 === 0) { const cy = H - floorY(wx); g.fillStyle = ['#7cf0ff', '#bfa8ff', '#ffb3e6'][k % 3]; g.shadowColor = g.fillStyle; g.shadowBlur = 12; g.beginPath(); g.moveTo(x - 6, cy + 2); g.lineTo(x - 2, cy - 18); g.lineTo(x + 4, cy + 2); g.moveTo(x + 2, cy + 2); g.lineTo(x + 8, cy - 11); g.lineTo(x + 12, cy + 2); g.fill(); g.shadowBlur = 0; } }
+  /* 쉿 구역 */ quiet.forEach(q => { const x0 = q.x0 - cam, x1 = q.x1 - cam; if (x1 < 0 || x0 > W) return; g.fillStyle = 'rgba(124,200,255,.08)'; g.fillRect(x0, 0, x1 - x0, H); for (let x = x0 + 14; x < x1; x += 26) { const wx = x + cam, sh = (cam + bx > q.x0 && cam + bx < q.x1) ? Math.sin(tm * 40 + x) * shake * 4 : 0; g.fillStyle = '#cfefff'; g.beginPath(); g.moveTo(x - 7 + sh, ceil(wx)); g.lineTo(x + sh, ceil(wx) + 44); g.lineTo(x + 7 + sh, ceil(wx)); g.fill(); }
+    g.fillStyle = '#cfefff'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🤫 쉿! 고드름 구역 — 작게', (Math.max(x0, 0) + Math.min(x1, W)) / 2, ceil((x0 + x1) / 2 + cam) + 64); });
+  falls.forEach(f => { const x = f.x - cam; g.fillStyle = '#cfefff'; g.beginPath(); g.moveTo(x - 9, f.y); g.lineTo(x, f.y + 50); g.lineTo(x + 9, f.y); g.fill(); });
+  /* 수정 문 */ gates.forEach(gt => { const x = gt.x - cam; if (x < -120 || x > W + 120) return; const top = ceil(gt.x), bot = H - floorY(gt.x), col = gt.state === 1 ? '#7cf0a8' : gt.state === 2 ? '#ff7a6a' : '#bfa8ff';
+    if (gt.state !== 1) { g.fillStyle = 'rgba(191,168,255,.18)'; g.fillRect(x - 10, top, 20, bot - top); g.strokeStyle = col; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 16; g.strokeRect(x - 10, top, 20, bot - top); g.shadowBlur = 0; for (let k = 0; k < 5; k++) { g.fillStyle = col; g.beginPath(); const yy = top + (k + .5) * (bot - top) / 5; g.moveTo(x - 10, yy); g.lineTo(x - 22, yy - 10); g.lineTo(x - 22, yy + 10); g.fill(); } }
+    const cw = narrow ? 120 : 150, ch = narrow ? 64 : 76; if (!gt.state) scope(g, x - cw / 2, top + 8, cw, ch, gt.f, use().A ? gt.A : 1, use().w ? gt.w : 0, '#ffd86b', 0, '수정 문의 소리'); });
+  sparks.forEach(s => { g.fillStyle = s.c; g.globalAlpha = s.t / .8; g.fillRect(s.x - cam, s.y, 4, 4); }); g.globalAlpha = 1;
+  /* 박쥐 */ const by = mid + Math.sin(tm * 2.2) * 10; drawBat(g, bx, by, narrow ? 46 : 60, flap, hitFlash > 0 ? 'worry' : say && say.face === 'happy' ? 'happy' : 'smile');
+  /* 측정기: 내 소리 */ const sw = narrow ? 150 : 210, shh = narrow ? 70 : 84; scope(g, 10, narrow ? 10 : 12, sw, shh, me.f, use().A ? me.A : 1, use().w ? me.w : 0, '#7cf0c8', tm * [1.5, 3, 6][me.f] * .5, `내 소리 · ${FQ[me.f]} Hz`);
+  g.fillStyle = 'rgba(14,10,30,.82)'; rr(g, W - (narrow ? 132 : 170), 12, narrow ? 122 : 158, narrow ? 50 : 56, 12); g.fill(); g.fillStyle = '#e8e2ff'; g.font = `800 ${narrow ? 13 : 15}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(`${endless ? '끝없는 비행' : app.opts.mode === 'voice' ? '목소리 비행' : st.name.split(' · ')[0]} ${'❤'.repeat(Math.max(0, hearts))}`, W - (narrow ? 124 : 160), narrow ? 32 : 36); g.font = `600 ${narrow ? 11 : 13}px sans-serif`; g.fillText(`문 ${passed}/${endless ? '∞' : gateN} · 연속 ${combo}`, W - (narrow ? 124 : 160), narrow ? 52 : 58);
+  if (voice) { g.fillStyle = 'rgba(14,10,30,.82)'; rr(g, 10, (narrow ? 10 : 12) + shh + 6, sw, 40, 10); g.fill(); g.fillStyle = '#ffd86b'; g.font = '700 12px sans-serif'; g.fillText(`🎤 ${Math.round(voice.hz)} Hz · 세기 ${(voice.rms * 100).toFixed(0)}`, 18, (narrow ? 10 : 12) + shh + 22); g.fillStyle = '#b8b0e0'; g.font = '600 10px sans-serif'; g.fillText('기기 안에서만 분석 · 약 0.1초 늦음', 18, (narrow ? 10 : 12) + shh + 38); }
+  if (hitFlash > 0) { g.fillStyle = `rgba(255,80,80,${hitFlash * .35})`; g.fillRect(0, 0, W, H); }
+  if (say) { const fs = narrow ? 13 : 15; g.font = `700 ${fs}px sans-serif`; const ls = [], mw = Math.min(W - 40, 560); let line = ''; [...say.t].forEach(c => { if (g.measureText(line + c).width > mw - 24 && line) { ls.push(line); line = c; } else line += c; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, by2 = H - (narrow ? 150 : 96) - bh; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.94)'; rr(g, W / 2 - mw / 2, by2, mw, bh, 12); g.fill(); g.fillStyle = '#1a1236'; g.textAlign = 'center'; ls.forEach((l, i) => g.fillText(l, W / 2, by2 + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; }
+};
+app.attract = (g, W, H, tm) => { g.fillStyle = '#120a26'; g.fillRect(0, 0, W, H); for (let k = 0; k < 8; k++) { g.strokeStyle = `rgba(160,140,255,${.25 - k * .03})`; g.lineWidth = 5; g.beginPath(); g.arc(W * .3, H * .5, 40 + ((tm * 120 + k * 60) % 480), -.6, .6); g.stroke(); } drawBat(g, W * .3, H * .5 + Math.sin(tm * 2) * 10, Math.min(W, H) * .1, tm * 9, 'happy'); };
+app.onDemo = on => { auto = on; if (on) { me = {f: 0, A: 1, w: 0}; ctlUI(); } };
+app.demo = [
+  {say: '박쥐는 저절로 날아요. 왼쪽 위 <b>내 소리 측정기</b> 그래프를 보세요.', wait: 3000},
+  {say: '수정 문의 그래프와 비교! 물결이 촘촘하면 <b>진동수가 큰 높은 소리</b>예요. ▶ 단추(→ 키)로 높게.', click: '#fU', wait: 2600},
+  {say: '그래프 높이(진폭)가 크면 <b>큰 소리</b>. 둘째 굴부터는 ▲ ▼ 로 세기도 맞춰요. (시범은 자동으로 맞춰요)', until: () => passed >= 2, wait: 1200},
+  {say: '맞으면 공명하며 열리고, 틀리면 쿵! 쉿 구역에서 큰 소리를 내면 고드름이 떨어져요.', wait: 3600}];
+</script>
+</body>
+</html>

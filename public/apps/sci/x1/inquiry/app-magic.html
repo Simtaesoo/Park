@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>과학 마술 연출가 · 자료의 표상과 소통</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sc{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;pointer-events:none}
+.sc[hidden]{display:none!important}
+.sc > *{pointer-events:auto}
+.sc .slot{display:flex;flex-direction:column;align-items:stretch;gap:2px;background:#fff6fb;border:3px solid #6a1a4a;border-radius:12px;padding:4px 6px;min-width:96px}
+.sc .slot b{font-size:10.5px;color:#6a1a4a;text-align:center}
+.sc .slot button{font:inherit;font-weight:900;font-size:13px;min-height:38px;border-radius:9px;border:2px solid #6a1a4a;background:#fff;color:#3a0a2a;cursor:pointer}
+.sc .go{font:inherit;font-weight:900;font-size:15px;min-height:56px;padding:2px 14px;border-radius:14px;border:3px solid #3a0a2a;background:linear-gradient(#ff8ad8,#b63c8a);color:#fff;cursor:pointer;box-shadow:0 4px 0 #3a0a2a}
+.sc button:focus-visible,.qq button:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+.qq{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff6fb;border:3px solid #6a1a4a;border-radius:16px;padding:12px;color:#3a0a2a;font-weight:700}
+.qq p{margin:0 0 8px;line-height:1.45}
+.qq button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #6a1a4a;background:#fff;cursor:pointer}
+@media (max-width:620px){.sc .slot{min-width:0;flex:1 1 30%}.sc .slot button{font-size:11.5px}}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험1 [12과탐1-02-02] 자료의 해석과 표상, 결과 소통 — 4차시 게임 '과학 마술 연출가'(2026-11-07).
+     착안: 공연·스토리보드 연출 게임(장면 카드를 짜서 무대에 올리고 관객 반응 받기)에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 4차시): 페놀프탈레인 — 산성·중성 무색, 염기성 붉은색. BTB — 산성 노랑, 중성 초록, 염기성 파랑. 붉은 양배추 즙 — 산성 붉은색, 중성 보라, 염기성 초록.
+       0.1 M 염산과 0.1 M 수산화 나트륨 수용액은 같은 부피끼리 완전히 중화(H⁺ + OH⁻ → H₂O). 남는 쪽에 따라 산성·중성·염기성.
+       중화 반응은 열을 내놓아 중화점에서 온도가 가장 높다(게임 온도 = 반응한 양에 비례, 열 손실 무시한 모의 값).
+       자료 표상: 색(정성적 자료) → 색 띠, 온도(정량적 자료)의 변화 → 꺾은선 그래프, 정확한 값 찾기 → 표.
+     안전: 보안경·장갑, 마시지 않기, 남은 용액은 중화해 버리기 — 시나리오에 안전 카드가 꼭 들어가야 공연 허가.
+     모형 한계: 지시약 색은 대표 색으로 단순화(실제 붉은 양배추 즙 색은 농도·재료에 따라 다름). 정확히 같은 양을 넣으면 '중성'으로 보았다(실제는 마지막 한 방울 차이로 색이 바뀜). -->
+<script>
+const IND = {pp: {n: '페놀프탈레인', c: {a: 'rgba(240,248,255,.35)', n: 'rgba(240,248,255,.35)', b: '#ff3a8a'}, cn: {a: '무색', n: '무색', b: '붉은색'}}, btb: {n: 'BTB', c: {a: '#ffd83a', n: '#3ad86a', b: '#3a7aff'}, cn: {a: '노란색', n: '초록색', b: '파란색'}}, cab: {n: '양배추 즙', c: {a: '#ff4a6a', n: '#8a4ab8', b: '#3ab86a'}, cn: {a: '붉은색', n: '보라색', b: '초록색'}}};
+const START = {water: {n: '물 20 mL', v: 0}, acid: {n: '염산 20 mL', v: -2}, base: {n: '수산화 나트륨 20 mL', v: 2}};
+const POUR = {none: {n: '붓지 않음', v: 0}, b10: {n: '수산화 나트륨 10 mL', v: 1}, b20: {n: '수산화 나트륨 20 mL', v: 2}, b40: {n: '수산화 나트륨 40 mL', v: 4}, a10: {n: '염산 10 mL', v: -1}, a20: {n: '염산 20 mL', v: -2}, a40: {n: '염산 40 mL', v: -4}};
+const SHOWS = [
+  {n: '물이 포도주로, 다시 물로', want: ['무색', '붉은색', '무색'], who: 0, q: {t: '관객: "언제 색이 바뀌었는지 한눈에 보고 싶어요!"', o: [['색 띠 — 넣은 부피에 따라 색을 칠한 띠', 1], ['꺾은선 그래프 — 온도 변화', 0], ['표 — 부피와 색을 숫자로', 0]]}},
+  {n: '신호등 마술', want: ['노란색', '초록색', '파란색'], who: 1, q: {t: '관객: "온도가 어떻게 오르내렸는지 궁금해요!"', o: [['색 띠', 0], ['꺾은선 그래프 — 부피에 따른 온도', 1], ['그림 한 장', 0]]}},
+  {n: '보랏빛 변신', want: ['보라색', '초록색', '붉은색'], who: 2, q: {t: '관객: "정확히 몇 mL 에서 색이 바뀌었는지 알고 싶어요!"', o: [['표 — 넣은 부피별 색과 온도', 1], ['색 띠만', 0], ['느낌을 말로', 0]]}}];
+const MODES = {std: {}, free: {}, crit: {}};
+const app = AppKit({
+  id: 'magic', title: '과학 마술 연출가', unit: '고1 · 과학탐구실험1 · 02 과학 탐구의 과정 · 4차시', back: '../../index.html', sim: 'sim.html#magic', theme: 'chalk', immersive: true, dark: true,
+  intro: {person: {outfit: 'trench', color: '#2a0a2a', shirt: '#fff', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'fedora', hatColor: '#1a0a1a', face: 'wink', pose: 'wave', tie: '#c0306a', prop: 'flask'}, say: ['어서 와요, 연출가님! 나는 과학 마술사 미르. 오늘 밤 공연 세 개가 잡혀 있어요.', '손님이 원하는 색의 순서대로 마술이 일어나게, 시나리오 카드를 짜 줘요 — 지시약, 처음 용액, 붓는 용액과 양!', '공연 뒤엔 관객 질문에 딱 맞는 자료(색 띠·그래프·표)로 비밀을 공개해요. 안전 카드는 필수!'], symbols: ['🎩', '🧪', 'pH', '📈', '🎨', '🛡']},
+  modes: [{key: 'std', icon: '🎩', name: '공연 세 개', desc: '시나리오 짜기 + 비밀 공개'}, {key: 'free', icon: '🧪', name: '연습 무대', desc: '틀려도 다시 짜기'}, {key: 'crit', icon: '📝', name: '평론가 공연', desc: '한 번에 맞혀야 별'}],
+  lead: '<b>지시약</b>은 산성·중성·염기성에서 색이 달라요(정성적 자료). 같은 농도의 염산과 수산화 나트륨은 <b>같은 부피끼리 중화</b>되고 그때 <b>온도가 가장 높아요</b>(정량적 자료). 손님이 원하는 <b>색의 순서</b>대로 시나리오를 짜고, 관객 질문에 맞는 <b>표상</b>을 골라 소통해요!',
+  howto: ['아래 카드를 눌러 바꿔요: 지시약 · 처음 용액 · 붓기 1 · 붓기 2 · 안전.', '같은 농도라 염산 20 mL 와 수산화 나트륨 20 mL 가 딱 중화돼요.', '🎬 공연! 원하는 세 색이 순서대로 나오면 박수 갈채.', '공연 뒤 관객 질문에 맞는 자료 표상(색 띠·그래프·표)을 골라요.'],
+  recap: '<b>정성적 자료</b>(색·냄새)와 <b>정량적 자료</b>(온도·부피)를 함께 쓰면 현상을 더 정확히 설명해요. 목적에 맞는 <b>표상</b>: 색이 바뀌는 지점 → 색 띠, 변화의 경향 → 꺾은선 그래프, 정확한 값 → 표. 페놀프탈레인(염기성 붉은색), BTB(산 노랑·중 초록·염기 파랑), 중화 반응 H⁺ + OH⁻ → H₂O 은 열을 내놓아요. 시연은 언제나 안전하게!',
+  startLabel: '무대 뒤로', options: []
+});
+const {S, sfx} = app;
+const MIR = {}; ['happy', 'wow', 'worry', 'focus', 'wink'].forEach(f => MIR[f] = Person.img(Person.svg({outfit: 'trench', color: '#2a0a2a', shirt: '#fff', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'fedora', hatColor: '#1a0a1a', face: f, pose: f === 'wow' ? 'cheer' : f === 'focus' ? 'hold' : 'point', tie: '#c0306a', prop: 'flask', size: 120})));
+const AUD = [{skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'bun', outfit: 'uniform', color: '#2a3a5a'}, {skin: '#8a5a3a', hair: '#141010', hairStyle: 'short', outfit: 'tee', color: '#ffd23f'}, {skin: '#e8b48a', hair: '#c0302a', hairStyle: 'long', outfit: 'tee', color: '#5ae0a0'}, {skin: '#c98a5c', hair: '#141010', hairStyle: 'curly', outfit: 'tee', color: '#ff7a6a'}, {skin: '#f4d8b8', hair: '#d8b070', hairStyle: 'pony', outfit: 'uniform', color: '#6a2a8a'}];
+const AF = {}; ['happy', 'wow', 'worry'].forEach(f => AF[f] = AUD.map(o => Person.img(Person.svg(Object.assign({face: f, pose: f === 'wow' ? 'cheer' : 'stand', size: 90}, o)))));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'wink', si = -1, Sh = null, card = {ind: 'pp', start: 'water', p1: 'none', p2: 'none', safe: false}, play = null, score = 0, done = 0, tries = 0, repOK = 0, aw = 0, crowd = 'happy', qq = null;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+const st = v => v < 0 ? 'a' : v > 0 ? 'b' : 'n';
+function colorsOf(c){ const v0 = START[c.start].v, v1 = v0 + POUR[c.p1].v, v2 = v1 + POUR[c.p2].v; const I = IND[c.ind]; return [v0, v1, v2].map(v => ({name: I.cn[st(v)], col: I.c[st(v)], v})); }
+/* ---------- 카드 ---------- */
+const sc = app.el('div', {class: 'sc', hidden: ''}); app.stage.appendChild(sc); sc.addEventListener('pointerdown', e => e.stopPropagation());
+const CYC = {ind: Object.keys(IND), start: Object.keys(START), p1: Object.keys(POUR), p2: Object.keys(POUR)};
+function nameOf(k){ return k === 'ind' ? IND[card.ind].n : k === 'start' ? START[card.start].n : POUR[card[k]].n; }
+function renderSC(){ sc.innerHTML = [['ind', '🧪 지시약'], ['start', '🥛 처음 컵'], ['p1', '① 붓기'], ['p2', '② 붓기']].map(([k, l]) => `<div class="slot"><b>${l}</b><button type="button" data-k="${k}">${nameOf(k)}</button></div>`).join('') + `<div class="slot"><b>🛡 안전</b><button type="button" data-k="safe">${card.safe ? '보안경·장갑 ✓' : '안전 카드 없음'}</button></div><button type="button" class="go" id="go">🎬 공연!</button>`;
+  sc.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'safe') card.safe = !card.safe; else { const L = CYC[k], i = L.indexOf(card[k]); card[k] = L[(i + 1) % L.length]; } sfx.click(); renderSC(); }); sc.querySelector('#go').onclick = perform; }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; si = -1; score = 0; done = 0; repOK = 0; app.panel('마술 비밀 노트', '<p><b>페놀프탈레인</b>: 산·중성 무색, 염기성 붉은색</p><p><b>BTB</b>: 산 노랑, 중 초록, 염기 파랑</p><p><b>양배추 즙</b>: 산 붉은색, 중 보라, 염기 초록</p><p>0.1 M 염산 20 mL + 0.1 M 수산화 나트륨 20 mL → 중성</p><p>중화점에서 온도 최고</p>'); nextShow(); };
+function nextShow(){ si++; if (si >= SHOWS.length) return finish(); Sh = SHOWS[si]; card = {ind: 'pp', start: 'water', p1: 'none', p2: 'none', safe: false}; tries = 0; play = null; crowd = 'happy'; phase = 'plan'; sc.hidden = false; renderSC(); app.setLevel(si, SHOWS.length); talk(`🎟 공연 ${si + 1}: 「${Sh.n}」 — 손님이 원하는 색 순서: ${Sh.want.join(' → ')}. 시나리오 카드를 짜 줘요!`, 'focus', 6); }
+function perform(){ if (phase !== 'plan') return; if (!card.safe) { sfx.bad(); talk('🛡 공연 허가 불가! 시나리오에 보안경·장갑 안전 카드를 꼭 넣어요.', 'worry', 4); return; } tries++; play = {t: 0, cols: colorsOf(card)}; phase = 'show'; sc.hidden = true; sfx.whoosh(); }
+function judgeShow(){ const got = play.cols.map(c => c.name), ok = got.every((g, i) => g === Sh.want[i]); crowd = ok ? 'wow' : 'worry';
+  if (ok) { done++; const pts = mode === 'crit' && tries > 1 ? 40 : 120 - (tries - 1) * 20; score += Math.max(30, pts); app.addScore(Math.max(30, pts)); sfx.win(); app.confetti && app.confetti(20); talk(`👏 대성공! ${got.join(' → ')}. 이제 관객 질문에 비밀을 공개해요.`, 'wow', 4); setTimeout(ask, auto ? 600 : 3000); }
+  else { sfx.bad(); talk(`😮 나온 색: ${got.join(' → ')} (원하는 것: ${Sh.want.join(' → ')}). ${hint()} 카드를 다시 짜요.`, 'worry', 6); phase = 'plan'; sc.hidden = false; renderSC(); } }
+function hint(){ const want = Sh.want; const ind = Object.keys(IND).find(k => want.every(w => Object.values(IND[k].cn).includes(w))); if (ind && ind !== card.ind) return `세 색이 모두 나오는 지시약은 ${IND[ind].n}!`; return '같은 농도라 같은 부피끼리 중화돼요 — 어느 쪽이 남는지 따져 봐요.'; }
+function ask(){ phase = 'q'; qq = app.el('div', {class: 'qq'}); qq.innerHTML = `<p>🙋 ${Sh.q.t}</p>` + Sh.q.o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(qq); qq.addEventListener('pointerdown', e => e.stopPropagation()); qq.querySelectorAll('button').forEach(b => b.onclick = () => { const ok = +b.dataset.k; qq.remove(); qq = null; if (ok) { repOK++; score += 60; app.addScore(60); sfx.ok(); talk('📊 딱 맞는 표상! 목적에 맞게 자료를 보여 주면 관객이 바로 이해해요.', 'wow', 4); } else { sfx.bad(); talk(`🤔 ${Sh.q.o.find(o => o[1])[0].split(' — ')[0]}이(가) 더 알맞아요. 색이 바뀌는 지점은 색 띠, 경향은 그래프, 정확한 값은 표!`, 'worry', 5); } phase = 'done'; setTimeout(nextShow, auto ? 900 : 4200); }); }
+function finish(){ if (phase === 'over') return; phase = 'over'; sc.hidden = true; const st2 = done === 3 && repOK === 3 ? 3 : done >= 2 ? 2 : 1;
+  app.finish({stars: st2, title: '기립 박수 🎩', summary: `성공한 공연 ${done}/3 · 알맞은 표상 ${repOK}/3 · 점수 ${score}<br>과학 한 줄: 지시약 색(<b>정성적 자료</b>)과 온도·부피(<b>정량적 자료</b>)를 함께 쓰고, 목적에 맞는 <b>표상</b>(색 띠·그래프·표)으로 소통해요. 같은 농도의 산과 염기는 같은 부피끼리 중화돼요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'show') { play.t += dt * (auto ? 2 : 1); if (play.t > 6.5) { phase = 'judge'; judgeShow(); } } };
+function autoStep(dt){ if ((aw += dt) < .35) return; aw = 0; if (phase === 'q' && qq) { qq.querySelector('[data-k="1"]').click(); return; } if (phase !== 'plan') return;
+  if (!card.safe) { card.safe = true; renderSC(); return; } for (const ind of CYC.ind) for (const s0 of CYC.start) for (const p1 of CYC.p1) for (const p2 of CYC.p2) { const c = {ind, start: s0, p1, p2}; if (colorsOf(c).every((x, i) => x.name === Sh.want[i]) && POUR[p1].v !== 0 && POUR[p2].v !== 0) { Object.assign(card, c); renderSC(); return perform(); } } }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({si, phase, done, repOK});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; g.fillStyle = '#12060e'; g.fillRect(0, 0, W, H); if (!Sh) return; const top = nar ? 150 : 96, stY = H - (nar ? 190 : 150);
+  /* 무대 커튼·조명 */ g.fillStyle = '#5a0a2a'; for (let k = 0; k < 14; k++) { g.fillRect(k * W / 14, top - 30, W / 14 - 4, 40 + (k % 2) * 6); } g.fillStyle = '#8a1a3a'; g.fillRect(0, top - 34, W, 10); [W * .3, W * .7].forEach(x => { const sp = g.createRadialGradient(x, stY, 10, x, stY, 260); sp.addColorStop(0, 'rgba(255,240,200,.35)'); sp.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = sp; g.fillRect(0, top, W, stY - top + 40); });
+  g.fillStyle = '#3a1a0a'; g.fillRect(0, stY, W, 30); g.fillStyle = '#5a2a12'; g.fillRect(0, stY, W, 6);
+  /* 마술사 + 탁자 + 비커 */ const cx = W / 2, bw = nar ? 70 : 96, bh = nar ? 90 : 120, by = stY - 30; g.fillStyle = '#2a1a2a'; g.fillRect(cx - 120, stY - 30, 240, 30); g.fillStyle = '#c0306a'; g.fillRect(cx - 120, stY - 30, 240, 6);
+  const fi = MIR[phase === 'show' ? 'focus' : phase === 'judge' || phase === 'q' || phase === 'done' ? (crowd === 'wow' ? 'wow' : 'worry') : 'wink']; if (fi.complete) g.drawImage(fi, cx - (nar ? 150 : 230), stY - (nar ? 150 : 200), nar ? 110 : 160, nar ? 130 : 180);
+  let col = 'rgba(240,248,255,.35)', step = -1, temp = 20; if (play) { const t = play.t; step = t < 1.5 ? 0 : t < 3.8 ? 1 : 2; const k = Math.min(1, ((t < 1.5 ? t : t < 3.8 ? t - 1.5 : t - 3.8)) / 1); col = play.cols[step].col; const react = (a, b) => Math.min(Math.abs(a), Math.abs(b)) * (Math.sign(a) !== Math.sign(b) ? 1 : 0); const v0 = play.cols[0].v, d1 = play.cols[1].v - v0, d2 = play.cols[2].v - play.cols[1].v; temp = 20 + (step >= 1 ? react(v0, d1) * 1.7 : 0) + (step >= 2 ? react(play.cols[1].v, d2) * 1.7 : 0); }
+  g.fillStyle = 'rgba(220,240,255,.15)'; rr(g, cx - bw / 2, by - bh, bw, bh, 8); g.fill(); g.fillStyle = col; g.fillRect(cx - bw / 2 + 4, by - bh * .62, bw - 8, bh * .62 - 4); g.strokeStyle = '#e8f4ff'; g.lineWidth = 3; rr(g, cx - bw / 2, by - bh, bw, bh, 8); g.stroke();
+  if (play && phase === 'show' && step >= 1 && ((play.t > 1.5 && play.t < 2.5) || (play.t > 3.8 && play.t < 4.8))) { g.fillStyle = 'rgba(230,240,255,.6)'; g.fillRect(cx + bw / 2 - 6, by - bh - 70, 4, 70); g.save(); g.translate(cx + bw / 2 + 20, by - bh - 80); g.rotate(-.9); g.fillStyle = 'rgba(220,240,255,.3)'; g.fillRect(-14, -30, 28, 50); g.strokeStyle = '#fff'; g.strokeRect(-14, -30, 28, 50); g.restore(); }
+  /* 온도계 */ g.fillStyle = '#fff'; g.fillRect(cx + bw / 2 + 50, by - bh, 8, bh); g.fillStyle = '#e2343a'; const th = Math.min(1, (temp - 15) / 15); g.fillRect(cx + bw / 2 + 51, by - bh * th, 6, bh * th); g.beginPath(); g.arc(cx + bw / 2 + 54, by + 4, 8, 0, 7); g.fill(); g.fillStyle = '#ffe9f4'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText(`${temp.toFixed(1)} ℃`, cx + bw / 2 + 64, by - bh * th);
+  /* 관객 */ const n = nar ? 6 : 11, aw2 = W / n; for (let k = 0; k < n; k++) { const im = AF[crowd][k % 5]; if (im.complete) g.drawImage(im, k * aw2 + aw2 * .1, stY + 20 + (k % 2) * 8 + (crowd === 'wow' ? Math.sin(tt * 8 + k) * 4 : 0), aw2 * .8, aw2 * .95); }
+  /* 원하는 색 / 나온 색 */ const pw = nar ? W - 16 : 300, px = nar ? 8 : W - 310, py = nar ? top + 6 : top + 6; g.fillStyle = 'rgba(255,246,251,.95)'; rr(g, px, py, pw, 70, 12); g.fill(); g.fillStyle = '#3a0a2a'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText('손님이 원하는 순서', px + 10, py + 16); g.fillText('공연에서 나온 색', px + 10, py + 50); Sh.want.forEach((w, i) => { g.fillStyle = '#3a0a2a'; g.fillText(w, px + 120 + i * (pw - 130) / 3, py + 16); }); if (play) play.cols.forEach((c, i) => { if (i > step && phase === 'show') return; g.fillStyle = c.col; rr(g, px + 118 + i * (pw - 130) / 3, py + 34, (pw - 140) / 3, 22, 6); g.fill(); g.strokeStyle = '#3a0a2a'; g.lineWidth = 1; g.stroke(); });
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(255,246,251,.95)'; rr(g, 8, 8, bw, nar ? 44 : 50, 12); g.fill(); g.fillStyle = '#3a0a2a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`🎩 ${Sh.n} · 성공 ${done} · 표상 ${repOK} · 점수 ${score}`, 18, nar ? 33 : 37);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,246,251,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#3a0a2a'; g.lineWidth = 2; g.stroke(); const fi = MIR[face] || MIR.wink; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#3a0a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#12060e'; g.fillRect(0, 0, W, H); const c = ['rgba(240,248,255,.3)', '#ff3a8a', '#3ad86a', '#3a7aff'][Math.floor(tm) % 4]; g.fillStyle = c; g.fillRect(W / 2 - 40, H * .4, 80, 90); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(W / 2 - 40, H * .35, 80, 95); for (let k = 0; k < 12; k++) { g.fillStyle = '#ffd23f'; g.globalAlpha = .5 + .5 * Math.sin(tm * 3 + k); g.fillText('✦', W / 2 + Math.cos(k + tm) * 120, H * .4 + Math.sin(k * 1.3 + tm) * 80); } g.globalAlpha = 1; };
+app.demo = [
+  {say: '아래 <b>카드</b>를 눌러 바꿔요: 지시약 · 처음 컵 · 붓기 ① · 붓기 ② · 안전 카드!', wait: 4000},
+  {say: '같은 농도라 수산화 나트륨 20 mL 와 염산 20 mL 가 딱 중화돼요. 🎬 공연하면 오른쪽 위에 나온 색이 차례로!', until: () => phase === 'q' || si >= 1, wait: 600},
+  {say: '공연 뒤엔 관객 질문에 맞는 <b>표상</b>을 골라요. 이제 직접!', wait: 2500}];
+</script>
+</body>
+</html>

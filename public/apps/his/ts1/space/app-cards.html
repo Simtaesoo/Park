@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 생활공간과 사회 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u5">← 통합사회1 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>생활공간과 사회 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"urban": {"name": "산업화 · 도시화", "q": "알맞은 상자로 보내자.", "bins": [["생활공간 변화", ""], ["생활 양식 변화", ""], ["도시 문제", ""]], "cards": [["고층 아파트", 0], ["녹지 감소", 0], ["직업 분화", 1], ["개인주의 확산", 1], ["교통 혼잡", 2], ["열섬 현상", 2]]}, "tech": {"name": "새로운 문제", "q": "알맞은 문제로 보내자.", "bins": [["지역 격차", ""], ["정보 격차", ""], ["노동 양극화", ""]], "cards": [["빨대 효과", 0], ["지방 상권 위축", 0], ["키오스크 소외", 1], ["인터넷 접근 차이", 1], ["플랫폼 노동", 2], ["단순 업무 자동화", 2]]}, "local": {"name": "지역 변화", "q": "알맞은 낱말로 보내자.", "bins": [["도시 재생", ""], ["젠트리피케이션", ""]], "cards": [["빈집을 공유 공간으로", 0], ["마을 미술 프로젝트", 0], ["임대료 급등", 1], ["원주민 상인이 떠남", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

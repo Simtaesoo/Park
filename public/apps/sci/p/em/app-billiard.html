@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿨롱 당구장 · 전기력</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.qb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 6px;pointer-events:none}
+.qb[hidden]{display:none!important}
+.qb button{pointer-events:auto;font:inherit;font-weight:900;font-size:15px;min-height:52px;min-width:70px;padding:3px 10px;border-radius:14px;border:3px solid #2a1606;background:#f4e8d0;color:#2a1606;cursor:pointer;box-shadow:0 4px 0 #2a1606}
+.qb button small{display:block;font-size:10px;font-weight:700}
+.qb button[aria-pressed="true"].p{background:#ff7a6a;color:#fff}
+.qb button[aria-pressed="true"].n{background:#5aa8ff;color:#fff}
+.qb button[aria-pressed="true"].m{background:#ffd23f}
+.qb button.shot{background:linear-gradient(#9af0a0,#2fae6a);min-width:110px}
+.qb button:disabled{opacity:.4}
+.qb button:focus-visible{outline:3px solid #5ae0ff;outline-offset:2px}
+@media (max-width:520px){.qb button{min-width:56px;font-size:13px;padding:2px 6px}.qb button.shot{min-width:84px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리02-01] 전하와 전기력(쿨롱 법칙) — 전기와 자기 1차시 게임 '쿨롱 당구장'(2026-11-07).
+     착안: 당구·미니골프의 '쳐서 넣기'와 휘는 공 퍼즐에서 원리만 얻음 — 인물·그림·판은 모두 새로 만듦.
+     과학 규칙(슬라이드 1차시): F = k q₁q₂ / r², k = 9.0 × 10⁹ N·m²/C². 같은 종류 전하는 밀고(척력) 다른 종류는 끌어당김(인력).
+       공(퍽) 질량 20 g, 전하 ±1 μC(또는 ±2 μC), 고정 전하 ±1~3 μC → 10 cm 에서 1 μC 끼리 F = 9×10⁹ × 10⁻¹² ÷ 0.01 = 0.9 N.
+       거리 2배 → 힘 1/4(역제곱), 전하량 2배 → 힘 2배(곱에 비례). 퍽이 받는 힘의 화살표를 그린다(여러 전하의 힘은 벡터로 더함).
+       고정 전하도 같은 크기의 반대 방향 힘을 받지만(작용 반작용) 바닥에 박혀 있어 움직이지 않는다.
+     값: 당구대 2.0 m × 1.1 m, 바닥 마찰로 0.25 m/s² 감속, 쿠션 반발 0.8.
+     모형 한계: 실제로 이 정도 전하를 공기 중 물체에 오래 띠게 하기는 어렵고(방전), 퍽과 고정 전하를 점전하로 보았다. 전기장 세기는 계산하지 않는다(정성적으로만 — 전자기와 양자에서 다룸). -->
+<script>
+const K = 9e9, MU = 1e-6, M = .02, TW = 2.0, TH = 1.1, PR = .028, POST = .035, FR = .25, EC = .8;
+const STAGES = [
+  {n: '첫 큐', tip: '구멍 옆 (−) 전하가 (+) 공을 끌어당겨요. 곧게 쳐도 휘어 들어가요!', start: [.35, .55], target: 2, pegs: [[1.62, .78, -2]], shots: 3},
+  {n: '돌아가기', tip: '가운데 벽을 넘을 수 없어요. 위쪽 (−) 전하에 끌려 휘어 돌아가게!', start: [.35, .3], target: 2, pegs: [[1.0, .95, -3]], walls: [[.95, 0, 1.05, .62]], shots: 4},
+  {n: '밀어내기 범퍼', tip: '이번엔 (+) 전하들이에요. 공도 (+)로 하면 밀어내고, (−)로 바꾸면 끌어당겨요. 어느 쪽이 좋을까?', start: [.3, .85], target: 2, pegs: [[1.05, .55, 3], [1.5, .3, 2]], shots: 4},
+  {n: '두 전하 사이', tip: '(+)와 (−) 사이를 지나면 두 힘이 더해져요. 힘 화살표를 보며 쳐요.', start: [.3, .55], target: 2, pegs: [[1.0, .78, 2], [1.0, .32, -2]], shots: 4},
+  {n: '역제곱의 세계', tip: '가까이 지나갈수록 휘는 정도가 확 커져요 — 거리 2배면 힘은 1/4!', start: [.3, .25], target: 3, pegs: [[.95, .55, -3], [1.45, .85, 3]], walls: [[.45, .4, .55, 1.1]], shots: 4},
+  {n: '전하량 선택', tip: '공의 전하를 1 μC 이나 2 μC 로 고를 수 있어요. 2배면 힘도 2배!', start: [.25, .55], target: 2, pegs: [[.8, .2, 3], [1.35, .85, -3], [1.35, .25, 2]], walls: [[1.1, .45, 1.6, .55]], shots: 4, big: true}];
+const POCK = [[0, 0], [TW / 2, -.01], [TW, 0], [TW, TH], [TW / 2, TH + .01], [0, TH]];
+const MODES = {std: {pred: 1.2, shotsAdd: 0}, calc: {pred: 0, shotsAdd: 1}, trick: {pred: .35, shotsAdd: -2}};
+const app = AppKit({
+  id: 'billiard', title: '쿨롱 당구장', unit: '고2 · 물리학 · 전기와 자기 · 1차시', back: '../../index.html', sim: 'sim.html#coulomb', theme: 'chalk', immersive: true, dark: true,
+  intro: {person: {outfit: 'vest', color: '#2a2a3a', shirt: '#fff', skin: '#e8b48a', hair: '#e8e0d0', hairStyle: 'short', hat: 'fedora', hatColor: '#2a1a12', face: 'wink', pose: 'wave', tie: '#c0302a'}, say: ['어서 오게, 여기는 전하 당구장. 나는 사장 쿨롱 할아버지라네.', '이곳 공은 전하를 띠고 있지. 바닥의 놋쇠 기둥도 전하를 띠어서 공을 밀거나 끌어당긴다네.', '힘은 전하량의 곱에 비례하고 거리의 제곱에 반비례 — 이걸 알면 휘는 공으로 구멍에 쏙!'], symbols: ['F=kq₁q₂/r²', '+', '−', 'μC', '🎱', '1/r²']},
+  modes: [{key: 'std', icon: '🎱', name: '연습 게임', desc: '휘는 길 미리 보기'}, {key: 'calc', icon: '🧮', name: '계산 당구', desc: '미리 보기 없이, 힘 숫자로'}, {key: 'trick', icon: '🌀', name: '트릭 샷', desc: '짧은 미리 보기 · 기회 적음'}],
+  lead: '공과 바닥 기둥은 모두 전하를 띠어요. <b>같은 종류는 밀고, 다른 종류는 끌어당겨요.</b> 힘의 크기 <b>F = k q₁q₂ / r²</b> — 가까울수록 확 세져요. 공의 전하(+/−)를 고르고, 공을 끌어 당겼다 놓아 <b>금빛 목표 구멍</b>에 넣어요!',
+  howto: ['공의 전하 (+)·(−)를 골라요. 6판부터는 1 μC·2 μC 도 골라요.', '공에서 반대쪽으로 끌었다 놓으면 쳐요(멀리 끌수록 세게). 키보드: ←→ 방향, ↑↓ 세기, 스페이스 치기.', '노란 화살표 = 공이 받는 전기력(모든 기둥의 힘을 더한 것).', '금빛 구멍에만 넣어야 해요. 다른 구멍에 빠지면 기회 하나를 잃어요.'],
+  recap: '<b>쿨롱 법칙</b>: F = k q₁q₂ / r² (k = 9.0 × 10⁹ N·m²/C²). 같은 종류의 전하 사이에는 척력, 다른 종류 사이에는 인력. 전하량의 <b>곱에 비례</b>, 거리의 <b>제곱에 반비례</b>(거리 2배 → 1/4). 두 전하는 크기가 같고 방향이 반대인 힘을 주고받아요(작용 반작용). 여러 전하가 주는 힘은 <b>벡터로 더해요</b>.',
+  startLabel: '큐 잡기', options: []
+});
+const {S, sfx} = app;
+const BOSS = {}; ['happy', 'wow', 'worry', 'focus', 'wink'].forEach(f => BOSS[f] = Person.img(Person.svg({outfit: 'vest', color: '#2a2a3a', shirt: '#fff', skin: '#e8b48a', hair: '#e8e0d0', hairStyle: 'short', hat: 'fedora', hatColor: '#2a1a12', face: f, pose: f === 'wow' ? 'cheer' : 'point', tie: '#c0302a', size: 120})));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'wink', si = -1, St = null, ball = null, sign = 1, mag = 1, aim = 0, pow = 1.6, shots = 0, score = 0, cleared = 0, drag = null, trailP = [], autoPlan = null, aw = 0, totalShots = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 물리 ---------- */
+function force(p, q){ let fx = 0, fy = 0; St.pegs.forEach(([x, y, Q]) => { const dx = p[0] - x, dy = p[1] - y, r2 = Math.max(dx * dx + dy * dy, (POST + PR) ** 2), r = Math.sqrt(r2), F = K * (q * MU) * (Q * MU) / r2; fx += F * dx / r; fy += F * dy / r; }); return [fx, fy]; }
+function simStep(b, q, dt){ const [fx, fy] = force(b.p, q); b.v[0] += fx / M * dt; b.v[1] += fy / M * dt; const sp = Math.hypot(b.v[0], b.v[1]); if (sp > 1e-6) { const d = Math.min(sp, FR * dt); b.v[0] -= b.v[0] / sp * d; b.v[1] -= b.v[1] / sp * d; } b.p[0] += b.v[0] * dt; b.p[1] += b.v[1] * dt;
+  /* 쿠션 */ if (b.p[0] < PR) { b.p[0] = PR; b.v[0] = Math.abs(b.v[0]) * EC; } if (b.p[0] > TW - PR) { b.p[0] = TW - PR; b.v[0] = -Math.abs(b.v[0]) * EC; } if (b.p[1] < PR) { b.p[1] = PR; b.v[1] = Math.abs(b.v[1]) * EC; } if (b.p[1] > TH - PR) { b.p[1] = TH - PR; b.v[1] = -Math.abs(b.v[1]) * EC; }
+  /* 기둥 */ St.pegs.forEach(([x, y]) => { const dx = b.p[0] - x, dy = b.p[1] - y, d = Math.hypot(dx, dy), rr = POST + PR; if (d < rr) { const nx = dx / d, ny = dy / d, vn = b.v[0] * nx + b.v[1] * ny; b.p[0] = x + nx * rr; b.p[1] = y + ny * rr; if (vn < 0) { b.v[0] -= 1.8 * vn * nx; b.v[1] -= 1.8 * vn * ny; } } });
+  /* 벽 */ (St.walls || []).forEach(([x0, y0, x1, y1]) => { const cx = Math.max(x0, Math.min(x1, b.p[0])), cy = Math.max(y0, Math.min(y1, b.p[1])), dx = b.p[0] - cx, dy = b.p[1] - cy, d = Math.hypot(dx, dy); if (d < PR && d > 1e-9) { const nx = dx / d, ny = dy / d, vn = b.v[0] * nx + b.v[1] * ny; b.p[0] = cx + nx * PR; b.p[1] = cy + ny * PR; if (vn < 0) { b.v[0] -= (1 + EC) * vn * nx; b.v[1] -= (1 + EC) * vn * ny; } } });
+  for (let i = 0; i < POCK.length; i++) if (Math.hypot(b.p[0] - POCK[i][0], b.p[1] - POCK[i][1]) < .07) return i; return -1; }
+function simulate(p0, ang, pw, q, tmax){ const b = {p: p0.slice(), v: [Math.cos(ang) * pw, Math.sin(ang) * pw]}, pts = [b.p.slice()]; const dt = 1 / 400; for (let t = 0; t < tmax; t += dt) { const k = simStep(b, q, dt); if ((t * 400 | 0) % 8 === 0) pts.push(b.p.slice()); if (k >= 0) return {pocket: k, pts}; if (Math.hypot(b.v[0], b.v[1]) < .02) break; } return {pocket: -1, pts}; }
+/* ---------- 흐름 ---------- */
+const qb = app.el('div', {class: 'qb', hidden: ''}); app.stage.appendChild(qb); qb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderQB(){ qb.hidden = false; qb.innerHTML = `<button type="button" class="p" data-s="1" aria-pressed="${sign > 0}">(+)<small>공 전하</small></button><button type="button" class="n" data-s="-1" aria-pressed="${sign < 0}">(−)<small>공 전하</small></button>` + (St.big ? `<button type="button" class="m" data-m="1" aria-pressed="${mag === 1}">1 μC</button><button type="button" class="m" data-m="2" aria-pressed="${mag === 2}">2 μC</button>` : '') + `<button type="button" class="shot" id="shot" ${phase === 'aim' ? '' : 'disabled'}>🎱 치기<small>스페이스</small></button>`;
+  qb.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (phase !== 'aim') return; sign = +b.dataset.s; sfx.click(); renderQB(); }); qb.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (phase !== 'aim') return; mag = +b.dataset.m; sfx.click(); renderQB(); }); qb.querySelector('#shot').onclick = shoot; }
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; si = -1; score = 0; cleared = 0; totalShots = 0;
+  app.panel('쿨롱 수첩', '<p>F = k q₁q₂ / r², k = 9.0×10⁹</p><p>1 μC 끼리 10 cm → 0.9 N, 20 cm → 0.23 N</p><p>같은 종류 → 척력, 다른 종류 → 인력</p><p>공 20 g · 바닥 감속 0.25 m/s²</p>'); nextStage(); };
+function nextStage(){ si++; if (si >= STAGES.length) return finish(); St = STAGES[si]; shots = Math.max(1, St.shots + P.shotsAdd); sign = 1; mag = 1; resetBall(); phase = 'aim'; app.setLevel(si, STAGES.length); renderQB(); autoPlan = null; talk(`🎱 ${si + 1}판 「${St.n}」 — ${St.tip}`, 'focus', 6); }
+function resetBall(){ ball = {p: St.start.slice(), v: [0, 0]}; const tg = POCK[St.target]; aim = Math.atan2(tg[1] - St.start[1], tg[0] - St.start[0]); pow = 1.6; trailP = []; }
+function finish(){ if (phase === 'over') return; phase = 'over'; qb.hidden = true; const st = cleared === STAGES.length && totalShots <= STAGES.length + 2 ? 3 : cleared >= STAGES.length - 1 ? 2 : 1;
+  app.finish({stars: st, title: cleared === STAGES.length ? '전하 당구 명인 🎱' : '오늘 게임 끝', summary: `넣은 판 ${cleared}/${STAGES.length} · 친 횟수 ${totalShots} · 점수 ${score}<br>과학 한 줄: <b>F = k q₁q₂ / r²</b> — 같은 종류는 척력, 다른 종류는 인력. 가까울수록(거리의 제곱에 반비례), 전하량이 클수록(곱에 비례) 공이 크게 휘었어요.`, best: score + '점', bestValue: score}); }
+function shoot(){ if (phase !== 'aim') return; ball.v = [Math.cos(aim) * pow, Math.sin(aim) * pow]; phase = 'roll'; shots--; totalShots++; trailP = []; sfx.pop(); renderQB(); }
+/* ---------- 조작 ---------- */
+function toW(x, y){ const L = lay(S.w, S.h); return [(x - L.ox) / L.sc, (y - L.oy) / L.sc]; }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'aim') return; const r = app.stage.getBoundingClientRect(); drag = toW(e.clientX - r.left, e.clientY - r.top); });
+app.stage.addEventListener('pointermove', e => { if (!drag || phase !== 'aim') return; const r = app.stage.getBoundingClientRect(), w = toW(e.clientX - r.left, e.clientY - r.top), dx = ball.p[0] - w[0], dy = ball.p[1] - w[1], d = Math.hypot(dx, dy); if (d > .02) { drag.moved = true; aim = Math.atan2(dy, dx); pow = Math.max(.3, Math.min(3, d * 5)); } });
+addEventListener('pointerup', () => { const was = drag; drag = null; if (was && was.moved && phase === 'aim') shoot(); });
+addEventListener('keydown', e => { if (phase !== 'aim') return; if (e.key === 'ArrowLeft') aim -= .03; if (e.key === 'ArrowRight') aim += .03; if (e.key === 'ArrowUp') pow = Math.min(3, pow + .1); if (e.key === 'ArrowDown') pow = Math.max(.3, pow - .1); if (e.code === 'Space') { e.preventDefault(); shoot(); } });
+/* ---------- 진행 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt);
+  if (phase !== 'roll') return; const n = Math.ceil(dt * 400); for (let i = 0; i < n; i++) { const k = simStep(ball, sign * mag, dt / n); if (i % 3 === 0) { trailP.push(ball.p.slice()); if (trailP.length > 160) trailP.shift(); } if (k >= 0) return pocketed(k); }
+  if (Math.hypot(ball.v[0], ball.v[1]) < .02) { phase = 'aim'; if (shots <= 0) return fail(); talk(`공이 멈췄어요. 남은 기회 ${shots}번 — 이 자리에서 다시 쳐요.`, 'focus', 3); renderQB(); } };
+function pocketed(k){ if (k === St.target) { phase = 'win'; cleared++; const pts = 100 + shots * 40 + (mode === 'trick' ? 50 : 0); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(16); talk(`✨ 쏙! 공(${sign > 0 ? '+' : '−'}${mag} μC)이 기둥들의 전기력으로 휘어 들어갔어요.`, 'wow', 4); qb.hidden = true; setTimeout(nextStage, auto ? 900 : 3600); }
+  else { sfx.bad(); phase = 'aim'; if (shots <= 0) return fail(); talk(`다른 구멍에 빠졌어요! 기회 하나 잃음 — 남은 ${shots}번. 공을 처음 자리로.`, 'worry', 3.5); resetBall(); renderQB(); } }
+function fail(){ phase = 'win'; qb.hidden = true; sfx.bad(); talk('기회를 다 썼어요. 다음 판으로! (힘 화살표가 어느 쪽인지 다시 생각해 봐요)', 'worry', 4); setTimeout(nextStage, auto ? 900 : 3600); }
+/* ---------- 자동(시범·시험): 각도·세기·부호를 시뮬로 찾음 ---------- */
+function plan(){ const tg = St.target, signs = [1, -1], mags = St.big ? [1, 2] : [1]; for (const pw of [1.2, 1.6, 2, 2.4, 2.8]) for (const sg of signs) for (const mg of mags) for (let a = 0; a < 360; a += 1.5) { const ang = a * Math.PI / 180, r = simulate(ball.p, ang, pw, sg * mg, 7); if (r.pocket === tg) return {ang, pw, sg, mg}; } return null; }
+function autoStep(dt){ if (phase !== 'aim' || (aw += dt) < .8) return; aw = 0; if (!autoPlan) autoPlan = plan() || {ang: aim, pw: 2, sg: 1, mg: 1}; sign = autoPlan.sg; mag = autoPlan.mg; aim = autoPlan.ang; pow = autoPlan.pw; renderQB(); autoPlan = null; setTimeout(() => { if (phase === 'aim') shoot(); }, 500); aw = -1; }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({si, phase, shots, cleared, p: ball && ball.p.map(x => +x.toFixed(2))});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function lay(W, H){ const nar = W < 720, top = nar ? 150 : 96, bot = 80, rail = .09, sc = Math.min((W - 20) / (TW + rail * 2), (H - top - bot) / (TH + rail * 2)); return {nar, sc, rail, ox: (W - TW * sc) / 2, oy: top + ((H - top - bot) - TH * sc) / 2}; }
+app.draw = (g, W, H) => { const lamp = g.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .45, Math.max(W, H) * .8); lamp.addColorStop(0, '#3a2a1e'); lamp.addColorStop(1, '#0c0806'); g.fillStyle = lamp; g.fillRect(0, 0, W, H); if (!St) return; const L = lay(W, H), {sc, ox, oy} = L, X = x => ox + x * sc, Y = y => oy + y * sc;
+  /* 테이블 */ g.fillStyle = '#5a3418'; rr(g, X(-L.rail), Y(-L.rail), (TW + L.rail * 2) * sc, (TH + L.rail * 2) * sc, 14); g.fill(); g.fillStyle = '#7a4a24'; rr(g, X(-L.rail * .6), Y(-L.rail * .6), (TW + L.rail * 1.2) * sc, (TH + L.rail * 1.2) * sc, 10); g.fill();
+  const felt = g.createRadialGradient(X(TW / 2), Y(TH / 2), 10, X(TW / 2), Y(TH / 2), TW * sc * .7); felt.addColorStop(0, '#1f8a8a'); felt.addColorStop(1, '#0e5a5e'); g.fillStyle = felt; g.fillRect(X(0), Y(0), TW * sc, TH * sc);
+  g.fillStyle = '#f4e8d0'; [.25, .5, .75].forEach(a => { g.beginPath(); g.arc(X(TW * a), Y(-L.rail * .3), 3, 0, 7); g.fill(); g.beginPath(); g.arc(X(TW * a), Y(TH + L.rail * .3), 3, 0, 7); g.fill(); });
+  POCK.forEach(([x, y], i) => { const tg = i === St.target; g.fillStyle = '#050403'; g.beginPath(); g.arc(X(x), Y(y), .06 * sc, 0, 7); g.fill(); if (tg) { g.strokeStyle = `rgba(255,210,63,${.6 + .4 * Math.sin(tt * 5)})`; g.lineWidth = 4; g.beginPath(); g.arc(X(x), Y(y), .075 * sc, 0, 7); g.stroke(); g.fillStyle = '#ffd23f'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('목표', X(x), Y(y) + (y > 0 ? -.1 * sc : .13 * sc)); } });
+  (St.walls || []).forEach(([x0, y0, x1, y1]) => { g.fillStyle = '#7a4a24'; rr(g, X(x0), Y(y0), (x1 - x0) * sc, (y1 - y0) * sc, 4); g.fill(); g.strokeStyle = '#3a2210'; g.lineWidth = 2; g.stroke(); });
+  /* 기둥 */ St.pegs.forEach(([x, y, Q]) => { const c = Q > 0 ? '#ff5a4a' : '#4aa0ff'; const gl = g.createRadialGradient(X(x), Y(y), 2, X(x), Y(y), (POST + .05 * Math.abs(Q)) * sc); gl.addColorStop(0, c + 'aa'); gl.addColorStop(1, c + '00'); g.fillStyle = gl; g.beginPath(); g.arc(X(x), Y(y), (POST + .05 * Math.abs(Q)) * sc, 0, 7); g.fill(); g.fillStyle = '#c8a050'; g.beginPath(); g.arc(X(x), Y(y), POST * sc, 0, 7); g.fill(); g.strokeStyle = '#5a4010'; g.lineWidth = 2; g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(y), POST * sc * .7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${Math.max(10, POST * sc * .9)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Q > 0 ? '+' : '−', X(x), Y(y)); g.textBaseline = 'alphabetic'; g.font = '800 11px sans-serif'; g.fillStyle = '#ffe9c8'; g.fillText(`${Q > 0 ? '+' : '−'}${Math.abs(Q)} μC`, X(x), Y(y) + POST * sc + 13); });
+  /* 미리 보기 */ if (phase === 'aim' && P.pred > 0) { const r = simulate(ball.p, aim, pow, sign * mag, P.pred); g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([4, 6]); g.lineWidth = 2; g.beginPath(); r.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); g.setLineDash([]); }
+  if (phase === 'aim') { const cx = X(ball.p[0]), cy = Y(ball.p[1]), l = 30 + pow * 40; g.strokeStyle = '#d8b070'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - Math.cos(aim) * (18 + pow * 14), cy - Math.sin(aim) * (18 + pow * 14)); g.lineTo(cx - Math.cos(aim) * (18 + pow * 14 + 160), cy - Math.sin(aim) * (18 + pow * 14 + 160)); g.stroke(); g.strokeStyle = '#2a1606'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx - Math.cos(aim) * (18 + pow * 14 + 120), cy - Math.sin(aim) * (18 + pow * 14 + 120)); g.lineTo(cx - Math.cos(aim) * (18 + pow * 14 + 160), cy - Math.sin(aim) * (18 + pow * 14 + 160)); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(`${pow.toFixed(1)} m/s`, cx, cy - 22); }
+  /* 자취 */ g.fillStyle = sign > 0 ? 'rgba(255,140,120,.5)' : 'rgba(120,180,255,.5)'; trailP.forEach((p, i) => { if (i % 2) return; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 2, 0, 7); g.fill(); });
+  /* 공 */ const bx = X(ball.p[0]), by = Y(ball.p[1]), br = PR * sc; const bg = g.createRadialGradient(bx - br * .4, by - br * .4, 1, bx, by, br); bg.addColorStop(0, '#fff'); bg.addColorStop(1, sign > 0 ? '#e2402a' : '#2a70d8'); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(bx + 3, by + 4, br, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${Math.max(9, br * 1.1)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sign > 0 ? '+' : '−', bx, by); g.textBaseline = 'alphabetic';
+  /* 힘 화살표 */ const [fx, fy] = force(ball.p, sign * mag), F = Math.hypot(fx, fy); if (F > .005) { const l = Math.min(90, 18 + Math.sqrt(F) * 55), ux = fx / F, uy = fy / F; g.strokeStyle = '#ffd23f'; g.fillStyle = '#ffd23f'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + ux * l, by + uy * l); g.stroke(); g.beginPath(); g.moveTo(bx + ux * (l + 9), by + uy * (l + 9)); g.lineTo(bx + ux * l - uy * 6, by + uy * l + ux * 6); g.lineTo(bx + ux * l + uy * 6, by + uy * l - ux * 6); g.closePath(); g.fill(); g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText(`F ${F.toFixed(2)} N`, bx + ux * l + 8, by + uy * l - 6); }
+  hud(g, W, H, L); };
+function hud(g, W, H, L){ const nar = L.nar; let near = null, nd = 9; St.pegs.forEach(pg => { const d = Math.hypot(ball.p[0] - pg[0], ball.p[1] - pg[1]); if (d < nd) { nd = d; near = pg; } });
+  const bw = nar ? W - 16 : 360, bx = 8, by = 8; g.fillStyle = 'rgba(244,232,208,.95)'; rr(g, bx, by, bw, nar ? 52 : 70, 12); g.fill(); g.strokeStyle = '#2a1606'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1606'; g.font = `800 ${nar ? 11.5 : 12.5}px sans-serif`; g.textAlign = 'left';
+  g.fillText(`🎱 남은 기회 ${shots} · 공 ${sign > 0 ? '+' : '−'}${mag} μC · 점수 ${score}`, bx + 10, by + 20); if (near) { const Fn = K * mag * MU * Math.abs(near[2]) * MU / Math.max(nd * nd, (POST + PR) ** 2); g.fillText(`가장 가까운 기둥 ${near[2] > 0 ? '+' : '−'}${Math.abs(near[2])} μC · r = ${(nd * 100).toFixed(0)} cm → ${Fn.toFixed(2)} N ${near[2] * sign > 0 ? '(척력)' : '(인력)'}`, bx + 10, by + 40); }
+  if (!nar && mode === 'calc') { g.font = '700 11px sans-serif'; g.fillText('🧮 F = 9×10⁹ × q₁q₂ ÷ r² (미리 보기 없음)', bx + 10, by + 60); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 66 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, nar ? 4 : 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,232,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1606'; g.lineWidth = 2; g.stroke(); const fi = BOSS[face] || BOSS.wink; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1606'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0c0806'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f8a8a'; g.fillRect(W * .1, H * .25, W * .8, H * .5); const cx = W / 2, cy = H / 2; g.fillStyle = '#4aa0ff'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); const a = tm * 1.4, r = 90 + 30 * Math.sin(tm * .7); g.fillStyle = '#e2402a'; g.beginPath(); g.arc(cx + Math.cos(a) * r * 1.6, cy + Math.sin(a) * r * .8, 9, 0, 7); g.fill(); };
+app.demo = [
+  {say: '공의 전하를 고르고, 공을 <b>뒤로 끌었다 놓으면</b> 쳐요. 흰 점선 = 휘어 가는 길 미리 보기!', wait: 4000},
+  {say: '노란 화살표가 공이 받는 <b>전기력</b>. (−) 기둥 쪽으로 끌려 휘어요(다른 종류 → 인력).', until: () => si >= 1, wait: 600},
+  {say: '가까이 지날수록 화살표가 확 길어지죠? <b>거리의 제곱에 반비례</b>해서예요.', wait: 3500},
+  {say: '이제 직접! 같은 종류는 밀고 다른 종류는 끌어당겨요.', wait: 2000}];
+</script>
+</body>
+</html>

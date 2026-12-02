@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우주 정거장 유영 탈출 · 운동량 보존</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ib{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 6px;pointer-events:none}
+.ib[hidden]{display:none!important}
+.ib button{pointer-events:auto;font:inherit;font-weight:800;font-size:13px;min-height:54px;min-width:74px;padding:3px 8px;border-radius:12px;border:2px solid #9ad8ff;background:rgba(10,24,44,.86);color:#e8f6ff;cursor:pointer;line-height:1.15}
+.ib button b{display:block;font-size:17px}
+.ib button[aria-pressed="true"]{background:#9ad8ff;color:#08182c;box-shadow:0 0 14px rgba(154,216,255,.8)}
+.ib button:disabled{opacity:.35}
+.ib button.throw{background:linear-gradient(#ffcf5a,#ff8a3c);color:#2a1206;border-color:#fff2c8;min-width:104px;font-size:15px}
+.ib button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (max-width:520px){.ib button{min-width:62px;font-size:11.5px;padding:2px 5px}.ib button.throw{min-width:84px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리01-04] 운동량 보존과 충돌 — 4차시 게임 '우주 정거장 유영 탈출'(2026-11-07).
+     착안: 무중력 유영 퍼즐·액션 게임(관성으로 떠다니며 반동으로만 움직이기)에서 원리만 얻음 — 인물·그림·단계는 모두 새로 만듦.
+     과학 규칙(슬라이드 4차시): 외부 힘이 없으면 계의 전체 운동량이 보존된다.
+       던지기: 우주인(우주복 포함 100 kg + 들고 있는 물건) 이 물건 m 을 자기에 대해 8 m/s 로 던지면
+         (M + m)v = M v' + m w, w = v + 8 m/s × (던진 방향) → v' = v − m × 8 ÷ M × (던진 방향). 반대 방향으로 밀려난다(작용 반작용과 같은 결과).
+         예: 정지한 110 kg 이 10 kg 공구 상자를 8 m/s 로 던지면 0 = 100 v' + 10 × 8 → v' = −0.8 m/s.
+       잡기(완전 비탄성 충돌): 떠다니는 동료나 되튀어 온 물건과 닿으면 붙잡아 한 덩어리 → v' = (M v + m u) ÷ (M + m). 운동 에너지는 줄지만 운동량은 보존.
+       벽에 부딪히면 반발 계수 e = 0.5 로 튕긴다(벽 방향 속도 성분만 −e 배) — 벽은 계 바깥이라 이때는 운동량이 바뀐다.
+     값: 국제 우주 정거장 모듈 지름 약 4 m(게임 방은 넓게 그림), 선외 우주복 무게 약 120 kg — 게임은 우주인+우주복 100 kg 으로 단순화.
+     모형 한계: 회전(물건을 던질 때 몸이 도는 효과)과 손잡이·벽을 밀어 움직이는 방법은 뺐다. 던지는 속력은 늘 8 m/s 로 정했다. 실제 우주인은 안전줄과 추진 장치(SAFER)를 쓴다. 정거장은 실제로 지구 둘레를 자유 낙하하며 돌고 있어서 안이 무중력처럼 보인다. -->
+<script>
+const BODY = 100, U = 8, RW = 20, RH = 12, RAD = .75, E = .5;
+const ITEMS = {wrench: {n: '렌치', m: 2, ic: '🔧'}, light: {n: '손전등', m: 4, ic: '🔦'}, box: {n: '공구 상자', m: 10, ic: '🧰'}, tank: {n: '빈 산소통', m: 16, ic: '🛢'}};
+const STAGES = [
+  {n: '첫 유영', say: '정거장 전원이 나갔어요! 오른쪽 탈출구까지 가야 해요. 공구 상자를 반대쪽(왼쪽)으로 던지면 내가 오른쪽으로 밀려나요.', p: [3, 6], v: [0, 0], hatch: [20, 6], inv: {box: 1, wrench: 2}, walls: []},
+  {n: '위쪽 해치', say: '탈출구가 천장에 있어요. 아래로 던지면 위로 올라가요 — 비스듬히 던지면 두 방향이 함께 바뀌어요.', p: [3, 2.5], v: [0, 0], hatch: [15, 12], inv: {box: 1, light: 1, wrench: 2}, walls: []},
+  {n: '화물 사이로', say: '가운데 화물 더미를 피해야 해요. 벽에 세게 부딪히면 반발 계수 0.5 로 튕겨 나와요.', p: [3, 10], v: [0, 0], hatch: [20, 2.5], inv: {box: 1, light: 2, wrench: 2}, walls: [[8, 3.5, 4, 6]]},
+  {n: '동료 구조', say: '동료 민준 씨(80 kg)가 떠내려가고 있어요! 닿으면 꽉 붙잡아요 — 한 덩어리가 되니 속도가 (M v + m u) ÷ (M + m) 로 바뀌어요.', p: [3, 3], v: [0, 0], hatch: [20, 9], inv: {tank: 1, box: 1, light: 1, wrench: 2}, walls: [], mate: {p: [11, 9], v: [.15, -.3]}},
+  {n: '브레이크', say: '빠르게 탈출구 쪽으로 떠가고 있어요! 이대로 부딪히면 위험해요 — 가는 쪽으로 물건을 던지면 느려져요.', p: [3, 6], v: [1.7, 0], hatch: [20, 6], inv: {box: 1, light: 1, wrench: 2}, walls: []}];
+const MODES = {std: {vmax: 1.0, pred: true, o2: 100}, dock: {vmax: .45, pred: true, o2: 110}, calc: {vmax: 1.0, pred: false, o2: 110}};
+const app = AppKit({
+  id: 'spacewalk', title: '우주 정거장 유영 탈출', unit: '고2 · 물리학 · 힘과 운동 · 4차시', back: '../../index.html', sim: 'sim.html#momentum', theme: 'cosmos', immersive: true, dark: true,
+  intro: {person: {outfit: 'space', color: '#eef2f6', skin: '#e8b48a', hair: '#2a1a12', hairStyle: 'bun', hat: 'space', face: 'happy', pose: 'wave'}, say: ['나는 우주인 서윤. 정거장에 전원이 나가 추진기가 멈췄어!', '무중력에서는 밀 곳이 없어. 들고 있는 물건을 던지면 그 반대쪽으로 밀려나지 — 운동량 보존이야.', '산소가 떨어지기 전에 탈출구까지! 너무 빨리 들이받으면 튕겨 나와.'], symbols: ['p=mv', 'Σp', '🧑‍🚀', '🧰', '🔧', '🛰']},
+  modes: [{key: 'std', icon: '🧑‍🚀', name: '유영 탈출', desc: '5단계 · 예상 속도 화살표'}, {key: 'dock', icon: '🎯', name: '살살 도킹', desc: '탈출구에 0.45 m/s 이하로'}, {key: 'calc', icon: '🧮', name: '계산 유영', desc: '예상 화살표 없이 숫자로'}],
+  lead: '무중력에서 떠 있는 우주인은 <b>들고 있는 물건을 던져서만</b> 움직일 수 있어요. 던지기 전과 뒤의 <b>운동량 합이 같아서</b>(Σp 보존) 무거운 물건을 던질수록 더 빨리 반대로 밀려나요. 떠도는 동료를 붙잡으면 한 덩어리가 되어 속도가 바뀌어요!',
+  howto: ['아래에서 던질 물건을 골라요(1·2·3·4 키).', '화면을 누르거나 끌어 <b>던질 방향</b>을 정해요 — 점선 화살표가 던진 뒤 내 속도예요.', '🫳 던지기(스페이스)! 물건은 8 m/s 로 날아가고 나는 반대쪽으로 밀려나요.', '탈출구에 들어갈 때 속력이 너무 크면(표준 1.0 m/s 초과) 튕겨 나와요. 가는 쪽으로 던지면 느려져요.'],
+  recap: '<b>운동량 보존</b>: 외부 힘이 없으면 계의 운동량 합이 일정해요. 던지기 전 (M + m)v = 던진 뒤 Mv′ + mw. 정지 상태에서는 0 = Mv′ + mw → 내 속도는 물건과 <b>반대 방향</b>, 크기는 <b>m/M 배</b>. 붙잡기(완전 비탄성 충돌): <b>v′ = (Mv + mu)/(M + m)</b> — 운동량은 보존되지만 운동 에너지는 줄어요. 벽(계 밖)에 부딪히면 반발 계수 e 만큼 튕겨요.',
+  startLabel: '에어록 열기', options: []
+});
+const {S, sfx} = app;
+const SEO = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => SEO[f] = Person.img(Person.svg({outfit: 'space', color: '#eef2f6', skin: '#e8b48a', hair: '#2a1a12', hairStyle: 'bun', hat: 'space', face: f, pose: f === 'wow' ? 'cheer' : f === 'focus' ? 'point' : 'stand', size: 120})));
+const ME = Person.img(Person.svg({outfit: 'space', color: '#eef2f6', skin: '#e8b48a', hair: '#2a1a12', hairStyle: 'bun', hat: 'space', face: 'focus', pose: 'cheer', size: 120}));
+const MATE = {}; ['worry', 'happy'].forEach(f => MATE[f] = Person.img(Person.svg({outfit: 'space', color: '#ffe0b8', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'space', face: f, pose: f === 'happy' ? 'wave' : 'cheer', size: 120})));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', si = -1, St = null, me = null, mate = null, flying = [], inv = {}, sel = null, aim = [1, 0], o2 = 100, score = 0, clear = 0, bumps = 0, throws = 0, cool = 0, trail = [], hatchMsg = 0, spin = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const mass = () => BODY + Object.keys(inv).reduce((a, k) => a + ITEMS[k].m * inv[k], 0) + (me && me.mate ? 80 : 0);
+const len = v => Math.hypot(v[0], v[1]);
+/* ---------- 흐름 ---------- */
+const ib = app.el('div', {class: 'ib', hidden: ''}); app.stage.appendChild(ib); ib.addEventListener('pointerdown', e => e.stopPropagation());
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; si = -1; score = 0; clear = 0; bumps = 0; throws = 0; flying = [];
+  app.panel('운동량 장부', `<p><b>p = m v</b> (kg·m/s, 방향 있음)</p><p>던지기: (M + m)v = M v′ + m w</p><p>던지는 속력: 나에 대해 <b>${U} m/s</b></p><p>정지에서: v′ = −(m/M) × w</p><p>붙잡기: v′ = (M v + m u) ÷ (M + m)</p><p>탈출구 허용 속력 ≤ <b>${P.vmax} m/s</b></p>`); nextStage(); };
+function nextStage(){ si++; if (si >= STAGES.length) return finish(); St = STAGES[si]; me = {p: St.p.slice(), v: St.v.slice(), mate: false}; inv = Object.assign({}, St.inv); sel = Object.keys(inv).find(k => inv[k] > 0); mate = St.mate ? {p: St.mate.p.slice(), v: St.mate.v.slice()} : null; flying = []; trail = []; o2 = P.o2; aim = [St.hatch[0] - me.p[0] < 0 ? 1 : -1, 0];
+  aim = [-(St.hatch[0] - me.p[0]), -(St.hatch[1] - me.p[1])]; const l = len(aim); aim = [aim[0] / l, aim[1] / l]; phase = 'play'; app.setLevel(si, STAGES.length); renderInv(); talk(`🛰 ${si + 1}단계 「${St.n}」 — ${St.say}`, 'focus', 6.5); }
+function finish(){ if (phase === 'over') return; phase = 'over'; ib.hidden = true; const st = clear === STAGES.length && bumps <= 1 ? 3 : clear >= 3 ? 2 : 1;
+  app.finish({stars: st, title: clear === STAGES.length ? '무사 귀환 🛰' : '구조 요청 완료', summary: `탈출 ${clear}/${STAGES.length} · 던진 횟수 ${throws} · 세게 부딪힘 ${bumps} · 점수 ${score}<br>과학 한 줄: 외부 힘이 없으면 <b>운동량 합은 보존</b>. 무거운 것을 던질수록, 내가 가벼울수록 더 빨리 반대로 밀려나요. 붙잡으면 한 덩어리 — v′ = (Mv + mu)/(M + m).`, best: score + '점', bestValue: score}); }
+function fail(why){ talk(`😵 ${why} 이 단계를 다시 해요.`, 'worry', 4.5); phase = 'wait'; setTimeout(() => { si--; nextStage(); }, auto ? 600 : 2600); }
+/* ---------- 물건 고르기·던지기 ---------- */
+function renderInv(){ ib.hidden = false; ib.innerHTML = Object.keys(ITEMS).filter(k => k in inv).map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${sel === k}" ${inv[k] ? '' : 'disabled'}><b>${ITEMS[k].ic}</b>${ITEMS[k].n} ${ITEMS[k].m}kg ×${inv[k]}</button>`).join('') + '<button type="button" class="throw" id="th">🫳 던지기<br><small>스페이스</small></button>';
+  ib.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sel = b.dataset.k; sfx.click(); renderInv(); }); ib.querySelector('#th').onclick = doThrow; }
+function dv(k, dir){ const M0 = mass(), m = ITEMS[k].m; return [-m * U * dir[0] / (M0 - m), -m * U * dir[1] / (M0 - m)]; }
+function doThrow(){ if (phase !== 'play' || !sel || !inv[sel] || cool > 0) return; const k = sel, m = ITEMS[k].m, M0 = mass(), v0 = me.v.slice(), d = dv(k, aim); me.v = [v0[0] + d[0], v0[1] + d[1]]; inv[k]--; throws++; cool = .5;
+  const w = [v0[0] + U * aim[0], v0[1] + U * aim[1]]; flying.push({k, m, p: [me.p[0] + aim[0] * (RAD + .5), me.p[1] + aim[1] * (RAD + .5)], v: w, rot: 0, life: 9, safe: .6}); sfx.whoosh();
+  const pb = M0 * len(v0), pa = (M0 - m) * len(me.v); talk(`🫳 ${ITEMS[k].n} ${m} kg 던짐! 전: ${M0} kg × ${len(v0).toFixed(2)} m/s → 뒤: 나 ${M0 - m} kg × ${len(me.v).toFixed(2)} m/s + ${ITEMS[k].n} ${m} kg × ${len(w).toFixed(1)} m/s (방향까지 더하면 합은 그대로)`, 'focus', 5);
+  if (!inv[k]) sel = Object.keys(inv).find(q => inv[q] > 0) || null; renderInv(); }
+function setAim(x, y){ const L = lay(S.w, S.h), wx = (x - L.ox) / L.sc, wy = (L.oy - y) / L.sc, dx = wx - me.p[0], dy = wy - me.p[1], l = Math.hypot(dx, dy); if (l > .3) aim = [dx / l, dy / l]; }
+let dragging = false; app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; dragging = true; const r = app.stage.getBoundingClientRect(); setAim(e.clientX - r.left, e.clientY - r.top); }); app.stage.addEventListener('pointermove', e => { if (!dragging) return; const r = app.stage.getBoundingClientRect(); setAim(e.clientX - r.left, e.clientY - r.top); }); addEventListener('pointerup', () => dragging = false);
+addEventListener('keydown', e => { if (phase !== 'play') return; if (e.code === 'Space') { e.preventDefault(); doThrow(); } const ks = Object.keys(ITEMS).filter(k => k in inv), i = +e.key - 1; if (i >= 0 && i < ks.length && inv[ks[i]]) { sel = ks[i]; renderInv(); }
+  const r = {ArrowLeft: -.15, ArrowRight: .15}[e.key]; if (r) { const a = Math.atan2(aim[1], aim[0]) + r; aim = [Math.cos(a), Math.sin(a)]; e.preventDefault(); } });
+/* ---------- 물리 ---------- */
+function wallHit(o, rad, isMe){ let hit = 0; const bounce = (ax, sgn) => { const vn = o.v[ax] * sgn; if (vn > 0) { hit = Math.max(hit, vn); o.v[ax] = -E * o.v[ax]; } };
+  if (o.p[0] < rad) { o.p[0] = rad; bounce(0, -1); } if (o.p[0] > RW - rad) { if (!(isMe && nearHatch(o))) { o.p[0] = RW - rad; bounce(0, 1); } } if (o.p[1] < rad) { o.p[1] = rad; bounce(1, -1); } if (o.p[1] > RH - rad) { if (!(isMe && nearHatch(o))) { o.p[1] = RH - rad; bounce(1, 1); } }
+  (St.walls || []).forEach(([x, y, w, h]) => { const cx = Math.max(x, Math.min(x + w, o.p[0])), cy = Math.max(y, Math.min(y + h, o.p[1])), dx = o.p[0] - cx, dy = o.p[1] - cy, dd = Math.hypot(dx, dy); if (dd < rad && dd > 0) { const nx = dx / dd, ny = dy / dd, vn = o.v[0] * nx + o.v[1] * ny; o.p[0] = cx + nx * rad; o.p[1] = cy + ny * rad; if (vn < 0) { hit = Math.max(hit, -vn); o.v[0] -= (1 + E) * vn * nx; o.v[1] -= (1 + E) * vn * ny; } } });
+  return hit; }
+const nearHatch = o => Math.hypot(o.p[0] - St.hatch[0], o.p[1] - St.hatch[1]) < 1.4;
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } cool -= dt; hatchMsg -= dt; if (phase !== 'play') return; if (auto) autoStep(dt);
+  o2 -= dt; if (o2 <= 0) return fail('산소가 바닥났어요!');
+  me.p[0] += me.v[0] * dt; me.p[1] += me.v[1] * dt; spin += len(me.v) * dt * .3; trail.push(me.p.slice()); if (trail.length > 60) trail.shift();
+  const r = me.mate ? RAD * 1.5 : RAD, h = wallHit(me, r, true); if (h > 1.6) { bumps++; o2 -= 8; sfx.bad(); talk(`쿵! ${h.toFixed(1)} m/s 로 부딪혀 우주복이 흔들렸어요(산소 −8). 벽은 반발 계수 0.5 — 반대로 ${(h * E).toFixed(2)} m/s 로 튕겼어요.`, 'worry', 4); } else if (h > .3) sfx.tick();
+  if (mate && !me.mate) { mate.p[0] += mate.v[0] * dt; mate.p[1] += mate.v[1] * dt; wallHit(mate, RAD, false); if (Math.hypot(mate.p[0] - me.p[0], mate.p[1] - me.p[1]) < RAD * 2) { const M0 = mass(), v0 = me.v.slice(); me.v = [(M0 * v0[0] + 80 * mate.v[0]) / (M0 + 80), (M0 * v0[1] + 80 * mate.v[1]) / (M0 + 80)]; me.mate = true; sfx.ok(); talk(`🤝 민준 씨를 붙잡았어요! (${M0} × ${len(v0).toFixed(2)} 와 80 × ${len(mate.v).toFixed(2)} 를 방향까지 더해) ÷ ${M0 + 80} kg → ${len(me.v).toFixed(2)} m/s. 이제 무거워져서 같은 물건을 던져도 덜 밀려나요.`, 'wow', 6); } }
+  flying.forEach(f => { f.p[0] += f.v[0] * dt; f.p[1] += f.v[1] * dt; f.rot += dt * 6; f.life -= dt; f.safe -= dt; wallHit(f, .3, false); if (f.safe <= 0 && Math.hypot(f.p[0] - me.p[0], f.p[1] - me.p[1]) < RAD + .3) { const M0 = mass(), v0 = me.v.slice(); me.v = [(M0 * v0[0] + f.m * f.v[0]) / (M0 + f.m), (M0 * v0[1] + f.m * f.v[1]) / (M0 + f.m)]; inv[f.k] = (inv[f.k] || 0) + 1; f.life = 0; sfx.pop(); talk(`🫴 튕겨 온 ${ITEMS[f.k].n}을(를) 잡았어요 — 붙잡기도 충돌! 내 속도가 ${len(me.v).toFixed(2)} m/s 로 바뀌었어요.`, 'wow', 4); renderInv(); } }); flying = flying.filter(f => f.life > 0);
+  /* 탈출구 */ if (nearHatch(me)) { if (mate && !me.mate) { if (hatchMsg <= 0) { talk('민준 씨를 두고 갈 수 없어요! 먼저 붙잡아요.', 'worry', 3); hatchMsg = 3; } return; } const sp = len(me.v); if (sp <= P.vmax) { phase = 'clear'; clear++; const pts = 100 + Math.round(o2) + Object.values(inv).reduce((a, b) => a + b, 0) * 15; score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(16); talk(`✅ 탈출구 통과! 들어간 속력 ${sp.toFixed(2)} m/s (허용 ${P.vmax}). 남은 산소 ${Math.round(o2)} · 남은 물건 보너스!`, 'wow', 4); setTimeout(nextStage, auto ? 900 : 3400); }
+    else if (hatchMsg <= 0) { hatchMsg = 2.5; const n = [me.p[0] - St.hatch[0], me.p[1] - St.hatch[1]], l = len(n); const vn = (me.v[0] * n[0] + me.v[1] * n[1]) / l; me.v[0] -= (1 + E) * vn * n[0] / l; me.v[1] -= (1 + E) * vn * n[1] / l; sfx.bad(); bumps++; talk(`🚫 ${sp.toFixed(2)} m/s — 너무 빨라 탈출구 테에 튕겨 나왔어요! (허용 ${P.vmax} m/s) 가는 쪽으로 던져 속력을 줄여요.`, 'worry', 4.5); } } };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if (cool > 0) return; const tg = mate && !me.mate ? [mate.p[0] + mate.v[0] * 3, mate.p[1] + mate.v[1] * 3] : St.hatch.slice(); if (St.walls && St.walls.length && me.p[0] < 12.5 && !(mate && !me.mate)) { tg[0] = 13; tg[1] = 10.7; }
+  const dx = tg[0] - me.p[0], dy = tg[1] - me.p[1], l = Math.hypot(dx, dy), want = Math.min(P.vmax * .7, .25 + l * .08), vd = [dx / l * want, dy / l * want], er = [vd[0] - me.v[0], vd[1] - me.v[1]], el = len(er); if (el < .12) return;
+  let best = null, bestE = el - .05; Object.keys(inv).forEach(k => { if (!inv[k]) return; const dir = [-er[0] / el, -er[1] / el], d = dv(k, dir), ne = len([me.v[0] + d[0] - vd[0], me.v[1] + d[1] - vd[1]]); if (ne < bestE) { bestE = ne; best = [k, dir]; } });
+  if (best) { sel = best[0]; aim = best[1]; doThrow(); cool = .9; } }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({si, p: me && me.p.map(x => +x.toFixed(2)), v: me && me.v.map(x => +x.toFixed(2)), inv, o2: Math.round(o2), phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function lay(W, H){ const nar = W < 720, top = nar ? 150 : 84, bot = 76, sc = Math.min((W - 16) / RW, (H - top - bot) / RH); return {nar, sc, ox: (W - RW * sc) / 2, oy: top + RH * sc + ((H - top - bot) - RH * sc) / 2}; }
+function arrow(g, x, y, dx, dy, col, dash){ const l = Math.hypot(dx, dy); if (l < 3) return; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; if (dash) g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + dy); g.stroke(); g.setLineDash([]); const ux = dx / l, uy = dy / l; g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - ux * 10 - uy * 6, y + dy - uy * 10 + ux * 6); g.lineTo(x + dx - ux * 10 + uy * 6, y + dy - uy * 10 - ux * 6); g.closePath(); g.fill(); }
+function item(g, k, x, y, s, rot){ g.save(); g.translate(x, y); g.rotate(rot); g.lineWidth = 2; g.strokeStyle = '#0a1424';
+  if (k === 'wrench') { g.fillStyle = '#c8d0dc'; g.fillRect(-s * .9, -s * .14, s * 1.5, s * .28); g.strokeRect(-s * .9, -s * .14, s * 1.5, s * .28); g.beginPath(); g.arc(s * .7, 0, s * .32, .7, Math.PI * 2 - .7); g.fill(); g.stroke(); }
+  else if (k === 'light') { g.fillStyle = '#2a2d36'; g.fillRect(-s * .7, -s * .2, s * 1.1, s * .4); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(s * .4, -s * .32); g.lineTo(s * .8, -s * .38); g.lineTo(s * .8, s * .38); g.lineTo(s * .4, s * .32); g.closePath(); g.fill(); g.stroke(); }
+  else if (k === 'box') { g.fillStyle = '#e2543a'; rr(g, -s * .8, -s * .45, s * 1.6, s * .9, 4); g.fill(); g.stroke(); g.fillStyle = '#2a2d36'; g.fillRect(-s * .35, -s * .7, s * .7, s * .25); g.fillStyle = '#ffd23f'; g.fillRect(-s * .1, -s * .1, s * .2, s * .2); }
+  else { g.fillStyle = '#f2f4f8'; rr(g, -s * .35, -s * .9, s * .7, s * 1.8, s * .3); g.fill(); g.stroke(); g.fillStyle = '#2f8fd8'; g.fillRect(-s * .35, -s * .2, s * .7, s * .3); g.fillStyle = '#2a2d36'; g.fillRect(-s * .12, -s * 1.1, s * .24, s * .22); }
+  g.restore(); }
+app.draw = (g, W, H) => { g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H); if (phase === 'idle' || !St) return; const L = lay(W, H), {sc, ox, oy} = L, X = x => ox + x * sc, Y = y => oy - y * sc;
+  /* 창밖 지구 */ g.save(); rr(g, X(0), Y(RH), RW * sc, RH * sc, 18); g.clip(); const bg = g.createLinearGradient(0, Y(RH), 0, Y(0)); bg.addColorStop(0, '#1a2436'); bg.addColorStop(1, '#0e1522'); g.fillStyle = bg; g.fillRect(X(0), Y(RH), RW * sc, RH * sc);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const px = X(.5 + i * 4), py = Y(RH - .5 - j * 4); g.strokeStyle = 'rgba(154,216,255,.16)'; g.lineWidth = 1.5; rr(g, px, py, sc * 3.4, sc * 3.4, 6); g.stroke(); g.fillStyle = 'rgba(154,216,255,.25)'; [[.25, .25], [3.15, .25], [.25, 3.15], [3.15, 3.15]].forEach(([a, c]) => g.fillRect(px + a * sc - 1.5, py + c * sc - 1.5, 3, 3)); g.fillStyle = (i + j + Math.floor(tt * 2)) % 4 ? '#3a5a2a' : '#7aff5a'; g.fillRect(px + sc * 2.6, py + sc * 1.6, 5, 5); g.fillStyle = (i * 2 + j + Math.floor(tt * 1.3)) % 5 ? '#5a2a2a' : '#ff5a5a'; g.fillRect(px + sc * 2.6, py + sc * 1.9, 5, 5); }
+  g.strokeStyle = '#3a4a64'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= RW; x += .5) g.lineTo(X(x), Y(.6) + Math.sin(x * 1.3) * 3); g.stroke(); g.strokeStyle = '#6a3a3a'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= RW; x += .5) g.lineTo(X(x), Y(.9) + Math.sin(x * 1.1 + 1) * 3); g.stroke();
+  for (let i = 0; i < 3; i++) { const wx = X(4 + i * 6), wy = Y(RH - 2.2), wr = sc * 1.05; g.fillStyle = '#000'; g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.clip(); g.fillStyle = '#2f6fd0'; g.beginPath(); g.arc(wx - wr * .2, wy + wr * 2.6, wr * 2.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(wx - wr * .5 + Math.sin(tt * .05 + i) * wr * .3, wy + wr * .62, wr * .5, wr * .1, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(wx + wr * .4, wy - wr * .5, 1.5, 1.5); g.restore(); g.strokeStyle = '#8a96aa'; g.lineWidth = 4; g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.stroke(); }
+  g.strokeStyle = 'rgba(154,216,255,.07)'; g.lineWidth = 1; for (let x = 0; x <= RW; x += 2) { g.beginPath(); g.moveTo(X(x), Y(0)); g.lineTo(X(x), Y(RH)); g.stroke(); } for (let y = 0; y <= RH; y += 2) { g.beginPath(); g.moveTo(X(0), Y(y)); g.lineTo(X(RW), Y(y)); g.stroke(); }
+  g.fillStyle = '#ffd23f'; for (let x = 2; x < RW; x += 6) { g.fillRect(X(x), Y(RH) + 6, sc * 2, 4); g.fillRect(X(x), Y(0) - 10, sc * 2, 4); }
+  g.restore(); g.strokeStyle = '#5a6a84'; g.lineWidth = 6; rr(g, X(0), Y(RH), RW * sc, RH * sc, 18); g.stroke(); g.strokeStyle = '#9ad8ff'; g.lineWidth = 1.5; g.stroke();
+  /* 화물 벽 */ (St.walls || []).forEach(([x, y, w, h]) => { g.fillStyle = '#6a5a3a'; g.fillRect(X(x), Y(y + h), w * sc, h * sc); g.strokeStyle = '#2a1e0e'; g.lineWidth = 2; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.strokeRect(X(x + i * w / 3), Y(y + (j + 1) * h / 3), w * sc / 3, h * sc / 3); g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('화물 (튕김 e = 0.5)', X(x + w / 2), Y(y + h) - 6); });
+  /* 탈출구 */ const hx = X(St.hatch[0]), hy = Y(St.hatch[1]); g.fillStyle = '#0a1a10'; g.beginPath(); g.arc(hx, hy, sc * 1.3, 0, 7); g.fill(); g.strokeStyle = `rgba(90,255,160,${.6 + .4 * Math.sin(tt * 4)})`; g.lineWidth = 5; g.stroke(); g.fillStyle = '#5aff9a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(`EXIT ≤ ${P.vmax} m/s`, Math.min(W - 60, Math.max(60, hx)), hy + (St.hatch[1] > RH - 1 ? sc * 1.3 + 16 : -sc * 1.3 - 8));
+  /* 자취 */ g.fillStyle = 'rgba(154,216,255,.35)'; trail.forEach((p, i) => { if (i % 4) return; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 1.6, 0, 7); g.fill(); });
+  /* 날아가는 물건 */ flying.forEach(f => { item(g, f.k, X(f.p[0]), Y(f.p[1]), sc * .55, f.rot); });
+  /* 동료 */ if (mate && !me.mate) { const im = MATE.worry; if (im.complete) { g.save(); g.translate(X(mate.p[0]), Y(mate.p[1])); g.rotate(Math.sin(tt) * .5 + tt * .4); g.drawImage(im, -sc * .9, -sc * 1.1, sc * 1.8, sc * 2.2); g.restore(); } arrow(g, X(mate.p[0]), Y(mate.p[1]), mate.v[0] * sc * 3, -mate.v[1] * sc * 3, '#ffb070'); g.fillStyle = '#ffe0b8'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(`민준 80 kg · ${len(mate.v).toFixed(2)} m/s`, X(mate.p[0]), Y(mate.p[1]) - sc * 1.3); }
+  /* 나 */ const mx = X(me.p[0]), my = Y(me.p[1]); g.save(); g.translate(mx, my); g.rotate(Math.sin(spin) * .35); if (me.mate && MATE.happy.complete) g.drawImage(MATE.happy, -sc * .2, -sc * 1.2, sc * 1.7, sc * 2.1); if (ME.complete) g.drawImage(ME, -sc * 1, -sc * 1.2, sc * 2, sc * 2.4); g.restore();
+  arrow(g, mx, my, me.v[0] * sc * 3, -me.v[1] * sc * 3, '#5ae0ff');
+  if (phase === 'play' && sel && inv[sel]) { const a = aim; g.strokeStyle = 'rgba(255,207,90,.8)'; g.setLineDash([3, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + a[0] * sc * 3.2, my - a[1] * sc * 3.2); g.stroke(); g.setLineDash([]); item(g, sel, mx + a[0] * sc * 3.4, my - a[1] * sc * 3.4, sc * .45, Math.atan2(-a[1], a[0]));
+    if (P.pred) { const d = dv(sel, a), nv = [me.v[0] + d[0], me.v[1] + d[1]]; arrow(g, mx, my, nv[0] * sc * 3, -nv[1] * sc * 3, '#9aff6a', true); g.fillStyle = '#9aff6a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText(`던진 뒤 ${len(nv).toFixed(2)} m/s`, mx + nv[0] * sc * 3 + 6, my - nv[1] * sc * 3 - 4); } }
+  hud(g, W, H, L); };
+function hud(g, W, H, L){ const nar = L.nar, M0 = mass(), sp = len(me.v); const bx = 8, by = 8, bw = nar ? W - 16 : 360, bh = nar ? 64 : 70; g.fillStyle = 'rgba(8,16,30,.9)'; rr(g, bx, by + (nar ? 0 : 0), bw, bh, 12); g.fill(); g.strokeStyle = '#9ad8ff'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#e8f6ff'; g.font = `800 ${nar ? 11.5 : 12.5}px sans-serif`; g.textAlign = 'left'; g.fillText(`🧑‍🚀 나 ${M0} kg × ${sp.toFixed(2)} m/s = 운동량 ${(M0 * sp).toFixed(0)} kg·m/s`, bx + 10, by + 19);
+  g.fillText(P.pred ? `🟢 점선 = 던진 뒤 내 속도 · 🔵 실선 = 지금 속도` : `🧮 계산: 던진 뒤 v′ = v − (m × ${U}) ÷ (${M0} − m) (던진 쪽 반대)`, bx + 10, by + 37); g.fillStyle = '#ffd23f'; g.fillText(`산소 ${Math.max(0, Math.round(o2))}`, bx + 10, by + 56); g.fillStyle = o2 < 25 ? '#ff5a5a' : '#5aff9a'; g.fillRect(bx + 64, by + 49, (bw - 80) * Math.max(0, o2) / P.o2, 8);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 78 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, nar ? 4 : 5), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(236,246,255,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#08182c'; g.lineWidth = 2; g.stroke(); const fi = SEO[face] || SEO.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 50, 52); g.fillStyle = '#08182c'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 60, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; for (let i = 0; i < 80; i++) g.fillRect((i * 97) % W, (i * 61) % H, 1.5, 1.5); g.fillStyle = '#2f6fd0'; g.beginPath(); g.arc(W * .5, H * 1.9, H * 1.2, 0, 7); g.fill(); const x = W * .5 + Math.sin(tm * .4) * W * .2, y = H * .45; if (ME.complete) { g.save(); g.translate(x, y); g.rotate(Math.sin(tm) * .3); g.drawImage(ME, -45, -55, 90, 110); g.restore(); } item(g, 'box', x - 140 - (tm * 40 % 200), y, 26, tm * 4); };
+app.demo = [
+  {say: '던질 물건(공구 상자)을 고르고, 화면을 눌러 <b>던질 방향</b>을 정해요. 초록 점선이 <b>던진 뒤 내 속도</b>!', wait: 3500},
+  {say: '던지면 물건은 앞으로, 나는 <b>반대로</b> 밀려나요 — 던지기 전 운동량 0 = 나 + 물건 운동량의 합.', until: () => throws >= 1, wait: 2500},
+  {say: '탈출구에 가까워지면 너무 빠르지 않은지 확인! 가는 쪽으로 가벼운 물건을 던지면 느려져요.', until: () => clear >= 1, wait: 1500},
+  {say: '이제 직접! 무거운 것을 던질수록, 내가 가벼울수록 더 크게 밀려나요.', wait: 2000}];
+</script>
+</body>
+</html>

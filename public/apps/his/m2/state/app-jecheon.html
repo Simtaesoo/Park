@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 제천의 길</title>
+<meta name="description" content="부여 · 고구려 · 옥저 · 동예 · 삼한 마을을 돌아다니며 사람들과 이야기하고, 사출도 · 서옥제 · 책화 · 소도 같은 풍습을 직접 겪어 제천 행사의 표지를 모으는 롤플레이 탐험 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.jc-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.jc-ui > *{pointer-events:auto}
+.jc-top{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none!important}
+.jc-chip{background:rgba(20,26,48,.88);border:2px solid #ffb84a;border-radius:10px;padding:5px 10px;color:#f6efe2;font:700 13px var(--f-body)}
+.jc-seals{display:flex;gap:4px}
+.jc-seals span{width:30px;height:30px;border-radius:50%;border:2px dashed #b9bcd6;display:grid;place-items:center;font:700 11px var(--f-body);color:#b9bcd6}
+.jc-seals span.got{border:2px solid #ffb84a;background:#c8402f;color:#fff1cf}
+.jc-quest{position:absolute;left:10px;top:56px;max-width:min(330px,calc(100% - 20px));background:rgba(246,239,226,.94);border:2px solid #1c2440;border-radius:10px;padding:6px 10px;color:#1c2440;font-size:13px;line-height:1.45;pointer-events:none!important}
+.jc-quest b{color:#8a4a12}
+.jc-talk{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);border:3px solid #1c2440;border-radius:12px;background:#ffb84a;color:#1c2440;font:400 18px var(--f-display);padding:10px 22px;min-height:48px;box-shadow:0 4px 0 #1c2440}
+.jc-talk[hidden]{display:none}
+.jc-bag{position:absolute;right:10px;bottom:10px;display:flex;gap:5px;pointer-events:none!important}
+.jc-bag span{min-width:44px;height:44px;border-radius:9px;border:2px solid #ffb84a;background:rgba(20,26,48,.88);color:#f6efe2;font:700 11px/1.15 var(--f-body);display:grid;place-items:center;text-align:center;padding:2px 4px}
+.jc-dlg{position:absolute;left:10px;right:10px;bottom:10px;max-width:640px;margin:0 auto;background:#f6efe2;border:3px solid #1c2440;border-radius:14px;padding:12px 14px 12px 96px;color:#1c2440;box-shadow:0 8px 0 rgba(12,16,32,.4);min-height:110px;z-index:4}
+.jc-dlg[hidden]{display:none}
+.jc-dlg .face{position:absolute;left:8px;bottom:8px;width:84px}
+.jc-dlg .face svg{width:84px;height:auto}
+.jc-dlg b.who{font:400 17px var(--f-display);color:#8a4a12}
+.jc-dlg p{margin:4px 0 8px;font-size:14px;line-height:1.6}
+.jc-dlg .opts{display:flex;flex-wrap:wrap;gap:6px}
+.jc-dlg button{border:2px solid #1c2440;border-radius:9px;background:#fff;font:700 13px var(--f-body);padding:6px 12px;min-height:40px;color:#1c2440}
+.jc-dlg button.main{background:#1c2440;color:#f6efe2}
+.jc-cal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(12,16,32,.7);z-index:5;padding:12px}
+.jc-cal[hidden]{display:none}
+.jc-cal .c{background:#f6efe2;border:3px solid #ffb84a;border-radius:14px;padding:16px;max-width:620px;width:100%;color:#1c2440}
+.jc-cal h3{margin:0 0 6px;font:400 22px var(--f-display)}
+.jc-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}
+.jc-months div{border:2px dashed #8a8fb0;border-radius:8px;min-height:62px;padding:3px;font:700 11px var(--f-body);text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center}
+.jc-months div b{display:block;font-size:12px}
+.jc-months div i{font-style:normal;background:#c8402f;color:#fff1cf;border-radius:5px;padding:1px 4px}
+.jc-fests{display:flex;flex-wrap:wrap;gap:6px}
+.jc-fests button{border:2px solid #1c2440;border-radius:9px;background:#ffb84a;font:400 16px var(--f-display);padding:6px 12px;min-height:42px}
+.jc-fests button[aria-pressed="true"]{background:#1c2440;color:#ffb84a}
+.jc-fests button.used{opacity:.3}
+@media (max-width:600px){.jc-dlg{padding-left:12px}.jc-dlg .face{display:none}.jc-months{grid-template-columns:repeat(4,minmax(0,1fr))}.jc-quest{top:96px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 제천의 길 (역사② 1단원 2차시 · 9역08-01) — 위에서 본 롤플레이 탐험 =====================
+   착안(원리만): 롤플레이 · 모험 게임의 '마을을 돌아다니며 이야기하고 부탁을 들어준다', 도장 모으기의 '다 모으면 큰 잔치'.
+   역사 지식이 곧 규칙(지시 14):
+   · 부여: 왕 아래 마가 · 우가 · 저가 · 구가가 사출도를 다스림 → 네 짐승을 제 길로. 12월 제천 행사 영고.
+   · 고구려: 혼인하면 신랑이 신부 집 뒤 작은 집(서옥)에서 지냄(서옥제) → 나무를 모아 서옥 짓기. 10월 동맹. 옥저에게서 소금 · 해산물을 공물로 받음.
+   · 옥저: 민며느리제, 가족 공동 무덤. 고구려에 소금 · 생선을 바침 → 공물 나르기.
+   · 동예: 다른 부족의 영역을 침범하면 노비 · 소 · 말로 갚음(책화) → 남의 밭을 밟지 않고 씨뿌리기. 10월 무천, 특산물 단궁 · 과하마 · 반어피.
+   · 삼한: 천군이 다스리는 신성 지역 소도에는 죄인이 들어가도 잡지 못함 → 소도로 달아나기. 변한은 철이 많아 낙랑 · 왜에 수출. 5월 · 10월 계절제.
+   모형의 한계: 나라의 위치 · 크기는 어림이고, 마을 사람들의 말은 기록을 바탕으로 꾸민 것이다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const W = 1000, H = 1320;
+const LAND = [[180, 40], [880, 40], [930, 260], [800, 330], [780, 520], [740, 640], [760, 860], [720, 1020], [700, 1180], [560, 1270], [400, 1280], [260, 1200], [220, 1040], [250, 900], [200, 760], [150, 560], [140, 300]];
+const NATIONS = {
+  buyeo: {name: '부여', x: 520, y: 170, col: '#c9a35a', fest: '영고', month: [12]},
+  goguryeo: {name: '고구려', x: 360, y: 430, col: '#b0605a', fest: '동맹', month: [10]},
+  okjeo: {name: '옥저', x: 700, y: 430, col: '#5a8ab0', fest: null},
+  dongye: {name: '동예', x: 650, y: 720, col: '#6aa07a', fest: '무천', month: [10]},
+  samhan: {name: '삼한', x: 450, y: 1060, col: '#a58ad0', fest: '계절제', month: [5, 10]}};
+const P = (o) => Object.assign({size: 90, pose: 'stand', coat: 'po', face: 'smile'}, o);
+const NPC = [
+  {id: 'maga', n: 'buyeo', who: '부여의 마가', x: 520, y: 210, o: P({hat: 'mongol', robe: '#8a5a2a', trim: '#e8c46a', beard: 'long', face: 'happy'})},
+  {id: 'bride', n: 'goguryeo', who: '고구려 신부의 아버지', x: 360, y: 470, o: P({hat: 'jeolpung', robe: '#b0605a', trim: '#2a2a2a', beard: 'short'})},
+  {id: 'okjeo', n: 'okjeo', who: '옥저의 촌장', x: 700, y: 470, o: P({hat: 'none', hairStyle: 'bun', robe: '#5a8ab0', trim: '#f6efe2', beard: 'long', face: 'worry'})},
+  {id: 'dongye', n: 'dongye', who: '동예의 읍군', x: 650, y: 760, o: P({hat: 'none', hairStyle: 'bun', robe: '#6aa07a', trim: '#2a2a2a', beard: 'short', face: 'focus'})},
+  {id: 'cheongun', n: 'samhan', who: '소도의 천군', x: 315, y: 975, o: P({hat: 'none', hairStyle: 'bun', robe: '#f6efe2', trim: '#a58ad0', beard: 'long', face: 'smile', prop: 'bowl'})},
+  {id: 'smith', n: 'samhan', who: '변한의 대장장이', x: 540, y: 1180, o: P({hat: 'none', hairStyle: 'short', robe: '#5a4a3a', trim: '#e8a050', beard: 'short', face: 'happy'})}];
+const ME = P({hat: 'none', hairStyle: 'bun', robe: '#f6efe2', trim: '#c8402f', sash: '#1c2440', face: 'happy'});
+const PIMG = {}; const pimg = (k, o) => PIMG[k] || (PIMG[k] = Figure.img(Figure.person(o)));
+
+const app = AppKit({
+  id: 'm2-jecheon', theme: 'jecheon', immersive: true, dark: true, back: '../index.html#u1',
+  title: '제천의 길', unit: '역사② 1단원 2차시 · 여러 나라의 성장',
+  lead: '고조선이 무너진 뒤 만주와 한반도에 여러 나라가 섰습니다. 나그네가 되어 부여 · 고구려 · 옥저 · 동예 · 삼한을 돌며 사람들의 부탁을 들어주고, 나라마다 하늘에 제사 지내는 잔치(제천 행사)의 표지를 모으세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['나는 여러 나라를 떠도는 나그네!', '나라마다 풍습이 달라 — 잘 듣고 그 나라 법대로 해야 해.', '하늘에 제사 지내는 잔치 표지를 다 모아 볼까?'],
+    symbols: ['夫餘', '高句麗', '沃沮', '東濊', '三韓', '迎鼓', '東盟', '舞天', '蘇塗']},
+  modes: [{key: 'story', name: '다섯 나라 여행', desc: '부탁 다섯 · 표지 모으기 · 잔치 달력', icon: '🧭'},
+          {key: 'walk', name: '천천히 둘러보기', desc: '부탁만 · 시간 기록 없음', icon: '🚶'}],
+  howto: ['화면을 <b>누르고 있으면</b> 그쪽으로 걸어요(방향키 · WASD도 돼요).', '사람 곁에 가면 <b>이야기하기</b> 단추가 떠요. 부탁을 들어주면 그 나라 <b>표지</b>를 받아요.', '나라마다 풍습이 곧 규칙! 동예에서는 남의 밭(붉은 줄)을 밟지 말고, 삼한에서는 소도로 달아나요.', '표지를 다 모으면 <b>잔치 달력</b>에 제천 행사를 알맞은 달에 놓아요.'],
+  recap: '<b>여러 나라의 성장</b>: <b>부여</b>는 왕 아래 마가 · 우가 · 저가 · 구가가 사출도를 다스렸고 12월에 <b>영고</b>를 열었다. <b>고구려</b>는 5부족 연맹으로 출발해 제가 회의에서 큰일을 정했으며, 서옥제 풍습과 10월 <b>동맹</b>이 있었다. <b>옥저</b>는 민며느리제와 가족 공동 무덤 풍습이 있었고 고구려에 소금 · 해산물을 바쳤다. <b>동예</b>는 다른 부족의 영역을 침범하면 노비 · 소 · 말로 갚는 <b>책화</b>가 있었고, 10월 <b>무천</b>을 열었으며 단궁 · 과하마 · 반어피가 유명했다. <b>삼한</b>은 제사장 <b>천군</b>이 다스리는 <b>소도</b>가 따로 있어 제정이 분리되었고, 5월 · 10월에 <b>계절제</b>를 열었다. 변한은 철을 낙랑 · 왜에 수출했다.<br><small>모형의 한계: 나라의 위치 · 크기는 어림이고, 마을 사람들의 말은 기록을 바탕으로 꾸민 것입니다.</small>',
+  startLabel: '길을 나서다'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'jc-ui'}); app.stage.appendChild(ui);
+const top = app.el('div', {class: 'jc-top'}); ui.appendChild(top);
+const quest = app.el('div', {class: 'jc-quest'}); ui.appendChild(quest);
+const talk = app.el('button', {class: 'jc-talk', type: 'button', hidden: '', id: 'jcTalk'}, '이야기하기'); ui.appendChild(talk);
+const bag = app.el('div', {class: 'jc-bag'}); ui.appendChild(bag);
+const dlg = app.el('div', {class: 'jc-dlg', hidden: ''}); ui.appendChild(dlg);
+const cal = app.el('div', {class: 'jc-cal', hidden: ''}); ui.appendChild(cal);
+[talk, dlg, cal].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+talk.onclick = () => openTalk();
+const keys = {}; addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if ((e.key === 'Enter' || e.key === 'e') && !talk.hidden) openTalk(); }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+/* ---------- 상태 ---------- */
+let G = null;
+function newGame(mode){ G = {mode, t: 0, x: 470, y: 330, seals: {}, items: [], q: {}, over: false, pause: false, near: null, animals: [], logs: [], chaser: null, fields: [], horse: false, fines: 0, wood: [], fx: [], face: 1};
+  /* 부여: 네 짐승, 네 길 */ ['말', '소', '돼지', '개'].forEach((a, i) => G.animals.push({kind: a, x: 470 + (i % 2) * 110, y: 260 + Math.floor(i / 2) * 40, follow: false, done: false}));
+  /* 고구려 숲의 나무 */ [[230, 360], [260, 520], [450, 560]].forEach(([x, y]) => G.wood.push({x, y, got: false}));
+  /* 동예 밭: 우리 밭(초록) 셋, 남의 밭(붉은 줄) 넷 */ [[600, 650, 1], [700, 650, 0], [610, 800, 1], [720, 790, 0], [560, 730, 0], [740, 720, 1], [660, 860, 0]].forEach(([x, y, mine]) => G.fields.push({x, y, w: 64, h: 44, mine: !!mine, sown: false}));
+  renderUI(); buildSide(); app.toast('먼저 북쪽 부여의 마가를 찾아가 볼까요? (어느 나라부터 가도 돼요)', 'info'); }
+const has = it => G.items.includes(it); const take = it => { const i = G.items.indexOf(it); if (i > -1) G.items.splice(i, 1); };
+const give = it => { if (G.items.length >= 4) G.items.shift(); G.items.push(it); };
+/* ---------- 대화 ---------- */
+function openTalk(){ if (!G || !G.near || G.pause) return; const n = G.near, st = G.q[n.id] || 0; let say = '', opts = [];
+  const close = (fn, label) => ({label: label || '알겠어요', main: true, fn});
+  if (n.id === 'maga') {
+    if (st === 0) { say = '우리 부여는 왕 아래 <b>마가 · 우가 · 저가 · 구가</b>가 사방의 땅, <b>사출도</b>를 나누어 다스린다네. 들판에 풀린 짐승 넷을 <b>제 가의 길</b>로 몰아 주게 — 말은 마가, 소는 우가, 돼지는 저가, 개는 구가의 길이야.'; opts = [close(() => { G.q.maga = 1; })]; }
+    else if (st === 1) { const left = G.animals.filter(a => !a.done).length; say = left ? `아직 ${left}마리가 남았네. 짐승에 다가가면 따라오니, 길 끝 <b>깃발</b>(마가 · 우가 · 저가 · 구가)로 데려가게.` : '고맙네! 이제 12월, 온 나라 사람이 모여 하늘에 제사 지내고 노래하는 <b>영고</b>를 열 수 있겠군. 이 표지를 가져가게. 곡식도 좀 주지.'; opts = [close(() => { if (!left) { G.q.maga = 2; seal('buyeo'); give('곡식'); } })]; }
+    else { say = '부여에서는 죄를 엄히 다스렸지 — 남의 물건을 훔치면 12배로 갚게 했다네(1책 12법).'; opts = [close()]; } }
+  if (n.id === 'bride') {
+    if (st === 0) { say = '내 딸이 혼인을 한다네. 우리 고구려에서는 혼인하면 신랑이 <b>신부 집 뒤에 작은 집(서옥)</b>을 짓고 살다가, 아이가 자라면 아내를 데리고 돌아가지. 서옥을 지을 <b>나무 세 단</b>을 숲에서 모아 와 주게.'; opts = [close(() => { G.q.bride = 1; })]; }
+    else if (st === 1) { const n2 = G.wood.filter(w => w.got).length; say = n2 >= 3 ? '나무가 다 모였군! 서옥을 지었네. 그런데… 옥저에서 바치기로 한 <b>소금과 생선</b>이 아직 오지 않았어. 동쪽 옥저에 가 보게.' : `나무를 ${n2}단 모았군. 숲(나무 그림이 많은 곳)에서 ${3 - n2}단 더!`; opts = [close(() => { if (n2 >= 3) { G.q.bride = 2; G.fx.push({k: 'seook', t: 0}); } })]; }
+    else if (st === 2) { if (has('소금 · 생선')) { say = '옥저의 공물이 왔군! 이제 10월 <b>동맹</b>을 열어 하늘과 시조 주몽께 제사 지내세. 표지를 받게.'; opts = [close(() => { take('소금 · 생선'); G.q.bride = 3; seal('goguryeo'); G.q.okjeo = Math.max(G.q.okjeo || 0, 3); seal('okjeo'); })]; } else { say = '옥저에서 소금과 생선을 받아 와 주게. 옥저는 고구려에 해마다 공물을 바친다네.'; opts = [close()]; } }
+    else { say = '고구려는 다섯 부족이 모인 나라. 큰일은 귀족들의 <b>제가 회의</b>에서 정한다네.'; opts = [close()]; } }
+  if (n.id === 'okjeo') {
+    if (!G.q.okjeo) { say = '우리 옥저는 바닷가라 소금과 생선이 많지. 하지만 고구려에 해마다 <b>공물</b>로 바쳐야 해서 살림이 어렵다오. 고구려에 가져다주겠소?'; opts = [{label: '가져갈게요', main: true, fn: () => { G.q.okjeo = 1; give('소금 · 생선'); }}, {label: '옥저의 풍습은?', fn: () => { G.near = n; setTimeout(() => { G.q.okjeo = G.q.okjeo || 0; showDlg(n, '어린 여자아이를 신랑 집에서 키우다가 어른이 되면 혼인하는 <b>민며느리제</b>가 있소. 가족이 죽으면 뼈를 추려 큰 덧널 하나에 함께 묻지(<b>가족 공동 무덤</b>).', [close()]); }, 0); }}]; }
+    else if (G.q.okjeo < 3) { say = has('소금 · 생선') ? '서쪽 고구려 신부 아버지께 전해 주시오.' : '소금 · 생선을 다시 드리리다.'; opts = [close(() => { if (!has('소금 · 생선')) give('소금 · 생선'); })]; }
+    else { say = '공물을 잘 전해 주었구려. 옥저에는 따로 큰 제천 행사 기록이 없지만, 이 조개 표지를 드리리다.'; opts = [close()]; } }
+  if (n.id === 'dongye') {
+    if (st === 0) { say = '동예에서는 읍락마다 산과 내로 경계를 정해 두었소. <b>남의 영역(붉은 줄 밭)을 밟으면 노비나 소 · 말로 갚아야 하오 — 책화</b>라 하지. 우리 밭(초록) 세 곳에만 씨를 뿌려 주시오. 남의 밭은 밟지 마시오!'; opts = [close(() => { G.q.dongye = 1; })]; }
+    else if (st === 1) { const n2 = G.fields.filter(f => f.mine && f.sown).length; say = n2 >= 3 ? `씨를 다 뿌렸군! ${G.fines ? `책화로 ${G.fines}번 갚긴 했지만, ` : ''}10월 <b>무천</b>에 하늘에 제사 지내며 춤추겠소. 표지와 함께 우리 특산물 <b>과하마</b>(작은 말)를 타고 가시오 — 걸음이 빨라질 거요.` : `우리 밭 ${3 - n2}곳이 남았소. 초록 테두리 밭 가운데에 서면 씨를 뿌려요.`; opts = [close(() => { if (n2 >= 3) { G.q.dongye = 2; seal('dongye'); G.horse = true; } })]; }
+    else { say = '동예의 특산물은 <b>단궁</b>(활) · <b>과하마</b>(작은 말) · <b>반어피</b>(바다표범 가죽)라오.'; opts = [close()]; } }
+  if (n.id === 'cheongun') {
+    if (st === 0) { say = '여기는 <b>소도</b>, 내가 제사를 맡은 <b>천군</b>이오. 솟대가 선 이 안에는 군장의 힘이 미치지 않아, 죄인이 달아나 와도 잡아갈 수 없소. …저기 군사가 그대를 쫓는구려! 남쪽에서 시험해 보시오 — <b>솟대 안으로 달아나시오!</b>'; opts = [close(() => { G.q.cheongun = 1; G.chaser = {x: 560, y: 1190, sp: 120}; G.x = 430; G.y = 1110; app.toast('군사가 쫓아온다! 북서쪽 솟대(소도)로 달아나요', 'bad'); })]; }
+    else if (st === 2) { say = '보았소? 소도에서는 군장도 손을 못 대오. 삼한은 이렇게 <b>제사(천군)와 정치(군장)가 나뉘어</b> 있었지. 이제 변한의 대장장이를 만나 보시오.'; opts = [close(() => { G.q.cheongun = 3; })]; }
+    else { say = st === 1 ? '어서 솟대 안으로!' : '씨 뿌릴 때(5월)와 거둘 때(10월) <b>계절제</b>를 열어 하늘에 감사드린다오.'; opts = [close()]; } }
+  if (n.id === 'smith') {
+    if (!G.q.smith) { say = '변한은 <b>철</b>이 많이 나지! 덩이쇠는 돈처럼 쓰이고, <b>낙랑과 왜</b>에도 판다네. 이 덩이쇠를 남쪽 포구의 왜 배에 실어 주게.'; opts = [close(() => { G.q.smith = 1; give('덩이쇠'); })]; }
+    else if (G.q.smith === 1) { say = has('덩이쇠') ? '남쪽 바닷가 포구(배 그림)로!' : '덩이쇠를 다시 주겠네.'; opts = [close(() => { if (!has('덩이쇠')) give('덩이쇠'); })]; }
+    else if (G.q.smith === 2) { say = (G.q.cheongun >= 2 ? '잘했네! 이제 5월 · 10월 <b>계절제</b>에 함께하세. 삼한의 표지를 받게!' : '고맙네! 소도의 천군도 만나 보게 — 표지는 둘 다 하고 나면 주겠네.'); opts = [close(() => { if (G.q.cheongun >= 2) { G.q.smith = 3; seal('samhan'); } })]; }
+    else { say = '쇳물을 부어 만드는 덩이쇠 — 삼한의 힘이지.'; opts = [close()]; } }
+  showDlg(n, say, opts); }
+function showDlg(n, say, opts){ G.pause = true; dlg.hidden = false; dlg.innerHTML = `<div class="face">${Figure.person(Object.assign({}, n.o, {size: 84}))}</div><b class="who">${n.who}</b><p>${say}</p><div class="opts">${opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.main ? 'main' : ''}">${o.label}</button>`).join('')}</div>`;
+  dlg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const o = opts[+b.dataset.i]; dlg.hidden = true; G.pause = false; app.sfx.click(); o.fn && o.fn(); renderUI(); }); }
+function seal(k){ if (G.seals[k]) return; G.seals[k] = true; app.sfx.win(); app.confetti(50); app.toast(`${NATIONS[k].name}의 표지를 받았다!${NATIONS[k].fest ? ' — ' + NATIONS[k].fest : ''}`, 'good'); renderUI();
+  if (Object.keys(G.seals).length >= 5) setTimeout(openCal, 1400); }
+/* ---------- 잔치 달력 ---------- */
+function openCal(){ if (G.over || !cal.hidden) return; G.pause = true; cal.hidden = false; const F = [['영고', [12]], ['동맹', [10]], ['무천', [10]], ['계절제(씨뿌리기)', [5]], ['계절제(거두기)', [10]]]; let sel = null; const put = {}; let miss = 0;
+  const draw = () => { cal.innerHTML = `<div class="c"><h3>잔치 달력</h3><p style="margin:0;font-size:14px">제천 행사를 고르고, 열리는 <b>달</b>을 눌러 놓아요.</p><div class="jc-months">${Array.from({length: 12}, (_, i) => i + 1).map(m => `<div data-m="${m}"><b>${m}월</b>${Object.entries(put).filter(([, v]) => v === m).map(([k]) => `<i>${k.replace(/\(.+\)/, '')}</i>`).join('')}</div>`).join('')}</div>
+    <div class="jc-fests">${F.map(([n]) => `<button type="button" data-f="${n}" aria-pressed="${sel === n}" class="${put[n] ? 'used' : ''}">${n}</button>`).join('')}</div></div>`;
+    cal.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { if (put[b.dataset.f]) return; sel = b.dataset.f; app.sfx.click(); draw(); });
+    cal.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (!sel) return; const ok = F.find(f => f[0] === sel)[1].includes(+b.dataset.m); if (!ok) { miss++; app.sfx.bad(); app.toast(`${sel}은(는) ${F.find(f => f[0] === sel)[1].join(' · ')}월이에요`, 'info'); return; } put[sel] = +b.dataset.m; sel = null; app.sfx.ok(); draw(); if (Object.keys(put).length === F.length) { G.calMiss = miss; setTimeout(() => { cal.hidden = true; end(); }, 900); } }); };
+  draw(); }
+function end(){ if (G.over) return; G.over = true; const sec = Math.round(G.t), k = 'm2-jecheon:best', prev = app.store.get(k, 0); if (G.mode === 'story' && (!prev || sec < prev)) app.store.set(k, sec);
+  const stars = (G.calMiss || 0) <= 1 && G.fines <= 1 ? 3 : (G.calMiss || 0) <= 3 ? 2 : 1;
+  app.finish({stars, title: '다섯 나라를 다 돌았다', summary: `걸린 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초${prev ? ` (최고 ${Math.floor(prev / 60)}분 ${prev % 60}초)` : ''} · 책화로 갚은 횟수 ${G.fines} · 달력 실수 ${G.calMiss || 0}<br>영고(부여, 12월) · 동맹(고구려, 10월) · 무천(동예, 10월) · 계절제(삼한, 5월 · 10월) — 농사를 짓는 나라들은 하늘에 제사 지내며 풍년을 빌고 감사했다.`}); }
+/* ---------- 움직임 ---------- */
+let steer = null; app.pointer({down(x, y){ steer = [x, y]; }, move(x, y, d){ if (d) steer = [x, y]; }, up(){ steer = null; }});
+const V = {x: 0, y: 0, z: 1};
+const onLand = (x, y) => { let c = false; for (let i = 0, j = LAND.length - 1; i < LAND.length; j = i++) { const [xi, yi] = LAND[i], [xj, yj] = LAND[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const SODO = {x: 315, y: 960, r: 70}, PORT = {x: 470, y: 1270}, GATES = {말: [520, 70], 소: [800, 200], 돼지: [520, 330], 개: [250, 200]}, GA = {말: '마가', 소: '우가', 돼지: '저가', 개: '구가'};
+app.step = dt => { if (!G || G.over) return; G.t += dt; for (const f of G.fx) f.t += dt; if (G.pause) return;
+  let dx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), dy = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+  if (steer) { const sx = (G.x - V.x) * V.z + S.w / 2, sy = (G.y - V.y) * V.z + S.h / 2; const ax = steer[0] - sx, ay = steer[1] - sy, d = Math.hypot(ax, ay); if (d > 14) { dx = ax / d; dy = ay / d; } }
+  const m = Math.hypot(dx, dy); if (m) { const sp = (G.horse ? 210 : 140) * dt; const nx = G.x + dx / m * sp, ny = G.y + dy / m * sp; if (onLand(nx, G.y)) G.x = nx; if (onLand(G.x, ny)) G.y = ny; if (dx) G.face = dx > 0 ? 1 : -1; G.walkT = (G.walkT || 0) + dt; }
+  /* 짐승: 가까이 가면 따라오고, 깃발에 닿으면 */
+  if (G.q.maga === 1) G.animals.forEach(a => { if (a.done) return; const d = Math.hypot(a.x - G.x, a.y - G.y); if (d < 40) a.follow = true; if (a.follow) { const tx = G.x - G.face * 30, ty = G.y + 20; a.x += (tx - a.x) * dt * 2.5; a.y += (ty - a.y) * dt * 2.5; }
+    for (const [k, [gx, gy]] of Object.entries(GATES)) if (Math.hypot(a.x - gx, a.y - gy) < 40) { if (k === a.kind) { a.done = true; a.follow = false; a.x = gx; a.y = gy; app.sfx.ok(); app.toast(`${a.kind} → ${GA[k]}의 길! `, 'good'); } else if (!a.warn || G.t - a.warn > 3) { a.warn = G.t; app.toast(`${a.kind}은(는) ${GA[a.kind]}의 길로 데려가야 해요`, 'info'); } } });
+  /* 나무 줍기 */ if (G.q.bride === 1) G.wood.forEach(w => { if (!w.got && Math.hypot(w.x - G.x, w.y - G.y) < 30) { w.got = true; app.sfx.pop(); app.toast(`나무 한 단! (${G.wood.filter(x => x.got).length}/3)`, 'good'); } });
+  /* 동예 밭 */ G.fields.forEach(f => { const inside = Math.abs(G.x - f.x) < f.w / 2 && Math.abs(G.y - f.y) < f.h / 2; if (!inside) { f.in = false; return; } if (f.in) return; f.in = true;
+    if (G.q.dongye !== 1) return; if (f.mine) { if (!f.sown) { f.sown = true; app.sfx.ok(); app.toast(`우리 밭에 씨를 뿌렸다 (${G.fields.filter(x => x.mine && x.sown).length}/3)`, 'good'); } } else { G.fines++; app.sfx.bad(); app.toast('남의 영역을 밟았다! 책화 — 소 한 마리로 갚았다', 'bad'); if (G.items.length) G.items.shift(); } });
+  /* 소도 추격 */ if (G.chaser) { const c = G.chaser, inSodo = Math.hypot(G.x - SODO.x, G.y - SODO.y) < SODO.r; const tx = inSodo ? SODO.x + (c.x - SODO.x) / Math.max(1, Math.hypot(c.x - SODO.x, c.y - SODO.y)) * (SODO.r + 30) : G.x, ty = inSodo ? SODO.y + (c.y - SODO.y) / Math.max(1, Math.hypot(c.x - SODO.x, c.y - SODO.y)) * (SODO.r + 30) : G.y;
+    const d = Math.hypot(tx - c.x, ty - c.y); if (d > 2) { c.x += (tx - c.x) / d * c.sp * dt; c.y += (ty - c.y) / d * c.sp * dt; }
+    if (!inSodo && Math.hypot(c.x - G.x, c.y - G.y) < 24) { app.sfx.bad(); app.toast('붙잡혔다! 다시 남쪽에서 — 솟대 안으로 달아나요', 'bad'); G.x = 430; G.y = 1110; c.x = 560; c.y = 1190; }
+    if (inSodo && !G.sodoT) { G.sodoT = G.t; app.toast('소도 안! 군사가 솟대 앞에서 멈췄다', 'good'); app.sfx.win(); }
+    if (G.sodoT && G.t - G.sodoT > 2.2) { G.chaser = null; G.q.cheongun = 2; app.toast('군사가 돌아갔다. 천군과 이야기해요', 'info'); } }
+  /* 포구 */ if (G.q.smith === 1 && has('덩이쇠') && Math.hypot(G.x - PORT.x, G.y - PORT.y) < 50) { take('덩이쇠'); G.q.smith = 2; app.sfx.win(); app.toast('왜 상인의 배에 덩이쇠를 실었다! 대장장이에게 알려요', 'good'); }
+  G.near = NPC.find(n => Math.hypot(n.x - G.x, n.y - G.y) < 56) || null; talk.hidden = !G.near; if (G.near) talk.textContent = `${G.near.who}와 이야기하기`;
+  if (Math.floor(G.t * 2) !== G._h) { G._h = Math.floor(G.t * 2); renderUI(); } };
+/* ---------- 화면 글 ---------- */
+function renderUI(){ if (!G) return; top.innerHTML = `<div class="jc-chip jc-seals" aria-label="표지">${Object.entries(NATIONS).map(([k, n]) => `<span class="${G.seals[k] ? 'got' : ''}" title="${n.name}">${n.name.slice(0, 2)}</span>`).join('')}</div>${G.horse ? '<div class="jc-chip">🐎 과하마</div>' : ''}`;
+  const todo = []; if (!G.seals.buyeo) todo.push(G.q.maga === 1 ? (G.animals.some(a => !a.done) ? `부여: 짐승 ${G.animals.filter(a => !a.done).length}마리를 제 가의 길로` : '부여: 마가에게 알리기') : '부여의 마가를 만나기(북쪽)');
+  if (!G.seals.goguryeo) todo.push(G.q.bride === 1 ? `고구려: 나무 ${G.wood.filter(w => w.got).length}/3단` : G.q.bride === 2 ? '고구려: 옥저의 소금 · 생선 가져오기' : '고구려 신부 아버지 만나기');
+  if (!G.seals.dongye) todo.push(G.q.dongye === 1 ? `동예: 우리 밭 ${G.fields.filter(f => f.mine && f.sown).length}/3 (붉은 줄은 남의 밭!)` : '동예의 읍군 만나기(동쪽 바닷가)');
+  if (!G.seals.samhan) todo.push(G.q.cheongun === 1 ? '삼한: 솟대(소도) 안으로 달아나기!' : G.q.smith === 1 ? '삼한: 덩이쇠를 남쪽 포구 배로' : '삼한: 천군 · 대장장이 만나기(남쪽)');
+  quest.innerHTML = `<b>할 일</b><br>${todo.slice(0, 3).map(t => '· ' + t).join('<br>') || '표지를 다 모았어요!'}`;
+  bag.innerHTML = G.items.map(i => `<span>${i}</span>`).join(''); }
+/* ---------- 그리기 ---------- */
+let baseCv = null;
+function baseMap(){ if (baseCv) return baseCv; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = '#2a4a6a'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(160,200,230,.12)'; for (let y = 10; y < H; y += 18) { g.beginPath(); for (let x = 0; x < W; x += 14) g.lineTo(x, y + Math.sin(x * .04 + y) * 3); g.stroke(); }
+  g.save(); g.beginPath(); LAND.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = '#6a8a4a'; g.fill(); g.clip();
+  Object.values(NATIONS).forEach(n => { const gr = g.createRadialGradient(n.x, n.y, 20, n.x, n.y, 230); gr.addColorStop(0, n.col + 'cc'); gr.addColorStop(1, n.col + '00'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
+  const r = D.rng(7); for (let k = 0; k < 900; k++) { const x = r() * W, y = r() * H; g.fillStyle = `rgba(${40 + r() * 40},${70 + r() * 50},${30 + r() * 30},.35)`; g.beginPath(); g.arc(x, y, 2 + r() * 4, 0, TAU); g.fill(); }
+  /* 강 */ g.strokeStyle = '#4a7aa0'; g.lineWidth = 7; g.lineCap = 'round'; [[[300, 40], [420, 120], [600, 110], [760, 60]], [[150, 330], [280, 360], [430, 330], [560, 380]], [[230, 900], [320, 960], [420, 940], [520, 1000], [600, 1080]]].forEach(pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); });
+  /* 산 */ for (let k = 0; k < 60; k++) { const x = 560 + Math.sin(k) * 60 + (k % 5) * 14, y = 300 + k * 13; if (!onLand(x, y)) continue; g.fillStyle = '#4a6a3a'; g.beginPath(); g.moveTo(x - 14, y + 8); g.lineTo(x, y - 14); g.lineTo(x + 14, y + 8); g.fill(); g.fillStyle = '#d8d0c0'; g.beginPath(); g.moveTo(x - 4, y - 7); g.lineTo(x, y - 14); g.lineTo(x + 4, y - 7); g.fill(); }
+  /* 고구려 숲 */ for (let k = 0; k < 40; k++) { const x = 200 + r() * 300, y = 340 + r() * 240; g.fillStyle = '#2f5a32'; g.beginPath(); g.arc(x, y, 9 + r() * 6, 0, TAU); g.fill(); }
+  g.restore(); g.strokeStyle = '#f6efe2'; g.lineWidth = 3; g.beginPath(); LAND.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
+  Object.values(NATIONS).forEach(n => D.text(g, n.name, n.x + (n.name === '부여' ? -150 : 0), n.y - (n.name === '부여' ? 60 : 92), {size: 30, weight: 900, color: '#f6efe2', stroke: 'rgba(12,16,32,.75)', strokeW: 6, display: true}));
+  D.text(g, '동 해', 900, 640, {size: 26, color: 'rgba(200,225,245,.45)', weight: 900}); D.text(g, '황 해', 120, 1000, {size: 26, color: 'rgba(200,225,245,.45)', weight: 900});
+  return baseCv = cv; }
+function hut(g, x, y, s, roof){ g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y + 10 * s, 20 * s, 6 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#e8dcc0'; g.strokeStyle = '#2a2016'; g.lineWidth = 1.5; g.fillRect(x - 14 * s, y - 6 * s, 28 * s, 16 * s); g.strokeRect(x - 14 * s, y - 6 * s, 28 * s, 16 * s);
+  g.fillStyle = roof || '#c9a35a'; g.beginPath(); g.moveTo(x - 19 * s, y - 4 * s); g.quadraticCurveTo(x, y - 26 * s, x + 19 * s, y - 4 * s); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#5a3a22'; g.fillRect(x - 3 * s, y + 1 * s, 6 * s, 9 * s); }
+function animal(g, a, t){ const c = {말: '#8a5a2a', 소: '#6a4a3a', 돼지: '#e0a0a0', 개: '#c9a35a'}[a.kind]; const bob = a.follow ? Math.sin(t * 10) * 1.5 : 0; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(a.x, a.y + 9, 13, 4, 0, 0, TAU); g.fill();
+  g.fillStyle = c; g.strokeStyle = '#2a2016'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(a.x, a.y + bob, 13, 8, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(a.x + 12, a.y - 6 + bob, 6, 5, 0, 0, TAU); g.fill(); g.stroke(); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(a.x - 8 + k * 5, a.y + 6); g.lineTo(a.x - 8 + k * 5, a.y + 12); g.stroke(); }
+  D.text(g, a.kind, a.x, a.y - 18, {size: 12, weight: 900, color: '#fff1cf', stroke: '#1c2440', strokeW: 3}); }
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000; V.z = Math.min(1.25, Math.max(.75, Math.min(w, h) / 560)); V.x = D.lerp(V.x || G.x, G.x, .14); V.y = D.lerp(V.y || G.y, G.y, .14);
+  g.fillStyle = '#2a4a6a'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.scale(V.z, V.z); g.translate(-V.x, -V.y); g.drawImage(baseMap(), 0, 0);
+  /* 마을 */ Object.values(NATIONS).forEach((n, i) => { for (let k = 0; k < 5; k++) hut(g, n.x + Math.cos(k * 1.3 + i) * 70, n.y + Math.sin(k * 1.3 + i) * 50 - 10, .9, k % 2 ? '#c9a35a' : '#b08a4a'); });
+  /* 부여: 사출도 깃발 */ Object.entries(GATES).forEach(([k, [x, y]]) => { g.strokeStyle = '#2a2016'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x, y - 26); g.stroke(); g.fillStyle = '#c8402f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x + 22, y - 20 + Math.sin(t * 4) * 2); g.lineTo(x, y - 12); g.fill(); D.text(g, `${GA[k]}의 길 (${k})`, x, y + 26, {size: 13, weight: 900, color: '#fff1cf', stroke: '#1c2440', strokeW: 4}); });
+  G.animals.forEach(a => animal(g, a, t));
+  /* 고구려 나무 · 서옥 */ if (G.q.bride === 1) G.wood.forEach(wd => { if (wd.got) return; D.glow(g, wd.x, wd.y, 22, '255,184,74', .5 + .3 * Math.sin(t * 4)); g.fillStyle = '#8a5a2a'; for (let k = 0; k < 3; k++) { g.fillRect(wd.x - 12, wd.y - 6 + k * 5, 24, 4); } });
+  if ((G.q.bride || 0) >= 2) { hut(g, 395, 510, .7, '#b0605a'); D.text(g, '서옥', 395, 534, {size: 12, weight: 900, color: '#fff1cf', stroke: '#1c2440', strokeW: 3}); }
+  /* 동예 밭 */ G.fields.forEach(f => { g.fillStyle = f.sown ? '#8aa85a' : '#a08a5a'; g.fillRect(f.x - f.w / 2, f.y - f.h / 2, f.w, f.h); g.strokeStyle = f.mine ? '#7fe0a0' : '#ff5a4a'; g.lineWidth = f.mine ? 3 : 4; g.setLineDash(f.mine ? [] : [6, 4]); g.strokeRect(f.x - f.w / 2, f.y - f.h / 2, f.w, f.h); g.setLineDash([]);
+    g.strokeStyle = 'rgba(60,40,20,.4)'; g.lineWidth = 1; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(f.x - f.w / 2, f.y - f.h / 2 + k * f.h / 5); g.lineTo(f.x + f.w / 2, f.y - f.h / 2 + k * f.h / 5); g.stroke(); } if (f.sown) for (let k = 0; k < 8; k++) { g.fillStyle = '#4a8a3a'; g.fillRect(f.x - f.w / 2 + 6 + (k % 4) * 15, f.y - 10 + Math.floor(k / 4) * 14, 3, 7); } });
+  /* 소도: 솟대 */ g.strokeStyle = 'rgba(200,180,255,.6)'; g.setLineDash([8, 6]); g.lineWidth = 3; g.beginPath(); g.arc(SODO.x, SODO.y, SODO.r, 0, TAU); g.stroke(); g.setLineDash([]);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, x = SODO.x + Math.cos(a) * SODO.r, y = SODO.y + Math.sin(a) * SODO.r; g.strokeStyle = '#5a3a22'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x, y - 34); g.stroke(); g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(x + 4, y - 36, 7, 3.5, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(x + 10, y - 37); g.lineTo(x + 15, y - 36); g.lineTo(x + 10, y - 34); g.fill(); }
+  D.text(g, '소도', SODO.x, SODO.y + SODO.r + 18, {size: 15, weight: 900, color: '#e8d8ff', stroke: '#1c2440', strokeW: 4});
+  /* 포구 · 왜 배 */ g.fillStyle = '#6a4a2a'; g.beginPath(); g.moveTo(PORT.x - 40, PORT.y + 30); g.lineTo(PORT.x + 40, PORT.y + 30); g.lineTo(PORT.x + 30, PORT.y + 44); g.lineTo(PORT.x - 30, PORT.y + 44); g.closePath(); g.fill(); g.fillStyle = '#f6efe2'; g.fillRect(PORT.x - 2, PORT.y - 6, 4, 36); g.beginPath(); g.moveTo(PORT.x + 2, PORT.y - 4); g.lineTo(PORT.x + 28, PORT.y + 20); g.lineTo(PORT.x + 2, PORT.y + 24); g.fill(); D.text(g, '포구 (왜 · 낙랑 배)', PORT.x, PORT.y - 18, {size: 13, weight: 900, color: '#fff1cf', stroke: '#1c2440', strokeW: 4});
+  /* 사람들 */ NPC.forEach(n => { const im = pimg(n.id, Object.assign({}, n.o, {size: 90})); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(n.x, n.y + 24, 16, 5, 0, 0, TAU); g.fill(); if (im.complete) g.drawImage(im, n.x - 28, n.y - 34, 56, 64);
+    const st = G.q[n.id] || 0, mark = (n.id === 'okjeo' ? !G.q.okjeo : st === 0) ? '!' : ''; if (mark) { g.fillStyle = '#ffb84a'; g.beginPath(); g.arc(n.x, n.y - 46 + Math.sin(t * 4) * 3, 11, 0, TAU); g.fill(); D.text(g, '!', n.x, n.y - 45 + Math.sin(t * 4) * 3, {size: 15, weight: 900, color: '#1c2440'}); } D.text(g, n.who, n.x, n.y + 40, {size: 12, weight: 700, color: '#fff1cf', stroke: '#1c2440', strokeW: 3}); });
+  if (G.chaser) { const c = G.chaser, im = pimg('soldier', P({hat: 'gogu', armor: true, armorColor: '#5a5a62', robe: '#3a3a40', face: 'focus', prop: 'spear'})); if (im.complete) g.drawImage(im, c.x - 26, c.y - 32, 52, 60); D.text(g, '군사', c.x, c.y + 36, {size: 12, weight: 900, color: '#ff9a7a', stroke: '#1c2440', strokeW: 3}); }
+  /* 나 */ const me = pimg('me', ME), bob = Math.abs(Math.sin((G.walkT || 0) * 10)) * 3; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(G.x, G.y + 24, 16, 5, 0, 0, TAU); g.fill();
+  if (G.horse) { g.fillStyle = '#8a5a2a'; g.strokeStyle = '#2a2016'; g.beginPath(); g.ellipse(G.x, G.y + 14, 20, 9, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(G.x + G.face * 20, G.y + 4, 7, 6, 0, 0, TAU); g.fill(); g.stroke(); }
+  g.save(); g.translate(G.x, G.y - bob - (G.horse ? 10 : 0)); g.scale(G.face, 1); if (me.complete) g.drawImage(me, -30, -36, 60, 68); g.restore();
+  g.restore(); };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>부여</b>: 사출도(마가 · 우가 · 저가 · 구가), 영고(12월), 1책 12법.</li><li><b>고구려</b>: 서옥제, 제가 회의, 동맹(10월), 옥저에게 공물.</li><li><b>옥저</b>: 민며느리제, 가족 공동 무덤.</li><li><b>동예</b>: 책화, 무천(10월), 단궁 · 과하마 · 반어피.</li><li><b>삼한</b>: 천군 · 소도(제정 분리), 계절제(5 · 10월), 변한의 철 수출.</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'story');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('walk'); app._ag = G; } G = app._ag; G.x = 470 + Math.cos(t * .3) * 200; G.y = 660 + Math.sin(t * .2) * 420; G.walkT = t; app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+app.demo = [
+  {say: '화면을 <b>누르고 있으면</b> 그쪽으로 걸어가요. 북쪽 부여로!', drag: () => [[S.w * .5, S.h * .5], [S.w * .55, S.h * .2]], ms: 2400},
+  {say: '사람 곁에 가면 <b>이야기하기</b> 단추가 떠요. 머리 위 <b>!</b>는 부탁이 있다는 뜻.', do: () => { G.x = 520; G.y = 250; }, wait: 2200},
+  {say: '이야기를 듣고 부탁을 들어주면 그 나라 <b>표지</b>를 받아요.', click: '#jcTalk', wait: 2400},
+  {say: '나라마다 풍습이 곧 규칙! 잘 읽고 그 나라 법대로 해요.', wait: 2200}
+];
+window.__jc = {get G(){ return G; }, NPC, openTalk, GATES, SODO, PORT};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

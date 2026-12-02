@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 선언서를 지켜라</title>
+<meta name="description" content="1919년 2월 경성의 밤, 순사의 눈을 피해 보성사에서 인쇄한 독립 선언서를 천도교·기독교·불교·학생 대표에게 전하는 숨어 다니기 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sn-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sn-ui > *{pointer-events:auto}
+.sn-hud{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none!important;max-width:calc(100% - 16px)}
+.sn-hud > div{background:rgba(26,34,40,.9);color:#e8eef0;border:2px solid #0c1014;border-radius:8px;padding:3px 10px;font:700 13px var(--f-body);white-space:nowrap}
+.sn-hud b{color:#f0d080}
+.sn-hud .bar{display:inline-block;width:70px;height:8px;border-radius:4px;background:#0c1014;vertical-align:middle;overflow:hidden}.sn-hud .bar i{display:block;height:100%;background:#c83a3a}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 선언서를 지켜라 (역사② 6단원 4차시 · 9역13-02) — 숨어 다니기(스텔스) =====================
+   착안(원리만): 잠입 게임의 '시야(부채꼴)를 피해 그림자로', '들키면 경보가 차오른다', '숨을 곳'.
+   역사 지식이 곧 규칙:
+   · 1919년 2월 27일 밤, 천도교가 운영하던 인쇄소 보성사에서 독립 선언서 약 2만 1천 장을 몰래 인쇄했다(사장 이종일).
+   · 선언서는 천도교·기독교·불교 대표와 학생들에게 나뉘어 전국으로 전해졌다 — 종교계와 학생의 연대.
+   · 3월 1일 민족 대표는 태화관에서, 학생과 시민은 탑골 공원에서 선언서를 읽고 만세를 불렀다.
+   모형의 한계: 골목 모양과 배달 장소는 게임을 위한 어림이다. 실제로는 여러 사람이 여러 날에 걸쳐 나눠 옮겼다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const MAP = [
+  '####################',
+  '#B....#.....#......#',
+  '#.##..#.##..#..##..#',
+  '#.##.....##....##.C#',
+  '#......#......#....#',
+  '###.##.#.####.#.####',
+  '#S...#...#..#......#',
+  '#.##.#.#...........#',
+  '#.##...#.##.#####..#',
+  '#....#......#...#.H#',
+  '#.##.#.##.#...#....#',
+  '#.......U.........P#',
+  '####################'];
+const COLS = MAP[0].length, ROWS = MAP.length;
+const SPOTS = {C: ['천도교 중앙 교당', '천도교'], H: ['교회 · 기독교 대표', '기독교'], U: ['절 · 불교 대표', '불교'], S: ['학교 · 학생 대표', '학생'], P: ['탑골 공원', '3월 1일']};
+const wall = (c, r) => c < 0 || r < 0 || c >= COLS || r >= ROWS || MAP[r][c] === '#';
+const GUIDE = {hat: 'none', hairStyle: 'short', coat: 'po', robe: '#e8eef0', trim: '#1a2228', face: 'focus', prop: 'scroll'};
+const COP = {hat: 'kesig', coat: 'tunic', robe: '#2a2a30', trim: '#c8a040', face: 'focus', pants: '#1a1a20'};
+const PIMG = {}; const pimg = (k, o) => PIMG[k] || (PIMG[k] = Figure.img(Figure.person(Object.assign({size: 200}, o))));
+const app = AppKit({
+  id: 'm2-seoneon', theme: 'moon', immersive: true, dark: true, back: '../index.html#u6',
+  title: '선언서를 지켜라', unit: '역사② 6단원 4차시 · 3·1 운동',
+  lead: '1919년 2월 27일 밤, 보성사에서 독립 선언서가 몰래 인쇄되었습니다. 순사의 눈을 피해 종교계와 학생 대표에게 선언서를 전하세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['쉿… 보성사에서 선언서를 다 찍었어.', '천도교, 기독교, 불교, 그리고 학생들에게 나눠 전해야 해.', '순사의 등불 빛이 닿는 곳은 피하고, 그림자로 다니자!'],
+    symbols: ['獨', '立', '宣', '言', '萬', '歲', '三', '一']},
+  modes: [{key: 'night', name: '2월 27일 밤', desc: '선언서 네 꾸러미를 네 곳에 전하고 탑골 공원으로', icon: '🌙'},
+          {key: 'alert', name: '순사가 늘었다', desc: '순사가 더 많고 빠르다 — 숨을 곳을 잘 써라', icon: '🔦'}],
+  howto: ['화면을 <b>누른 채 끌거나</b> 방향키로 걸어요. 손을 떼면 멈춰요.', '순사의 <b>노란 빛(시야)</b>에 들어가면 <b>들킴</b>이 차올라요. 다 차면 붙잡혀 보성사로 돌아가요(꾸러미를 잃음).', '<b>보성사</b>(B)에서 꾸러미를 받아 <b>천도교·기독교·불교·학생</b> 대표에게 하나씩 전해요.', '다 전하면 <b>탑골 공원</b>으로! 멈춰 있으면 들킴이 천천히 빠져요.'],
+  recap: '<b>3·1 운동의 준비</b>: 천도교·기독교·불교 대표들이 뜻을 모아 민족 대표를 꾸렸고, 학생들도 함께했다. 독립 선언서는 1919년 2월 27일 천도교가 운영하던 인쇄소 <b>보성사</b>에서 몰래 인쇄되어 종교계와 학생 조직을 통해 전국으로 전해졌다. <b>3월 1일</b> 민족 대표는 태화관에서 선언서를 낭독했고, 학생과 시민은 <b>탑골 공원</b>에서 선언서를 읽고 만세를 불렀다. 만세 시위는 전국과 해외로 번졌다.<br><small>모형의 한계: 골목과 배달 장소는 게임을 위한 어림입니다.</small>',
+  startLabel: '골목으로'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'sn-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'sn-hud'}); ui.appendChild(hud);
+/* ---------- 상태 ---------- */
+let G = null;
+const findCh = ch => { for (let r = 0; r < ROWS; r++) { const c = MAP[r].indexOf(ch); if (c >= 0) return [c + .5, r + .5]; } };
+function cops(mode){ const routes = [[[8, 4], [13, 4]], [[9, 7], [17, 7]], [[4, 11], [12, 11]], [[13, 1], [17, 1]], [[6, 9], [11, 9]]]   /* 골목을 따라 오가는 순찰(벽을 지나지 않게) */.slice(0, mode === 'alert' ? 5 : 3);
+  return routes.map(rt => ({pts: rt.map(([c, r]) => [c + .5, r + .5]), i: 0, x: rt[0][0] + .5, y: rt[0][1] + .5, a: 0, wait: 0, sp: mode === 'alert' ? 1.9 : 1.5})); }
+function newGame(mode){ const [bx, by] = findCh('B'); G = {mode, x: bx, y: by, carry: 0, done: {}, alarm: 0, caught: 0, t: 0, cops: cops(mode), over: false, input: {down: null, cur: null}, keys: new Set(), texts: [], fx: [], face: 'focus'};
+  G.carry = 1; renderHud(); buildSide(); app.toast('보성사에서 첫 꾸러미를 받았다. 천도교·기독교·불교·학생 가운데 어디로 갈까?', 'info'); }
+function renderHud(){ hud.innerHTML = `<div>꾸러미 <b>${G.carry}</b></div><div>전한 곳 ${['천도교', '기독교', '불교', '학생'].map(k => G.done[k] ? `<b>${k}✔</b>` : k).join(' · ')}</div><div>들킴 <span class="bar"><i style="width:${G.alarm}%"></i></span></div>`; }
+/* ---------- 입력 ---------- */
+app.pointer({down(x, y){ if (G) { G.input.down = [x, y]; G.input.cur = [x, y]; } }, move(x, y, held){ if (G && held && G.input.down) G.input.cur = [x, y]; }, up(){ if (G) G.input.down = G.input.cur = null; }});
+addEventListener('keydown', e => { if (!G) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { G.keys.add(k); e.preventDefault(); } });
+addEventListener('keyup', e => { if (G) G.keys.delete(e.key.toLowerCase()); });
+function dir(){ let x = 0, y = 0; const K = G.keys; if (K.has('arrowleft') || K.has('a')) x--; if (K.has('arrowright') || K.has('d')) x++; if (K.has('arrowup') || K.has('w')) y--; if (K.has('arrowdown') || K.has('s')) y++;
+  if (G.input.down && G.input.cur) { const dx = G.input.cur[0] - G.input.down[0], dy = G.input.cur[1] - G.input.down[1], m = Math.hypot(dx, dy); if (m > 8) { x = dx / Math.max(m, 40); y = dy / Math.max(m, 40); } } const m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; }
+/* 시야: 부채꼴 + 벽 가림 */ function sees(c, x, y){ const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d > 3.6) return false; let da = Math.atan2(dy, dx) - c.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > .55) return false; for (let k = 1; k < 12; k++) { const px = c.x + dx * k / 12, py = c.y + dy * k / 12; if (wall(Math.floor(px), Math.floor(py))) return false; } return true; }
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; G.t += dt; const [mx, my] = dir(), sp = 3.1 * dt;
+  const nx = G.x + mx * sp, ny = G.y + my * sp, rad = .28; const ok = (x, y) => !wall(Math.floor(x - rad), Math.floor(y - rad)) && !wall(Math.floor(x + rad), Math.floor(y - rad)) && !wall(Math.floor(x - rad), Math.floor(y + rad)) && !wall(Math.floor(x + rad), Math.floor(y + rad));
+  if (ok(nx, G.y)) G.x = nx; if (ok(G.x, ny)) G.y = ny; const moving = Math.hypot(mx, my) > .1;
+  /* 순사 */ G.cops.forEach(c => { if (c.wait > 0) { c.wait -= dt; c.a += Math.sin(G.t * 2) * dt * 1.5; return; } const [tx, ty] = c.pts[(c.i + 1) % c.pts.length], dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy); if (d < .05) { c.i = (c.i + 1) % c.pts.length; c.wait = 1.1; return; } const ta = Math.atan2(dy, dx); let da = Math.atan2(Math.sin(ta - c.a), Math.cos(ta - c.a)); c.a += da * Math.min(1, dt * 6); c.x += dx / d * Math.min(d, c.sp * dt); c.y += dy / d * Math.min(d, c.sp * dt); });
+  const seen = G.cops.some(c => sees(c, G.x, G.y)); G.alarm = Math.max(0, Math.min(100, G.alarm + (seen ? (moving ? 70 : 45) : -14) * dt)); G.face = seen ? 'wow' : 'focus';
+  if (seen && !G.m_seen) { G.m_seen = 1; app.toast('순사의 등불 빛! 빨리 벗어나요', 'bad'); }
+  if (G.alarm >= 100) caught();
+  /* 장소 */ const c = Math.floor(G.x), r = Math.floor(G.y), ch = MAP[r][c];
+  if (ch === 'B' && G.carry === 0 && Object.keys(G.done).length < 4) { G.carry = 1; app.sfx.pop(); G.texts.push({x: G.x, y: G.y, s: '꾸러미 받음', c: '#f0d080', t: 0, life: 1.2}); renderHud(); }
+  if ('CHUS'.includes(ch) && ch !== '.') { const [nm, k] = SPOTS[ch]; if (!G.done[k] && G.carry > 0) { G.done[k] = true; G.carry--; app.sfx.win(); app.toast(`${nm}에 선언서를 전했다!${Object.keys(G.done).length < 4 ? ' 보성사로 돌아가 다음 꾸러미를' : ' 이제 탑골 공원으로!'}`, 'good'); G.fx.push({k: 'ring', x: G.x, y: G.y, t: 0, life: 1}); renderHud(); } }
+  if (ch === 'P' && Object.keys(G.done).length >= 4) win();
+  for (const f of G.texts) f.t += dt; G.texts = G.texts.filter(f => f.t < f.life); for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life);
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderHud(); } };
+function caught(){ G.caught++; G.alarm = 0; const [bx, by] = findCh('B'); G.x = bx; G.y = by; G.carry = Object.keys(G.done).length < 4 ? 1 : 0; app.sfx.bad(); app.toast(G.caught === 1 ? '붙잡힐 뻔했다! 꾸러미를 버리고 도망쳐 보성사로… (보성사 사장 이종일이 형사를 돈으로 달래 넘어갔다는 이야기도 전한다)' : '또 들켰다! 보성사에서 다시', 'bad'); renderHud(); }
+function win(){ G.over = true; app.confetti(160); app.sfx.win(); const k = 'm2-seoneon:best-' + G.mode, prev = app.store.get(k, 9999), tt = Math.round(G.t); if (tt < prev) app.store.set(k, tt);
+  setTimeout(() => app.finish({stars: G.caught === 0 ? 3 : G.caught <= 2 ? 2 : 1, title: '대한 독립 만세!', summary: `${tt}초 · 붙잡힐 뻔한 횟수 ${G.caught}.<br>3월 1일 탑골 공원에서 선언서가 낭독되자 학생과 시민이 만세를 불렀다. 종교계와 학생이 힘을 모아 퍼뜨린 선언서는 전국 곳곳의 만세 시위로 이어졌다.`}), 1200); }
+/* ---------- 그리기 ---------- */
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000, cs = Math.min(w / COLS, (h - 50) / ROWS), ox = (w - cs * COLS) / 2, oy = 46 + (h - 50 - cs * ROWS) / 2, X = x => ox + x * cs, Y = y => oy + y * cs;
+  g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const ch = MAP[r][c], x = X(c), y = Y(r);
+    if (ch === '#') { g.fillStyle = '#1a2126'; g.fillRect(x, y, cs + .5, cs + .5); g.fillStyle = '#26303a'; g.beginPath(); g.moveTo(x - 2, y + cs * .45); g.quadraticCurveTo(x + cs / 2, y + cs * .25, x + cs + 2, y + cs * .45); g.lineTo(x + cs, y + cs * .15); g.lineTo(x, y + cs * .15); g.fill(); if ((c * 7 + r * 3) % 5 === 0) { g.fillStyle = 'rgba(240,208,128,.45)'; g.fillRect(x + cs * .35, y + cs * .55, cs * .3, cs * .25); } }
+    else { g.fillStyle = (c + r) % 2 ? '#66747a' : '#606e74'; g.fillRect(x, y, cs + .5, cs + .5); }
+    if (SPOTS[ch] || ch === 'B') { const [nm, k] = SPOTS[ch] || ['보성사(인쇄소)', 'B'], done = G.done[k]; g.fillStyle = ch === 'B' ? '#c83a3a' : ch === 'P' ? '#3f7a5a' : done ? '#3f7a5a' : '#c8a040'; g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .38, 0, TAU); g.fill(); D.text(g, ch === 'B' ? '印' : ch === 'P' ? '公' : done ? '✔' : '!', x + cs / 2, y + cs / 2, {size: cs * .4, weight: 900, color: '#fff'}); D.text(g, nm, x + cs / 2, y - cs * .2, {size: Math.max(10, cs * .3), weight: 700, color: '#e8eef0', stroke: '#0c1014', strokeW: 3}); } }
+  /* 가스등 */ [[4, 4], [9, 7], [16, 4], [6, 11], [13, 10]].forEach(([c, r]) => D.glow(g, X(c + .5), Y(r + .5), cs * 1.6, '240,208,128', .15));
+  /* 시야 */ G.cops.forEach(c => { g.fillStyle = 'rgba(240,208,128,.22)'; g.beginPath(); g.moveTo(X(c.x), Y(c.y)); for (let k = -10; k <= 10; k++) { const a = c.a + k / 10 * .55; let d = 0; while (d < 3.6) { d += .1; if (wall(Math.floor(c.x + Math.cos(a) * d), Math.floor(c.y + Math.sin(a) * d))) break; } g.lineTo(X(c.x + Math.cos(a) * d), Y(c.y + Math.sin(a) * d)); } g.closePath(); g.fill();
+    const im = pimg('cop', COP), hh = cs * 1.3; if (im.complete) g.drawImage(im, X(c.x) - hh * .38, Y(c.y) - hh * .8, hh * .76, hh); D.glow(g, X(c.x + Math.cos(c.a) * .4), Y(c.y + Math.sin(c.a) * .4), cs * .5, '255,220,120', .6); });
+  /* 나 */ const im = pimg('me' + G.face, Object.assign({}, GUIDE, {face: G.face})), hh = cs * 1.3; if (im.complete) g.drawImage(im, X(G.x) - hh * .38, Y(G.y) - hh * .8, hh * .76, hh); if (G.carry) { g.fillStyle = '#f6ecd8'; g.fillRect(X(G.x) + cs * .15, Y(G.y) - cs * .2, cs * .35, cs * .28); g.strokeStyle = '#0c1014'; g.strokeRect(X(G.x) + cs * .15, Y(G.y) - cs * .2, cs * .35, cs * .28); }
+  if (G.alarm > 0) { g.fillStyle = `rgba(200,58,58,${G.alarm / 300})`; g.fillRect(0, 0, w, h); }
+  G.fx.forEach(f => { g.strokeStyle = `rgba(240,208,128,${1 - f.t / f.life})`; g.lineWidth = 3; g.beginPath(); g.arc(X(f.x), Y(f.y), cs * (.5 + f.t * 2), 0, TAU); g.stroke(); });
+  G.texts.forEach(f => D.text(g, f.s, X(f.x), Y(f.y) - cs - f.t * 20, {size: 14, weight: 900, color: f.c, stroke: '#0c1014', strokeW: 3}));
+  /* 달빛 어둠: 주변만 밝게 */ const L = g.createRadialGradient(X(G.x), Y(G.y), cs * 1.2, X(G.x), Y(G.y), cs * 6); L.addColorStop(0, 'rgba(10,14,18,0)'); L.addColorStop(1, 'rgba(10,14,18,.4)'); g.fillStyle = L; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#e8eef0'; g.beginPath(); g.arc(w - 40, 70, 16, 0, TAU); g.fill(); };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>보성사</b>: 천도교가 운영한 인쇄소. 2월 27일 밤 선언서 약 2만 1천 장 인쇄.</li><li><b>종교계와 학생의 연대</b>: 천도교·기독교·불교 대표와 학생들이 선언서를 나눠 전국에 전했다.</li><li><b>탑골 공원</b>: 3월 1일 학생과 시민이 선언서를 읽고 만세를 부른 곳.</li><li><b>태화관</b>: 민족 대표가 선언식을 연 곳.</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'night');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('alert'); app._ag = G; } G = app._ag; G.cops.forEach(c => { c.x = c.pts[0][0] + Math.sin(t * .5 + c.pts[0][0]) * 1.5; c.a = t + c.pts[0][1]; }); G.x = 1.5 + (t * .8) % 8; G.y = 1.5; G.alarm = 0; app.draw(g, w, h); G = keep; };
+const toScr = (x, y) => { const cs = Math.min(S.w / COLS, (S.h - 50) / ROWS), ox = (S.w - cs * COLS) / 2, oy = 46 + (S.h - 50 - cs * ROWS) / 2; return [ox + x * cs, oy + y * cs]; };
+app.demo = [
+  {say: '빨간 <b>印</b>이 보성사. 꾸러미를 들었어요. 화면을 누른 채 끌면 걸어요.', drag: () => { const [x, y] = toScr(G.x, G.y); return [[x, y], [x, y + 60]]; }, ms: 1200, hold: () => G.y > 4, wait: 400},
+  {say: '노란 빛은 <b>순사의 시야</b> — 들어가면 들킴이 차올라요. 벽 뒤 그림자로!', wait: 2600},
+  {say: '<b>!</b> 표시가 천도교·기독교·불교·학생 대표. 다 전하면 <b>탑골 공원</b>으로!', wait: 2600}
+];
+window.__sn = {get G(){ return G; }, sees, win};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

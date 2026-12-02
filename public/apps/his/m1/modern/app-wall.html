@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 장벽 허물기</title>
+<meta name="description" content="1980~1993년, 낙서로 덮인 장벽 앞에서 물감 공을 조준해 쏜다. 공은 핀과 벽돌에 튕기며 떨어지고, 검열 · 당 독재 · 철조망 · 장벽 벽돌을 지운다 — 폴란드 연대, 헝가리 국경 개방, 베를린 장벽이 열린 밤, 벨벳 혁명, 소련 해체, 유럽 연합까지.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.wl-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.wl-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:70%}
+.wl-hud span{background:#1a1a1e;color:#f4f4f0;border:2px solid #f4f4f0;border-radius:3px;padding:2px 8px;font:800 13px var(--f-body);transform:rotate(-1deg)}
+.wl-hud b{font:400 15px var(--f-display);color:#ffd23a}
+.wl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(12,12,16,.66);z-index:6;padding:12px;pointer-events:auto}
+.wl-ev[hidden]{display:none}
+.wl-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#1a1a1e;border:3px solid #1a1a1e;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#e8e6e0;box-shadow:6px 6px 0 #ff3a8a,12px 12px 0 #1ab0e8}
+.wl-ev .art svg{width:110px;height:auto}
+.wl-ev .yr{font:400 30px/1 var(--f-display);color:#e8204a}
+.wl-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.wl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.wl-ev small{color:#4a4a50}
+.wl-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.wl-ev button{border:2px solid #1a1a1e;background:#fff;color:#1a1a1e;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:3px 3px 0 #1a1a1e;text-align:left}
+.wl-ev button small{display:block;font-weight:500;font-size:12px}
+.wl-ev button.go2{background:#ffd23a}
+#stage .toast{top:auto;bottom:16%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.wl-hud span{font-size:11.5px;padding:1px 5px}.wl-ev .c{grid-template-columns:1fr}.wl-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 장벽 허물기 (역사① 7단원 2차시 · 9역07-01 냉전 이후의 국제 질서) — 조준해 쏘는 공 튀기기 =====================
+   착안(원리만): 핀볼 · 파칭코의 '쏘아 놓으면 튕기며 연쇄가 일어나는 맛' + 벽돌 깨기의 '판을 비우기'. 쏘기 전 조준(각도)만 내 몫, 나머지는 물리.
+   역사① 처음 쓰는 조작: 끌어 조준하고 떼면 쏘기(한 발씩, 공 수가 정해짐). 그림체는 베를린 장벽 서쪽 면의 스프레이 낙서.
+   역사 지식이 곧 규칙:
+   · 판마다 1980~1993년의 한 나라 · 한 해. 지울 벽돌(노랑 테) = 그 체제를 떠받친 것(검열 · 당 독재 · 계엄 · 비밀경찰 · 철조망 · 장벽).
+   · 특수 핀 = 변화의 원인: ‘연대’(공이 셋으로 — 노동자가 함께) · ‘고르바초프’(소련 탱크가 물러남: 더는 군대를 보내지 않음) · ‘국경 개방’(헝가리 철조망이 한꺼번에) · ‘11.9 발표’(장벽에 문이 열림) · ‘옐친’(1991 쿠데타 탱크가 물러남).
+   · 소련 판: 15개 공화국 벽돌을 맞히면 깃발이 되어 떨어져 나간다(해체). 유럽 연합 판: 국경 검문소를 지우면 12개의 별이 켜진다.
+   · 바닥의 트라반트(동독 자동차)에 공이 들어가면 공 하나를 돌려받는다.
+   모형의 한계: 실제 변화는 사람들의 평화 시위 · 협상 · 선거로 이루어졌다(루마니아만 유혈). 공 튀기기는 그 연쇄를 빗댄 것. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  walesa: {hat: 'none', hair: '#5a3a22', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#5a6a7a', trim: '#e8e0d0', sash: '#c8282a', pants: '#3a3a40', skin: '#f0c8a8', boots: '#2a1a12', face: 'happy'},
+  gorby: {hat: 'none', hair: '#c8c0b0', hairStyle: 'bald', coat: 'tunic', robe: '#2a2a34', trim: '#f4f0e8', sash: '#8a1a1a', pants: '#2a2a34', skin: '#f0c8a8', boots: '#1a1410', face: 'smile'},
+  hungary: {hat: 'none', hair: '#3a2a1a', hairStyle: 'short', coat: 'tunic', robe: '#3a6a3a', trim: '#e8e0d0', sash: '#c8282a', pants: '#3a3a30', skin: '#f0c8a8', boots: '#2a1a12', face: 'focus'},
+  berliner: {hat: 'none', hair: '#c8a060', hairStyle: 'short', coat: 'tunic', robe: '#4a5a8a', trim: '#f0e8d8', sash: '#e8204a', pants: '#2a3048', skin: '#f2d0b0', boots: '#1a1410', face: 'happy'},
+  havel: {hat: 'none', hair: '#8a6a4a', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#6a5a4a', trim: '#f0e8d8', sash: '#1a4a9a', pants: '#3a3028', skin: '#f2d0b0', boots: '#1a1410', face: 'smile'},
+  yeltsin: {hat: 'none', hair: '#e8e4dc', hairStyle: 'short', coat: 'tunic', robe: '#2a2a34', trim: '#f4f0e8', sash: '#1a4a9a', pants: '#2a2a34', skin: '#f0c0a0', boots: '#1a1410', face: 'focus'},
+  europe: {hat: 'none', hair: '#3a2a1a', hairStyle: 'bun', coat: 'tunic', robe: '#1a3a8a', trim: '#ffd23a', sash: '#ffd23a', pants: '#1a2a5a', skin: '#f2d0b0', boots: '#1a1410', face: 'happy'},
+  bosnia: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'caftan', robe: '#4a4a50', trim: '#e8e0d0', sash: '#e8e0d0', skin: '#f0c8a8', boots: '#2a1a12', face: 'worry'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 110, pose: 'point'}, P[k], o || {})));
+
+/* ---------- 판 ---------- 판 좌표: 너비 100 · 높이 140. b(벽돌: 지울 것) · p(핀) · s(특수) · tank(막는 탱크) */
+const W = 100, H = 140;
+function row(y, n, x0, x1, f){ const out = []; for (let i = 0; i < n; i++) out.push(f(x0 + (x1 - x0) * (n === 1 ? .5 : i / (n - 1)), y, i)); return out; }
+function arc(cx, cy, r, a0, a1, n, f){ const out = []; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / Math.max(1, n - 1); out.push(f(cx + Math.cos(a) * r, cy + Math.sin(a) * r, i)); } return out; }
+const pegs = (y, n, x0, x1) => row(y, n, x0, x1, (x, yy) => ({k: 'p', x, y: yy}));
+const brick = (x, y, t, o) => Object.assign({k: 'b', x, y, w: 9.6, h: 4.2, t}, o || {});
+const STAGES = [
+  {key: 'pl', name: '1980~1989 폴란드: 연대', who: 'walesa', yr: '1980', balls: 8,
+    pre: ['walesa', '그단스크 조선소', '1980년 공산 국가 폴란드. 물가가 오르자 그단스크 조선소 노동자들이 일손을 놓고 자유 노조 <b>‘연대’</b>를 만들었다. 1981년 정부는 계엄을 선포했다.<br><b>끌어서 조준</b>하고 <b>떼면 쏴요</b>. 노랑 테 벽돌(그 체제를 떠받친 것)을 다 지우면 판을 넘어요. <b>✊ 연대</b> 핀은 공을 셋으로! 회색 <b>소련 탱크</b>는 깨지지 않아요 — <b>고르바초프</b> 핀을 맞히면 물러나요.'],
+    build: () => [...row(42, 5, 14, 86, (x, y, i) => brick(x, y, ['검열', '당 독재', '계엄', '물가', '비밀경찰'][i])), ...row(70, 4, 22, 78, (x, y, i) => brick(x, y, ['배급 줄', '선전', '감시', '선거 없음'][i])), ...row(112, 3, 20, 80, (x, y, i) => brick(x, y, ['여행 제한', '언론 통제', '노조 금지'][i])),
+      ...pegs(30, 7, 10, 90), ...pegs(56, 8, 8, 92), ...pegs(84, 7, 12, 88), ...pegs(100, 8, 8, 92), {k: 's', x: 50, y: 56, t: '연대', fx: 'multi', ic: '✊'}, {k: 's', x: 20, y: 90, t: '고르바초프', fx: 'gorby', ic: '🕊'},
+      {k: 'tank', x: 38, y: 82}, {k: 'tank', x: 62, y: 82}],
+    post: ['walesa', '1989 자유 선거', '‘연대’는 1989년 정부와 원탁 회의를 열고 자유 선거에서 크게 이겼다 — 동유럽 변화의 출발점. 1985년 소련의 <b>고르바초프</b>는 개혁(페레스트로이카) · 개방(글라스노스트)을 내세우고, 동유럽에 더는 군대를 보내지 않겠다고 했다.']},
+  {key: 'hu', name: '1989 헝가리: 철의 장막에 구멍', who: 'hungary', yr: '1989.5~9', balls: 8,
+    pre: ['hungary', '철조망을 걷다', '1989년 5월 헝가리는 오스트리아와의 국경 철조망을 걷기 시작했다. 8월 ‘범유럽 피크닉’ 때 동독 사람 수백 명이 국경을 넘었고, 9월 헝가리는 국경을 열었다.<br>왼쪽 아래로 늘어선 <b>철조망</b>을 하나씩 지워도 되고, <b>🔓 국경 개방</b> 핀을 맞히면 한꺼번에!'],
+    build: () => [...row(50, 6, 10, 70, (x, y, i) => brick(x, y + i * 6, '철조망', {w: 10, fence: 1})), brick(80, 40, '당 독재'), brick(80, 60, '검열'), brick(70, 96, '국경 경비'), brick(30, 112, '감시탑'), brick(88, 112, '출국 금지'),
+      ...pegs(30, 8, 8, 92), ...pegs(48, 5, 60, 95), ...pegs(78, 7, 10, 90), ...pegs(104, 8, 8, 92), {k: 's', x: 86, y: 80, t: '국경 개방', fx: 'open', ic: '🔓'}, {k: 's', x: 30, y: 30, t: '피크닉', fx: 'multi', ic: '🧺'}],
+    post: ['hungary', '동독 사람들이 떠나다', '헝가리를 거쳐 서독으로 가는 동독 사람이 수만 명. 동독 안에서도 라이프치히의 월요 시위가 커졌다 — “우리가 인민이다!”']},
+  {key: 'de', name: '1989.11.9 베를린: 장벽이 열린 밤', who: 'berliner', yr: '1989.11.9', balls: 6,
+    pre: ['berliner', '장벽', '1961년부터 베를린 한가운데를 가른 장벽. 1989년 10월 라이프치히에서 수십만 명이 촛불을 들었다.<br>이번에는 <b>장벽 벽돌</b>이 판을 가로질러요. <b>🕯 촛불</b> 핀은 공을 셋으로, <b>📢 11.9 발표</b> 핀을 맞히면 장벽 가운데가 한꺼번에 열려요.'],
+    build: () => [...row(58, 8, 8, 92, (x, y) => brick(x, y, '장벽', {w: 11, wall: 1})), ...row(63, 8, 8, 92, (x, y) => brick(x, y, '장벽', {w: 11, wall: 1})), brick(30, 92, '슈타지'), brick(70, 92, '사살 명령'), brick(14, 112, '감시탑'), brick(86, 112, '검문소'),
+      ...pegs(30, 8, 8, 92), ...pegs(44, 7, 12, 88), ...pegs(80, 7, 10, 90), ...pegs(104, 8, 8, 92), {k: 's', x: 50, y: 40, t: '촛불', fx: 'multi', ic: '🕯'}, {k: 's', x: 50, y: 82, t: '11.9 발표', fx: 'gate', ic: '📢'}],
+    post: ['berliner', '“지금 바로요”', '1989년 11월 9일 저녁, 동독 대변인 샤보프스키가 새 여행 규정을 발표하다가 “언제부터냐”는 질문에 “지금 바로”라고 잘못 답했다. 사람들이 검문소로 몰려가 장벽이 열렸다. 1990년 10월 3일 <b>독일 통일</b>.']},
+  {key: 'cs', name: '1989 겨울: 벨벳 혁명과 루마니아', who: 'havel', yr: '1989.11~12', balls: 7,
+    pre: ['havel', '열쇠 소리', '체코슬로바키아에서는 광장에 모인 사람들이 열쇠를 흔들어 “끝났다”고 알렸다 — 피 흘리지 않은 <b>벨벳 혁명</b>(작가 하벨이 대통령). 그러나 루마니아에서는 차우셰스쿠의 군대가 총을 쏘았다 — 동유럽에서 유일한 유혈 혁명.<br><b>🔑 열쇠</b> 핀은 점수, 붉은 벽돌은 루마니아.'],
+    build: () => [...row(40, 4, 14, 56, (x, y, i) => brick(x, y, ['당 독재', '검열', '비밀경찰', '국경'][i])), ...row(112, 3, 20, 80, (x, y, i) => brick(x, y, ['선전', '감옥', '여행 제한'][i])), ...row(70, 3, 62, 90, (x, y, i) => brick(x, y, ['독재자', '발포', '비밀경찰'][i], {red: 1})),
+      ...pegs(28, 8, 8, 92), ...pegs(54, 8, 8, 92), ...pegs(86, 7, 10, 90), ...pegs(104, 8, 8, 92), ...row(70, 3, 14, 46, (x, y) => ({k: 's', x, y, t: '열쇠', fx: 'key', ic: '🔑'})), {k: 's', x: 70, y: 96, t: '광장', fx: 'multi', ic: '✊'}],
+    post: ['havel', '동유럽 혁명', '1989년 한 해 동안 폴란드 · 헝가리 · 동독 · 체코슬로바키아 · 불가리아 · 루마니아의 공산 정권이 차례로 무너졌다. 12월 몰타에서 미국의 부시와 소련의 고르바초프는 “냉전은 끝났다”고 했다(서명한 문서는 없었다).']},
+  {key: 'su', name: '1991 소련 해체: 15개의 공화국', who: 'yeltsin', yr: '1991', balls: 7,
+    pre: ['yeltsin', '탱크 위의 옐친', '1991년 8월 개혁에 반대한 세력이 쿠데타를 일으켰다. 러시아 대통령 옐친이 탱크 위에 올라 맞섰고 쿠데타는 사흘 만에 무너졌다.<br>이번 벽돌은 <b>15개 공화국</b> — 맞히면 깃발이 되어 떨어져 나가요(독립). 쿠데타 <b>탱크</b>는 <b>옐친</b> 핀으로 물러나요.'],
+    build: () => { const R = ['러시아', '우크라이나', '벨라루스', '카자흐', '우즈베크', '조지아', '아제르바이잔', '리투아니아', '라트비아', '에스토니아', '몰도바', '키르기스', '타지크', '아르메니아', '투르크멘']; return [...R.map((t, i) => brick(12 + (i % 5) * 19, 38 + Math.floor(i / 5) * 18, t, {w: 15, rep: 1})),
+      ...pegs(28, 8, 8, 92), ...pegs(47, 6, 16, 84), ...pegs(65, 6, 16, 84), ...pegs(96, 8, 8, 92), {k: 's', x: 50, y: 84, t: '옐친', fx: 'yeltsin', ic: '✋'}, {k: 's', x: 12, y: 84, t: '개방', fx: 'multi', ic: '📰'}, {k: 'tank', x: 30, y: 84, coup: 1}, {k: 'tank', x: 70, y: 84, coup: 1}, {k: 'tank', x: 88, y: 84, coup: 1}]; },
+    post: ['gorby', '1991.12.25', '고르바초프가 물러나고 소련의 붉은 깃발이 내려졌다. 15개 공화국이 독립했다 — 전쟁에 져서가 아니라 경제 위기, 개혁 · 개방, 공화국들의 독립으로. 미국 하나만 남은 초강대국?']},
+  {key: 'eu', name: '1993 하나 되는 유럽', who: 'europe', yr: '1993', balls: 6,
+    pre: ['europe', '국경을 넘는 사람 · 물건 · 돈', '1993년 마스트리흐트 조약으로 <b>유럽 연합(EU)</b>이 생겼다. 국경 검문소가 사라지고(셴겐) 2002년 유로 지폐가 나왔다.<br>이번에는 <b>국경 검문소</b>를 지워요 — 하나를 지울 때마다 가운데 <b>별</b>이 하나씩 켜져요.'],
+    build: () => [...arc(50, 62, 30, 0, TAU * 11 / 12, 12, (x, y, i) => brick(x, y, '검문소', {w: 10, eu: 1})), ...pegs(28, 8, 8, 92), ...pegs(96, 8, 8, 92), ...arc(50, 62, 14, 0, TAU, 6, (x, y) => ({k: 'p', x, y})), {k: 's', x: 50, y: 62, t: '유로', fx: 'multi', ic: '€'}, {k: 's', x: 50, y: 108, t: '셴겐', fx: 'key', ic: '🚗'}],
+    post: ['bosnia', '냉전이 끝나면 평화로워졌을까?', '유럽은 하나가 되어 갔지만, 남동유럽의 <b>유고슬라비아</b>는 해체되며 민족 · 종교를 앞세운 내전과 학살(1995 스레브레니차)을 겪었다. 2001년 9 · 11 테러, 중국의 성장 — 하나의 중심일까, 여러 개의 중심일까? 2020년 영국은 EU를 떠났다. 한반도에서는 1991년 남북한이 유엔에 함께 가입했지만 분단은 아직 끝나지 않았다.']}];
+const UPG = [{k: 'aim', n: '긴 조준선', d: '조준선이 두 배로 길어져요'}, {k: 'car', n: '넓은 트라반트', d: '바닥 자동차가 넓어져요'}, {k: 'more', n: '물감 공 +2', d: '판마다 공을 두 개 더'}];
+
+const app = AppKit({
+  id: 'm1-wall', theme: 'graffiti', immersive: true, dark: true, back: '../index.html#u7', players: false,
+  title: '장벽 허물기', unit: '역사① 7단원 2차시 · 냉전 이후의 국제 질서',
+  lead: '낙서로 덮인 장벽 앞에서 물감 공을 <b>조준해 쏘아요</b>. 공은 핀에 튕기며 떨어지고, 체제를 떠받친 벽돌(검열 · 당 독재 · 철조망 · 장벽)을 지워요. 1980년 폴란드에서 1993년 유럽 연합까지 — 냉전은 어떻게 끝났고, 그 뒤 세계는 평화로워졌을까?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.berliner)),
+    say: ['1980년, 그단스크.\n벽에 금이 가기 시작해요.', '끌어서 조준, 떼면 발사!\n공이 튕기며 벽돌을 지워요.', '냉전이 끝나면\n세계는 평화로워졌을까?'],
+    symbols: ['연대', '1985', '헝가리', '11.9', '벨벳', '1991', 'EU', '1993']},
+  modes: [{key: 'story', name: '여섯 개의 벽', desc: '폴란드 → 헝가리 → 베를린 → 체코 · 루마니아 → 소련 해체 → 유럽 연합', icon: '🎨'},
+          {key: 'endless', name: '끝없는 벽', desc: '여섯 판이 섞여 끝없이 — 판을 비우면 공 +3, 공이 떨어지면 끝', icon: '🧱'}],
+  howto: ['판 어디든 <b>끌어서 조준</b>(점선)하고 <b>떼면</b> 물감 공을 쏴요(키보드: ← → 조준, 스페이스 쏘기).', '공은 핀과 벽돌에 튕기며 떨어져요. 맞은 것은 빛나고, 공이 바닥으로 나가면 지워져요.', '<b>노랑 테 벽돌</b>을 다 지우면 판을 넘어요. 동그란 <b>특수 핀</b>(✊ 🔓 📢 ✋)은 변화의 원인 — 맞히면 큰일이 일어나요.', '바닥을 달리는 <b>트라반트</b>에 공이 들어가면 공 하나를 돌려받아요.'],
+  recap: '<b>냉전의 끝</b>: 소련의 경제 위기 → 1985 고르바초프의 개혁(페레스트로이카) · 개방(글라스노스트), 동유럽에 군대를 보내지 않음 → 1980 폴란드 자유 노조 <b>‘연대’</b>(1989 자유 선거) → 1989 헝가리 국경 개방 → 라이프치히 월요 시위 → <b>1989.11.9 베를린 장벽 개방</b> → 벨벳 혁명(체코슬로바키아) · 루마니아(유혈) = <b>동유럽 혁명</b> → 1989.12 몰타 회담 “냉전은 끝났다” → 1990.10.3 독일 통일 → 1991 쿠데타 실패 · <b>소련 해체</b>(15개 공화국 독립, 독립 국가 연합).<br><b>그 뒤</b>: 1993 <b>유럽 연합(EU)</b>(국경을 넘는 사람 · 물건 · 돈, 2002 유로, 2020 영국 탈퇴) · 유고슬라비아 해체와 내전 · 2001 9 · 11 테러와 ‘테러와의 전쟁’ · 중국의 성장 — 하나의 초강대국에서 여러 중심으로. 1991 남북한 유엔 동시 가입 · 남북 기본 합의서, 그러나 분단은 남았다.',
+  startLabel: '스프레이 흔들기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'wl-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="wl-hud"></div><div class="wl-ev" hidden></div>';
+const hudEl = ui.querySelector('.wl-hud'), evEl = ui.querySelector('.wl-ev');
+evEl.addEventListener('pointerdown', e => e.stopPropagation());
+const PAL = ['#ff3a8a', '#1ab0e8', '#ffd23a', '#3ae87a', '#ff7a2a', '#b05aff'];
+
+/* ---------- 상태 ---------- */
+function newStage(St, up, endless){ let objs = St.build().map((o, i) => Object.assign({id: i, lit: 0, gone: false}, o, o.k === 'p' ? {r: 1.5} : o.k === 's' ? {r: 3.2} : o.k === 'tank' ? {r: 4.2} : {}));
+  const box = o => o.k === 'b' ? [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2] : [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r], over = (a, b) => { const A = box(a), B = box(b); return A[0] < B[2] + 2 && B[0] < A[2] + 2 && A[1] < B[3] + 2 && B[1] < A[3] + 2; };
+  objs = objs.filter(o => o.k !== 'p' || !objs.some(q => q !== o && q.k !== 'p' && over(o, q)));   /* 다른 것과 겹치는 핀은 뺀다 */
+  G = {St, up, objs, balls: St.balls + (up.more ? 2 : 0), shots: [], aim: Math.PI / 2, over: false, pause: false, score: 0, flags: [], splats: [], stars: 0, car: {x: 50, v: 22}, endless: !!endless, cleared: 0, t: 0, txt: []}; }
+const targets = () => G.objs.filter(o => o.k === 'b' && !o.gone);
+
+/* ---------- 쏘기 ---------- */
+const CAN = {x: 50, y: 6};
+function shoot(){ if (!G || G.over || G.pause || G.shots.length || G.balls <= 0) return; G.balls--; const sp = 74; G.shots.push({x: CAN.x + Math.cos(G.aim) * 5, y: CAN.y + Math.sin(G.aim) * 5, vx: Math.cos(G.aim) * sp, vy: Math.sin(G.aim) * sp, r: 1.6, slow: 0, c: PAL[Math.floor(Math.random() * PAL.length)]}); G.hits = 0; app.sfx.whoosh(); }
+const GRAV = 70, E = .6;
+function collide(b, o){ if (o.gone) return false;
+  if (o.k === 'b') { const hw = o.w / 2, hh = o.h / 2, cx = D.clamp(b.x, o.x - hw, o.x + hw), cy = D.clamp(b.y, o.y - hh, o.y + hh), dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy); if (d >= b.r) return false; let nx, ny; if (d > 1e-6) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = b.y < o.y ? -1 : 1; } bounce(b, nx, ny, b.r - d); return true; }
+  const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), rr = b.r + o.r; if (d >= rr) return false; const nx = dx / (d || 1), ny = dy / (d || 1); bounce(b, nx, ny, rr - d); return true; }
+function bounce(b, nx, ny, pen){ b.x += nx * pen; b.y += ny * pen; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= (1 + E) * vn * nx; b.vy -= (1 + E) * vn * ny; } }
+function hit(o, b){ if (o.k === 'tank') { app.sfx.tick(); return; } if (o.lit) return; o.lit = 1; G.hits++; app.sfx.pop(); const pts = o.k === 'b' ? 100 : o.k === 's' ? 50 : 10; G.score += pts * Math.min(4, 1 + Math.floor(G.hits / 6)); G.splats.push({x: o.x, y: o.y, c: b.c, r: o.k === 'b' ? 6 : 3, t: 0});
+  if (o.k === 's') special(o, b); if (o.rep) { G.flags.push({x: o.x, y: o.y, vy: -8, t: o.t, life: 0}); } }
+function special(o, b){ const fx = o.fx;
+  if (fx === 'multi') { [-.5, .5].forEach(da => G.shots.push({x: o.x, y: o.y + 4, vx: Math.cos(Math.PI / 2 + da) * 40, vy: Math.sin(Math.PI / 2 + da) * 40, r: 1.6, slow: 0, c: PAL[Math.floor(Math.random() * 6)]})); app.toast(`${o.ic} ${o.t} — 공이 셋으로! 혼자가 아니라 함께`, 'good'); }
+  if (fx === 'gorby') { G.objs.forEach(x => { if (x.k === 'tank' && !x.coup) { x.gone = true; x.fly = 1; } }); app.toast('🕊 고르바초프: 동유럽에 더는 군대를 보내지 않는다 — 소련 탱크가 물러났다', 'good'); }
+  if (fx === 'yeltsin') { G.objs.forEach(x => { if (x.k === 'tank' && x.coup) { x.gone = true; x.fly = 1; } }); app.toast('✋ 옐친이 탱크 위에 올라 맞섰다 — 쿠데타가 사흘 만에 무너졌다', 'good'); }
+  if (fx === 'open') { G.objs.forEach(x => { if (x.fence) x.lit = 1; }); app.toast('🔓 국경 개방 — 철조망이 한꺼번에 걷혔다', 'good'); }
+  if (fx === 'gate') { G.objs.forEach(x => { if (x.wall && Math.abs(x.x - 50) < 30) x.lit = 1; }); app.toast('📢 “지금 바로요!” — 장벽 가운데가 열렸다', 'good'); }
+  if (fx === 'key') { G.score += 200; app.toast(`${o.ic} ${o.t} +200`, 'good'); } }
+function clearLit(){ let n = 0; G.objs.forEach(o => { if (o.lit && !o.gone && o.k !== 's') { o.gone = true; n++; if (o.eu) G.stars++; } if (o.lit && o.k === 's' && !o.gone) o.gone = true; }); return n; }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const car = G.car, cw = G.up.car ? 15 : 10; car.x += car.v * dt; if (car.x > W - cw / 2 - 2 || car.x < cw / 2 + 2) { car.v *= -1; car.x = D.clamp(car.x, cw / 2 + 2, W - cw / 2 - 2); }
+  const n = 5, h = dt / n; for (let k = 0; k < n; k++) G.shots.forEach(b => { b.vy += GRAV * h; b.x += b.vx * h; b.y += b.vy * h;
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * E; } if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * E; } if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); }
+    G.objs.forEach(o => { if (collide(b, o)) hit(o, b); });
+    if (b.y > H - 5 && b.y < H - 1 && Math.abs(b.x - car.x) < cw / 2 && b.vy > 0 && !b.caught) { b.caught = true; G.balls++; app.sfx.ok(); app.toast('🚗 트라반트가 받았다 — 공 +1', 'good'); } });
+  G.shots.forEach(b => { if (Math.hypot(b.vx, b.vy) < 6) b.slow += dt; else b.slow = 0; if (b.slow > 1.2) { clearLit(); b.slow = 0; b.stuck = (b.stuck || 0) + 1; if (b.stuck > 2) b.y = H + 10; } });
+  G.shots = G.shots.filter(b => b.y < H + 6);
+  if (!G.shots.length && G.objs.some(o => o.lit && !o.gone)) { const c = clearLit(); if (G.hits >= 8) app.toast(`연쇄 ${G.hits}!`, 'good'); }
+  G.flags.forEach(f => { f.life += dt; f.y += f.vy * dt; }); G.flags = G.flags.filter(f => f.life < 2.4); G.splats.forEach(s => s.t += dt);
+  if (!G.shots.length) { if (!targets().length) return stageEnd(true); if (G.balls <= 0) return stageEnd(false); }
+  renderHud(); };
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 150) return; lastHud = n; const tg = targets().length;
+  hudEl.innerHTML = `<span><b>${G.endless ? `끝없는 벽 ${G.cleared + 1}판` : G.St.name}</b></span><span>공 <b>${G.balls}</b></span><span>남은 벽돌 <b>${tg}</b></span><span>점수 <b>${G.score}</b></span>`; }
+
+/* ---------- 진행 ---------- */
+function stageEnd(ok){ G.over = true; const St = G.St; app.addScore(G.score);
+  if (G.endless) { if (ok) { G.cleared++; const nb = G.balls + 3; setTimeout(() => { const keep = {cleared: G.cleared, score: G.score}; newStage(STAGES[Math.floor(Math.random() * STAGES.length)], CAMP.up, true); G.balls = nb; G.cleared = keep.cleared; G.score = 0; layout(); app.toast(`${keep.cleared}판 비움 — 공 +3`, 'good'); }, 500); return; } RES.push({endless: true, n: G.cleared}); return setTimeout(finishAll, 600); }
+  if (ok) { const stars = G.balls >= 4 ? 3 : G.balls >= 2 ? 2 : 1; RES.push({key: St.key, name: St.name, ok, balls: G.balls, score: G.score, stars}); app.sfx.win(); app.confetti(80);
+    return setTimeout(() => card(St.post[0], St.post[1], `<p>${St.post[2]}</p><p><small>남은 공 ${G.balls} · 점수 ${G.score}</small></p>`, [['계속', () => nextStage()]], St.yr), 700); }
+  RES.push({key: St.key, name: St.name, ok, why: `벽돌 ${targets().length}개 남음`}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 3) return finishAll(); card(St.who, '벽이 아직 남았다', '<p>조준선 끝을 보고 <b>특수 핀</b>(✊ 🔓 📢 ✋)부터 노려 봐요 — 변화의 원인이 연쇄를 만들어요. 벽 옆면에 튕겨 들어가는 길도 있어요.</p>', [['다시', () => startStage(CAMP.i)]]); }, 600); }
+function nextStage(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= STAGES.length) return finishAll(); if (CAMP.i % 2 === 0) { const picks = UPG.filter(u => !CAMP.up[u.k]); if (picks.length) return card(STAGES[CAMP.i].pre[0], `다음: ${STAGES[CAMP.i].name}`, '<p>스프레이 가방에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startStage(CAMP.i); }])); } startStage(CAMP.i); }
+function startStage(i){ const St = STAGES[i]; newStage(St, CAMP.up); app.setLevel(i, STAGES.length); layout(); G.pause = true; card(St.pre[0], `${St.name} — ${St.pre[1]}`, `<p>${St.pre[2]}</p>`, [['쏘기 시작', () => {}]], St.yr); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1], sc = app.player.score; return app.finish({stars: r.n >= 6 ? 3 : r.n >= 3 ? 2 : r.n ? 1 : 0, title: `벽 ${r.n}개를 비웠다`, best: `${r.n}판 · ${sc}점`, bestValue: r.n * 100000 + sc, summary: '그단스크에서 브뤼셀까지 — 벽은 사람들이 함께 밀 때 무너졌다.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < STAGES.length ? (done.size ? 1 : 0) : Math.min(...STAGES.map(s => Math.max(...ok.filter(r => r.key === s.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= STAGES.length ? '냉전이 끝났다 — 그 뒤는?' : '벽이 아직 남았다…', best: score, bestValue: score, summary: STAGES.map(s => { const r = RES.filter(x => x.key === s.key).pop(); return r ? `${s.name}: ${r.ok ? `남은 공 ${r.balls} · ${r.score}점` : '실패 (' + r.why + ')'}` : `${s.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>개혁 · 개방 → 동유럽 혁명 → 독일 통일 → 소련 해체 → 유럽 연합 · 새로운 갈등.`}); }
+function card(who, t, html, acts, yr){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div>${yr ? `<div class="yr">${yr}</div>` : ''}<h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>노랑 테 벽돌</b> = 체제를 떠받친 것(검열 · 당 독재 · 계엄 · 비밀경찰 · 철조망 · 장벽).</li><li><b>특수 핀</b> = 변화의 원인: ✊ 연대 · 🕊 고르바초프 · 🔓 헝가리 국경 개방 · 🕯 라이프치히 촛불 · 📢 11.9 발표 · ✋ 옐친.</li><li><b>탱크</b>는 깨지지 않아요 — 소련이 군대를 보내지 않기로 하자, 쿠데타가 시민에게 막히자 물러났어요.</li><li><b>소련 판</b>: 15개 공화국이 깃발이 되어 떨어져 나가요.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 변화는 사람들의 평화 시위 · 파업 · 원탁 협상 · 선거로 이루어졌어요(루마니아만 유혈). 벽돌을 ‘깨는’ 것은 그 연쇄를 빗댄 놀이예요. 판의 배치와 벽돌 이름은 게임용으로 간추렸어요.</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, top = 40, sc = Math.min((w - 16) / W, (h - top - 8) / H); L = {w, h, sc, ox: (w - W * sc) / 2, oy: top + (h - top - 8 - H * sc) / 2}; }
+const X = x => L.ox + x * L.sc, Y = y => L.oy + y * L.sc;
+let aiming = false;
+function setAim(px, py){ const bx = (px - L.ox) / L.sc, by = (py - L.oy) / L.sc; G.aim = D.clamp(Math.atan2(by - CAN.y, bx - CAN.x), .12, Math.PI - .12); }
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.wl-ev, .demo-ov, button')) return; if (!G || G.over || G.pause) return; aiming = true; setAim(...rel(e)); });
+stageEl.addEventListener('pointermove', e => { if (!G || G.pause) return; if (aiming || e.pointerType === 'mouse') setAim(...rel(e)); });
+stageEl.addEventListener('pointerup', e => { if (aiming) { aiming = false; setAim(...rel(e)); shoot(); } });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null) && G) { aiming = true; setAim(x, y); } }, move(x, y, d, e){ if (!(e && e.pointerId != null) && aiming && G) setAim(x, y); }, up(x, y, a){ if (!(a && a.pointerId != null) && aiming) { aiming = false; setAim(x, y); shoot(); } }});
+addEventListener('keydown', e => { if (!G || app.S.cv.offsetParent === null || !evEl.hidden) return; if (e.key === 'ArrowLeft') { G.aim = Math.min(Math.PI - .12, G.aim + .04); e.preventDefault(); } if (e.key === 'ArrowRight') { G.aim = Math.max(.12, G.aim - .04); e.preventDefault(); } if (e.code === 'Space') { e.preventDefault(); shoot(); } });
+
+/* ---------- 그리기 ---------- */
+function concrete(g, w, h){ g.fillStyle = '#5a5a60'; g.fillRect(0, 0, w, h); const pw = Math.max(60, w / 9); for (let i = 0; i * pw < w; i++) { const x = i * pw; const gr = g.createLinearGradient(x, 0, x + pw, 0); gr.addColorStop(0, '#6a6a70'); gr.addColorStop(.5, '#77777c'); gr.addColorStop(1, '#5e5e64'); g.fillStyle = gr; g.fillRect(x + 1, 0, pw - 2, h); }
+  const r = D.rng(5); for (let k = 0; k < 26; k++) { const x = r() * w, y = r() * h, c = PAL[k % 6]; g.globalAlpha = .22; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 30 + r() * 60, 14 + r() * 30, r() * 3, 0, TAU); g.fill(); g.globalAlpha = .35; g.strokeStyle = PAL[(k + 2) % 6]; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 30, y); g.bezierCurveTo(x - 10, y - 30, x + 10, y + 30, x + 40, y - 6); g.stroke(); } g.globalAlpha = 1;
+  ['FREIHEIT', 'WIR SIND DAS VOLK', 'SOLIDARNOŚĆ', '1989', 'PEACE'].forEach((s, i) => { g.save(); g.translate(w * (.1 + i * .2), h * (.18 + (i % 2) * .62)); g.rotate(-.12 + i * .05); g.globalAlpha = .28; g.font = `900 ${Math.max(18, w / 26)}px 'Black Han Sans',sans-serif`; g.fillStyle = PAL[i]; g.fillText(s, 0, 0); g.restore(); }); g.globalAlpha = 1; }
+let bgCv = null, bgKey = '';
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000;
+  const k = w + 'x' + h; if (k !== bgKey) { bgKey = k; bgCv = document.createElement('canvas'); bgCv.width = w; bgCv.height = h; concrete(bgCv.getContext('2d'), w, h); } g.drawImage(bgCv, 0, 0);
+  /* 판 */ g.fillStyle = 'rgba(14,14,18,.55)'; g.fillRect(X(0), Y(0), W * L.sc, H * L.sc); g.strokeStyle = '#f4f4f0'; g.lineWidth = 2; g.strokeRect(X(0), Y(0), W * L.sc, H * L.sc);
+  G.splats.forEach(s => { g.globalAlpha = .55; g.fillStyle = s.c; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rr = s.r * (1 + (i % 3) * .25) * Math.min(1, s.t * 6 + .3); g.lineTo(X(s.x + Math.cos(a) * rr), Y(s.y + Math.sin(a) * rr)); } g.closePath(); g.fill(); g.globalAlpha = 1; });
+  if (G.St.key === 'eu') { for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12, on = i < G.stars; const x = X(50 + Math.cos(a) * 22), y = Y(62 + Math.sin(a) * 22); D.text(g, '★', x, y, {size: 3.6 * L.sc, color: on ? '#ffd23a' : 'rgba(255,255,255,.14)'}); } }
+  G.objs.forEach(o => { if (o.gone && !o.fly) return; const x = X(o.x), y = Y(o.y), s = L.sc;
+    if (o.k === 'p') { g.fillStyle = o.lit ? '#fff' : '#1ab0e8'; g.beginPath(); g.arc(x, y, o.r * s, 0, TAU); g.fill(); if (o.lit) D.glow(g, x, y, o.r * s * 3, '255,255,255', .5); return; }
+    if (o.k === 'tank') { if (o.fly) { o.fly += .03; if (o.fly > 2) { o.fly = 0; return; } g.globalAlpha = Math.max(0, 2 - o.fly); } const tx = x + (o.fly ? (o.fly - 1) * 40 * s : 0); g.fillStyle = '#4a5240'; D.rr(g, tx - 5 * s, y - 2 * s, 10 * s, 5 * s, 2 * s); g.fill(); g.fillStyle = '#3a4232'; D.rr(g, tx - 3.2 * s, y - 4.6 * s, 6.4 * s, 3 * s, 1.5 * s); g.fill(); g.strokeStyle = '#3a4232'; g.lineWidth = 1.4 * s; g.beginPath(); g.moveTo(tx, y - 3 * s); g.lineTo(tx - 6 * s, y - 4.4 * s); g.stroke(); g.fillStyle = '#c8282a'; star(g, tx + 1.5 * s, y - 3 * s, 1 * s); g.globalAlpha = 1; return; }
+    if (o.k === 's') { const pulse = 1 + Math.sin(t * 4 + o.x) * .06; D.glow(g, x, y, o.r * s * 2.2, '255,210,58', o.lit ? .8 : .35); g.fillStyle = o.lit ? '#fff' : '#ffd23a'; g.beginPath(); g.arc(x, y, o.r * s * pulse, 0, TAU); g.fill(); g.strokeStyle = '#1a1a1e'; g.lineWidth = 2; g.stroke(); D.text(g, o.ic, x, y + 1, {size: o.r * s * 1.1}); D.text(g, o.t, x, y + o.r * s + 9, {size: Math.max(10, 2.4 * s), weight: 900, color: '#ffd23a', stroke: '#1a1a1e', strokeW: 3}); return; }
+    const bw = o.w * s, bh = o.h * s; g.save(); g.translate(x, y); g.rotate(Math.sin(o.x * 3.1) * .04); g.fillStyle = o.lit ? '#ffffff' : o.red ? '#c8282a' : o.wall ? '#b8b8b4' : o.rep ? '#a83a2a' : o.eu ? '#2a4aa8' : '#e8e6e0'; g.fillRect(-bw / 2, -bh / 2, bw, bh);
+    g.strokeStyle = o.lit ? '#ffd23a' : '#ffd23a'; g.lineWidth = o.lit ? 3 : 2; g.strokeRect(-bw / 2, -bh / 2, bw, bh); D.text(g, o.t, 0, 1, {size: Math.max(8.5, Math.min(2.5 * s, bw / (o.t.length * .95))), weight: 900, color: o.lit ? '#1a1a1e' : o.red || o.rep || o.eu ? '#fff' : '#1a1a1e'}); g.restore(); });
+  G.flags.forEach(f => { const x = X(f.x), y = Y(f.y), a = Math.max(0, 1 - f.life / 2.4); g.globalAlpha = a; g.strokeStyle = '#f4f4f0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 7 * L.sc); g.stroke(); g.fillStyle = PAL[f.t.length % 6]; g.fillRect(x, y - 7 * L.sc, 6 * L.sc, 3.6 * L.sc); D.text(g, f.t + ' 독립', x + 3 * L.sc, y + 4, {size: 11, weight: 900, color: '#fff', stroke: '#1a1a1e', strokeW: 3}); g.globalAlpha = 1; });
+  /* 조준선 */ if (!G.shots.length && G.balls > 0 && !G.pause) { let x = CAN.x + Math.cos(G.aim) * 5, y = CAN.y + Math.sin(G.aim) * 5, vx = Math.cos(G.aim) * 74, vy = Math.sin(G.aim) * 74; g.fillStyle = 'rgba(255,255,255,.75)'; const steps = G.up.aim ? 44 : 22; for (let i = 0; i < steps; i++) { for (let k2 = 0; k2 < 4; k2++) { vy += GRAV * .006; x += vx * .006; y += vy * .006; if (x < 1.6 || x > W - 1.6) vx *= -1; } g.beginPath(); g.arc(X(x), Y(y), Math.max(1.5, 2.2 - i * .03), 0, TAU); g.fill(); } }
+  /* 스프레이 캔 */ const cx = X(CAN.x), cy = Y(CAN.y), s = L.sc; g.save(); g.translate(cx, cy); g.rotate(G.aim - Math.PI / 2); g.fillStyle = '#e8204a'; D.rr(g, -3 * s, -4 * s, 6 * s, 9 * s, 1.5 * s); g.fill(); g.strokeStyle = '#1a1a1e'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#f4f4f0'; g.fillRect(-3 * s, -1 * s, 6 * s, 2 * s); g.fillStyle = '#1a1a1e'; g.fillRect(-1.2 * s, 5 * s, 2.4 * s, 2 * s); g.restore();
+  /* 공 */ G.shots.forEach(b => { D.glow(g, X(b.x), Y(b.y), b.r * L.sc * 3, '255,255,255', .4); g.fillStyle = b.c; g.beginPath(); g.arc(X(b.x), Y(b.y), b.r * L.sc, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); });
+  /* 트라반트 */ const cw = (G.up.car ? 15 : 10) * L.sc, tx = X(G.car.x), ty = Y(H - 3); g.fillStyle = '#7ac0c8'; D.rr(g, tx - cw / 2, ty - 2.4 * s, cw, 3.6 * s, 1.2 * s); g.fill(); g.fillStyle = '#9ad0d4'; D.rr(g, tx - cw * .3, ty - 4.6 * s, cw * .6, 2.6 * s, 1.2 * s); g.fill(); g.strokeStyle = '#1a1a1e'; g.lineWidth = 1.5; g.strokeRect(tx - cw / 2, ty - 2.4 * s, cw, 3.6 * s); g.fillStyle = '#1a1a1e'; [-.32, .32].forEach(f => { g.beginPath(); g.arc(tx + f * cw, ty + 1.4 * s, 1.2 * s, 0, TAU); g.fill(); });
+  /* 남은 공 */ for (let i = 0; i < G.balls; i++) { g.fillStyle = PAL[i % 6]; g.beginPath(); g.arc(X(W) - 8 - i * 12, Y(0) + 10, 4.5, 0, TAU); g.fill(); } };
+function star(g, x, y, r){ g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+app.attract = (g, w, h, t) => { concrete(g, w, h); for (let i = 0; i < 4; i++) { const x = w * (.55 + .1 * i) + Math.sin(t * 2 + i) * 20, y = ((t * 120 + i * 90) % (h + 40)) - 20; g.fillStyle = PAL[i]; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); } };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newStage(STAGES[0], {}, true); layout(); card('berliner', '끝없는 벽', '<p>여섯 판이 섞여 끝없이 나와요. 판을 비우면 공 +3. 공이 다 떨어지면 끝!</p>', [['쏘기 시작', () => {}]]); }
+  else startStage(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newStage(STAGES[0], {}); layout(); } };
+const toS = (bx, by) => [X(bx), Y(by)];
+app.demo = [
+  {say: '위의 <b>스프레이 캔</b>에서 물감 공이 나가요. 노랑 테 벽돌(검열 · 당 독재 …)을 다 지우면 판을 넘어요.', wait: 2400},
+  {say: '판을 <b>끌어서 조준</b>해요 — 점선이 공이 처음 날아갈 길. 가운데 <b>✊ 연대</b>를 노려요!', drag: () => [toS(40, 30), toS(50, 56)], ms: 1200, wait: 200},
+  {say: '<b>떼면</b> 발사! 공은 핀에 튕기며 떨어지고, 맞은 것은 빛나다가 지워져요.', until: () => G && !G.shots.length && G.balls < 10, wait: 900},
+  {say: '바닥의 <b>트라반트</b>(동독 자동차)에 공이 들어가면 공 하나를 돌려받아요. 회색 <b>탱크</b>는 고르바초프 핀으로!', wait: 2800}];
+window.__wl = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, STAGES, shoot, setAimAngle: a => { G.aim = a; }, step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, targets: () => targets()};
+</script>
+</body>
+</html>

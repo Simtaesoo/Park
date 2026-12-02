@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 법률안 레이스</title>
+<meta name="description" content="어린이 보호 구역을 더 안전하게 만드는 법률안을 임기 만료 전에 법률로! 국회 본회의장의 300석 위를 설득 붓으로 쓸어 망설이는 의원을 찬성으로 돌리고, 자리를 비운 의원을 불러 출석을 채우고, 로비스트를 피해 표결을 통과시킨다. 발의(10명) → 상임 위원회 → 본회의(과반 출석 · 과반 찬성) → 재의 요구 → 재의결(3분의 2) → 공포.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.lb-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.lb-track{position:absolute;left:8px;right:8px;top:6px;display:flex;gap:3px;align-items:stretch}
+.lb-track div{flex:1;position:relative;background:rgba(14,34,40,.85);color:#c8d8d0;border:2px solid #6a8a7a;border-radius:6px;padding:2px 4px;font:800 11.5px/1.25 var(--f-body);text-align:center;min-width:0}
+.lb-track div.done{background:#2a6a4a;color:#fff;border-color:#8ad8a8}
+.lb-track div.now{background:#e8c86a;color:#1a2a2a;border-color:#fff;box-shadow:0 0 0 2px #e8c86a}
+.lb-track div.skip{opacity:.45}
+.lb-track small{display:block;font-weight:600;font-size:10px;opacity:.85}
+.lb-hud{position:absolute;left:8px;right:8px;top:48px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.lb-hud span{background:rgba(255,250,236,.96);color:#1a2a2a;border:2px solid #1a2a2a;border-radius:6px;padding:2px 8px;font:800 13px var(--f-body)}
+.lb-hud b{font:400 15px var(--f-display);color:#1a6a4a}.lb-hud .bad b{color:#c8322a}
+.lb-tools{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;pointer-events:auto;align-items:center}
+.lb-tools button,.lb-ev button{border:2px solid #1a2a2a;border-radius:10px;background:#fffaec;color:#1a2a2a;font:800 14px var(--f-body);padding:7px 13px;min-height:44px;box-shadow:0 3px 0 #1a2a2a}
+.lb-tools button:disabled{opacity:.45}
+.lb-tools .en{width:110px;height:14px;border:2px solid #1a2a2a;border-radius:8px;background:#fffaec;overflow:hidden}
+.lb-tools .en i{display:block;height:100%;background:#2a9a6a}
+.lb-ev button.go2{background:#1a6a4a;color:#fff}
+.lb-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,20,24,.62);z-index:6;padding:12px}
+.lb-ev[hidden]{display:none}
+.lb-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1a2a2a;border:3px solid #1a2a2a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffaec;box-shadow:0 7px 0 #b8902a}
+.lb-ev .art svg{width:104px;height:auto}
+.lb-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.lb-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.lb-ev small{color:#4a5a5a}
+.lb-ev .board{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#0e1a1a;border-radius:8px;padding:8px;margin:4px 0 10px;text-align:center}
+.lb-ev .board div{color:#8affb0;font:400 22px var(--f-display);letter-spacing:.04em}.lb-ev .board small{display:block;color:#a8c8b8;font:700 11px var(--f-body)}
+.lb-ev .board .no{color:#ff8a7a}
+.lb-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#stage .toast{top:auto;bottom:64px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.lb-track div{font-size:9.5px;padding:1px 2px}.lb-track small{display:none}.lb-hud{top:34px}.lb-hud span{font-size:11.5px;padding:1px 6px}.lb-tools .en{width:70px}.lb-tools button{font-size:13px;padding:6px 10px}.lb-ev .c{grid-template-columns:1fr}.lb-ev .art{display:none}.lb-ev .board div{font-size:17px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 법률안 레이스 (사회 일반사회 7단원 2차시 · 9사(일사)07-02 국회와 법률) — 본회의장 설득 붓 · 정족수 표결 =====================
+   착안(원리만): 땅 칠하기 게임의 '정해진 시간에 내 색으로 더 많이 칠하고, 상대가 되칠하는 것을 막기' + 보드 레이스의 '말이 칸을 따라 결승까지, 마감과 경주'.
+   사회 과목 처음 쓰는 조작: 누른 채 쓸어 자리 칠하기(설득 붓) · 빈자리 눌러 부르기.
+   교과 개념이 곧 규칙:
+   · 법률안 제출: 국회 의원 10명 이상(또는 정부 — 7-1 국무 회의 심의) → 소관 상임 위원회 심사 → 본회의 의결.
+   · 의결 정족수: 재적 의원 과반수 출석 + 출석 의원 과반수 찬성. 망설이는 의원은 기권(출석엔 들고 찬성엔 안 듦). 빈자리를 부르면 출석은 늘지만 반대표일 수도 있음.
+   · 정부 이송 → 대통령은 15일 이내 공포, 이의가 있으면 재의 요구(거부권) → 재의결: 재적 과반수 출석 + 출석 3분의 2 이상 찬성이면 법률로 확정.
+   · 공포 → 특별한 규정이 없으면 20일 뒤 효력. 국회 의원 임기(4년)가 끝나면 처리 못 한 법률안은 폐기(임기 만료 폐기) — 이것이 경주의 결승선.
+   · 수정안(타협): 반대하던 의원 일부가 망설임으로 돌아서지만 법안의 내용 별이 줄어든다.
+   · 사례: 2019 어린이 보호 구역 교통사고 → 개정(무인 단속 장비 · 처벌 강화). 이 게임의 법률안은 그 사례에서 착안한 가상의 안.
+   모형의 한계: 정당 · 교섭 단체 · 법제 사법 위원회 체계 · 자구 심사 · 소위원회 · 공청회 절차는 줄였다. 의원 마음은 세 가지(찬성 · 망설임 · 반대)로 줄였다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#1a6a4a', trim: '#fff', sash: '#e8c86a', pants: '#1a2430', skin: '#f2d0b0', boots: '#1a1a1a', face: 'happy', glasses: true}, o || {}));
+const SPEAKER = o => Figure.person(Object.assign({size: 90, pose: 'stand', hat: 'none', hair: '#d8d8d8', hairStyle: 'short', coat: 'tunic', robe: '#2a2a3a', trim: '#fff', sash: '#7a2a2a', pants: '#1a1a24', skin: '#e8c0a0', boots: '#1a1a1a', face: 'smile'}, o || {}));
+const LOBBY = Figure.person({size: 60, pose: 'stand', hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#5a3a5a', trim: '#e8e0f0', sash: '#1a1a1a', pants: '#2a1a2a', skin: '#e8c0a0', boots: '#1a1a1a', face: 'wink', prop: 'scroll'});
+/* 단계: n = 자리 수(재적), pre = 처음 [찬성, 반대, 망설임](나머지는 빈자리), hid = 빈자리 의원의 속마음 [찬성, 반대] 비율, lob = 로비스트 수 */
+const STAGES = [
+  {key: 'sign', name: '발의', sub: '10명 서명', n: 300, pre: [1, 0, 120], hid: [.3, .3], lob: 0, dur: 15, days: 10, rule: 'sign',
+   pre_t: '먼저 <b>국회 의원 10명 이상</b>이 함께 서명해야 법률안을 낼 수 있어요(정부도 낼 수 있어요). 회의장의 망설이는 의원(회색)을 <b>쓸어</b> 서명을 받아요.'},
+  {key: 'comm', name: '상임 위원회', sub: '행정 안전 위원회', n: 22, pre: [6, 5, 7], hid: [.35, .4], lob: 1, dur: 22, days: 40, rule: 'half',
+   pre_t: '법률안은 분야별 <b>상임 위원회</b>가 꼼꼼히 심사해요. 위원 22명 가운데 <b>과반수 출석 · 출석 과반수 찬성</b>이면 본회의로!'},
+  {key: 'plen', name: '본회의', sub: '과반 출석 · 과반 찬성', n: 300, pre: [86, 70, 66], hid: [.35, .4], lob: 2, dur: 32, days: 30, rule: 'half',
+   pre_t: '<b>본회의</b> 표결: 재적 300명 가운데 <b>151명 이상 출석</b>, 출석 의원 <b>과반수 찬성</b>. 망설이는 의원은 기권해요. 빈자리(점선)를 누르면 의원이 들어오지만 반대할 수도 있어요!'},
+  {key: 'veto', name: '재의결', sub: '출석 3분의 2', n: 300, pre: [118, 66, 56], hid: [.35, .45], lob: 2, dur: 34, days: 30, rule: 'two3',
+   pre_t: '정부로 보낸 법률안에 대통령이 <b>이의서</b>를 붙여 돌려보냈어요(<b>재의 요구</b> · 거부권). 이제는 <b>출석 의원 3분의 2 이상</b>이 찬성해야 법률로 확정돼요.'}];
+const TRACK = [['발의', '10명'], ['위원회', '심사'], ['본회의', '의결'], ['정부 이송', '15일'], ['재의결', '2/3'], ['공포', '20일 뒤 효력']];
+const TERM = 160; /* 임기 만료까지 남은 날(게임 속 하루) */
+const app = AppKit({
+  id: 'sc-bill', theme: 'assembly', immersive: true, dark: false, back: '../index.html#u7', players: false,
+  title: '법률안 레이스', unit: '사회(일반사회) 7단원 2차시 · 국회와 법률',
+  lead: '어린이 보호 구역을 더 안전하게 만들 <b>법률안</b>을 <b>임기 만료</b> 전에 법률로! 회의장 자리를 <b>누른 채 쓸어</b> 망설이는 의원을 설득하고, 빈자리를 눌러 의원을 불러요. 표결은 <b>정족수</b>대로!',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['이 법률안,\n임기 안에 꼭!', '과반 출석,\n과반 찬성!', '거부권이 오면\n3분의 2'],
+    symbols: ['10명 이상', '상임 위원회', '본회의', '과반수 출석', '과반수 찬성', '재의 요구', '3분의 2', '공포']},
+  modes: [{key: 'story', name: '법률이 되기까지', desc: '발의 → 위원회 → 본회의 → 재의결 → 공포', icon: '🏛'},
+          {key: 'quick', name: '본회의 연속 표결', desc: '법률안이 계속 올라옴 — 한 번 부결되면 끝', icon: '🗳'}],
+  howto: ['자리 위를 <b>누른 채 쓸면</b> 설득 붓: 망설이는 의원(회색)이 찬성(초록)으로. 쓸 때마다 <b>발언 시간</b>이 줄고, 쉬면 차요.', '<b>빈자리</b>(점선)를 누르면 의원이 들어와요 — 출석은 늘지만 속마음은 들어와 봐야 알아요.', '<b>로비스트</b>가 찬성 의원을 흔들어요. 근처를 쓸면 쫓아요.', '<b>수정안</b>: 반대 의원 일부가 망설임으로 — 대신 법안 내용 별 −1.', '시간이 끝나면 전광판 표결: 위 칩의 정족수를 채워요.'],
+  recap: '<b>법률 제정</b>: 국회 의원 <b>10명 이상</b> 또는 <b>정부</b>가 제출 → 소관 <b>상임 위원회</b> 심사 → <b>본회의</b> 의결(재적 과반수 출석 · 출석 과반수 찬성) → 정부 이송 → 대통령 <b>15일 이내 공포</b>. 이의가 있으면 <b>재의 요구</b>(거부권) → 재적 과반수 출석 · 출석 <b>3분의 2</b> 이상 찬성이면 법률로 확정. <b>공포</b> 뒤 특별한 규정이 없으면 20일이 지나 효력.<br><b>국회가 하는 일</b>: 입법(법률 제정 · 개정, 헌법 개정안 의결) · 재정(예산안 심의 · 확정, 결산 심사) · 일반 국정(국정 감사 · 조사, 임명 동의, 탄핵 소추). 국회 의원 300명(지역구 254 · 비례 대표 46, 제22대), 임기 4년 — 임기가 끝나면 처리 못 한 법률안은 폐기.',
+  startLabel: '법률안 들고 국회로'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'lb-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="lb-track"></div><div class="lb-hud"></div><div class="lb-tools"><span class="en" title="발언 시간"><i></i></span><button type="button" data-a="amend">✎ 수정안</button></div>';
+const ev = app.el('div', {class: 'lb-ev', hidden: ''}); app.stage.appendChild(ev);
+const trackEl = ui.querySelector('.lb-track'), hudEl = ui.querySelector('.lb-hud'), enEl = ui.querySelector('.en i'), amendBtn = ui.querySelector('[data-a="amend"]');
+ev.addEventListener('pointerdown', x => x.stopPropagation());
+amendBtn.onclick = () => amend();
+function card(art, t, html, acts){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2'); b && b.focus(); }, 50); }
+function renderTrack(){ const at = CAMP ? CAMP.at : 0; trackEl.innerHTML = TRACK.map((t, i) => `<div class="${i < at ? 'done' : i === at ? 'now' : ''}">${t[0]}<small>${t[1]}</small></div>`).join('') + (CAMP && CAMP.mode === 'story' ? `<div style="flex:1.1;background:${CAMP.days > TERM * .75 ? '#7a2a2a' : 'rgba(14,34,40,.85)'}">임기 만료<small>${Math.max(0, TERM - CAMP.days)}일 남음</small></div>` : `<div style="flex:1.1">통과<small>${CAMP ? CAMP.q.n : 0}건</small></div>`); }
+
+/* ---------- 회의장 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; const top = por ? 70 : 100, bot = 60; L.cx = w / 2; L.cy = h - bot - (por ? 40 : 30);
+  L.R = Math.min(w * .48, (L.cy - top) * 1.0); L.r0 = L.R * .36; L.ky = D.clamp((L.cy - top) / L.R, 1, 1.7); if (G) placeSeats(); }
+function placeSeats(){ const n = G.seats.length, rows = n > 50 ? (L.por ? 9 : 8) : 3, rIn = L.r0, rOut = L.R * .97, a0 = Math.PI + .1, a1 = TAU - .1; const radii = [...Array(rows)].map((_, i) => rIn + (rOut - rIn) * (i / Math.max(1, rows - 1))), tot = radii.reduce((s, r) => s + r, 0);
+  let k = 0; const per = radii.map((r, i) => i === rows - 1 ? n - radii.slice(0, -1).reduce((s, rr) => s + Math.round(n * rr / tot), 0) : Math.round(n * r / tot));
+  radii.forEach((r, i) => { const m = per[i]; for (let j = 0; j < m && k < n; j++, k++) { const a = a0 + (a1 - a0) * (m === 1 ? .5 : j / (m - 1)), s = G.seats[k]; s.x = L.cx + Math.cos(a) * r; s.y = L.cy + Math.sin(a) * r * L.ky; } });
+  L.sr = Math.max(3, Math.min(n > 50 ? 7 : 16, (rOut - rIn) / rows * .42, Math.PI * rOut / (per[rows - 1] || 1) * .42)); L.brush = Math.max(26, L.sr * 4.2); }
+function newStage(A){ const seats = []; const [y, no, und] = A.pre; for (let i = 0; i < A.n; i++) seats.push({st: i < y ? 'yes' : i < y + no ? 'no' : i < y + no + und ? 'und' : 'abs', p: 0, flash: 0});
+  /* 섞어서 자리에 흩음 */ for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [seats[i], seats[j]] = [seats[j], seats[i]]; }
+  G = {A, t: 0, seats, lob: [], en: 1, amended: 0, pause: true, over: false, ptr: null, fx: []}; placeSeats(); for (let i = 0; i < A.lob + (CAMP.mode === 'quick' ? Math.min(3, Math.floor(CAMP.q.n / 2)) : 0); i++) G.lob.push({x: L.cx + (i % 2 ? 1 : -1) * L.R * .7, y: L.cy - 10, tx: L.cx, ty: L.cy - L.R * .6, cd: 0, shoo: 0});
+  amendBtn.disabled = A.rule === 'sign'; renderTrack(); renderHud(); }
+function count(){ let yes = 0, no = 0, und = 0, abs = 0; G.seats.forEach(s => { if (s.st === 'yes') yes++; else if (s.st === 'no') no++; else if (s.st === 'und') und++; else abs++; }); const pres = yes + no + und; return {yes, no, und, abs, pres, n: G.seats.length}; }
+function need(c){ const A = G.A, n = c.n; if (A.rule === 'sign') return {pres: 0, yes: 10, ok: c.yes >= 10, txt: `서명 ${c.yes}/10`};
+  const pq = Math.floor(n / 2) + 1, yq = A.rule === 'two3' ? Math.ceil(c.pres * 2 / 3) : Math.floor(c.pres / 2) + 1;
+  return {pres: pq, yes: yq, ok: c.pres >= pq && c.yes >= yq, presOk: c.pres >= pq, yesOk: c.yes >= yq}; }
+function renderHud(){ if (!G) return; const A = G.A, c = count(), q = need(c), sec = Math.max(0, Math.ceil(A.dur - G.t));
+  hudEl.innerHTML = A.rule === 'sign' ? `<span><b>${A.name}</b></span><span class="${q.ok ? '' : 'bad'}">서명 <b>${c.yes}</b>/10</span><span>⏳ <b>${sec}초</b></span>`
+    : `<span><b>${A.name}</b> 재적 ${c.n}</span><span class="${q.presOk ? '' : 'bad'}">출석 <b>${c.pres}</b>/${q.pres} 이상</span><span class="${q.yesOk ? '' : 'bad'}">찬성 <b>${c.yes}</b>/${q.yes} 이상 <small>(${A.rule === 'two3' ? '출석 2/3' : '출석 과반'})</small></span><span>⏳ <b>${sec}초</b></span>${G.amended ? `<span>내용 <b>${'★'.repeat(Math.max(0, 3 - CAMP.cut))}${'☆'.repeat(Math.min(3, CAMP.cut))}</b></span>` : ''}`;
+  enEl.style.width = (G.en * 100) + '%'; enEl.style.background = G.en < .2 ? '#c8322a' : '#2a9a6a'; }
+function amend(){ if (!G || G.over || G.pause || G.amended || G.A.rule === 'sign') return; G.amended = 1; CAMP.cut++; let k = 0; G.seats.forEach(s => { if (s.st === 'no' && Math.random() < .35) { s.st = 'und'; s.flash = 1; k++; } }); amendBtn.disabled = true; app.sfx.whoosh();
+  app.toast(`✎ 수정안: 반대하던 의원 ${k}명이 다시 생각해요 — 대신 법안 내용이 줄었어요(타협)`, 'info'); renderHud(); }
+
+/* ---------- 진행 ---------- */
+function startStage(i){ const A = STAGES[i]; CAMP.si = i; CAMP.at = [0, 1, 2, 4][i]; newStage(A); app.setLevel(i, STAGES.length);
+  if (i === 3 && !CAMP.vetoSeen) { CAMP.vetoSeen = 1; return card(ME({face: 'worry'}), '대통령의 재의 요구!', `<p>본회의를 통과한 법률안을 <b>정부로 보냈어요</b>(정부 이송). 대통령은 15일 이내에 공포해야 하지만, 이의가 있으면 <b>이의서</b>를 붙여 국회로 돌려보내 다시 의결해 달라고 할 수 있어요 — <b>법률안 거부권</b>(7-1).</p><p>${A.pre_t}</p><p><small>제한 시간 ${A.dur}초 · 임기 만료까지 ${Math.max(0, TERM - CAMP.days)}일</small></p>`, [['재의결 표결 준비', () => { G.pause = false; }]]); }
+  card(i === 0 ? ME() : SPEAKER(), `${A.name} — ${A.sub}`, `<p>${A.pre_t}</p><p><small>제한 시간 ${A.dur}초${CAMP.mode === 'story' ? ` · 임기 만료까지 ${Math.max(0, TERM - CAMP.days)}일` : ''}</small></p>`, [['시작', () => { G.pause = false; }]]); }
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A;
+  const P = G.ptr; if (P && P.down && G.en > 0) { G.en = Math.max(0, G.en - dt / 14); paint(P.x, P.y, P.x, P.y, dt * 2.5); }
+  else G.en = Math.min(1, G.en + dt / 6);
+  G.lob.forEach(lb => { if (lb.shoo > 0) { lb.shoo -= dt; } const d = Math.hypot(lb.tx - lb.x, lb.ty - lb.y), sp = Math.max(40, L.R * .22) * (lb.shoo > 0 ? 2.2 : 1);
+    if (d < 6 || lb.shoo > 0 && d < 20) { const ys = G.seats.filter(s => s.st === 'yes'); const tg = ys[Math.floor(Math.random() * ys.length)]; if (lb.shoo > 0) { lb.tx = L.cx + (Math.random() < .5 ? -1 : 1) * L.R * 1.05; lb.ty = L.cy - 8; } else if (tg) { lb.tx = tg.x; lb.ty = tg.y; } }
+    else { lb.x += (lb.tx - lb.x) / d * sp * dt; lb.y += (lb.ty - lb.y) / d * sp * dt; }
+    lb.cd -= dt; if (lb.cd <= 0 && lb.shoo <= 0) G.seats.forEach(s => { if (s.st === 'yes' && Math.hypot(s.x - lb.x, s.y - lb.y) < Math.max(10, L.sr * 2.2)) { s.st = 'und'; s.flash = 1; lb.cd = .55; } });
+    if (P && P.down && Math.hypot(P.x - lb.x, P.y - lb.y) < L.brush * 1.2 && lb.shoo <= 0) { lb.shoo = 2.4; lb.tx = lb.x; lb.ty = lb.y; app.sfx.pop(); app.addScore(2); } });
+  G.seats.forEach(s => { if (s.flash > 0) s.flash -= dt * 1.5; });
+  if (Math.floor(G.t * 5) !== Math.floor((G.t - dt) * 5)) renderHud();
+  if (A.rule === 'sign' && count().yes >= 10) return vote();
+  if (G.t >= A.dur) vote(); };
+app.pointer({
+  down(x, y){ if (!G || G.over || G.pause || !ev.hidden) return; G.ptr = {x, y, down: true};
+    const s = G.seats.find(s => s.st === 'abs' && Math.hypot(s.x - x, s.y - y) < Math.max(L.sr * 1.8, 12)); if (s) call(s); },
+  move(x, y, dn){ if (!G) return; const o = G.ptr, down = !!(o && o.down); if (down && !G.over && !G.pause && G.en > 0) { const len = Math.hypot(x - o.x, y - o.y); G.en = Math.max(0, G.en - len / (L.R * 5.5)); paint(o.x, o.y, x, y, .8); } G.ptr = {x, y, down}; },
+  up(){ if (G && G.ptr) G.ptr.down = false; }, long(){}});
+addEventListener('pointerup', () => { if (G && G.ptr) G.ptr.down = false; });
+/* 설득 붓: 선분(ax,ay)-(bx,by) 둘레 붓 반지름 안의 망설이는 의원에게 설득 k 만큼 */
+function paint(ax, ay, bx, by, k){ const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1; G.seats.forEach(s => { if (s.st !== 'und') return; const f = D.clamp(((s.x - ax) * vx + (s.y - ay) * vy) / l2, 0, 1), d = Math.hypot(s.x - ax - vx * f, s.y - ay - vy * f); if (d < L.brush) { s.p += k * (1 - d / L.brush * .55); if (s.p >= 1) { s.st = 'yes'; s.p = 0; s.flash = 1; app.sfx.tick(); } } }); }
+function call(s){ const [hy, hn] = G.A.hid, r = Math.random(); s.st = r < hy ? 'yes' : r < hy + hn ? 'no' : 'und'; s.flash = 1; app.sfx[s.st === 'no' ? 'bad' : 'pop'](); G.fx.push({x: s.x, y: s.y, t: 0, txt: s.st === 'yes' ? '찬성' : s.st === 'no' ? '반대' : '?'}); renderHud(); }
+function vote(){ G.over = true; G.ptr = null; const A = G.A, c = count(), q = need(c); app.sfx[q.ok ? 'win' : 'bad']();
+  const board = `<div class="board"><div>${c.n}<small>재적</small></div><div>${c.pres}<small>출석</small></div><div>${c.yes}<small>찬성</small></div><div class="no">${c.no}<small>반대</small></div><div>${c.und}<small>기권</small></div></div>`;
+  if (CAMP.mode === 'quick') return quickAfter(q, c, board);
+  CAMP.days += A.days; const late = CAMP.days > TERM;
+  if (A.rule === 'sign') { RES.push({key: A.key, ok: true}); app.addScore(20); return card(ME(), '법률안 발의!', `<p>${c.yes}명이 서명했어요. 국회 의장이 법률안을 소관 <b>상임 위원회</b>로 보내요.</p>`, [['위원회로', () => startStage(1)]]); }
+  const why = q.ok ? '' : !q.presOk ? `출석이 ${c.pres}명 — 재적 ${c.n}명의 과반수(${q.pres}명)가 출석해야 표결할 수 있어요.` : `찬성 ${c.yes}명 — ${A.rule === 'two3' ? '출석 의원 3분의 2' : '출석 의원 과반수'}(${q.yes}명)에 못 미쳐요. 망설이는 의원은 기권이에요.`;
+  if (q.ok && !late) { RES.push({key: A.key, ok: true, yes: c.yes, pres: c.pres}); app.addScore(40 + (c.yes - q.yes) * 2); app.confetti(40);
+    const nxt = CAMP.si + 1; const after = A.key === 'comm' ? '위원회를 통과! 이제 <b>본회의</b>에 올라가요.' : A.key === 'plen' ? '본회의 <b>가결</b>! 법률안을 <b>정부로 이송</b>해요.' : '재의결 가결 — <b>법률로 확정</b>!';
+    return card(SPEAKER({face: 'happy', pose: 'cheer'}), `${A.name} — 가결`, `${board}<p>${after}</p>`, [[nxt < STAGES.length ? '다음 단계' : '공포하러', () => nxt < STAGES.length ? startStage(nxt) : promulgate()]]); }
+  CAMP.days += 20; renderTrack(); RES.push({key: A.key, ok: false});
+  if (CAMP.days + A.days > TERM || late) return card(ME({face: 'worry'}), '임기 만료 — 법률안 폐기', `${board}<p>${why || ''} 국회 의원의 임기(4년)가 끝나 처리하지 못한 법률안은 <b>폐기</b>돼요. 다음 국회에서 다시 발의해야 해요.</p>`, [['결과 보기', finishAll]]);
+  card(SPEAKER({face: 'worry'}), `${A.name} — 부결`, `${board}<p>${why}</p><p><small>다시 논의하느라 20일이 더 걸려요. 임기 만료까지 ${TERM - CAMP.days}일.</small></p>`, [['다시 표결', () => startStage(CAMP.si)]]); }
+function promulgate(){ CAMP.at = 5; renderTrack(); app.sfx.win(); app.confetti(120);
+  card(ME({pose: 'cheer', face: 'happy'}), '공포 — 법률이 되었어요!', `<p>대통령이 법률을 <b>공포</b>했어요(관보에 실어 국민에게 알림). 특별한 규정이 없으면 공포하고 <b>20일</b>이 지나면 효력이 생겨요. 이제 어린이 보호 구역에 무인 단속 장비가 늘고, 운전자는 더 조심해야 해요.</p><p><small>법안 내용 ${'★'.repeat(3 - CAMP.cut)}${'☆'.repeat(CAMP.cut)} — 수정안 ${CAMP.cut}번(타협). 임기 만료까지 ${Math.max(0, TERM - CAMP.days)}일 남기고 통과.</small></p>`, [['결과 보기', finishAll]]); }
+function finishAll(){ const done = CAMP.at >= 5, score = app.player.score;
+  if (CAMP.mode === 'quick') { const n = CAMP.q.n; return app.finish({stars: n >= 6 ? 3 : n >= 3 ? 2 : n ? 1 : 0, title: `법률안 ${n}건 가결`, best: `${n}건`, bestValue: n, summary: '과반수 출석, 과반수 찬성.'}); }
+  const fails = RES.filter(r => !r.ok).length, stars = !done ? 0 : Math.max(1, 3 - fails - (CAMP.cut >= 2 ? 1 : 0));
+  app.finish({stars, title: done ? '법률이 되었다!' : '임기 만료 폐기…', best: score, bestValue: score, summary: `${STAGES.map(a => { const r = RES.filter(x => x.key === a.key); return `${a.name} ${r.some(x => x.ok) ? '✔' : r.length ? '✗' : '–'}${r.filter(x => !x.ok).length ? `(부결 ${r.filter(x => !x.ok).length})` : ''}`; }).join(' → ')}${done ? ' → 공포' : ''}<br>수정안 ${CAMP.cut}번 · 걸린 날 ${CAMP.days}일 / 임기 만료 ${TERM}일`}); }
+/* 본회의 연속 표결 */
+function quickNext(){ CAMP.q.k++; const two3 = CAMP.q.k % 4 === 0, base = STAGES[two3 ? 3 : 2]; const A = Object.assign({}, base, {name: two3 ? `재의결 #${CAMP.q.k}` : `표결 #${CAMP.q.k}`, dur: Math.max(18, base.dur - CAMP.q.k)}); CAMP.at = two3 ? 4 : 2; newStage(A); G.pause = false; app.setLevel(CAMP.q.k - 1, 0); }
+function quickAfter(q, c, board){ if (q.ok) { CAMP.q.n++; app.addScore(30); renderTrack(); return card(SPEAKER({face: 'happy'}), '가결!', `${board}<p>다음 법률안이 올라와요. 로비스트가 늘어나요!</p>`, [['다음 표결', quickNext]]); }
+  card(SPEAKER({face: 'worry'}), '부결 — 끝', `${board}<p>${!q.presOk ? '출석이 재적 과반수에 못 미쳤어요.' : '찬성이 정족수에 못 미쳤어요(망설임 = 기권).'}</p>`, [['결과 보기', finishAll]]); }
+
+/* ---------- 그리기 ---------- */
+const SC = {yes: '#2aa86a', no: '#d0463a', und: '#a8a49a', abs: null};
+function drawHall(g, w, h, t){ const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#16302e'); gr.addColorStop(1, '#0e2220'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  /* 천장 조명 · 벽 나무 */ for (let i = 0; i < 9; i++) D.glow(g, w * (i + .5) / 9, 0, Math.min(w, h) * .18, '255,230,170', .16);
+  g.fillStyle = '#5a3a24'; g.fillRect(0, h - 58, w, 58); g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < w; x += 22) g.fillRect(x, h - 58, 2, 58);
+  if (!(L.R > 20)) return; /* 카펫 반원 */ const cg = g.createRadialGradient(L.cx, L.cy, L.r0 * .5, L.cx, L.cy, L.R * 1.08); cg.addColorStop(0, '#2a5a6a'); cg.addColorStop(1, '#1a3a48'); g.fillStyle = cg; g.beginPath(); g.ellipse(L.cx, L.cy, L.R * 1.06, L.R * 1.06 * L.ky, 0, Math.PI, TAU); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(232,200,106,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(L.cx, L.cy, L.R * 1.06, L.R * 1.06 * L.ky, 0, Math.PI, TAU); g.stroke(); g.beginPath(); g.ellipse(L.cx, L.cy, L.r0 * .82, L.r0 * .82 * L.ky, 0, Math.PI, TAU); g.stroke();
+  /* 통로 */ g.strokeStyle = 'rgba(14,34,32,.6)'; g.lineWidth = 6; [-.5, 0, .5].forEach(o => { const a = 1.5 * Math.PI + o * 1.1; g.beginPath(); g.moveTo(L.cx + Math.cos(a) * L.r0 * .85, L.cy + Math.sin(a) * L.r0 * .85 * L.ky); g.lineTo(L.cx + Math.cos(a) * L.R * 1.05, L.cy + Math.sin(a) * L.R * 1.05 * L.ky); g.stroke(); });
+  /* 의장석 · 연단 */ const pw = Math.min(L.r0 * 1.3, 160), ph = 26; g.fillStyle = '#7a4a2a'; D.rr(g, L.cx - pw / 2, L.cy - 6, pw, ph, 5); g.fill(); g.fillStyle = '#9a6a3a'; g.fillRect(L.cx - pw / 2, L.cy - 6, pw, 5); g.fillStyle = '#e8c86a'; g.beginPath(); g.arc(L.cx, L.cy + 7, 7, 0, TAU); g.fill();
+  D.text(g, '의장석', L.cx, L.cy + ph + 4, {size: 11, weight: 800, color: '#e8d8b8'});
+  /* 전광판 */ const bw = Math.min(180, w * .3), bx = L.por ? 8 : w - bw - 14, by = h - 52; g.fillStyle = '#0a1414'; D.rr(g, bx, by, bw, 40, 6); g.fill(); g.strokeStyle = '#3a5a4a'; g.lineWidth = 2; g.stroke(); }
+function drawSeat(g, s, t){ const r = L.sr; if (s.st === 'abs') { g.strokeStyle = 'rgba(232,216,184,.55)'; g.lineWidth = 1.5; g.setLineDash([2, 2]); g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.stroke(); g.setLineDash([]); return; }
+  g.fillStyle = SC[s.st]; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (r > 5) { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(s.x - r * .3, s.y - r * .35, r * .35, 0, TAU); g.fill(); }
+  if (s.st === 'und' && s.p > 0) { g.strokeStyle = '#8affb0'; g.lineWidth = 2.5; g.beginPath(); g.arc(s.x, s.y, r + 2, -Math.PI / 2, -Math.PI / 2 + TAU * s.p); g.stroke(); }
+  if (s.flash > 0) { g.strokeStyle = `rgba(255,255,255,${s.flash})`; g.lineWidth = 2; g.beginPath(); g.arc(s.x, s.y, r + 3 + (1 - s.flash) * 6, 0, TAU); g.stroke(); } }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; drawHall(g, w, h, t); if (!G) return;
+  G.seats.forEach(s => drawSeat(g, s, t));
+  const im = Figure.img(LOBBY), lh = Math.max(34, Math.min(56, L.R * .16)); G.lob.forEach(lb => { if (im.complete) { g.globalAlpha = lb.shoo > 0 ? .55 : 1; g.drawImage(im, lb.x - lh * .38, lb.y - lh * .95, lh * .76, lh * .76 * 262 / 200); g.globalAlpha = 1; } if (lb.shoo <= 0) { g.fillStyle = 'rgba(200,60,60,.9)'; D.text(g, '로비', lb.x, lb.y - lh, {size: 10, weight: 800, color: '#fff', stroke: '#7a2a5a', strokeW: 3}); } });
+  const P = G.ptr; if (P) { g.strokeStyle = P.down && G.en > 0 ? 'rgba(138,255,176,.9)' : 'rgba(255,255,255,.35)'; g.lineWidth = 2.5; g.setLineDash(P.down ? [] : [5, 5]); g.beginPath(); g.arc(P.x, P.y, L.brush, 0, TAU); g.stroke(); g.setLineDash([]); if (P.down && G.en > 0) D.glow(g, P.x, P.y, L.brush, '138,255,176', .18); }
+  G.fx = G.fx.filter(f => (f.t += 1 / 60) < 1); G.fx.forEach(f => D.text(g, f.txt, f.x, f.y - 14 - f.t * 18, {size: 13, weight: 800, color: f.txt === '반대' ? '#ff9a8a' : '#8affb0', stroke: '#0e1a1a', strokeW: 3}));
+  /* 전광판 숫자 */ const c = count(), bw = Math.min(180, w * .3), bx = L.por ? 8 : w - bw - 14, by = h - 52; g.font = "400 15px 'Black Han Sans',sans-serif"; D.text(g, `출석 ${c.pres}  찬 ${c.yes}  반 ${c.no}`, bx + bw / 2, by + 20, {size: L.por ? 11 : 13, weight: 800, color: '#8affb0'}); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); drawHall(g, w, h, t); const rows = 8; for (let i = 0; i < rows; i++) { const r = L.r0 + (L.R * .97 - L.r0) * i / (rows - 1), m = Math.round(20 + i * 5); for (let j = 0; j < m; j++) { const a = Math.PI + .1 + (Math.PI - .2) * j / (m - 1), v = Math.sin(j * 1.7 + i * 2.3 + t * .8); g.fillStyle = v > .4 ? SC.yes : v < -.5 ? SC.no : SC.und; g.beginPath(); g.arc(L.cx + Math.cos(a) * r, L.cy + Math.sin(a) * r * L.ky, 5, 0, TAU); g.fill(); } } };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', si: 0, at: 0, days: 0, cut: 0, q: {n: 0, k: 0}}; layout(); [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('표결의 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>제출</b>: 국회 의원 10명 이상 또는 정부</li><li><b>의결</b>: 재적 과반수 출석 + 출석 과반수 찬성</li><li><b>재의결</b>: 재적 과반수 출석 + 출석 3분의 2 이상 찬성</li><li><b>기권</b>: 출석엔 들지만 찬성은 아님</li><li><b>공포</b>: 15일 이내, 20일 뒤 효력</li><li><b>임기 만료</b>: 처리 못 한 법률안은 폐기</li></ul>');
+  app.panel('색 읽기', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6"><b style="color:#2aa86a">●</b> 찬성 · <b style="color:#a8a49a">●</b> 망설임(기권) · <b style="color:#d0463a">●</b> 반대 · ◌ 빈자리(누르면 들어옴)</p>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">정당 · 교섭 단체 · 법제 사법 위원회 심사 · 소위원회 · 공청회는 줄였어요. 의원 마음은 세 가지로 줄였어요. 법률안은 2019 어린이 보호 구역 사고 뒤의 개정에서 착안한 가상의 안이에요.</p>');
+  if (CAMP.mode === 'quick') { CAMP.at = 2; renderTrack(); return card(SPEAKER(), '본회의 연속 표결', '<p>법률안이 계속 올라와요. 네 번째마다 <b>재의결</b>(3분의 2). 로비스트가 점점 늘어나요. 한 번 부결되면 끝!</p>', [['시작', quickNext]]); }
+  startStage(0); };
+/* ---------- 시범 ---------- */
+const seatXY = st => { const s = G.seats.filter(s => s.st === st).sort((a, b) => a.y - b.y)[0]; return s ? [s.x, s.y] : [L.cx, L.cy - L.R * .6]; };
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story', si: 2, at: 2, days: 40, cut: 0, q: {n: 0, k: 0}}; RES = []; layout(); newStage(Object.assign({}, STAGES[2], {dur: 60, lob: 1})); G.pause = false; } };
+app.demo = [
+  {say: '본회의장 300석. 초록 찬성 · 회색 망설임 · 빨강 반대 · 점선은 빈자리. 위 칩이 정족수예요.', wait: 2600},
+  {say: '자리 위를 <b>누른 채 쓸면</b> 설득 붓 — 망설이던 의원이 찬성으로!', drag: () => [[L.cx - L.R * .8, L.cy - L.R * .35 * L.ky], [L.cx + L.R * .8, L.cy - L.R * .35 * L.ky]], ms: 2600, wait: 900},
+  {say: '한 번 더 — 발언 시간(오른쪽 아래 막대)이 줄어요.', drag: () => [[L.cx - L.R * .6, L.cy - L.R * .75 * L.ky], [L.cx + L.R * .6, L.cy - L.R * .75 * L.ky]], ms: 2200, wait: 900},
+  {say: '<b>빈자리</b>를 누르면 의원이 들어와요 — 출석이 늘지만 반대일 수도!', tap: () => seatXY('abs'), wait: 1300},
+  {say: '반대가 너무 많으면 <b>수정안</b> — 대신 법안 내용 별이 줄어요(타협).', click: '.lb-tools [data-a="amend"]', wait: 2600}];
+window.__lb = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, get L(){ return L; }, count, need, call, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

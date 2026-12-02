@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 유물 복원실</title>
+<meta name="description" content="흩어진 조각을 아래부터 차례로, 알맞은 방향으로 맞춰 장군총 · 첨성대 · 백제 금동대향로 · 신라 금관을 3D로 복원하는 퍼즐 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.rs-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.rs-ui > *{pointer-events:auto}
+.rs-label{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px));background:#f7f6f3;border:1px solid #26282b;border-left:6px solid #a88a3a;padding:8px 12px;color:#26282b;box-shadow:0 3px 10px rgba(0,0,0,.12);pointer-events:none!important}
+.rs-label h4{margin:0;font:700 17px var(--f-display);letter-spacing:2px}
+.rs-label small{color:#6b6e72;font-size:12px}
+.rs-label p{margin:4px 0 0;font-size:13px;line-height:1.5}
+.rs-tray{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.rs-tray button{border:1px solid #26282b;border-radius:6px;background:#f7f6f3;color:#26282b;font:700 13px var(--f-body);padding:6px 10px;min-height:44px;box-shadow:0 2px 0 #26282b;max-width:170px;text-align:left;line-height:1.25}
+.rs-tray button small{display:block;font-weight:500;font-size:11px;color:#6b6e72}
+.rs-tray button[aria-pressed="true"]{background:#26282b;color:#f7f6f3}.rs-tray button[aria-pressed="true"] small{color:#d8d6cf}
+.rs-tray button.used{display:none}
+.rs-act{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.rs-act button{border:2px solid #26282b;border-radius:8px;background:#f7f6f3;font:700 14px var(--f-body);padding:8px 12px;min-height:46px;min-width:110px;color:#26282b;box-shadow:0 3px 0 #26282b}
+.rs-act button.go{background:#3a8a6a;color:#fff;border-color:#1e4a38}
+.rs-act button:disabled{opacity:.35}
+.rs-act .tm{font:700 14px var(--f-body);text-align:center;color:#26282b;background:#f7f6f3;border-radius:8px;padding:4px}
+@media (max-width:600px){.rs-label{top:8px;left:8px;right:8px;width:auto;font-size:12px}.rs-label p{display:none}.rs-act{top:auto;bottom:118px;right:8px;flex-direction:row;align-items:center}.rs-act button{min-width:0;padding:6px 10px}.rs-tray button{max-width:118px;font-size:12px}.rs-tray button small{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script type="module">
+/* ===================== 유물 복원실 (역사② 1단원 5차시 · 9역08-03) — 3D 쌓아 맞추기 퍼즐 =====================
+   착안(원리만): 조각 맞추기 · 블록 쌓기 퍼즐의 '어느 것이 먼저 와야 하나', 박물관 보존 처리의 '방향까지 맞춰야 제자리'.
+   역사 지식이 곧 규칙(지시 14): 조각마다 교과 내용의 단서가 붙어 있고, 단서를 읽어야 순서와 방향을 맞출 수 있다.
+   · 고구려 장군총: 돌을 계단식으로 쌓은 돌무지무덤(7단), 무덤방 입구는 위쪽 단에.
+   · 신라 첨성대(선덕 여왕): 네모 기단 → 둥근 몸체(돌 27단) → 가운데 남쪽 창 → 맨 위 우물 정(井) 자 돌.
+   · 백제 금동대향로: 용이 받친 받침 → 연꽃 몸체 → 신선 세계의 산봉우리 뚜껑 → 꼭대기 봉황(정면을 봄).
+   · 신라 금관: 관테 → 나뭇가지 모양 出자 세움 장식(앞) → 사슴뿔 세움 장식(뒤) → 곡옥 · 드리개.
+   모형의 한계: 조각은 실제 구조를 크게 줄인 것이며, 실제 유물의 조각 수 · 순서와 같지 않다. */
+import * as THREE from '../../assets/vendor/three.module.min.js';
+const D = Draw, TAU = Math.PI * 2;
+const CURATOR = {hat: 'none', hairStyle: 'short', coat: 'po', robe: '#f7f6f3', trim: '#26282b', sash: '#3a8a6a', face: 'happy', prop: 'none'};
+const app = AppKit({
+  id: 'm2-restore', theme: 'gallery', immersive: true, dark: false, back: '../index.html#u1',
+  title: '유물 복원실', unit: '역사② 1단원 5차시 · 삼국과 가야의 문화',
+  lead: '박물관 복원실에 흩어진 조각들이 도착했습니다. 조각에 붙은 단서를 읽고, 아래부터 차례대로 알맞은 방향으로 맞춰 삼국의 문화유산을 되살리세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'point'}, CURATOR)),
+    say: ['복원실에 온 걸 환영해요! 나는 보존 과학자예요.', '조각마다 붙은 이름표를 꼭 읽어요 — 순서와 방향의 힌트예요.', '아래부터 차곡차곡, 방향까지 맞으면 딸깍!'],
+    symbols: ['將軍塚', '瞻星臺', '金銅大香爐', '金冠', '高句麗', '百濟', '新羅']},
+  modes: [{key: 'all', name: '복원 네 점', desc: '장군총 → 첨성대 → 금동대향로 → 금관', icon: '🏺'},
+          {key: 'quick', name: '한 점만', desc: '무작위 한 점 · 연습', icon: '🔍'}],
+  howto: ['아래 <b>조각 이름표</b>를 눌러 고르면 조각이 작업대 위로 떠올라요.', '<b>⟳ 돌리기</b>로 방향을 맞추고(희미한 본보기와 같게), <b>끼우기</b>를 눌러요.', '순서가 틀리면 조각이 돌아와요 — 이름표의 단서를 다시 읽어요.', '화면을 끌면 유물을 돌려 볼 수 있어요.'],
+  recap: '<b>삼국과 가야의 문화</b>: 고구려는 돌을 계단식으로 쌓은 <b>돌무지무덤</b>(장군총)에서 뒤에 굴식 돌방무덤(벽화)으로 바뀌었다. 신라는 선덕 여왕 때 천체를 관측한 <b>첨성대</b>를 세웠고, 돌무지덧널무덤에서 <b>금관</b>(出자 모양 · 사슴뿔 세움 장식)이 많이 나왔다. 백제의 <b>금동대향로</b>는 용 받침 · 연꽃 몸체 · 산봉우리 뚜껑 · 봉황으로 불교와 도교 사상을 함께 보여 준다. 가야는 철을 다루는 솜씨가 뛰어나 덩이쇠 · 철제 갑옷을 남겼다.<br><small>모형의 한계: 조각은 실제 구조를 크게 줄인 것이며, 실제 유물의 조각 수 · 순서와 같지 않습니다.</small>',
+  startLabel: '복원 시작'
+});
+const S = app.S;
+/* ---------- 3D ---------- */
+const R = new THREE.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R.shadowMap.enabled = true; R.domElement.setAttribute('aria-hidden', 'true'); app.stage.insertBefore(R.domElement, S.cv);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#ecebe7');
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8b4aa', 1.3)); const key = new THREE.DirectionalLight('#fff6e8', 1.8); key.position.set(4, 9, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
+const spot = new THREE.SpotLight('#fffaf0', 30, 20, .5, .6); spot.position.set(0, 9, 2); scene.add(spot);
+const mats = {}; const mat = (c, o) => { const k = c + JSON.stringify(o || {}); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .8}, o || {}))); };
+const GOLD = () => mat('#ecc65a', {metalness: .35, roughness: .35, emissive: '#3a2a08'}), BRONZE = () => mat('#b08a4a', {metalness: .6, roughness: .4});
+function M(geo, m, x, y, z, parent){ const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d), CY = (a, b, h, s) => new THREE.CylinderGeometry(a, b, h, s || 24);
+/* 받침대 */
+const plinth = new THREE.Mesh(BX(3.4, .5, 3.4), mat('#d8d6cf')); plinth.position.y = -.25; plinth.receiveShadow = true; scene.add(plinth);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat('#c8c4ba')); floor.rotation.x = -Math.PI / 2; floor.position.y = -.5; floor.receiveShadow = true; scene.add(floor);
+/* ---------- 유물: 조각(아래 → 위) ---------- */
+const ART = [
+  {name: '장군총', era: '고구려 · 5세기 무렵', note: '돌을 계단식으로 쌓은 돌무지무덤. 장수왕의 무덤으로 짐작한다.', scale: .32,
+   parts: [3, 2.55, 2.15, 1.8, 1.5, 1.22, 1].map((s, i) => ({label: `${i + 1}단 돌`, clue: i === 0 ? '가장 넓은 맨 아랫단' : i === 4 ? '이 단 앞면에 무덤방 입구가 있다 — 입구가 앞으로!' : i === 6 ? '가장 좁은 꼭대기 단' : `${i + 1}번째 단 — 아래로 갈수록 넓다`, h: .62, turn: i === 4,
+     build(g){ M(BX(s * 1.3, .55, s * 1.3), mat(i % 2 ? '#a8a294' : '#b5af9f'), 0, .28, 0, g); for (let k = -2; k <= 2; k++) M(BX(s * 1.3 + .02, .03, .02), mat('#8a8476'), 0, .28 + k * .1, s * .65 + .01, g); if (i === 4) M(BX(.38, .4, .1), mat('#3a3630'), 0, .3, s * .65 + .02, g); }}))},
+  {name: '첨성대', era: '신라 · 선덕 여왕(7세기)', note: '하늘의 별과 해 · 달을 살핀 천문 관측대. 돌 27단을 원통처럼 쌓았다.', scale: .4,
+   parts: [
+    {label: '네모 기단', clue: '맨 아래 네모난 받침돌 — 땅(네모)', h: .5, build(g){ M(BX(2.6, .25, 2.6), mat('#c2bba8'), 0, .12, 0, g); M(BX(2.3, .25, 2.3), mat('#b8b19e'), 0, .37, 0, g); }},
+    {label: '아래 몸체', clue: '둥근 몸체의 아랫부분(1~12단) — 아래가 넓다', h: 2.2, build(g){ for (let k = 0; k < 11; k++) { const r = 1.05 - k * .022; M(CY(r - .02, r, .2, 28), mat(k % 2 ? '#c9c2ae' : '#bfb8a4'), 0, .1 + k * .2, 0, g); } }},
+    {label: '창이 난 단', clue: '가운데 네모난 창 — 창은 남쪽(앞)을 본다', h: .8, turn: true, build(g){ for (let k = 0; k < 4; k++) M(CY(.82 - k * .02, .84 - k * .02, .2, 28), mat(k % 2 ? '#c9c2ae' : '#bfb8a4'), 0, .1 + k * .2, 0, g); M(BX(.5, .5, .2), mat('#2a2622'), 0, .4, .78, g); }},
+    {label: '위 몸체', clue: '위로 갈수록 좁아지는 몸체(17~27단)', h: 2, build(g){ for (let k = 0; k < 10; k++) { const r = .76 - k * .015; M(CY(r - .01, r, .2, 28), mat(k % 2 ? '#c9c2ae' : '#bfb8a4'), 0, .1 + k * .2, 0, g); } }},
+    {label: '정자석', clue: '맨 꼭대기 우물 정(井) 자 모양 돌 — 네 모서리가 기단과 나란히', h: .4, turn: true, build(g){ [[0, .58], [0, -.58]].forEach(([x, z]) => M(BX(1.6, .18, .22), mat('#b8b19e'), x, .09, z, g)); [[.58, 0], [-.58, 0]].forEach(([x, z]) => M(BX(.22, .18, 1.6), mat('#b8b19e'), x, .27, z, g)); }}]},
+  {name: '금동대향로', era: '백제 · 6~7세기', note: '향을 피우는 그릇. 불교(연꽃)와 도교(신선 · 산봉우리) 사상이 함께 담겼다.', scale: .55,
+   parts: [
+    {label: '용 받침', clue: '용이 몸을 틀어 향로를 떠받친다 — 맨 아래', h: .8, build(g){ const t = M(new THREE.TorusKnotGeometry(.42, .12, 64, 8, 2, 3), BRONZE(), 0, .35, 0, g); t.scale.y = .5; M(CY(.12, .2, .7, 10), BRONZE(), 0, .45, 0, g); const hd = M(new THREE.SphereGeometry(.16, 10, 8), BRONZE(), 0, .82, .1, g); }},
+    {label: '연꽃 몸체', clue: '연꽃잎이 겹겹이 — 불교의 연꽃, 받침 위', h: .7, build(g){ M(new THREE.SphereGeometry(.6, 24, 12, 0, TAU, Math.PI / 2, Math.PI / 2), BRONZE(), 0, .6, 0, g).rotation.x = 0; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, p = M(new THREE.SphereGeometry(.2, 8, 6), GOLD(), Math.cos(a) * .48, .32, Math.sin(a) * .48, g); p.scale.set(.6, 1, .35); p.lookAt(0, .9, 0); } M(new THREE.TorusGeometry(.6, .03, 6, 32), GOLD(), 0, .62, 0, g).rotation.x = Math.PI / 2; }},
+    {label: '산봉우리 뚜껑', clue: '신선이 사는 산봉우리가 겹겹이 — 도교, 몸체 위', h: .9, build(g){ M(CY(.08, .58, .8, 24), BRONZE(), 0, .4, 0, g); for (let k = 0; k < 16; k++) { const a = k * 2.4, r = .18 + (k % 4) * .1, y = .7 - (k % 4) * .16; M(new THREE.ConeGeometry(.1, .2, 6), GOLD(), Math.cos(a) * r, y, Math.sin(a) * r, g); } }},
+    {label: '봉황', clue: '맨 꼭대기 봉황 — 날개를 펴고 앞을 본다', h: .6, turn: true, build(g){ M(new THREE.SphereGeometry(.14, 12, 10), GOLD(), 0, .2, 0, g).scale.set(1, 1.2, 1.3); const head = M(new THREE.SphereGeometry(.08, 10, 8), GOLD(), 0, .38, .14, g); M(new THREE.ConeGeometry(.03, .1, 6), mat('#a8742a', {metalness: .6}), 0, .37, .25, g).rotation.x = Math.PI / 2;
+      [-1, 1].forEach(s => { const w = M(BX(.36, .03, .18), GOLD(), s * .24, .3, -.02, g); w.rotation.z = s * .5; }); const tail = M(BX(.06, .03, .36), GOLD(), 0, .26, -.26, g); tail.rotation.x = -.6; }}]},
+  {name: '신라 금관', era: '신라 · 5~6세기', note: '돌무지덧널무덤에서 나온 금관. 나뭇가지(出)와 사슴뿔 모양 장식에 곡옥을 달았다.', scale: .9,
+   parts: [
+    {label: '관테', clue: '머리에 두르는 둥근 띠 — 모든 장식의 바탕', h: .3, build(){}},
+    {label: '出자 세움 장식 (셋)', clue: '나뭇가지 모양 세 개 — 앞쪽과 양옆에', h: .1, turn: true, build(g){ [0, -1.1, 1.1].forEach(a => { const s = new THREE.Group(); s.rotation.y = a; g.add(s); M(BX(.06, .7, .02), GOLD(), 0, .35, .62, s); [.2, .38, .56].forEach(y => { [-1, 1].forEach(d => { const b = M(BX(.16, .04, .02), GOLD(), d * .08, y, .62, s); const u = M(BX(.04, .14, .02), GOLD(), d * .16, y + .07, .62, s); }); }); }); }},
+    {label: '사슴뿔 장식 (둘)', clue: '사슴뿔 모양 두 개 — 뒤쪽 양옆에', h: .1, turn: true, build(g){ [Math.PI - .55, Math.PI + .55].forEach(a => { const s = new THREE.Group(); s.rotation.y = a; g.add(s); M(BX(.05, .6, .02), GOLD(), 0, .3, .62, s); [.22, .42].forEach(y => { const b = M(BX(.04, .2, .02), GOLD(), .08, y + .05, .62, s); b.rotation.z = -.6; }); }); }},
+    {label: '곡옥 · 드리개', clue: '굽은 옥(곡옥)과 늘어뜨린 드리개 — 마지막에 단다', h: .1, build(g){ for (let k = 0; k < 9; k++) { const a = (k / 9 - .5) * 2.4; M(new THREE.TorusGeometry(.04, .02, 6, 10, Math.PI * 1.4), mat('#3f9a6a', {roughness: .3}), Math.sin(a) * .64, -.05 + (k % 3) * .14, Math.cos(a) * .64, g); } [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) M(new THREE.SphereGeometry(.04, 6, 4), GOLD(), s * .5, -.55 - k * .09, .34, g); }); }}]}];
+/* 관테 고치기 */ ART[3].parts[0].build = g => { M(new THREE.CylinderGeometry(.62, .62, .2, 40, 1, true), mat('#ecc65a', {metalness: .35, roughness: .35, emissive: '#3a2a08', side: THREE.DoubleSide}), 0, .1, 0, g); for (let k = 0; k < 20; k++) { const a = k / 20 * TAU; M(new THREE.SphereGeometry(.025, 6, 4), GOLD(), Math.cos(a) * .63, .1, Math.sin(a) * .63, g); } };
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'rs-ui'}); app.stage.appendChild(ui);
+const label = app.el('div', {class: 'rs-label'}); ui.appendChild(label);
+const tray = app.el('div', {class: 'rs-tray'}); ui.appendChild(tray);
+const act = app.el('div', {class: 'rs-act'}); act.innerHTML = '<div class="tm" id="rsTm">0:00</div><button type="button" id="rsTurn">⟳ 돌리기</button><button type="button" class="go" id="rsPut">끼우기</button>'; ui.appendChild(act);
+[tray, act].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+act.querySelector('#rsTurn').onclick = () => turn(); act.querySelector('#rsPut').onclick = () => put();
+let root = null, ghost = null;
+function newGame(mode){ G = {mode, list: mode === 'quick' ? [Math.floor(Math.random() * 4)] : [0, 1, 2, 3], ai: 0, t: 0, wrong: 0, turns: 0, over: false, yaw: .5, done: []}; loadArt(); buildSide(); }
+function loadArt(){ const A = ART[G.list[G.ai]]; if (root) scene.remove(root); if (ghost) scene.remove(ghost); root = new THREE.Group(); root.scale.setScalar(A.scale); scene.add(root);
+  ghost = new THREE.Group(); ghost.scale.setScalar(A.scale); scene.add(ghost);
+  let y = 0; G.pieces = A.parts.map((p, i) => { const g = new THREE.Group(); p.build(g); const gg = new THREE.Group(); p.build(gg); gg.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({color: '#7a8a96', transparent: true, opacity: .13, depthWrite: false}); o.castShadow = false; } }); gg.position.y = y; ghost.add(gg);
+    const piece = {i, p, g, y, placed: false, rot: p.turn ? (1 + Math.floor(Math.random() * 3)) : 0}; y += p.h; g.visible = false; root.add(g); return piece; });
+  G.total = y; G.sel = null; G.next = 0; G.t0 = G.t;
+  const order = G.pieces.map(p => p.i).sort(() => Math.random() - .5); tray.innerHTML = order.map(i => { const p = G.pieces[i].p; return `<button type="button" data-i="${i}" aria-pressed="false">${p.label}<small>${p.clue}</small></button>`; }).join('');
+  tray.querySelectorAll('[data-i]').forEach(b => b.onclick = () => select(+b.dataset.i));
+  label.innerHTML = `<h4>${A.name}</h4><small>${A.era} · ${G.ai + 1}/${G.list.length}점</small><p>${A.note}</p>`; syncBtns(); }
+function select(i){ if (!G || G.over) return; const pc = G.pieces[i]; if (pc.placed) return; if (G.sel && G.sel !== pc) G.sel.g.visible = false; G.sel = pc; pc.g.visible = true; pc.anim = 0; app.sfx.pop();
+  tray.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i))); syncBtns(); }
+function turn(){ if (!G || !G.sel) return; if (!G.sel.p.turn) { app.toast('이 조각은 어느 쪽으로 놓아도 같아요 — 바로 끼워요', 'info'); return; } G.sel.rot = (G.sel.rot + 1) % 4; G.turns++; app.sfx.tick(); }
+function put(){ if (!G || !G.sel) return; const pc = G.sel;
+  if (pc.i !== G.next) { G.wrong++; app.sfx.bad(); const need = G.pieces[G.next].p; app.toast(pc.i < G.next ? '이미 그 자리는 찼어요' : `아직 아니에요 — 먼저 ‘${need.label}’ 차례예요. (${need.clue})`, 'info'); pc.bounce = 1; return; }
+  if (pc.rot) { G.wrong++; app.sfx.bad(); app.toast(`방향이 맞지 않아요 — ${pc.p.clue}. ⟳ 돌리기로 희미한 본보기와 맞춰요`, 'info'); pc.bounce = 1; return; }
+  pc.placed = true; G.sel = null; G.next++; app.sfx.ok(); tray.querySelector(`[data-i="${pc.i}"]`).classList.add('used'); syncBtns();
+  if (G.next >= G.pieces.length) done(); }
+function done(){ const A = ART[G.list[G.ai]]; app.sfx.win(); app.confetti(90); G.done.push({name: A.name, t: G.t - G.t0}); app.toast(`${A.name} 복원 완료!`, 'good'); G.spin = 1.6;
+  setTimeout(() => { if (G.ai + 1 < G.list.length) { G.ai++; loadArt(); } else end(); }, 2300); }
+function syncBtns(){ const s = G && G.sel; act.querySelector('#rsTurn').disabled = !s || !s.p.turn; act.querySelector('#rsPut').disabled = !s; }
+function end(){ G.over = true; const sec = Math.round(G.t), k = 'm2-restore:best-' + G.mode, prev = app.store.get(k, 0); if (G.mode === 'all' && (!prev || sec < prev)) app.store.set(k, sec);
+  const stars = G.wrong <= 2 ? 3 : G.wrong <= 6 ? 2 : 1;
+  app.finish({stars, title: '복원 완료', summary: `${G.done.map(d => `${d.name} ${Math.round(d.t)}초`).join(' · ')}<br>잘못 끼운 횟수 ${G.wrong} · 걸린 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초${prev ? ` (최고 ${Math.floor(prev / 60)}분 ${prev % 60}초)` : ''}`}); }
+/* ---------- 둘러보기 ---------- */
+let drag = null; app.pointer({down(x){ drag = {x, yaw: G ? G.yaw : 0}; }, move(x, y, d){ if (d && drag && G) G.yaw = drag.yaw + (x - drag.x) * .01; }, up(){ drag = null; }});
+app.step = dt => { if (!G || G.over) return; G.t += dt; const tm = act.querySelector('#rsTm'); const s = Math.floor(G.t); if (s !== G._s) { G._s = s; tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } };
+let size = '', lastT = performance.now();
+function render(w, h){ const k = Math.round(w) + 'x' + Math.round(h); if (k !== size) { size = k; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } R.render(scene, cam); }
+app.draw = (g, w, h) => { if (!G || !root) return; const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000), t = now / 1000; lastT = now; const A = ART[G.list[G.ai]], sc = A.scale, H = G.total * sc;
+  if (G.spin) { G.spin = Math.max(0, G.spin - dt); G.yaw += dt * 3; } else if (!drag) G.yaw += dt * .12;
+  root.rotation.y = ghost.rotation.y = G.yaw;
+  G.pieces.forEach(pc => { if (pc.placed) { pc.g.visible = true; pc.g.position.y += (pc.y - pc.g.position.y) * Math.min(1, dt * 12); pc.g.rotation.y += (0 - pc.g.rotation.y) * Math.min(1, dt * 12); pc.g.position.x = 0; return; }
+    if (pc === G.sel) { pc.anim = Math.min(1, (pc.anim || 0) + dt * 3); const hover = G.total + .5 / sc; const b = pc.bounce ? Math.sin(pc.bounce * 20) * .15 * pc.bounce : 0; pc.bounce = Math.max(0, (pc.bounce || 0) - dt * 2);
+      pc.g.position.set(b / sc, D.lerp(pc.y, hover, 1) + Math.sin(t * 2) * .05 / sc, 0); pc.g.rotation.y += (pc.rot * Math.PI / 2 - pc.g.rotation.y) * Math.min(1, dt * 10); } });
+  const por = h > w * 1.05, dist = Math.max(3.4, H * 1.6 + 2.4) * (por ? 1.45 : 1); cam.position.set(0, H * .7 + 1.2, dist); cam.lookAt(0, H * .5 + .3, 0); cam.fov = por ? 50 : 40; cam.updateProjectionMatrix();
+  spot.target.position.set(0, H * .4, 0); spot.target.updateMatrixWorld();
+  render(w, h); g.clearRect(0, 0, w, h);
+  if (G.sel) D.text(g, G.sel.p.label + (G.sel.p.turn ? ' — 방향도 맞춰요' : ''), w / 2, por ? h * .2 : h * .14, {size: 15, weight: 700, color: '#26282b', stroke: '#ecebe7', strokeW: 4}); };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>장군총</b>(고구려): 계단식 돌무지무덤, 7단.</li><li><b>첨성대</b>(신라 선덕 여왕): 네모 기단 · 둥근 몸체 27단 · 남쪽 창 · 정자석.</li><li><b>금동대향로</b>(백제): 용 받침 · 연꽃(불교) · 산봉우리(도교) · 봉황.</li><li><b>금관</b>(신라): 관테 · 出자 장식 · 사슴뿔 장식 · 곡옥.</li></ul>`); }
+app.onStart = o => { newGame(o.mode || 'all'); lastT = performance.now(); };
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { G = {list: [2], ai: 0, yaw: 0, t: 0}; loadArt(); G.pieces.forEach(p => { p.placed = true; p.g.visible = true; p.g.position.y = p.y; }); app._ag = G; } G = app._ag; G.yaw = t * .4; G.sel = null; app.draw(g, w, h); g.drawImage(R.domElement, 0, 0, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+app.demo = [
+  {say: '아래 <b>조각 이름표</b>의 단서를 읽어요. 맨 아랫단부터!', wait: 2400},
+  {say: '‘1단 돌’을 골라요.', click: '[data-i="0"]', wait: 1000},
+  {say: '<b>끼우기</b>! 딸깍.', click: '#rsPut', wait: 1200},
+  {say: '방향이 중요한 조각은 <b>⟳ 돌리기</b>로 희미한 본보기와 맞춘 뒤 끼워요.', wait: 2600}
+];
+window.__rs = {get G(){ return G; }, select, turn, put, ART};   /* 점검용 */
+</script>
+</body>
+</html>

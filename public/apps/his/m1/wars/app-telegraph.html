@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 5·4의 전보</title>
+<meta name="description" content="1919년 전신국의 기사가 되어 전건을 짧게 · 길게 눌러 전보를 친다. 5·4 운동이 베이징에서 상하이 · 전국으로 번지고, 국공 합작과 북벌, 인도의 비협력 운동과 소금 행진의 소식이 전선을 탄다 — 거짓 전보는 꽂아 두고, 검열관이 끊은 회선은 돌아가며.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.tg-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.tg-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:60%}
+.tg-hud span{background:rgba(14,34,29,.9);color:#f6ece0;border:1.5px solid #e8c26a;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body)}
+.tg-hud b{font:400 15px var(--f-display);color:#e8c26a}
+.tg-hud .bad{border-color:#d8503a}.tg-hud .bad b{color:#ff9a7a}
+.tg-log{position:absolute;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.tg-log div{background:#f6ece0;color:#2a1a12;border-left:4px solid #b8301e;padding:4px 8px;font:500 12.5px/1.45 var(--f-body);box-shadow:1px 3px 6px rgba(0,0,0,.45)}
+.tg-log i{font-style:normal;color:#8a2a14;font-weight:800;margin-right:4px}
+.tg-log .who{display:flex;gap:8px;align-items:center;background:transparent;border:0;box-shadow:none;padding:0;color:#f6ece0}
+.tg-log .who svg{width:58px;height:auto;flex:none}
+.tg-log .who p{margin:0;background:#f6ece0;color:#2a1a12;border-radius:8px;padding:5px 9px;font:600 12.5px/1.45 var(--f-body);position:relative}
+.tg-slips{position:absolute;display:flex;gap:8px;pointer-events:none}
+.slip{pointer-events:auto;position:relative;flex:1 1 0;min-width:0;background:linear-gradient(#fbeee6,#f3dccf);color:#2a1a12;border:2px solid #6a3a2a;border-radius:3px;padding:6px 8px 8px;box-shadow:2px 4px 0 rgba(0,0,0,.35);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:transform .15s}
+.slip.sel{outline:3px solid #e8c26a;outline-offset:2px;transform:translateY(-4px)}
+.slip .hd{display:flex;flex-wrap:wrap;gap:0 8px;font:800 11.5px var(--f-body);color:#8a2a14;border-bottom:1px dashed #b88a7a;padding-bottom:2px}
+.slip .hd small{color:#5a4a3a;font-weight:700}
+.slip .tx{font:600 12.5px/1.42 var(--f-body);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.slip .cd{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:auto;align-items:flex-end}
+.slip .ch{display:flex;flex-direction:column;align-items:center;line-height:1}
+.slip .ch b{font:400 19px 'Noto Serif KR',serif;color:#1e2a4a}
+.slip .ch span{font:900 15px/1 'Courier New',monospace;letter-spacing:1px;color:#8a7a6a}
+.slip .ch span i{font-style:normal}.slip .ch span i.d{color:#1e2a4a}.slip .ch span i.c{color:#b8301e;text-decoration:underline}
+.slip .tm{height:5px;background:#d8c0b0;border-radius:3px;overflow:hidden}.slip .tm i{display:block;height:100%;background:#2a6a5a}
+.slip.hurry .tm i{background:#b8301e}
+.slip .ft{display:flex;gap:6px;align-items:center}.slip .ft .tm{flex:1}
+.slip .sp{flex:none;border:2px solid #2a1a12;border-radius:12px;background:#e8c26a;color:#2a1a12;font:800 11.5px var(--f-body);padding:2px 8px;min-height:30px;cursor:pointer;box-shadow:0 2px 0 #2a1a12}
+.slip .blk{position:absolute;inset:0;display:none;place-items:center;background:rgba(120,20,10,.18);font:900 13px var(--f-body);color:#8a1a0a;text-align:center;padding:4px}
+.slip.blocked .blk{display:grid}
+.slip .sus{position:absolute;left:6px;top:-12px;background:#b8301e;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:900 14px var(--f-body)}
+.tg-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,18,14,.72);z-index:6;padding:12px;pointer-events:auto}
+.tg-ev[hidden]{display:none}
+.tg-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:112px 1fr;gap:12px;color:#2a1a12;border:2px solid #2a1a12;border-radius:4px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:linear-gradient(#fbeee6,#f0d8c8);box-shadow:0 0 0 4px #b8301e,0 0 0 8px #16302a,0 14px 30px rgba(0,0,0,.6)}
+.tg-ev .art svg{width:112px;height:auto}
+.tg-ev h3{margin:0 0 4px;font:400 22px var(--f-display);color:#8a1a0a}
+.tg-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.tg-ev small{color:#5a4a3a}
+.tg-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tg-ev button{border:2px solid #2a1a12;border-radius:4px;background:linear-gradient(#fffaf4,#efdccc);color:#2a1a12;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #2a1a12;text-align:left}
+.tg-ev button small{display:block;font-weight:500;font-size:12px}
+.tg-ev button.go2{background:linear-gradient(#c8402a,#8a1a0a);color:#fbeee6}
+#stage .toast{top:auto;bottom:50%;font-size:15.5px;max-width:min(92%,560px);white-space:normal;text-align:center}
+.tg-ui.por .tg-log{display:none}.tg-ui.por .tg-hud{max-width:none;right:8px}
+.tg-ui.por .slip{padding:4px 6px 6px}.tg-ui.por .slip .tx{-webkit-line-clamp:4;font-size:11.5px}.tg-ui.por .slip .hd{font-size:10.5px}.tg-ui.por .slip .sp{padding:1px 6px;font-size:11px}
+.tg-ui.por .slip .ch b{font-size:16px}.tg-ui.por .slip .ch span{font-size:13px}
+@media (max-width:640px){.tg-hud span{font-size:11.5px;padding:1px 6px}.tg-hud b{font-size:13px}.tg-ev .c{grid-template-columns:1fr}.tg-ev .art{display:none}.tg-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+.side .book{display:flex;flex-wrap:wrap;gap:6px}.side .book span{background:#f6ece0;color:#1e2a4a;border-radius:3px;padding:2px 6px;font:700 15px 'Noto Serif KR',serif}.side .book small{font:900 12px 'Courier New',monospace;color:#8a2a14;margin-left:3px}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="asia-map.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 5·4의 전보 (역사① 6단원 5차시 · 9역06-03 중국 · 인도의 민족 운동) — 1919년 전신국의 기사 =====================
+   착안(원리만): 전신 기사의 전건(키) 두드리기 — 짧게 톡(·) · 길게 꾹(−) '누르는 길이'로 부호를 만든다(역사① 처음 쓰는 조작).
+     + 여러 장의 전보를 동시에 다루는 관제 게임의 '급한 것부터' + 바이럴 확산 게임의 '불이 번지는 지도'.
+   역사 지식이 곧 규칙:
+   · 보낸 전보는 전선을 따라 퍼진다 — 5·4 운동이 베이징 학생에서 상하이 동맹 휴학(罷課) · 상인 철시(罷市) · 노동자 파업(罷工)으로 번진 길.
+   · 사실과 다른 전보(‘정부가 운동을 일으켰다’ · ‘간디가 총을 들자 했다’ · 합작이 깨진 뒤 ‘합작을 계속하자’)는 보내면 오보(♥ −1) — 📌 꽂아 둔다.
+   · 검열관 · 군벌 · 계엄이 회선을 끊는다 — 전보는 끊기지 않은 길로만 간다(파리로는 캬흐타 육로선과 상하이 해저 전선, 런던으로는 카라치 육로선과 봄베이 해저 전선).
+   · 1막 1919 5·4 운동 / 2막 1924~1937 국공 합작 · 북벌 · 분열 · 다시 합작 / 3막 1919~1930 인도 롤럿법 · 암리차르 · 비협력 · 완전 독립 · 소금 행진.
+   모형의 한계: 부호는 게임용 약호 — 실제 중국 전보는 한자 하나를 숫자 넷(중문 전보 부호)으로, 인도의 영국 전신은 영어 알파벳 모스 부호로 보냈다. 회선은 대강. 전보 문장은 그때의 일을 간추린 것. */
+const D = Draw, TAU = Math.PI * 2, AM = window.ASIA_MAP;
+const P = {
+  clerk: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'caftan', robe: '#3a4a5a', trim: '#e8e0d0', sash: '#2a3040', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  student: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'caftan', robe: '#2a3a5a', trim: '#f0ece0', sash: '#2a3a5a', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  girl: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'tunic', robe: '#8ab0d0', trim: '#f0ece0', sash: '#1e2a4a', pants: '#1e2a4a', skin: '#f2cca8', boots: '#1a1410', face: 'happy'},
+  merchant: {hat: 'none', hair: '#2a1a10', hairStyle: 'short', beard: 'short', coat: 'caftan', robe: '#6a3a2a', trim: '#e8c26a', sash: '#3a2a1a', skin: '#eec09a', boots: '#2a1a12', face: 'worry'},
+  worker: {hat: 'flatcap', hatColor: '#3a3a40', hair: '#1a1210', coat: 'tunic', robe: '#4a5a6a', trim: '#c8b890', sash: '#2a3040', pants: '#3a3a40', skin: '#e8b890', boots: '#2a1a12', face: 'focus'},
+  sun: {hat: 'none', hair: '#2a2420', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#5a6050', trim: '#4a5040', sash: '#4a5040', pants: '#5a6050', skin: '#f0c8a0', boots: '#1a1410', face: 'smile'},
+  chiang: {hat: 'kepi', hatColor: '#6a6a4a', hair: '#1a1210', coat: 'tunic', robe: '#7a7a5a', trim: '#5a5a3a', sash: '#3a3a2a', pants: '#6a6a4a', skin: '#f0c8a0', boots: '#1a1410', face: 'focus'},
+  warlord: {hat: 'kepi', hatColor: '#3a4a3a', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#4a5a4a', trim: '#c9a14a', sash: '#c9a14a', pants: '#3a4a3a', skin: '#e8b890', boots: '#1a1410', face: 'worry', prop: 'rifle'},
+  gandhi: {hat: 'none', hair: '#d8d0c4', hairStyle: 'bald', glasses: true, coat: 'caftan', robe: '#f2ead8', trim: '#e8dcc0', sash: '#e8dcc0', skin: '#b07a52', boots: '#8a6a4a', face: 'smile', prop: 'none'},
+  nehru: {hat: 'topi', hatColor: '#f4f0e8', hair: '#1a1210', coat: 'caftan', robe: '#e8dcc0', trim: '#c8b890', sash: '#c8b890', skin: '#c89068', boots: '#2a1a12', face: 'happy'},
+  indian: {hat: 'topi', hatColor: '#f4f0e8', hair: '#1a1210', beard: 'mustache', coat: 'tunic', robe: '#f2ead8', trim: '#d8a040', sash: '#d8a040', pants: '#f2ead8', skin: '#b8825a', boots: '#5a3a22', face: 'focus', prop: 'scroll'},
+  naidu: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'caftan', robe: '#e89a3a', trim: '#2a6a3a', sash: '#2a6a3a', skin: '#b8825a', boots: '#5a3a22', face: 'focus'},
+  reporter: {hat: 'brim', hatColor: '#5a5048', hair: '#5a3a22', coat: 'tunic', robe: '#5a5048', trim: '#f4f0e8', sash: '#3a3028', pants: '#4a4038', skin: '#f2d0b0', boots: '#1a1410', face: 'wow', prop: 'scroll'},
+  censor: {hat: 'pith', hair: '#5a3a22', beard: 'mustache', coat: 'tunic', robe: '#c8b890', trim: '#8a7a5a', sash: '#6a4a2a', pants: '#c8b890', skin: '#f2d0b0', boots: '#3a2a1a', face: 'worry', prop: 'scroll'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'point'}, P[k], o || {})));
+
+/* ---------- 약호: 글자마다 짧은 부호 2~3개(게임용, 같은 글자는 늘 같은 부호) ---------- */
+const CODE = {};
+function codeOf(ch){ if (CODE[ch]) return CODE[ch]; let h = 2166136261; for (const c of ch) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } const n = 2 + ((h >>> 5) & 1); let s = ''; for (let i = 0; i < n; i++) s += (h >>> (9 + i)) & 1 ? '-' : '.'; if (/^(\.+|-+)$/.test(s) && n === 3) s = s.slice(0, 2) + (s[0] === '.' ? '-' : '.'); return (CODE[ch] = s); }
+const SYM = s => s === '.' ? '·' : '−';
+
+/* ---------- 회선 지도 ---------- */
+const MAPS = {
+  cn: {box: [99, 125, 19, 43], lat: 31, name: '중화민국 전신 회선(1919~1937, 대강)',
+    N: {bj: {n: '베이징', h: '北京', ll: [116.4, 39.9]}, tj: {n: '톈진', h: '天津', ll: [117.2, 39.1], lo: 'r'}, jn: {n: '지난', h: '濟南', ll: [117, 36.7], lo: 'r'}, nj: {n: '난징', h: '南京', ll: [118.8, 32.1]}, sh: {n: '상하이', h: '上海', ll: [121.5, 31.2], lo: 'r'},
+      hk: {n: '한커우(우한)', h: '漢口', ll: [114.3, 30.6], lo: 'l'}, cs: {n: '창사', h: '長沙', ll: [112.9, 28.2]}, gz: {n: '광저우', h: '廣州', ll: [113.3, 23.1]}, xa: {n: '시안', h: '西安', ll: [108.9, 34.3]}, ya: {n: '옌안', h: '延安', ll: [109.5, 36.6]},
+      pa1: {n: '파리', h: '巴黎', off: [.05, .07], sub: '캬흐타 · 시베리아 육로선', g: 'pa'}, pa2: {n: '파리', h: '巴黎', off: [.95, .94], sub: '해저 전선 · 인도양', g: 'pa'}},
+    E: [['bj', 'tj'], ['tj', 'jn'], ['jn', 'nj'], ['nj', 'sh'], ['bj', 'hk'], ['hk', 'nj'], ['hk', 'cs'], ['cs', 'gz'], ['gz', 'sh'], ['bj', 'xa'], ['xa', 'hk'], ['xa', 'ya'], ['bj', 'pa1'], ['sh', 'pa2']]},
+  in: {box: [64, 93, 7, 34], lat: 21, name: '영국령 인도 전신 회선(1919~1930, 대강)',
+    N: {de: {n: '델리', ll: [77.2, 28.6], lo: 'r'}, am: {n: '암리차르', ll: [74.9, 31.9]}, la: {n: '라호르', ll: [74.0, 31.3], lo: 'l'}, ka: {n: '카라치', ll: [67.0, 24.9]}, ah: {n: '아마다바드', ll: [72.6, 23.0]}, da: {n: '단디 · 다라사나', ll: [72.8, 20.9], lo: 'l'},
+      bo: {n: '봄베이', ll: [72.9, 19.0], lo: 'b'}, ca: {n: '콜카타', ll: [88.4, 22.6]}, ma: {n: '마드라스', ll: [80.3, 13.1], lo: 'b'}, al: {n: '알라하바드', ll: [81.8, 25.4]},
+      ln1: {n: '런던', off: [.05, .07], sub: '인도-유럽 육로선 · 테헤란', g: 'ln'}, ln2: {n: '런던', off: [.05, .82], sub: '해저 전선 · 아덴', g: 'ln'}},
+    E: [['am', 'la'], ['la', 'de'], ['la', 'ka'], ['ka', 'ah'], ['ah', 'bo'], ['ah', 'da'], ['da', 'bo'], ['bo', 'ma'], ['de', 'al'], ['al', 'ca'], ['ma', 'ca'], ['de', 'ah'], ['ka', 'ln1'], ['bo', 'ln2']]}};
+const eKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+
+/* ---------- 막 ---------- 전보: at(막 시작 뒤 초) · f → to(지명 또는 묶음 pa · ln) · d(날짜) · t(본문) · w(약호로 칠 낱말) · fake(꽂아야 할 까닭) · res(닿았을 때 소식) · who */
+const ACTS = [
+  {key: 'may4', map: 'cn', name: '1919 5·4 운동', lim: 3, hearts: 2, gap: 1, life: 1, who: 'student',
+    pre: ['student', '산둥을 돌려 달라!', '1919년 파리 강화 회의는 독일이 가졌던 <b>산둥의 이권을 일본에</b> 넘기기로 했다. 5월 4일, 베이징 학생 3천 명이 톈안먼 앞에 모였다.<br>너는 베이징 전신국의 기사. 고른 전보(노란 테)의 약호대로 <b>전건을 눌러요</b> — <b>짧게 톡 = ·</b>, <b>길게 꾹 = −</b> (화면 어디든 · 스페이스). 다 치면 전보가 전선을 타고 가요.<br><b>사실과 다른 전보</b>는 치지 말고 <b>📌 꽂기</b>! 붉은 ✂ 는 검열관이 끊은 회선이에요.'],
+    slips: [
+      {at: 1, f: 'bj', to: 'tj', d: '1919.5.4', t: '베이징 학생 3천 명, 톈안먼 앞에 모이다 — “산둥을 돌려 달라”', w: '山東', who: 'student'},
+      {at: 6, f: 'bj', to: 'sh', d: '1919.5.4', t: '“21개조 요구를 없애라 · 친일 관리 셋은 물러나라” — 학생들, 관리의 집에 불을 지르고 붙잡히다', w: '廢約'},
+      {at: 12, f: 'bj', to: 'sh', d: '1919.5', t: '베이징 정부가 학생들에게 시위를 하라고 시켰다', w: '政府', fake: '5·4 운동은 정부가 아니라 <b>베이징 학생들</b>이 시작했다 — 정부는 학생들을 붙잡았다.'},
+      {at: 18, f: 'sh', to: 'bj', d: '1919.5.26', t: '상하이 학생들도 동맹 휴학(罷課) — 수업을 그만두고 거리로', w: '罷課', who: 'girl'},
+      {at: 24, f: 'sh', to: 'hk', d: '1919.6.5', t: '상하이 상인들이 가게 문을 닫다(罷市) — “친일 관리를 내쫓아라”', w: '罷市', who: 'merchant'},
+      {at: 29, f: 'sh', to: 'gz', d: '1919.6.5', t: '노동자 파업(罷工) — 공장 · 부두 · 철도가 멈추다', w: '罷工', who: 'worker', res: '학생에서 상인 · 노동자로 — 운동이 전국으로 번졌다.'},
+      {at: 35, f: 'tj', to: 'pa', d: '1919.6', t: '시민들: 대표단은 산둥 조항에 서명하라', w: '簽字', fake: '시민들의 요구는 정반대 — <b>베르사유 조약 서명 거부</b>였다.'},
+      {at: 40, f: 'bj', to: 'pa', d: '1919.6.10', t: '친일 관리 셋 물러나다 — 파리 대표단에게: “서명을 거부하라”', w: '拒簽', res: '1919.6.28 중국 대표단, 베르사유 조약 서명을 거부했다!'}],
+    cuts: [{at: 7, e: ['bj', 'pa1'], dur: 99, by: '베이징 정부 검열'}, {at: 15, e: ['bj', 'tj'], dur: 14, by: '베이징 정부 검열'}, {at: 33, e: ['jn', 'nj'], dur: 12, by: '베이징 정부 검열'}],
+    post: ['student', '학생에서 시민으로', '베이징 학생들이 시작한 운동은 전보와 신문을 타고 <b>상하이의 동맹 휴학 · 철시 · 파업</b>으로 번졌다. 정부는 친일 관리 셋을 물러나게 했고, 파리의 중국 대표단은 <b>베르사유 조약에 서명하지 않았다</b>.<br>제국주의와 군벌에 맞선 <b>대중 운동</b> — 같은 해 조선의 3·1 운동도 중국에 알려져 영향을 주었다. 이 뒤 쑨원은 국민당을 고쳐 세우고, 1921년 중국 공산당이 만들어졌다.']},
+  {key: 'front', map: 'cn', name: '1924~1937 국공 합작', lim: 3, hearts: 2, gap: .92, life: .95, who: 'sun',
+    pre: ['sun', '군벌을 치려면 함께', '중국은 여전히 군벌들로 갈라져 있었다. 쑨원의 <b>국민당</b>과 새로 생긴 <b>공산당</b>이 손을 잡는다(국공 합작).<br>이번에는 <b>날짜</b>를 잘 봐요 — 합작이 깨진 뒤에 ‘함께하자’는 전보, 사실과 다른 전보는 <b>📌 꽂기</b>. 군벌도 회선을 끊어요.'],
+    slips: [
+      {at: 1, f: 'gz', to: 'sh', d: '1924.1', t: '국민당 · 공산당이 손을 잡다(제1차 국공 합작) — 힘을 모아 군벌을 치자', w: '合作', who: 'sun'},
+      {at: 6, f: 'gz', to: 'bj', d: '1924.6', t: '광저우에 황푸 군관 학교 문을 열다 — 교장 장제스, 혁명군을 기른다', w: '黃埔', who: 'chiang'},
+      {at: 11, f: 'bj', to: 'gz', d: '1925.3.12', t: '쑨원, 베이징에서 세상을 떠나다 — “혁명은 아직 이루어지지 않았다”', w: '革命'},
+      {at: 16, f: 'sh', to: 'gz', d: '1925.5.30', t: '상하이 5·30 사건 — 영국 경찰이 시위대에 총을 쏘다, 전국에서 파업', w: '罷工', who: 'worker'},
+      {at: 21, f: 'gz', to: 'cs', d: '1926.7', t: '국민 혁명군 북벌을 떠나다 — 군벌을 쳐 나라를 하나로', w: '北伐', who: 'chiang'},
+      {at: 26, f: 'hk', to: 'sh', d: '1926.10', t: '북벌군, 우한에 들어오다', w: '武漢'},
+      {at: 31, f: 'sh', to: 'nj', d: '1927.4.12', t: '장제스, 상하이에서 공산당과 노동자를 공격하다 — 합작이 깨지다', w: '分裂', who: 'chiang'},
+      {at: 36, f: 'nj', to: 'cs', d: '1927.5', t: '국민당 · 공산당, 다 함께 북벌을 계속하자', w: '合作', fake: '1927년 4월 장제스가 공산당을 공격해 <b>제1차 국공 합작은 깨졌다</b> — 이 뒤 국공 내전.'},
+      {at: 41, f: 'nj', to: 'bj', d: '1928.6', t: '북벌군, 베이징에 들어오다 — 난징의 국민 정부가 중국을 하나로', w: '統一', res: '1928 국민 정부(장제스)의 통일 — 그러나 국민당과 공산당의 내전이 이어졌다.'},
+      {at: 46, f: 'ya', to: 'nj', d: '1928', t: '공산당이 혼자 군벌을 물리치고 중국을 통일했다', w: '統一', fake: '1928년 통일은 <b>장제스의 국민 정부</b>가 북벌로 이루었다.'},
+      {at: 51, f: 'xa', to: 'nj', d: '1936.12', t: '시안 사건 — 장쉐량이 장제스를 붙잡고 “내전을 멈추고 일본에 맞서자”', w: '抗日', who: 'warlord'},
+      {at: 56, f: 'nj', to: 'ya', d: '1937.9', t: '제2차 국공 합작 — 국민당과 공산당이 함께 일본에 맞서다', w: '合作', res: '1937 중일 전쟁 — 두 당은 다시 손을 잡고 일본의 침략에 맞섰다.'}],
+    cuts: [{at: 20, e: ['hk', 'cs'], dur: 14, by: '군벌이 전선을 끊다'}, {at: 25, e: ['hk', 'nj'], dur: 13, by: '군벌이 전선을 끊다'}, {at: 37, e: ['sh', 'nj'], dur: 10, by: '국민당 검열'}, {at: 50, e: ['xa', 'hk'], dur: 12, by: '군벌이 전선을 끊다'}],
+    post: ['chiang', '합작 · 분열 · 다시 합작', '<b>1924 제1차 국공 합작</b>으로 군벌을 치는 북벌이 시작되었지만, <b>1927</b> 장제스가 공산당을 공격해 합작이 깨졌다. 국민 정부는 1928년 중국을 하나로 묶었으나 국민당과 공산당의 내전이 이어졌다.<br>일본이 만주를 거쳐 중국 본토로 쳐들어오자, <b>1936 시안 사건</b> 뒤 <b>1937 제2차 국공 합작</b>으로 다시 함께 맞섰다 — 혁명 · 무장 투쟁의 길.']},
+  {key: 'india', map: 'in', name: '1919~1930 인도의 비폭력', lim: 3, hearts: 2, gap: .88, life: .92, who: 'gandhi',
+    pre: ['gandhi', '총 대신 물레와 소금', '제1차 세계 대전 때 영국은 인도에 자치를 약속했지만, 1919년 영장 없이 가둘 수 있는 <b>롤럿법</b>을 만들었다. 간디는 <b>비폭력 · 불복종</b>으로 맞서자고 한다.<br>이번에는 인도의 전신국. 계엄과 <b>영국 검열</b>이 회선을 더 많이 끊어요 — 끊긴 길은 돌아가요(런던으로는 카라치 육로선과 봄베이 해저 전선).'],
+    slips: [
+      {at: 1, f: 'bo', to: 'de', d: '1919.4.6', t: '롤럿법 반대 — 간디: “하르탈! 온 나라가 일손을 놓는 날”', w: '하르탈', who: 'gandhi'},
+      {at: 6, f: 'am', to: 'ca', d: '1919.4.13', t: '암리차르 잘리안왈라 공원 — 영국군이 모인 사람들에게 총을 쏘다', w: '학살', res: '펀자브의 계엄 때문에 이 소식은 한참 늦게 알려졌다 — 분노가 온 인도로.'},
+      {at: 12, f: 'ah', to: 'ca', d: '1920.9', t: '비협력 운동 — 영국 옷 · 학교 · 법정 · 관직을 거부하자, 물레로 실을 잣자', w: '비협력', who: 'indian'},
+      {at: 17, f: 'ah', to: 'bo', d: '1920', t: '간디: “총을 들고 영국군과 싸우자”', w: '무장', fake: '간디는 <b>비폭력(아힘사) · 불복종</b>을 이끌었다 — 폭력은 안 된다고 했다.'},
+      {at: 22, f: 'de', to: 'bo', d: '1922.2', t: '차우리차우라에서 성난 군중이 경찰서를 불태우다 — 간디가 운동을 멈추다', w: '중단'},
+      {at: 27, f: 'la', to: 'ca', d: '1929.12', t: '국민 회의 라호르 대회(의장 네루): 목표는 완전한 독립(푸르나 스와라지)', w: '완전독립', who: 'nehru', res: '1930.1.26 인도 곳곳에서 ‘독립의 날’을 맹세했다.'},
+      {at: 33, f: 'ah', to: 'da', d: '1930.3.12', t: '소금 행진 출발 — 사바르마티에서 단디 바닷가까지 약 390km', w: '소금', who: 'gandhi'},
+      {at: 38, f: 'de', to: 'ca', d: '1930', t: '인도 사람 모두 한목소리였다 — 다른 의견은 하나도 없었다', w: '한목소리', fake: '무슬림 연맹의 <b>진나</b>, 불가촉천민의 <b>암베드카르</b>는 다른 목소리를 냈다 — 1947년 인도와 파키스탄이 나뉘었다.'},
+      {at: 42, f: 'da', to: 'bo', d: '1930.4.6', t: '간디가 바닷가에서 소금 한 줌을 집다 — 영국만 소금을 만들 수 있다는 법을 어기다', w: '소금법', res: '온 인도에서 사람들이 소금을 만들고, 수만 명이 감옥에 갔다.'},
+      {at: 48, f: 'da', to: 'ln', d: '1930.5.21', t: '다라사나 소금 공장 — 곤봉에 맞아도 되받아치지 않는 행진(사로지니 나이두가 이끔, 기자 웨브 밀러)', w: '비폭력', who: 'reporter', res: '검열을 피해 간 기사가 세계에 실렸다 — 영국의 통치가 흔들렸다.'}],
+    cuts: [{at: 5.5, e: ['am', 'la'], dur: 13, by: '펀자브 계엄'}, {at: 11, e: ['de', 'al'], dur: 14, by: '영국 검열'}, {at: 26, e: ['la', 'de'], dur: 12, by: '영국 검열'}, {at: 40, e: ['ma', 'ca'], dur: 12, by: '영국 검열'}, {at: 46, e: ['bo', 'ln2'], dur: 99, by: '영국 검열'}],
+    post: ['gandhi', '비폭력 · 불복종', '1919 <b>롤럿법</b>과 <b>암리차르 학살</b> 뒤, 간디는 영국 물건 · 학교 · 관직을 거부하는 <b>비협력 운동</b>을 이끌었다. 1929 국민 회의는 네루와 함께 <b>완전한 독립</b>을 목표로 정했고, 1930 <b>소금 행진</b>은 누구나 할 수 있는 법 어기기로 온 인도를 움직였다.<br>그러나 인도는 한목소리만은 아니었다 — 무슬림 연맹(진나) · 불가촉천민(암베드카르)의 목소리는 1947년 인도 · 파키스탄 분리로 이어졌다.']}];
+const UPG = [{k: 'book', n: '약호책', d: '틀려도 그 글자 처음이 아니라 틀린 부호부터 다시'}, {k: 'line', n: '좋은 회선', d: '전보가 두 배 빨리 가고, 전보마다 시간이 15% 늘어요'}, {k: 'aide', n: '보조 기사', d: '수상한 전보에 ❓ 표시를 해 줘요(조금 뒤)'}];
+const TH = .24;   /* 이보다 짧으면 ·, 길면 − */
+
+const app = AppKit({
+  id: 'm1-telegraph', theme: 'dianbao', immersive: true, dark: true, back: '../index.html#u6', players: false,
+  title: '5·4의 전보', unit: '역사① 6단원 5차시 · 중국 · 인도의 민족 운동',
+  lead: '1919년 전신국의 기사가 되어 전건을 <b>짧게 · 길게</b> 눌러 전보를 쳐요. 5·4 운동은 어떻게 전국으로 번졌을까? 국공 합작은 왜 깨지고 다시 맺어졌을까? 간디의 소금 한 줌은 어떻게 세계에 알려졌을까? <b>거짓 전보</b>는 꽂아 두고, 끊긴 회선은 돌아가며!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.clerk, {face: 'happy'})),
+    say: ['뚜— 뚜뚜—\n여기는 베이징 전신국.', '짧게 톡은 ·, 길게 꾹은 −.\n약호대로 전건을 눌러 주세요.', '중국과 인도는 어떤 방법으로\n독립과 통일을 꿈꾸었을까?'],
+    symbols: ['5·4', '罷課', '罷市', '罷工', '국공 합작', '북벌', '롤럿법', '비협력', '소금 행진']},
+  modes: [{key: 'story', name: '세 전신국', desc: '1919 베이징 5·4 운동 → 1924~1937 국공 합작 → 1919~1930 인도의 비폭력', icon: '📨'},
+          {key: 'endless', name: '밤샘 전신국', desc: '모든 전보가 순서 없이 끝없이 — 갈수록 급해지고 회선이 더 자주 끊겨요. 놓침 5번이면 끝', icon: '🌙'}],
+  howto: ['고른 전보(노란 테)의 약호대로 <b>전건</b>을 눌러요 — <b>짧게 톡 = ·</b>, <b>길게 꾹 = −</b>. 화면 어디든(전보 쪽지 말고) · 스페이스.', '다른 전보를 누르면 그 전보로 바꿔요. 시간 띠가 다 줄면 놓침 ✗.', '<b>사실과 다른 전보</b>는 치지 말고 <b>📌 꽂기</b> — 치면 오보(♥ −1), 맞는 전보를 꽂으면 놓침.', '붉은 <b>✂</b> = 끊긴 회선. 전보는 끊기지 않은 길로만 가요 — 길이 없으면 기다리거나 다른 전보 먼저.'],
+  recap: '<b>중국</b>: 1911 신해혁명(쑨원, 삼민주의: 민족 · 민권 · 민생) → 1912 중화민국 → 위안스카이 · 군벌 → 1915 일본의 21개조 요구 → 1919 파리 강화 회의에서 산둥 이권이 일본에 → <b>5·4 운동</b>(베이징 학생 → 상하이 동맹 휴학 · 철시 · 파업 → 친일 관리 파면, 베르사유 조약 서명 거부) → 1924 <b>제1차 국공 합작</b>(군벌 타도, 황푸 군관 학교) → 1926 북벌 → 1927 장제스의 공산당 공격으로 깨짐 → 1928 국민 정부의 통일 → 국공 내전 → 1936 시안 사건 → 1937 <b>제2차 국공 합작</b>(항일).<br><b>인도</b>: 1919 롤럿법 · 암리차르 학살 → 1920 간디의 <b>비폭력 · 불복종</b>(비협력 운동: 영국 상품 불매, 학교 · 법정 · 관직 거부, 물레) → 1922 폭력 사건으로 중단 → 1929 국민 회의 라호르 대회 <b>완전한 독립(푸르나 스와라지)</b>, 네루 → 1930 <b>소금 행진</b>(약 390km, 단디) · 다라사나. 무슬림 연맹(진나) · 불가촉천민(암베드카르)의 다른 목소리 → 1947 인도 · 파키스탄 분리.<br><b>견주기</b>: 중국은 혁명 · 무장 투쟁 · 내전, 인도는 비폭력 · 대중 불복종 — 둘 다 반제국주의, 학생 · 노동자 · 농민 등 대중이 참여했다. 같은 때 세계의 민족 운동은 서로 영향을 주고받았다(3·1 운동과 5·4 운동).',
+  startLabel: '전신국 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'tg-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="tg-hud"></div><div class="tg-log"></div><div class="tg-slips"></div><div class="tg-ev" hidden></div>';
+const hudEl = ui.querySelector('.tg-hud'), logEl = ui.querySelector('.tg-log'), slipsEl = ui.querySelector('.tg-slips'), evEl = ui.querySelector('.tg-ev');
+
+/* ---------- 소리: 전건을 누르는 동안 울리는 소리(사이드톤) + 음향기 딸깍 ---------- */
+let AC = null, oG = null;
+function audioOn(){ if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = 680; oG = AC.createGain(); oG.gain.value = 0; o.connect(oG).connect(AC.destination); o.start(); } catch (e) { AC = null; } }
+function beep(on){ if (!AC) return; const m = app.store.get('muted', false), t = AC.currentTime; oG.gain.setTargetAtTime(on && !m ? .06 : 0, t, .006); }
+function clack(f){ if (app.store.get('muted', false) || !AC) return; try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f || 180, t); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .05); } catch (e) {} }
+
+/* ---------- 상태 ---------- */
+let SID = 0;
+function mkSlip(s, life){ const w = [...s.w], code = [], gs = []; w.forEach(ch => { gs.push(code.length); code.push(...codeOf(ch)); }); const L0 = (9 + code.length * 1.25) * (life || 1) * (G && G.up.line ? 1.15 : 1);
+  return Object.assign({}, s, {id: ++SID, chars: w, code, gs, pos: 0, life: L0, life0: L0, born: G ? G.t : 0, state: 'desk'}); }
+function newAct(A, up){ G = {A, up, M: MAPS[A.map], t: 0, queue: (A.slips || []).map(s => Object.assign({}, s, {at: s.at * (A.gap || 1)})), desk: [], sel: null, cuts: (A.cuts || []).map(c => Object.assign({}, c, {on: false})), pulses: [], lit: {}, tape: [],
+  sent: 0, miss: 0, hearts: A.hearts || 2, garble: 0, spiked: 0, falseSend: 0, total: (A.slips || []).filter(s => !s.fake).length, over: false, pause: false, fx: [], log: [], endless: !!A.endless, eT: 0, n: 0, press: null}; logEl.innerHTML = ''; renderSlips(); }
+const live = () => G.cuts.filter(c => c.on);
+function route(f, to){ const M = G.M, cut = new Set(live().map(c => eKey(...c.e))), adj = {}; M.E.forEach(([a, b]) => { if (cut.has(eKey(a, b))) return; (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); });
+  const goal = k => k === to || (M.N[k] && M.N[k].g === to), prev = {[f]: null}, q = [f]; while (q.length) { const k = q.shift(); if (goal(k)) { const p = []; let c = k; while (c != null) { p.unshift(c); c = prev[c]; } return p; } (adj[k] || []).forEach(n => { if (!(n in prev) && !(M.N[n].g && !goal(n))) { prev[n] = k; q.push(n); } }); } return null; }
+const nName = k => { const N = G.M.N; if (N[k]) return N[k].n; return {pa: '파리', ln: '런던'}[k] || k; };
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) { beep(false); return; } G.t += dt; const A = G.A;
+  if (G.endless) endlessFeed(dt);
+  /* 전보가 책상에 */ if (G.queue.length && G.t >= G.queue[0].at && G.desk.length < 3) { const s = mkSlip(G.queue.shift(), A.life); G.desk.push(s); G.date = s.d; if (!G.sel || !G.desk.includes(G.sel)) G.sel = s; app.sfx.tick(); clack(260); renderSlips(); }
+  /* 회선 끊기 · 잇기 */ G.cuts.forEach(c => { if (!c.on && !c.done && G.t >= c.at) { c.on = true; c.t0 = G.t; app.sfx.zap(); app.toast(`✂ ${c.by} — ${nName(c.e[0])}–${nName(c.e[1])} 회선이 끊겼다`, 'bad'); renderSlips(); } if (c.on && G.t - c.t0 > c.dur) { c.on = false; c.done = true; app.toast(`${nName(c.e[0])}–${nName(c.e[1])} 회선이 다시 이어졌다`, 'good'); renderSlips(); } });
+  /* 전보 시간 */ let ch = false; G.desk.forEach(s => { s.path = route(s.f, s.to); const blk = !s.path; if (blk !== !!s.blk) { s.blk = blk; ch = true; } if (!blk) s.life -= dt; if (s.life <= 0) { s.state = 'gone'; ch = true;
+      if (s.fake) { app.toast('수상한 전보가 버려졌다 — 꽂아 두면 점수를 받아요', 'info'); } else { G.miss++; app.sfx.bad(); app.toast(`놓쳤다 ✗ — ${s.d} ${s.t.slice(0, 26)}…`, 'bad'); G.fx.push({k: 'miss', t: 0, node: s.f}); } } });
+  if (ch || G.desk.some(s => s.state === 'gone')) { G.desk = G.desk.filter(s => s.state === 'desk'); if (!G.desk.includes(G.sel)) G.sel = G.desk[0] || null; renderSlips(); }
+  /* 전선을 타는 전보 */ G.pulses.forEach(p => { p.d += dt * (G.up.line ? 560 : 300); if (p.d >= p.len && !p.done) { p.done = true; arrive(p); } }); G.pulses = G.pulses.filter(p => !p.done || p.d < p.len + 120);
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.6); G.tape = G.tape.filter(x => x.x < 1400);
+  if (G.press) { const d = (performance.now() - G.press.t0) / 1000; G.press.d = d; }
+  if (G.miss >= (G.endless ? 5 : A.lim) || G.hearts <= 0) return actEnd(false);
+  if (!G.endless && !G.queue.length && !G.desk.length && !G.pulses.some(p => !p.done)) return actEnd(true);
+  tickSlips(); renderHud(); };
+
+/* ---------- 전건 ---------- */
+function keyDown(){ if (!G || G.over || G.pause || G.press) return; audioOn(); G.press = {t0: performance.now(), d: 0}; beep(true); clack(190); }
+function keyUp(){ if (!G || !G.press) return; const d = (performance.now() - G.press.t0) / 1000; G.press = null; beep(false); clack(150); if (G.over || G.pause) return; feed(d < TH ? '.' : '-'); }
+function tapePush(sym, k){ G.tape.forEach(x => x.x += sym === '.' ? 11 : 22); G.tape.push({x: 0, s: sym, k}); }
+function feed(sym){ const s = G.sel && G.desk.includes(G.sel) ? G.sel : G.desk[0];
+  if (!s) { tapePush(sym, 'idle'); return; }
+  if (!s.path) { tapePush(sym, 'bad'); app.sfx.bad(); app.toast(`✂ ${nName(s.f)} → ${nName(s.to)} 길이 모두 끊겼다 — 다른 전보를 먼저 골라요`, 'bad'); return; }
+  G.sel = s; const exp = s.code[s.pos];
+  if (sym === exp) { s.pos++; tapePush(sym, 'ok'); if (s.pos >= s.code.length) return done(s); }
+  else { tapePush(sym, 'bad'); G.garble++; app.sfx.bad(); s.life -= 1; let g0 = 0; s.gs.forEach(g => { if (g <= s.pos) g0 = g; }); if (!G.up.book) s.pos = g0;
+    app.toast(exp === '.' ? '여기는 짧게 톡(·)' : '여기는 길게 꾹(−) — 조금 더 오래 눌러요', 'bad'); G.fx.push({k: 'garble', t: 0}); }
+  renderSlips(); }
+function done(s){ G.desk = G.desk.filter(x => x !== s); if (G.sel === s) G.sel = G.desk[0] || null;
+  if (s.fake) { G.hearts--; G.falseSend++; app.sfx.bad(); G.fx.push({k: 'false', t: 0}); flash(`오보! ♥ −1 — ${s.fake}`); }
+  else { G.sent++; const fast = s.life > s.life0 * .5; app.addScore(10 + (fast ? 5 : 0)); app.sfx.ok(); const pts = s.path.map(k => pos(k)); let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    G.pulses.push({s, path: s.path, d: 0, len, done: false}); addLog(s); }
+  renderSlips(); }
+function spike(s){ if (!G || G.over || G.pause) return; G.desk = G.desk.filter(x => x !== s); if (G.sel === s) G.sel = G.desk[0] || null; app.sfx.click();
+  if (s.fake) { G.spiked++; app.addScore(8); app.sfx.ok(); flash(`📌 잘 꽂았다 — ${s.fake}`, 'good'); }
+  else { G.miss++; app.sfx.bad(); flash(`이 전보는 사실이에요 ✗ — ${s.d} ${s.t}`); }
+  renderSlips(); }
+function arrive(p){ const s = p.s, end = p.path[p.path.length - 1]; G.lit[end] = {t: G.t, w: s.chars[0]}; G.lit[p.path[0]] = G.lit[p.path[0]] || {t: G.t, w: s.chars[0]}; clack(300); app.sfx.pop(); G.fx.push({k: 'got', t: 0, node: end});
+  if (s.res) app.toast(s.res, 'info'); }
+function flash(html, kind){ app.toast(html.replace(/<[^>]+>/g, ''), kind || 'bad'); }
+function addLog(s){ G.log.unshift(s); renderLog(); }
+function renderLog(){ const A = G.A; logEl.innerHTML = `<div class="who">${psvg(A.who, {size: 58, pose: 'stand'})}<p>${A.name}</p></div>` + G.log.slice(0, 4).map(x => `<div><i>${x.d} ${nName(x.f)} → ${nName(x.to)}</i>${x.t}</div>`).join(''); }
+
+/* ---------- 쪽지(DOM) ---------- */
+function renderSlips(){ if (!G) { slipsEl.innerHTML = ''; return; }
+  slipsEl.innerHTML = G.desk.map(s => { const cd = s.chars.map((c, i) => { const a = s.gs[i], b = i + 1 < s.gs.length ? s.gs[i + 1] : s.code.length; return `<span class="ch"><b>${c}</b><span>${s.code.slice(a, b).map((y, j) => `<i class="${a + j < s.pos ? 'd' : a + j === s.pos && s === G.sel ? 'c' : ''}">${SYM(y)}</i>`).join('')}</span></span>`; }).join('');
+    return `<div class="slip${s === G.sel ? ' sel' : ''}${s.blk ? ' blocked' : ''}" data-id="${s.id}" role="button" tabindex="0" aria-label="전보 ${s.d} ${s.t}">${G.up.aide && s.fake && G.t - s.born > 2.5 ? '<span class="sus" title="수상한 전보">?</span>' : ''}
+      <div class="hd"><span>${nName(s.f)} → ${nName(s.to)}</span><small>${s.d}</small></div><div class="tx">${s.t}</div><div class="cd">${cd}</div><div class="ft"><div class="tm"><i style="width:${Math.max(0, s.life / s.life0 * 100)}%"></i></div><button class="sp" type="button" data-sp="${s.id}">📌 꽂기</button></div><div class="blk">✂ 회선이 끊겨 기다리는 중</div></div>`; }).join('');
+  slipsEl.querySelectorAll('.slip').forEach(el => { el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { const id = +el.dataset.id; if (e.target.closest('[data-sp]')) return; const s = G.desk.find(x => x.id === id); if (s && G.sel !== s) { G.sel = s; app.sfx.click(); renderSlips(); } }; });
+  slipsEl.querySelectorAll('[data-sp]').forEach(b => b.onclick = e => { e.stopPropagation(); const s = G.desk.find(x => x.id === +b.dataset.sp); if (s) spike(s); }); }
+let lastTick = 0;
+function tickSlips(){ const n = performance.now(); if (n - lastTick < 120) return; lastTick = n; G.desk.forEach(s => { const el = slipsEl.querySelector(`[data-id="${s.id}"]`); if (!el) return; const f = s.life / s.life0; el.querySelector('.tm i').style.width = Math.max(0, f * 100) + '%'; el.classList.toggle('hurry', f < .3);
+  if (G.up.aide && s.fake && G.t - s.born > 2.5 && !el.querySelector('.sus')) renderSlips(); }); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const A = G.A, lim = G.endless ? 5 : A.lim;
+  hudEl.innerHTML = `<span><b>${G.endless ? '밤샘 전신국' : A.name}</b></span><span>보냄 <b>${G.sent}</b>${G.endless ? '' : '/' + G.total}</span><span class="${G.miss >= lim - 1 ? 'bad' : ''}">놓침 <b>${G.miss}</b>/${lim}</span><span class="${G.hearts <= 1 ? 'bad' : ''}">오보 막기 ♥ <b>${G.hearts}</b></span>`; }
+
+/* ---------- 밤샘 전신국 ---------- */
+const POOL = {cn: ACTS[0].slips.concat(ACTS[1].slips), in: ACTS[2].slips};
+function endlessFeed(dt){ G.eT -= dt; if (G.eT <= 0 && !G.swap && G.desk.length + G.queue.length < 3) { const pool = POOL[G.A.map], src = pool[Math.floor(Math.random() * pool.length)]; G.queue.push(Object.assign({}, src, {at: G.t})); G.n++; G.A.life = Math.max(.6, Math.pow(.975, G.n)); G.eT = Math.max(2.2, 5 - G.n * .06);
+    if (G.n % 4 === 0) { const E = G.M.E[Math.floor(Math.random() * G.M.E.length)]; G.cuts.push({at: G.t + .5, e: E, dur: 9 + Math.random() * 6, by: G.A.map === 'cn' ? '검열' : '영국 검열'}); }
+    if (G.n % 10 === 0) G.swap = true; }
+  if (G.swap && !G.desk.length && !G.queue.length && !G.pulses.some(p => !p.done)) { G.swap = false; G.A.map = G.A.map === 'cn' ? 'in' : 'cn'; G.M = MAPS[G.A.map]; G.cuts = []; G.lit = {}; G.queue = []; G.fx = []; G.pulses = []; G.log = []; renderLog(); app.toast(G.A.map === 'in' ? '이제 인도의 전신국으로!' : '다시 중국의 전신국으로!', 'info'); } }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; beep(false); G.press = null; const A = G.A; renderSlips();
+  if (G.endless) { RES.push({endless: true, n: G.sent, n2: G.n}); app.addScore(G.sent * 10); return setTimeout(finishAll, 700); }
+  const rec = {name: A.name, key: A.key, ok, sent: G.sent, miss: G.miss, hearts: G.hearts, spiked: G.spiked, garble: G.garble, stars: 0};
+  if (ok) { rec.stars = G.miss === 0 && G.hearts === A.hearts ? 3 : G.miss <= 1 && G.hearts >= 1 ? 2 : 1; RES.push(rec); app.addScore(G.hearts * 5); app.sfx.win(); app.confetti(70);
+    setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><small>보냄 ${G.sent}/${G.total} · 꽂은 거짓 전보 ${G.spiked} · 놓침 ${G.miss} · 오보 ${G.falseSend} · 틀린 부호 ${G.garble}</small></p>`, [['계속', () => nextAct()]]), 900); return; }
+  rec.why = G.hearts <= 0 ? '오보를 너무 많이 보냄' : `놓침 ${G.miss}`; RES.push(rec); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('clerk', '전신국이 멈췄다', G.hearts <= 0 ? '<p>사실과 다른 전보를 보내 버렸어요. 치기 전에 <b>본문과 날짜</b>를 읽고, 이상하면 <b>📌 꽂기</b>.</p>' : '<p>시간 띠가 짧은 전보부터 쳐요. <b>짧게 톡</b>은 아주 짧게, <b>길게 꾹</b>은 “하나” 셀 만큼. 끊긴 회선(✂)의 전보는 잠깐 미뤄요.</p>', [['다시', () => startAct(CAMP.i)]]); }, 800); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); CAMP.fails = 0; const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>전신국에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); layout(); renderLog(); G.pause = true; card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p>`, [['전신 시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 30 ? 3 : r.n >= 15 ? 2 : r.n ? 1 : 0, title: `전보 ${r.n}통을 보냈다`, best: `${r.n}통`, bestValue: r.n, summary: '밤새 전건을 두드렸다. 베이징의 학생, 상하이의 노동자, 단디의 소금 — 소식은 전선을 타고 서로 이어졌다.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '1930년, 세 전신국의 일이 끝났다' : '전신국이 멈췄다…', best: score, bestValue: score,
+    summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `보냄 ${r.sent} · 꽂은 거짓 전보 ${r.spiked} · 놓침 ${r.miss}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>중국 — 5·4 운동(대중 운동) → 국공 합작 · 북벌 · 내전(혁명 · 무장 투쟁) / 인도 — 비협력 · 소금 행진(비폭력 · 불복종).`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who, {pose: 'point'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); audioOn(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>전선을 타고 번진다</b>: 5·4 운동은 베이징 학생 → 상하이 동맹 휴학(罷課) · 철시(罷市) · 파업(罷工)으로 — 학생에서 시민 · 노동자로.</li><li><b>거짓 전보</b>: 교과서와 다른 말(‘정부가 운동을 일으켰다’, ‘간디가 총을 들자 했다’), 합작이 깨진 뒤 ‘함께하자’는 꽂아 둬요.</li><li><b>✂ 검열 · 군벌 · 계엄</b>: 소식을 막으려는 힘. 파리로는 캬흐타 육로선 · 상하이 해저 전선, 런던으로는 카라치 육로선 · 봄베이 해저 전선.</li><li><b>3막</b>: 인도는 비폭력 · 불복종 — 총 대신 하르탈 · 불매 · 소금.</li></ul>');
+  app.panel('약호표 (게임용)', `<div class="book">${[...new Set(ACTS.flatMap(a => a.slips.flatMap(s => [...s.w])))].slice(0, 40).map(c => `<span>${c}<small>${codeOf(c).split('').map(SYM).join('')}</small></span>`).join('')}</div>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">부호는 게임용 약호예요 — 실제 중국 전보는 한자 하나를 <b>숫자 넷</b>(중문 전보 부호)으로, 인도의 영국 전신은 <b>영어 알파벳 모스 부호</b>로 보냈어요. 회선 · 도시 자리는 대강이고, 전보 문장은 그때 일을 간추린 것이에요. 실제 소식은 신문 · 전단 · 사람 입으로도 퍼졌어요.</p>'); }
+
+/* ---------- 배치 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; ui.classList.toggle('por', por); if (!G) return;
+  const top = por ? 62 : 40, mapH = por ? Math.min(h * .36, 340) : Math.min(h * .5, 420), mapW = por ? w - 16 : Math.min(w * .64, mapH * 1.5);
+  L = {w, h, por, mx: 8, my: top, mw: mapW, mh: mapH};
+  const dy = top + mapH + 10; L.dy = dy; L.dh = h - dy;
+  if (por) { L.sx = 8; L.sy = dy + 16; L.sw = w - 16; L.sh = Math.min(L.dh * .5, 176); L.kx = 8; L.ky = L.sy + L.sh + 26; L.kw = w - 16; L.kh = h - L.ky - 8; L.tx = 8; L.ty = L.sy + L.sh + 12; L.tw = w - 16; }
+  else { L.sx = 12; L.sy = dy + 14; L.sw = w * .62; L.sh = Math.min(L.dh - 58, 168); L.kx = L.sx + L.sw + 16; L.ky = dy + 8; L.kw = w - L.kx - 10; L.kh = L.dh - 16; L.tx = 12; L.ty = L.sy + L.sh + 22; L.tw = L.sw; }
+  Object.assign(slipsEl.style, {left: L.sx + 'px', top: L.sy + 'px', width: L.sw + 'px', height: L.sh + 'px'});
+  L.cx = L.mx + L.mw + 14; L.cw = Math.max(0, w - L.cx - 10); L.ch = Math.min(118, mapH * .34); if (!por) Object.assign(logEl.style, {left: L.cx + 'px', top: (top + L.ch + 12) + 'px', width: L.cw + 'px', height: Math.max(0, mapH - L.ch - 12) + 'px'});
+  /* 지도 투영 */ const M = G.M, B = M.box, cs = Math.cos(M.lat * Math.PI / 180), sx = mapW / ((B[1] - B[0]) * cs), sy = mapH / (B[3] - B[2]), s = Math.min(sx, sy), ox = L.mx + (mapW - (B[1] - B[0]) * cs * s) / 2, oy = L.my + (mapH - (B[3] - B[2]) * s) / 2;
+  L.P = ll => [ox + (ll[0] - B[0]) * cs * s, oy + (B[3] - ll[1]) * s]; L.mapKey = M.box.join(); }
+function pos(k){ const n = G.M.N[k]; if (n.off) return [L.mx + n.off[0] * L.mw, L.my + n.off[1] * L.mh]; return L.P(n.ll); }
+
+/* ---------- 입력 ---------- */
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.tg-ev, .slip, .demo-ov, button')) return; keyDown(); });
+const upH = () => keyUp(); stageEl.addEventListener('pointerup', upH); stageEl.addEventListener('pointercancel', upH); addEventListener('pointerup', e => { if (G && G.press && !(e.target.closest && e.target.closest('.tg-ev'))) keyUp(); });
+addEventListener('keydown', e => { if (!G || app.S.cv.offsetParent === null || !evEl.hidden) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) keyDown(); }
+  if (['1', '2', '3'].includes(e.key) && G.desk[+e.key - 1]) { G.sel = G.desk[+e.key - 1]; renderSlips(); } });
+addEventListener('keyup', e => { if (e.code === 'Space' && G) { e.preventDefault(); keyUp(); } });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) keyDown(); }, up(x, y, a){ if (!(a && a.pointerId != null)) keyUp(); }});
+
+/* ---------- 그리기 ---------- */
+const INK = '#1e1a14';
+function drawMap(g, t){ const {mx, my, mw, mh} = L, M = G.M, india = G.A.map === 'in';
+  /* 액자 · 바다 */ g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(mx + 5, my + 6, mw, mh); g.fillStyle = india ? '#c8d8d0' : '#b8ccd0'; g.fillRect(mx, my, mw, mh);
+  g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip(); g.strokeStyle = 'rgba(30,60,70,.1)'; g.lineWidth = 1; for (let y = my + 4; y < my + mh; y += 6) { g.beginPath(); g.moveTo(mx, y); g.lineTo(mx + mw, y); g.stroke(); }
+  g.fillStyle = india ? '#f2e2c0' : '#efe2c8'; g.strokeStyle = 'rgba(70,50,30,.7)'; g.lineWidth = 1; AM.land.forEach(p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) { const [x, y] = L.P([p[i] / 10, p[i + 1] / 10]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); g.stroke(); });
+  /* 경위선 */ g.strokeStyle = 'rgba(90,60,40,.16)'; g.setLineDash([2, 4]); for (let lo = Math.ceil(M.box[0] / 5) * 5; lo <= M.box[1]; lo += 5) { const [x0, y0] = L.P([lo, M.box[2]]), [x1, y1] = L.P([lo, M.box[3]]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } for (let la = Math.ceil(M.box[2] / 5) * 5; la <= M.box[3]; la += 5) { const [x0, y0] = L.P([M.box[0], la]), [x1, y1] = L.P([M.box[1], la]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } g.setLineDash([]);
+  /* 번진 도시: 둥근 빛 */ Object.entries(G.lit).forEach(([k, v]) => { const [x, y] = pos(k); D.glow(g, x, y, 34, india ? '232,140,40' : '200,48,30', .35); });
+  /* 회선(전봇대 + 처진 전선) */ const cut = new Map(live().map(c => [eKey(...c.e), c])), busy = new Set(); G.pulses.forEach(p => { for (let i = 1; i < p.path.length; i++) busy.add(eKey(p.path[i - 1], p.path[i])); });
+  const selP = G.sel && G.sel.path, selE = new Set(); if (selP) for (let i = 1; i < selP.length; i++) selE.add(eKey(selP[i - 1], selP[i]));
+  M.E.forEach(([a, b]) => { const [x0, y0] = pos(a), [x1, y1] = pos(b), k = eKey(a, b), c = cut.get(k), mxp = (x0 + x1) / 2, myp = (y0 + y1) / 2 + Math.hypot(x1 - x0, y1 - y0) * .05, off = M.N[a].g || M.N[b].g;
+    g.strokeStyle = c ? 'rgba(184,48,30,.85)' : selE.has(k) ? '#e8a020' : busy.has(k) ? '#2a6a5a' : 'rgba(42,30,20,.7)'; g.lineWidth = selE.has(k) ? 3.2 : 2; if (c || off) g.setLineDash(c ? [5, 5] : [8, 3]); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mxp, myp, x1, y1); g.stroke(); g.setLineDash([]);
+    if (!c) { const n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 34); for (let i = 1; i < n; i++) { const f = i / n, px = (1 - f) * (1 - f) * x0 + 2 * f * (1 - f) * mxp + f * f * x1, py = (1 - f) * (1 - f) * y0 + 2 * f * (1 - f) * myp + f * f * y1; g.strokeStyle = 'rgba(70,46,26,.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py - 4); g.lineTo(px, py + 4); g.moveTo(px - 3, py - 3); g.lineTo(px + 3, py - 3); g.stroke(); } }
+    else { const sx = (x0 + 2 * mxp + x1) / 4, sy = (y0 + 2 * myp + y1) / 4; g.fillStyle = '#b8301e'; g.beginPath(); g.arc(sx, sy, 11, 0, TAU); g.fill(); g.strokeStyle = '#fbeee6'; g.lineWidth = 2; g.stroke(); D.text(g, '✂', sx, sy + 1, {size: 13, weight: 900, color: '#fff'}); if (Math.hypot(x1 - x0, y1 - y0) > 70) D.text(g, c.by, sx, sy + 20, {size: 10.5, weight: 800, color: '#8a1a0a', stroke: '#fbeee6', strokeW: 3}); } });
+  /* 전선을 타는 전보 */ G.pulses.forEach(p => { if (p.done) return; const pts = p.path.map(k => pos(k)); let d = p.d; for (let i = 1; i < pts.length; i++) { const sl = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= sl) { const f = d / sl, x = D.lerp(pts[i - 1][0], pts[i][0], f), y = D.lerp(pts[i - 1][1], pts[i][1], f); D.glow(g, x, y, 18, '255,220,120', .9); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(x, y, 4.5, 0, TAU); g.fill(); D.text(g, p.s.chars[0], x, y - 13, {size: 13, weight: 900, color: '#8a1a0a', stroke: '#fff4c0', strokeW: 3}); break; } d -= sl; } });
+  /* 도시 */ const fs = L.por ? 10 : 11.5, ends = new Set(G.desk.flatMap(s => [s.f, s.to]));
+  Object.entries(M.N).forEach(([k, n]) => { let [x, y] = pos(k); const lit = G.lit[k], hot = G.sel && (G.sel.f === k || G.sel.to === k || n.g === G.sel.to);
+    if (n.off) { g.fillStyle = hot ? '#e8c26a' : '#f6ece0'; const bw = L.por ? 80 : 104; x = D.clamp(x, mx + bw / 2 + 3, mx + mw - bw / 2 - 3); D.rr(g, x - bw / 2, y - 15, bw, 30, 5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); D.text(g, `${n.h ? n.h + ' ' : ''}${n.n}`, x, y - 4, {size: fs, weight: 900, color: INK}); D.text(g, n.sub, x, y + 8, {size: L.por ? 7.5 : 8.5, weight: 700, color: 'rgba(30,26,20,.7)'}); return; }
+    if (hot) D.glow(g, x, y, 20 + Math.sin(t * 7) * 3, '232,170,40', .8);
+    g.fillStyle = lit ? (india ? '#d8801e' : '#b8301e') : '#4a3a2a'; g.beginPath(); g.arc(x, y, lit ? 6 : 4.5, 0, TAU); g.fill(); g.strokeStyle = '#fbeee6'; g.lineWidth = 1.5; g.stroke();
+    if (lit) { /* 깃발: 첫 글자 */ g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 5, y); g.lineTo(x + 5, y - 22); g.stroke(); g.fillStyle = india ? '#e89a3a' : '#c8402a'; g.beginPath(); g.moveTo(x + 5, y - 22); g.lineTo(x + 22, y - 18 + Math.sin(t * 5 + x) * 2); g.lineTo(x + 5, y - 13); g.fill(); D.text(g, lit.w, x + 12, y - 17.5, {size: 8.5, weight: 900, color: '#fff'}); }
+    const lab = n.h && !L.por ? `${n.h} ${n.n}` : n.n, lo = n.lo || 't', ly = lo === 'b' ? y + 14 : lo === 't' ? y - 12 : y + 1, lx = lo === 'r' ? x + 9 : lo === 'l' ? x - 9 : lit && lo === 't' ? x - 8 : x; D.text(g, lab, lx, ly, {size: fs, weight: 800, color: ends.has(k) ? '#6a1a0a' : INK, stroke: '#f6ece0', strokeW: 3, align: lo === 'r' ? 'left' : lo === 'l' ? 'right' : 'center'}); });
+  G.fx.forEach(e => { if (e.k !== 'got' && e.k !== 'miss') return; const [x, y] = pos(e.node), a = 1 - e.t / 1.6; g.strokeStyle = e.k === 'got' ? `rgba(200,48,30,${a})` : `rgba(40,40,40,${a})`; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 6 + e.t * 30, 0, TAU); g.stroke(); });
+  g.restore(); g.strokeStyle = '#6a4a2a'; g.lineWidth = 5; g.strokeRect(mx - 2, my - 2, mw + 4, mh + 4); g.strokeStyle = '#e8c26a'; g.lineWidth = 1.5; g.strokeRect(mx + 2, my + 2, mw - 4, mh - 4);
+  D.text(g, M.name, mx + 10, my + mh - 10, {size: L.por ? 9.5 : 11, weight: 800, color: 'rgba(42,26,16,.75)', align: 'left'}); }
+function drawCal(g){ const {cx, my, cw, ch} = L; if (cw < 140) return; const w2 = Math.min(cw, 280), x = cx, india = G.A.map === 'in', d = G.date || (G.A.slips && G.A.slips[0] ? G.A.slips[0].d : '1919'), y0 = +d.slice(0, 4), md = d.slice(5);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + 4, my + 5, w2, ch); g.fillStyle = '#fbf2e4'; g.fillRect(x, my, w2, ch); g.fillStyle = india ? '#d8801e' : '#b8301e'; g.fillRect(x, my, w2, 26);
+  D.text(g, india ? `${y0} · 영국령 인도` : `中華民國 ${y0 - 1911}年 · ${y0}`, x + w2 / 2, my + 13, {size: 13, weight: 900, color: '#fbf2e4'});
+  D.text(g, md ? md.replace('.', '월 ') + (md.includes('.') ? '일' : '월') : `${y0}년`, x + w2 / 2, my + 26 + (ch - 26) * .45, {size: Math.min(34, ch * .3), weight: 900, color: '#1e2a4a', display: true});
+  D.text(g, india ? '봄베이 · 델리 · 콜카타 전신국' : G.A.key === 'front' ? '광저우 · 난징 전신국' : '베이징 전신국', x + w2 / 2, my + ch - 13, {size: 11, weight: 800, color: '#6a4a3a'});
+  g.fillStyle = '#6a4a2a'; [.3, .7].forEach(f => { g.beginPath(); g.arc(x + w2 * f, my + 4, 3.5, 0, TAU); g.fill(); }); }
+function drawDesk(g, t){ const {w, h, dy} = L, india = G.A.map === 'in';
+  /* 책상: 펠트 + 나무 테 */ g.fillStyle = '#5a3a22'; g.fillRect(0, dy - 6, w, 8); const fe = g.createLinearGradient(0, dy, 0, h); fe.addColorStop(0, india ? '#3a4a2a' : '#22483c'); fe.addColorStop(1, india ? '#2a3420' : '#16302a'); g.fillStyle = fe; g.fillRect(0, dy + 2, w, h - dy);
+  g.fillStyle = 'rgba(255,255,255,.03)'; for (let i = 0; i < 160; i++) g.fillRect((i * 97) % w, dy + ((i * 53) % Math.max(1, h - dy)), 2, 1);
+  /* 종이 테이프 */ const {tx, ty, tw} = L; g.fillStyle = '#f6ece0'; g.fillRect(tx, ty - 9, tw, 18); g.strokeStyle = 'rgba(0,0,0,.25)'; g.strokeRect(tx, ty - 9, tw, 18); g.save(); g.beginPath(); g.rect(tx, ty - 9, tw, 18); g.clip();
+  G.tape.forEach(x => { const px = tx + tw - 14 - x.x; g.fillStyle = x.k === 'ok' ? '#1e2a4a' : x.k === 'bad' ? '#c8301e' : 'rgba(30,30,30,.35)'; if (x.s === '.') { g.beginPath(); g.arc(px, ty, 2.8, 0, TAU); g.fill(); } else g.fillRect(px - 7, ty - 2.2, 14, 4.4); }); g.restore();
+  D.text(g, '종이 테이프', tx + 4, ty + 18, {size: 9.5, weight: 700, color: 'rgba(246,236,224,.45)', align: 'left'});
+  drawKey(g, t); }
+function drawKey(g, t){ const {kx, ky, kw, kh} = L, cx = kx + kw / 2, s = Math.min(kw / 300, kh / 190, 1.5), down = !!G.press, d = G.press ? G.press.d : 0, cy = ky + kh * .56;
+  /* 받침(나무) */ g.fillStyle = 'rgba(0,0,0,.4)'; D.rr(g, cx - 130 * s + 5, cy - 38 * s + 8, 260 * s, 92 * s, 10 * s); g.fill(); const wd = g.createLinearGradient(0, cy - 40 * s, 0, cy + 54 * s); wd.addColorStop(0, '#8a5a32'); wd.addColorStop(1, '#4a2a16'); g.fillStyle = wd; D.rr(g, cx - 130 * s, cy - 38 * s, 260 * s, 92 * s, 10 * s); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+  /* 놋쇠 기둥 · 지렛대 */ const br = (x, y, r) => { const gg = g.createRadialGradient(x - r * .3, y - r * .3, 1, x, y, r); gg.addColorStop(0, '#fbe6a8'); gg.addColorStop(1, '#8a6420'); g.fillStyle = gg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); };
+  br(cx - 92 * s, cy, 13 * s); br(cx + 30 * s, cy + 18 * s, 9 * s); const ang = down ? .07 : -.04, lx0 = cx - 92 * s, ly0 = cy - 6 * s, lx1 = cx + 96 * s, ly1 = ly0 + Math.tan(ang) * 188 * s;
+  const lv = g.createLinearGradient(0, ly0 - 8 * s, 0, ly0 + 8 * s); lv.addColorStop(0, '#fbe6a8'); lv.addColorStop(1, '#a07828'); g.strokeStyle = INK; g.lineWidth = 15 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx0, ly0); g.lineTo(lx1, ly1); g.stroke(); g.strokeStyle = lv; g.lineWidth = 11 * s; g.stroke(); g.lineCap = 'butt';
+  /* 손잡이(검은 단추) */ const kb = (down ? 8 : 0) * s; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(lx1 + 4, ly1 + 30 * s, 36 * s, 10 * s, 0, 0, TAU); g.fill(); g.fillStyle = '#1a1410'; g.fillRect(lx1 - 4 * s, ly1, 8 * s, 14 * s + kb * .2);
+  const kg = g.createRadialGradient(lx1 - 10 * s, ly1 - 4 * s + kb, 2, lx1, ly1 + kb, 34 * s); kg.addColorStop(0, '#5a5048'); kg.addColorStop(1, '#0a0806'); g.fillStyle = kg; g.beginPath(); g.ellipse(lx1, ly1 - 4 * s + kb, 34 * s, 16 * s, 0, 0, TAU); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(lx1 - 10 * s, ly1 - 9 * s + kb, 14 * s, 5 * s, -.2, 0, TAU); g.fill();
+  /* 누르는 길이 막대: TH 를 넘으면 − */ const bw = 190 * s, bx = cx - bw / 2, by = ky + 8; g.fillStyle = 'rgba(0,0,0,.4)'; D.rr(g, bx, by, bw, 14, 7); g.fill(); const f = Math.min(1, d / (TH * 2)); if (down) { g.fillStyle = d < TH ? '#e8c26a' : '#c8402a'; D.rr(g, bx, by, Math.max(14, bw * f), 14, 7); g.fill(); }
+  g.strokeStyle = '#f6ece0'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + bw / 2, by - 3); g.lineTo(bx + bw / 2, by + 17); g.stroke(); D.text(g, '· 짧게', bx + bw * .25, by + 26, {size: 11, weight: 800, color: '#e8c26a'}); D.text(g, '길게 −', bx + bw * .75, by + 26, {size: 11, weight: 800, color: '#ff9a7a'});
+  /* 다음 부호 안내 */ const sl = G.sel && G.desk.includes(G.sel) ? G.sel : G.desk[0]; if (sl && sl.path) { const nx = sl.code[sl.pos], ny = cy + 66 * s; D.text(g, nx === '.' ? '다음: 짧게 톡 ·' : '다음: 길게 꾹 −', cx, Math.min(ny, ky + kh - 10), {size: 14, weight: 900, color: '#fbeee6', stroke: INK, strokeW: 4}); }
+  else D.text(g, G.desk.length ? '✂ 회선이 끊겨 기다리는 중' : '다음 전보를 기다려요…', cx, Math.min(cy + 66 * s, ky + kh - 10), {size: 13, weight: 800, color: 'rgba(246,236,224,.7)'});
+  if (down) { D.glow(g, lx1, ly1, 50 * s, '255,220,120', .25); } }
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.mw || L.w !== w || L.h !== h || L.mapKey !== G.M.box.join()) layout(); const t = performance.now() / 1000;
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2a3a34'); bg.addColorStop(1, '#16221e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.025)'; for (let x = 0; x < w; x += 18) g.fillRect(x, 0, 1, L.dy);   /* 벽 판자 */
+  drawMap(g, t); if (!L.por) drawCal(g); drawDesk(g, t);
+  G.fx.forEach(e => { const a = Math.max(0, 1 - e.t / 1.6); if (e.k === 'false') { g.fillStyle = `rgba(160,20,10,${.32 * a})`; g.fillRect(0, 0, w, h); D.text(g, '오 보', w / 2, h * .42, {size: 60, weight: 900, color: `rgba(255,240,230,${a})`, stroke: `rgba(140,20,10,${a})`, strokeW: 8, display: true}); } if (e.k === 'garble') { g.fillStyle = `rgba(200,40,20,${.12 * a})`; g.fillRect(L.kx, L.ky, L.kw, L.kh); } }); };
+app.attract = (g, w, h, t) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#22483c'); bg.addColorStop(1, '#0e221d'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const y = h * .78, msg = '-.-..-.--.-..---.-.-'; g.fillStyle = '#f6ece0'; g.fillRect(0, y - 12, w, 24); for (let i = 0; i < 60; i++) { const x = ((i * 34 - t * 60) % (w + 60) + w + 60) % (w + 60) - 30, s = msg[i % msg.length]; g.fillStyle = '#1e2a4a'; if (s === '.') { g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill(); } else g.fillRect(x - 9, y - 3, 18, 6); }
+  const cx = w * .74, cy = h * .5, r = Math.min(w, h) * .2, dn = Math.sin(t * 6) > .3; g.fillStyle = '#6a4224'; D.rr(g, cx - r, cy, r * 2, r * .6, 10); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = r * .12; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - r * .75, cy); g.lineTo(cx + r * .75, cy + (dn ? r * .08 : -r * .06)); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#14100c'; g.beginPath(); g.ellipse(cx + r * .75, cy - r * .1 + (dn ? r * .08 : 0), r * .26, r * .12, 0, 0, TAU); g.fill(); if (dn) D.glow(g, cx + r * .75, cy, r, '255,220,120', .25); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', map: 'cn', name: '밤샘 전신국', endless: true, hearts: 3, slips: [], cuts: [], life: 1, who: 'clerk'}, {}); layout(); renderLog(); card('clerk', '밤샘 전신국', '<p>1919~1937년 중국과 1919~1930년 인도의 전보가 순서 없이 끝없이 와요. 갈수록 급해지고 회선이 더 자주 끊겨요. 거짓 전보는 꽂기! 놓침 5번이나 오보 3번이면 끝.</p>', [['전신 시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+const DEMO = {f: 'bj', to: 'tj', d: '1919.5.4', t: '베이징 학생 3천 명, 톈안먼 앞에 모이다 — “산둥을 돌려 달라”', w: '山東'};
+const keyPt = () => { const k = Math.min(L.kw / 300, L.kh / 190, 1.5); return [L.kx + L.kw / 2 + 96 * k, L.ky + L.kh * .56 - 10 * k]; };
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}); G.queue = [Object.assign({}, DEMO, {at: .1}), {f: 'bj', to: 'sh', d: '1919.5', t: '베이징 정부가 학생들에게 시위를 하라고 시켰다', w: '政府', fake: ACTS[0].slips[2].fake, at: .2}, Object.assign({}, DEMO, {at: 999})]; G.A = Object.assign({}, ACTS[0], {life: 6}); layout(); renderLog(); } };
+app.demo = [
+  {say: '책상 위 <b>전보 쪽지</b>. 한자마다 아래에 <b>약호</b>(· 와 −)가 적혀 있어요 — 노란 테가 지금 칠 전보.', wait: 2400},
+  ...[...codeOf('山') + codeOf('東')].map((c, i) => c === '.' ? {say: i ? '' : '<b>·</b> 은 전건을 <b>짧게 톡</b>!', tap: keyPt, wait: 380} : {say: i ? '' : '<b>−</b> 은 전건을 <b>길게 꾹</b>!', drag: () => [keyPt(), keyPt()], ms: 260, wait: 380}).map((s, i) => i ? Object.assign(s, {say: '약호대로 · 는 짧게, − 는 길게…'}) : s),
+  {say: '다 치면 전보가 <b>전선을 타고</b> 톈진으로! 도착한 도시에 깃발이 꽂혀요.', until: () => G && G.lit.tj, wait: 1200},
+  {say: '“정부가 시위를 시켰다”? 교과서와 달라요 — 이런 <b>거짓 전보</b>는 치지 말고 <b>📌 꽂기</b>.', click: '.slip .sp', wait: 2200},
+  {say: '붉은 <b>✂</b> 는 검열관이 끊은 회선. 전보는 끊기지 않은 길로만 가요.', wait: 2200}];
+window.__tg = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, codeOf, route: (a, b) => route(a, b), startAct: i => { CAMP.i = i; startAct(i); },
+  press: sym => { if (!G || G.over || G.pause) return; feed(sym); }, spike: id => { const s = G.desk.find(x => x.id === id); s && spike(s); }, sel: id => { const s = G.desk.find(x => x.id === id); if (s) G.sel = s; },
+  step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대나무 팬파이프 공방 · 정상파와 공명</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;touch-action:none}
+.pb[hidden]{display:none!important}
+.pb button{font:inherit;font-weight:900;font-size:14px;min-height:54px;min-width:70px;padding:2px 10px;border-radius:12px;border:2px solid #3a5a1a;background:#f2e8c8;color:#2a3a12;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.pb button.on{background:#c8b060}
+.pb button.go{background:#3a7a2a;color:#fff;border-color:#fff;min-width:100px}
+.pb button.n{min-width:52px;background:linear-gradient(#e8d79a,#b89a4a);font-size:15px}
+.pb button.n.hl{box-shadow:0 0 0 4px #ff6a3a;animation:pp .6s infinite alternate}
+@keyframes pp{to{transform:translateY(-4px)}}
+.pb button small{display:block;font-size:10px}
+.pb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #2e6fe0;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fbf5e2;border:3px solid #2a3a12;border-radius:16px;padding:12px;color:#2a3a12;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #2a3a12;background:#fff;cursor:pointer}
+@media (max-width:520px){.pb button{min-width:0;flex:1 1 22%;font-size:12.5px;padding:2px 3px}.pb button.n{flex:1 1 14%}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학03-05] 정상파와 공명(관의 공명) — 탄성파와 소리 5차시 게임 '대나무 팬파이프 공방'(2026-11-08).
+     착안: 재료를 다듬어 물건을 만든 뒤 직접 써 보는 공방 제작 게임과 따라 연주하기 놀이에서 원리만 얻음 — 공방·인물·악기 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 5차시): 팬파이프 관은 아래가 막힌 '닫힌 관' — 막힌 끝은 마디, 열린 끝은 배. 기본 진동에서 관 길이 L = λ/4 → f₁ = v/4L.
+       닫힌 관은 기본 진동수의 홀수 배(1, 3, 5배)만 정상파를 만든다. 같은 길이의 열린 관은 f₁ = v/2L(한 옥타브 높음). 관이 길수록 낮은 음.
+       값: 음속 v = 340 m/s. 도 262 Hz(L ≈ 32.4 cm) · 레 294(28.9) · 미 330(25.8) · 파 349(24.4) · 솔 392(21.7) · 라 440 Hz(19.3 cm).
+       연주곡 '작은 별'은 18세기 프랑스 민요 선율(저작권 없음).
+     모형 한계: 관 끝 보정(실제 정상파의 배는 열린 끝보다 조금 바깥에 생김)과 관의 굵기 효과는 뺐다. 그래서 실제 팬파이프는 이 계산보다 조금 짧게 자른다. 소리는 사인파로 단순하게 만들었다. -->
+<script>
+const V = 340, NOTES = [{n: '도', f: 261.6}, {n: '레', f: 293.7}, {n: '미', f: 329.6}, {n: '파', f: 349.2}, {n: '솔', f: 392}, {n: '라', f: 440}];
+const SONG = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
+const QE = [
+  {t: '아래가 막힌 관(닫힌 관)에서 만들어지는 정상파의 진동수는 기본 진동수의 몇 배일까?', o: [['홀수 배(1, 3, 5, …)만', 1], ['모든 정수 배', 0], ['짝수 배만', 0]]},
+  {t: '같은 길이의 관에서 아래를 열면(열린 관) 기본음은?', o: [['진동수가 2배 — 한 옥타브 높아진다', 1], ['진동수가 절반 — 한 옥타브 낮아진다', 0], ['변하지 않는다', 0]]},
+  {t: '425 Hz 소리굽쇠를 물이 든 시험관 위에 대고 물 높이를 낮추면 처음으로 크게 울리는 공기 기둥 길이는? (음속 340 m/s)', o: [['20 cm (λ/4)', 1], ['40 cm (λ/2)', 0], ['80 cm (λ)', 0]]}];
+const app = AppKit({
+  id: 'panflute', title: '대나무 팬파이프 공방', unit: '고3 · 역학과 에너지 · 탄성파와 소리 · 5차시', back: '../../index.html', sim: 'sim.html#stand', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#7a5a2a', skin: '#e0b48a', hair: '#c8c8c8', hairStyle: 'bun', hat: 'straw', hatColor: '#d8b860', face: 'happy', pose: 'wave'}, say: ['어서 오렴, 대나무 악기 공방이란다. 나는 장인 솔바람 할머니야.', '대나무 관 아래를 막고 위로 불면, 관 속 공기에 정상파가 생겨. 막힌 끝은 마디, 열린 끝은 배!', '관 길이를 정확히 잘라 도레미파솔라를 만들고, 네 팬파이프로 노래를 불러 보렴.'], symbols: ['λ/4', 'v/4L', '♪', '🎋', '✂', 'f₁']},
+  modes: [{key: 'std', icon: '🎋', name: '악기 만들고 연주', desc: '관 6개 자르기 + 연주 + 질문'}, {key: 'cut', icon: '✂', name: '자르기 도전', desc: '진동수 계기 없이 계산으로만'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '정상파 3문제'}],
+  lead: '팬파이프의 대나무 관은 아래가 막혀 있어요(<b>닫힌 관</b>). 막힌 끝은 마디, 열린 끝은 배라서 기본 진동에서 <b>관 길이 = λ/4</b>, 즉 <b>f = v/4L</b>. 음마다 관 길이를 계산해 정확히 자르고, 완성한 악기로 노래를 연주해요!',
+  howto: ['▲▼로 자를 위치를 0.5 cm씩 옮겨요(누르고 있으면 빠르게).', '✂ 자르기 → 소리를 들려주고 목표 음과 비교해요(±1.5% 안이면 통과).', '관 속 그림: 막힌 끝 = 마디, 열린 끝 = 배(기본 진동은 λ/4).', '연주: 반짝이는 관을 차례로 누르기(키보드 1~6).'],
+  recap: '<b>정상파와 공명</b>: 진폭·진동수가 같은 두 파동이 반대 방향으로 진행하며 중첩 → 정상파(마디 사이 λ/2). 양 끝 고정 줄·열린 관: fₙ = nv/2L. 닫힌 관: f₁ = v/4L, 홀수 배만. 관이 길수록 낮은 음. 고유 진동수와 같은 진동을 받으면 진폭이 커지는 공명.',
+  startLabel: '공방 문 열기', options: []
+});
+const {sfx} = app;
+const GM = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => GM[f] = Person.img(Person.svg({outfit: 'apron', color: '#7a5a2a', skin: '#e0b48a', hair: '#c8c8c8', hairStyle: 'bun', hat: 'straw', hatColor: '#d8b860', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ni = -1, L = 30, pipes = [], si = 0, score = 0, cq = null, qOK = 0, keys = {}, btn = {}, ac = null, glow = -1, glowT = 0, good = 0, playOK = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const fOf = Lcm => V / (4 * Lcm / 100);
+function tone(fr, dur){ try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); if (app.store.get('muted', false)) return; const o = ac.createOscillator(), o2 = ac.createOscillator(), gn = ac.createGain(), t = ac.currentTime; o.type = 'sine'; o.frequency.value = fr; o2.type = 'sine'; o2.frequency.value = fr * 3; const g2 = ac.createGain(); g2.gain.value = .12; o.connect(gn); o2.connect(g2); g2.connect(gn); gn.connect(ac.destination); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.2, t + .06); gn.gain.setValueAtTime(.2, t + dur - .12); gn.gain.linearRampToValueAtTime(0, t + dur); o.start(t); o2.start(t); o.stop(t + dur + .02); o2.stop(t + dur + .02); } catch (e) {} }
+/* ---------- 단추 ---------- */
+const pb = app.el('div', {class: 'pb', hidden: ''}); app.stage.appendChild(pb); pb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderCut(){ pb.innerHTML = '<button type="button" data-k="d">▼ 짧게<small>0.5 cm</small></button><button type="button" data-k="u">▲ 길게<small>0.5 cm</small></button><button type="button" id="hear">🔊 미리 듣기</button><button type="button" class="go" id="cut">✂ 자르기</button>';
+  pb.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, set = on => { btn[k] = on; b.classList.toggle('on', !!on); if (on) { L = Math.max(10, Math.min(45, L + (k === 'u' ? .5 : -.5))); sfx.tick(); } btn.t0 = tt; }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); b.addEventListener('contextmenu', e => e.preventDefault()); });
+  pb.querySelector('#hear').onclick = () => tone(fOf(L), .6); pb.querySelector('#cut').onclick = cut; }
+function renderPlay(){ pb.innerHTML = pipes.map((p, i) => `<button type="button" class="n${SONG[si] === i ? ' hl' : ''}" data-i="${i}">${NOTES[i].n}<small>${i + 1}</small></button>`).join(''); pb.querySelectorAll('[data-i]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); blow(+b.dataset.i); })); }
+addEventListener('keydown', e => { if (phase === 'cut') { if (e.key === 'ArrowUp') { e.preventDefault(); L = Math.min(45, L + .5); } if (e.key === 'ArrowDown') { e.preventDefault(); L = Math.max(10, L - .5); } if (e.key === 'Enter') cut(); } if (phase === 'play' && /^[1-6]$/.test(e.key)) blow(+e.key - 1); });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; ni = -1; pipes = []; score = 0; qOK = 0; good = 0; playOK = 0; app.panel('장인 수첩', '<p>닫힌 관: <b>L = λ/4 → f = v/4L</b></p><p>v = 340 m/s → <b>L = 340 ÷ (4f)</b></p><p>예: 라 440 Hz → L = 340 ÷ 1760 ≈ 0.193 m</p><p>열린 관: f = v/2L (같은 길이면 한 옥타브 위)</p>'); if (mode === 'quiz') return ask(QE, finish); nextPipe(); };
+function nextPipe(){ ni++; if (ni >= NOTES.length) return mode === 'std' ? play() : ask(QE, finish); L = 30; phase = 'cut'; pb.hidden = false; renderCut(); app.setLevel(ni, NOTES.length + (mode === 'std' ? 2 : 1)); talk(`🎋 ${ni + 1}번 관: <b>${NOTES[ni].n} ${NOTES[ni].f.toFixed(0)} Hz</b>. L = 340 ÷ (4 × ${NOTES[ni].f.toFixed(0)}) = ? ${mode === 'cut' ? '(이번엔 진동수 계기 없이 L 을 계산해서!)' : ''}`, 'focus', 6); }
+function cut(){ if (phase !== 'cut') return; const fr = fOf(L), err = (fr - NOTES[ni].f) / NOTES[ni].f; tone(fr, .7); if (Math.abs(err) < .015) { pipes.push(L); good++; const pts = 100 - Math.round(Math.abs(err) * 2000); score += pts; app.addScore(pts); sfx.ok(); phase = 'cutdone'; pb.hidden = true;
+    talk(`✂ 싹둑! L = ${L.toFixed(1)} cm → f = 340 ÷ (4 × ${(L / 100).toFixed(3)}) ≈ ${fr.toFixed(0)} Hz ✅ ${NOTES[ni].n}! 관 속에는 λ/4 정상파 — 아래는 마디, 위는 배.`, 'wow', 5); setTimeout(nextPipe, auto ? 700 : 4800); }
+  else { sfx.bad(); score = Math.max(0, score - 10); talk(`🎵 ${fr.toFixed(0)} Hz — ${err > 0 ? '너무 높아요 → 관을 더 길게' : '너무 낮아요 → 관을 더 짧게'}! 목표 ${NOTES[ni].f.toFixed(0)} Hz.`, 'worry', 4); } }
+function play(){ phase = 'play'; si = 0; pb.hidden = false; renderPlay(); app.setLevel(NOTES.length, NOTES.length + 2); talk('🎶 완성! 반짝이는 관을 차례로 눌러 「작은 별」을 연주해 봐요. 긴 관일수록 낮은 음!', 'happy', 5); }
+function blow(i){ if (phase !== 'play') return; tone(fOf(pipes[i]), .45); glow = i; glowT = .4; if (i === SONG[si]) { si++; playOK++; score += 15; app.addScore(15); if (si >= SONG.length) { phase = 'played'; pb.hidden = true; sfx.win(); app.confetti && app.confetti(24); talk('👏 멋진 연주! 관 길이로 음높이를 정했어요 — 공명하는 공기 기둥의 고유 진동수가 음이 돼요.', 'wow', 5); setTimeout(() => ask(QE, finish), auto ? 600 : 5200); } else renderPlay(); } else { score = Math.max(0, score - 5); } }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; pb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; pb.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : good >= 6 && qOK >= 2 ? 3 : good >= 4 ? 2 : 1;
+  app.finish({stars: st, title: '팬파이프 완성 🎋', summary: `${pipes.length ? `관 ${pipes.map((l, i) => `${NOTES[i].n} ${l.toFixed(1)}`).join(' · ')} cm · ` : ''}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 닫힌 관의 기본음은 L = λ/4, f = v/4L — 관이 길수록 낮은 음이에요. 닫힌 관은 홀수 배 진동만, 열린 관은 f = nv/2L.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; glowT = Math.max(0, glowT - dt); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'cut') { if ((btn.u || btn.d) && tt - btn.t0 > .4) { L = Math.max(10, Math.min(45, L + (btn.u ? 6 : -6) * dt)); } if (auto) { const tg = Math.round(V / (4 * NOTES[ni].f) * 200) / 2; if (Math.abs(L - tg) > .26) L += Math.sign(tg - L) * .5; else if (tt % .5 < dt) cut(); } }
+  if (auto && phase === 'play' && tt % .35 < dt) blow(SONG[si]); };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ni, phase, good, si, qOK, L: L.toFixed(1)});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function shop(g, W, H){ const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#e8dcb8'); b.addColorStop(1, '#c8b488'); g.fillStyle = b; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(120,90,40,.18)'; g.lineWidth = 2; for (let x = 0; x < W; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H * .78); g.stroke(); } g.fillStyle = '#8a6a3a'; g.fillRect(0, H * .78, W, H * .22); g.fillStyle = '#7a5a2a'; g.fillRect(0, H * .78, W, 6); for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(60,120,40,.5)'; g.fillRect(W - 40 - i * 14, 70, 8, H * .7); } }
+function bamboo(g, x, y, w, h, cutY){ const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#a8b84a'); gr.addColorStop(.4, '#e0e08a'); gr.addColorStop(1, '#7a8a2a'); g.fillStyle = gr; Draw.rr(g, x, y, w, h, 4); g.fill(); g.strokeStyle = '#4a5a1a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#6a7a2a'; for (let k = 1; k < 4; k++) g.fillRect(x - 1, y + h * k / 4, w + 2, 3); g.fillStyle = '#3a2a12'; g.beginPath(); g.ellipse(x + w / 2, y + 2, w / 2 - 3, 4, 0, 0, 7); g.fill(); }
+app.draw = (g, W, H) => { const nar = W < 720; shop(g, W, H); if (phase === 'idle' || phase === 'quiz' && !pipes.length) { hud(g, W, H, nar); return; } const top = nar ? 128 : 84, base = H * .78 - 10, px = 100 / 45 * (H * .5) / 100;
+  if (phase === 'cut' || phase === 'cutdone') { const sc = (base - top - 40) / 46, cx = nar ? W * .35 : W * .32, pw = nar ? 46 : 60, ph = L * sc, y0 = base - ph; g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(cx - pw / 2 + 6, base, pw, 8);
+    bamboo(g, cx - pw / 2, y0, pw, ph); g.fillStyle = '#5a3a1a'; g.fillRect(cx - pw / 2 - 4, base - 6, pw + 8, 8); g.fillStyle = '#3a2a12'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('막힌 끝 (마디)', cx, base + 22);
+    const amp = pw * .32; g.strokeStyle = '#2e6fe0'; g.lineWidth = 2.5; [1, -1].forEach(s => { g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, yy = base - u * ph, xx = cx + s * amp * Math.sin(u * Math.PI / 2) * Math.cos(tt * 8); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }); g.fillStyle = '#2e6fe0'; g.font = '800 11px sans-serif'; g.fillText('열린 끝 (배)', cx, y0 - 12);
+    const rx = cx + pw / 2 + 24; g.strokeStyle = '#3a2a12'; g.lineWidth = 1; g.beginPath(); g.moveTo(rx, base); g.lineTo(rx, base - 45 * sc); g.stroke(); for (let c = 0; c <= 45; c += 1) { const yy = base - c * sc; g.beginPath(); g.moveTo(rx, yy); g.lineTo(rx + (c % 5 ? 5 : 11), yy); g.stroke(); if (c % 5 === 0) { g.fillStyle = '#3a2a12'; g.font = '9.5px sans-serif'; g.textAlign = 'left'; g.fillText(c + ' cm', rx + 14, yy + 3); } }
+    g.strokeStyle = '#e2341a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(cx - pw / 2 - 20, y0); g.lineTo(rx + 60, y0); g.stroke(); g.setLineDash([]); g.fillStyle = '#e2341a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`✂ ${L.toFixed(1)} cm`, rx + 62, y0 + 4);
+    const bx = nar ? 12 : W * .55, bw = nar ? W - 24 : W * .38, by = nar ? H - 230 : top + 30; g.fillStyle = 'rgba(251,245,226,.95)'; Draw.rr(g, bx, by, bw, 112, 12); g.fill(); g.strokeStyle = '#2a3a12'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a3a12'; g.font = `900 ${nar ? 14 : 17}px sans-serif`; g.textAlign = 'left'; g.fillText(`목표: ${NOTES[ni].n} ${NOTES[ni].f.toFixed(1)} Hz`, bx + 14, by + 28); g.font = `800 ${nar ? 12 : 14}px ui-monospace,monospace`; g.fillText(mode === 'cut' ? 'f = v/4L = ? (계산으로)' : `지금 f = 340 ÷ (4 × ${(L / 100).toFixed(3)}) = ${fOf(L).toFixed(0)} Hz`, bx + 14, by + 56); g.fillText(`λ = 4L = ${(4 * L).toFixed(0)} cm`, bx + 14, by + 80);
+    if (pipes.length) { g.font = '700 11px sans-serif'; g.fillText('완성: ' + pipes.map((l, i) => NOTES[i].n).join(' '), bx + 14, by + 102); } }
+  if (phase === 'play' || phase === 'played' || phase === 'quiz' || phase === 'over') { const n = pipes.length, pw = nar ? 34 : 50, gap = nar ? 6 : 12, tw = n * (pw + gap), x0 = W / 2 - tw / 2, sc = (base - top - 60) / 46; g.fillStyle = '#6a4a22'; g.fillRect(x0 - 10, base - pipes[0] * sc * .55, tw + 10, 14);
+    pipes.forEach((l, i) => { const h = l * sc, x = x0 + i * (pw + gap); bamboo(g, x, base - h, pw, h); if (glow === i && glowT > 0) Draw.glow(g, x + pw / 2, base - h, 50, '255,220,120', glowT * 1.5); if (phase === 'play' && SONG[si] === i) { g.strokeStyle = '#ff6a3a'; g.lineWidth = 3; g.strokeRect(x - 3, base - h - 3, pw + 6, h + 6); } g.fillStyle = '#2a3a12'; g.font = `900 ${nar ? 12 : 15}px sans-serif`; g.textAlign = 'center'; g.fillText(NOTES[i].n, x + pw / 2, base + 22); });
+    if (phase === 'play') { g.font = `800 ${nar ? 12 : 14}px sans-serif`; g.textAlign = 'center'; g.fillStyle = '#2a3a12'; g.fillText('♪ ' + SONG.map((k, j) => j < si ? '·' : NOTES[k].n).join(' '), W / 2, top + 30); } }
+  if (!nar) { const im = GM[phase === 'cutdone' || phase === 'played' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, 20, H * .78 - 150, 130, 150); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(251,245,226,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.strokeStyle = '#2a3a12'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a3a12'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'cut' || phase === 'cutdone' ? `🎋 관 ${ni + 1}/6 · 점수 ${score}` : phase === 'play' || phase === 'played' ? `🎶 연주 ${si}/${SONG.length} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(251,245,226,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a3a12'; g.lineWidth = 2; g.stroke(); const fi = GM[face] || GM.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a3a12'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { shop(g, W, H); [32, 29, 26, 24, 22, 19].forEach((l, i) => bamboo(g, W / 2 - 150 + i * 52, H * .7 - l * 8 + Math.sin(tm * 2 + i) * 3, 40, l * 8)); };
+app.demo = [
+  {say: '▲▼로 자를 위치를 옮겨요. 관이 길수록 f = v/4L 이 작아져 낮은 음! 관 속 파란 선이 λ/4 정상파예요.', do: () => { auto = false; }, wait: 4000},
+  {say: '목표 음에 맞으면 ✂ 자르기! 소리로도 확인해요.', do: () => { auto = true; }, until: () => good >= 1, wait: 1500},
+  {say: '이제 직접 잘라 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 지속가능한 세계 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u12">← 사회(지리 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>지속가능한 세계 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"resource": {"name": "자원의 길", "q": "자원을 2023년 수입액 1위 나라로 보내자.", "bins": [["오스트레일리아", ""], ["브라질", ""], ["사우디아라비아", ""], ["미국", ""]], "cards": [["밀", 0], ["옥수수", 1], ["원유", 2], ["콩", 3]]}, "plan": {"name": "지속가능한 방안", "q": "방안을 알맞은 갈래로 보내자.", "bins": [["넓히기", ""], ["기르기", ""], ["줄이기", ""]], "cards": [["수입처 다양화", 0], ["해상 풍력", 1], ["로컬 푸드", 1], ["음식 남기지 않기", 2], ["대중교통", 2]]}, "people": {"name": "지역을 바꾼 사람들", "q": "사례를 알맞은 상자로 보내자.", "bins": [["국외", ""], ["국내", ""]], "cards": [["왕가리 마타이", 0], ["보봉 지구", 0], ["로테르담 물 광장", 0], ["순천만", 1], ["감천 문화 마을", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

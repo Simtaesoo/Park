@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 카이펑 야시장</title>
+<meta name="description" content="송의 수도 카이펑 밤 시장에서 국수 · 만두 · 차 · 쌀떡을 파는 노점 주인이 되어, 화덕에서 음식을 만들어 손님에게 내는 실시간 장사 게임. 무거운 철전 대신 교자(지폐)를 받고, 남송 임안에서는 회자 값이 떨어지는 만큼 값을 올려야 한다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ys-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ys-ui > *{pointer-events:auto}
+.ys-hud{position:absolute;left:10px;top:10px;pointer-events:none!important;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.ys-hud span{background:rgba(246,234,208,.95);color:#1a1426;border:2px solid #1a1426;border-radius:6px;padding:3px 9px;font:700 13px var(--f-body);box-shadow:0 2px 0 #8a2a1a}
+.ys-hud b{font:400 16px var(--f-display)}
+.ys-menu{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ys-menu button{min-width:92px;min-height:60px;border-radius:10px;border:3px solid #1a1426;background:linear-gradient(#fff0c8,#e8c47a);color:#1a1426;font:400 17px var(--f-display);box-shadow:0 4px 0 #6a3a10;padding:4px 10px}
+.ys-menu button small{display:block;font:700 11.5px var(--f-body)}
+.ys-menu button:disabled{opacity:.4}
+.ys-menu .price{background:linear-gradient(#ffd8c8,#e08a6a)}
+.ys-say{position:absolute;left:50%;top:48px;transform:translateX(-50%);max-width:min(560px,calc(100% - 20px));pointer-events:none!important;background:#f6ead0;color:#1a1426;border:2px solid #1a1426;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}
+.ys-say.on{opacity:1}.ys-say.bad{background:#ffd8cc}.ys-say.good{background:#e0f0d0}
+.ys-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,6,14,.62);z-index:6;padding:14px}
+.ys-ev[hidden]{display:none}
+.ys-ev .c{max-width:580px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#1a1426;border:3px solid #1a1426;border-radius:8px;padding:16px 18px;background:linear-gradient(#f8eed4,#e8d4a8);box-shadow:0 0 0 4px #e04a32,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.ys-ev .art svg{width:110px;height:auto}
+.ys-ev h3{margin:0 0 6px;font:400 22px var(--f-display);color:#8a2a1a;letter-spacing:1px}
+.ys-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.ys-ev .ups{display:grid;gap:6px;margin:6px 0}
+.ys-ev .ups button{text-align:left;border:2px solid #1a1426;border-radius:6px;background:#fffaf0;padding:8px 10px;font:700 14px var(--f-body);color:#1a1426;box-shadow:0 3px 0 #8a2a1a;min-height:44px}
+.ys-ev .ups button small{display:block;font-weight:400;font-size:12.5px;color:#4a4a5a}
+.ys-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:6px;background:#8a2a1a;color:#f6ead0;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #2a0a06}
+@media (max-width:640px){.ys-menu button{min-width:70px;min-height:52px;font-size:15px;padding:3px 6px}.ys-hud span{font-size:11.5px;padding:2px 6px}.ys-ev .c{grid-template-columns:1fr}.ys-ev .art{display:none}.ys-say{top:84px;font-size:13px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 카이펑 야시장 (역사① 4단원 1차시 · 송의 경제와 문화) — 노점 실시간 장사 =====================
+   착안(원리만): 요리 · 손님 주문 게임의 '화덕 두 개로 여러 주문을 동시에' 손맛 + 값 정하기(물가). 상대는 손님의 참을성 · 밤 시간 · 떨어지는 지폐 값.
+   3-1 장안 사신 접대(위에서 본 지도 · 끌어 옮기기)와 겹치지 않게 앞에서 본 노점 · 누르기 요리로 했다(지시 12).
+   역사 지식이 곧 규칙(지시 14):
+   · 송은 당의 방시제(시장을 정한 곳 · 낮에만)를 풀어 밤에도 장사했다 — 『동경몽화록』의 카이펑 야시장. 밤은 1경~3경.
+   · 강남 농업: 참파 볍씨로 강남 쌀이 늘었다 → 1밤 중간에 대운하로 쌀배가 닿으면 '쌀떡'을 팔 수 있다.
+   · 교자: 쓰촨의 무거운 철전 대신 맡긴 돈의 영수증이 돈처럼 쓰였고 1024년 무렵 나라가 발행했다 → 2밤: 철전 손님은 누르고 있어야 셈이 끝나고, 교자 손님은 바로.
+   · 남송(임안 = 항저우)의 회자를 너무 많이 찍어 값이 떨어지고 물가가 올랐다 → 3밤: 회자 1장의 값이 떨어지는 만큼 값표를 올려야 하고, 너무 비싸면 손님이 돌아선다.
+   · 사대부(과거 출신 관리)는 차, 대운하 뱃사공은 국수, 취안저우에서 온 아랍 상인 등 손님이 여러 갈래.
+   모형의 한계: 음식 값 · 회자 값이 떨어지는 빠르기는 게임용이다. 교자는 처음 쓰촨에서 쓰였고 카이펑 야시장에서 널리 쓰였는지는 단순화했다. 청명상하도 풍의 배경은 새로 그린 것이다. */
+const D = Draw;
+const ME = {hat: 'none', hairStyle: 'bun', coat: 'tunic', robe: '#c8a070', trim: '#8a2a1a', sash: '#8a2a1a', pants: '#5a4a3a', face: 'happy'};
+const LOOKS = {sadaebu: {n: '사대부', look: {hat: 'futou', coat: 'yuanling', robe: '#3a5a8a', trim: '#e8dcc0', sash: '#2a2420', beard: 'long', face: 'smile'}, want: ['tea', 'tea', 'man']},
+  boat: {n: '대운하 뱃사공', look: {hat: 'none', hairStyle: 'bun', coat: 'tunic', robe: '#5a7a8a', trim: '#e8dcc0', sash: '#3a2a1a', pants: '#3a3a3a', beard: 'short', face: 'smile'}, want: ['noodle', 'noodle', 'man']},
+  arab: {n: '아랍 상인', look: {hat: 'turban', hatColor: '#f6f0e0', coat: 'caftan', robe: '#2a6a5a', trim: '#e8b850', sash: '#8a3a1a', skin: '#c48a5a', beard: 'long', face: 'smile'}, want: ['tea', 'rice', 'man']},
+  shu: {n: '쓰촨 상인', look: {hat: 'futou', coat: 'caftan', robe: '#7a4a2a', trim: '#e8c070', sash: '#3a2a1e', beard: 'short', face: 'focus'}, want: ['noodle', 'tea', 'rice']},
+  girl: {n: '성안 사람', look: {hat: 'none', hairStyle: 'bun', coat: 'po', robe: '#c04a5a', trim: '#f0e2c0', sash: '#3f7a4a', face: 'happy'}, want: ['rice', 'man', 'tea']}};
+const ITEM = {noodle: {n: '국수', p: 20, t: 2.6, col: '#f0e0a0'}, man: {n: '만두', p: 25, t: 3, col: '#f6f0e0'}, tea: {n: '차', p: 15, t: 1.6, col: '#7a9a4a'}, rice: {n: '쌀떡', p: 15, t: 2, col: '#ffffff'}};
+const NIGHTS = [
+  {n: '1밤 · 북송 카이펑', y: '1100년 무렵', T: 85, goal: 520, gap: 4.2, who: ['sadaebu', 'boat', 'boat', 'girl', 'arab'], riceAt: 25, pay: 'coin',
+    card: ['밤에도 열리는 시장', '<p>당의 장안은 정해진 시장(동시 · 서시)에서 낮에만 장사했지만, 송의 카이펑은 <b>밤에도</b> 거리마다 가게가 열린다. 그대는 무지개다리 아래 노점 주인!</p><p>메뉴를 눌러 <b>화덕</b>에서 만들고, 다 되면 <b>손님</b>을 눌러 내요. 대운하로 <b>강남의 쌀배</b>가 오면 쌀떡도 팔 수 있어요.</p>']},
+  {n: '2밤 · 쓰촨 상인들', y: '1024년 뒤', T: 90, goal: 560, gap: 3.7, who: ['shu', 'shu', 'boat', 'sadaebu', 'girl', 'arab'], pay: 'mix',
+    card: ['교자 — 종이 돈', '<p>쓰촨 상인들이 몰려왔다. 쓰촨에서는 무거운 <b>철전</b>을 써서 상인들이 맡긴 돈의 영수증(<b>교자</b>)이 돈처럼 쓰였고, 1024년 무렵 나라가 직접 찍었다.</p><p>철전 꾸러미는 <b>누르고 있어야</b> 셈이 끝나요(그동안 손이 묶여요). 교자는 바로!</p>']},
+  {n: '3밤 · 남송 임안', y: '1160년 무렵', T: 90, goal: 600, gap: 3.6, who: ['sadaebu', 'arab', 'arab', 'boat', 'girl', 'shu'], pay: 'paper', infl: 1,
+    card: ['회자의 값이 떨어진다', '<p>금이 카이펑을 차지하자(1127) 송은 남쪽 <b>임안</b>(항저우)으로 옮겼다. 강남과 바다 무역은 더 번성했다 — 취안저우의 아랍 상인도 온다.</p><p>그런데 나라가 <b>회자</b>를 너무 많이 찍어 회자 1장의 값이 밤새 떨어진다. <b>값 올리기</b>로 값표를 회자 값에 맞춰요 — 너무 비싸면 손님이 돌아서요.</p>']}];
+const UPS = [{k: 'stove', n: '화덕 하나 더', d: '동시에 만들 수 있는 음식 +1'}, {k: 'lamp', n: '붉은 등롱 간판', d: '손님이 더 자주 옴'}, {k: 'help', n: '심부름하는 아이', d: '손님 참을성 +30%'}];
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-yeshi', theme: 'yeshi', immersive: true, dark: true, back: '../index.html#u4',
+  title: '카이펑 야시장', unit: '역사① 4단원 1차시 · 송의 경제와 문화',
+  lead: '송의 수도 카이펑, 밤에도 열리는 시장의 노점 주인이 되어 국수 · 만두 · 차 · 쌀떡을 팔아요. 철전 · 교자 · 회자 — 송의 돈도 함께 겪어 봐요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['어서 오세요! 카이펑 무지개다리 아래 국숫집이오.', '송에서는 밤에도 장사를 하지 — 화덕 불을 지펴라!', '돈이 무거우면 종이 돈, 종이 돈이 흔하면 값이 오르지!'],
+    symbols: ['交子', '會子', '開封', '臨安', '茶', '麵', '1024', '¥']},
+  modes: [{key: 'story', name: '세 밤의 장사', desc: '카이펑 → 쓰촨 상인 → 남송 임안', icon: '🏮'}, {key: 'rush', name: '대목 밤', desc: '끝없이 몰려오는 손님 · 셋이 화내면 끝', icon: '🥟'}],
+  howto: ['아래 메뉴를 누르면 <b>화덕</b>에서 음식을 만들어요(화덕 2개). 다 된 음식은 판대에 올라와요.', '손님 머리 위 주문을 보고 <b>손님을 누르면</b> 판대의 음식을 내요. 기다리게 하면 화가 나서 가요.', '2밤: 철전 꾸러미는 <b>누르고 있어야</b> 셈이 끝나요. 교자는 바로 받아요.', '3밤: 회자 값이 떨어져요 — <b>값 올리기 · 내리기</b>로 값표를 맞춰요. 밤마다 목표 돈(동전 문)을 벌어요.'],
+  recap: '<b>송</b>(960~1279): 조광윤이 절도사의 힘을 줄이고 과거 출신 문신(사대부) 중심으로 나라를 다스렸다(문치주의). 군사력이 약해 거란 · 서하에 비단 · 은을 보냈다.<br><b>경제</b>: 참파 볍씨로 강남 쌀 생산이 크게 늘어 상업 · 도시가 커졌다. 당의 방시제가 풀려 밤에도 장사를 했고, 대운하로 물자가 모였다. 쓰촨의 교자(1024 무렵 나라가 발행)는 세계 최초의 지폐로 꼽히고, 남송은 회자를 찍었지만 너무 많이 찍어 물가가 올랐다.<br><b>기술 · 바다</b>: 나침반이 항해에 쓰이고 화약 무기 · 활자(필승)가 나왔다. 시박사를 두어 바닷길 무역을 관리했고, 아랍 · 페르시아 상인이 취안저우에 모여 살았다. 금이 카이펑을 차지하자(1127) 남송은 임안으로 옮겼다.',
+  startLabel: '화덕에 불 지피기'
+});
+/* ---------- 상태 ---------- */
+let G = null, cid = 0;
+const ui = app.el('div', {class: 'ys-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'ys-hud'}); ui.appendChild(hud);
+const menu = app.el('div', {class: 'ys-menu'}); ui.appendChild(menu);
+const say = app.el('div', {class: 'ys-say'}); ui.appendChild(say);
+const ev = app.el('div', {class: 'ys-ev', hidden: ''}); ui.appendChild(ev);
+[ev, menu].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+let sayT = 0; function tell(m, k){ say.innerHTML = m; say.className = 'ys-say on ' + (k || ''); sayT = 3.4; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 140}, o))); pimgC.set(key, im); } return im; }
+function newGame(mode){ G = {mode, n: 0, up: {stove: 0, lamp: 0, help: 0}, total: 0, log: [], over: false, pause: true, served: 0, angry: 0}; if (mode === 'rush') startNight(0, true); else startNight(0); }
+function startNight(i, rush){ const N = rush ? Object.assign({}, NIGHTS[0], {n: '대목 밤 · 정월 대보름', T: 1e9, goal: 0, riceAt: 0, pay: 'mix', who: ['sadaebu', 'boat', 'arab', 'shu', 'girl']}) : NIGHTS[i]; G.n = i; G.N = N;
+  Object.assign(G, {t: 0, money: 0, cust: [], stoves: [], tray: [], next: 1, rice: !N.riceAt, price: 1, val: 1, fx: [], counting: null, nightAngry: 0, nightServed: 0});
+  buildSide(); renderMenu(); card(rush ? '대목 밤' : `${N.n} — ${N.card[0]}`, rush ? '<p>정월 대보름, 등롱 구경 나온 사람으로 거리가 가득! 손님이 끝없이 몰려와요 — 화가 나서 간 손님이 셋이면 끝.</p>' : N.card[1], ME); }
+function card(t, html, look, next, ups){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${ups ? `<div class="ups">${ups.map((u, k) => `<button type="button" class="ys-up" data-k="${k}"><b>${u.n}</b><small>${u.d}</small></button>`).join('')}</div>` : ''}</div>${ups ? '' : '<button type="button" class="ok" id="ysOk">계속</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (ups) ev.querySelectorAll('.ys-up').forEach(b => b.onclick = () => { G.up[ups[+b.dataset.k].k]++; go(); }); else { const ok = ev.querySelector('#ysOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* ---------- 요리 · 손님 ---------- */
+const nStove = () => 2 + G.up.stove, MAXC = 4;
+function cook(k){ if (!G || G.pause || G.over) return; if (k === 'rice' && !G.rice) { tell('아직 쌀이 없어요 — 강남의 쌀배를 기다려요', 'bad'); return; } if (G.stoves.length >= nStove()) { tell('화덕이 다 찼어요', 'bad'); return; } if (G.tray.length + G.stoves.length >= 6) { tell('판대가 가득해요 — 먼저 손님께 내요', 'bad'); return; }
+  G.stoves.push({k, p: 0}); app.sfx.pop(); renderMenu(); }
+function spawn(){ const N = G.N, w = N.who[Math.floor(Math.random() * N.who.length)], L = LOOKS[w], n = 1 + (Math.random() < .55 ? 1 : 0) + (Math.random() < .15 ? 1 : 0), order = [];
+  for (let i = 0; i < n; i++) { let it = L.want[Math.floor(Math.random() * L.want.length)]; if (it === 'rice' && !G.rice) it = 'noodle'; order.push(it); }
+  const free = [0, 1, 2, 3].filter(s => !G.cust.some(c => c.s === s)); if (!free.length) return; const pay = N.pay === 'mix' ? (w === 'shu' || Math.random() < .3 ? 'iron' : Math.random() < .5 ? 'paper' : 'coin') : N.pay === 'paper' ? 'paper' : 'coin';
+  G.cust.push({id: ++cid, w, s: free[Math.floor(Math.random() * free.length)], order, pat: 1, pay, in: 0, img: pimg(w, L.look)}); }
+const fair = () => 1 / G.val;
+function serve(c){ if (!G || G.pause) return; if (c.done) return; const need = {}; c.order.forEach(k => need[k] = (need[k] || 0) + 1); const have = {}; G.tray.forEach(k => have[k] = (have[k] || 0) + 1);
+  if (!Object.keys(need).every(k => (have[k] || 0) >= need[k])) { tell(`${LOOKS[c.w].n}: ${c.order.map(k => ITEM[k].n).join(' · ')} — 판대에 아직 없어요`, 'bad'); app.sfx.bad(); return; }
+  c.order.forEach(k => G.tray.splice(G.tray.indexOf(k), 1)); const base = c.order.reduce((a, k) => a + ITEM[k].p, 0);
+  if (G.N.infl && G.price * G.val > 1.3) { c.done = 'leave'; c.angry = 1; G.nightAngry++; G.angry++; tell(`${LOOKS[c.w].n}: “회자 값에 비해 너무 비싸요!” — 값을 내려요`, 'bad'); app.sfx.bad(); return; }
+  if (c.pay === 'iron') { c.done = 'iron'; c.cnt = 0; c.amt = base; tell('철전 꾸러미 — <b>누르고 있어야</b> 셈이 끝나요'); renderMenu(); return; }
+  const real = Math.round(base * (G.N.infl ? G.price * G.val : 1)); pay(c, real, c.pay === 'paper' ? (G.N.infl ? `회자 ${Math.round(base * G.price)}문` : '교자') : '동전'); }
+function pay(c, real, how){ G.money += real; G.total += real; G.served++; G.nightServed++; c.done = 'paid'; c.out = 0; G.fx.push({s: c.s, txt: `+${real}문 · ${how}`, t: 0, life: 1.3}); app.sfx.ok(); renderMenu(); }
+/* ---------- 흐름 ---------- */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'ys-say'; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); if (G.pause) return; G.t += dt; const N = G.N;
+  if (N.riceAt && !G.rice && G.t >= N.riceAt) { G.rice = true; tell('대운하로 <b>강남의 쌀배</b>가 닿았다 — 이제 쌀떡을 팔 수 있어요(참파 볍씨로 늘어난 쌀)', 'good'); renderMenu(); }
+  if (N.infl) { G.val = Math.max(.45, 1 - G.t / N.T * .58); }
+  G.stoves.forEach(s => s.p += dt / ITEM[s.k].t); const ready = G.stoves.filter(s => s.p >= 1); if (ready.length) { ready.forEach(s => G.tray.push(s.k)); G.stoves = G.stoves.filter(s => s.p < 1); app.sfx.tick(); renderMenu(); }
+  const gap = (G.mode === 'rush' ? Math.max(1.6, N.gap - G.t / 45) : N.gap) * (1 - .18 * G.up.lamp); if ((G.next -= dt) <= 0 && G.t < N.T - 6) { G.next = gap * (.7 + Math.random() * .6); if (G.cust.filter(c => !c.done).length < MAXC) spawn(); }
+  G.cust.forEach(c => { c.in = Math.min(1, c.in + dt * 3); if (!c.done) { const pr = N.infl && G.price * G.val > 1.15 ? 1.8 : 1; c.pat -= dt / (17 * (1 + .3 * G.up.help)) * pr; if (c.pat <= 0) { c.done = 'leave'; c.angry = 1; G.nightAngry++; G.angry++; app.sfx.bad(); tell(`${LOOKS[c.w].n}이(가) 기다리다 돌아갔어요`, 'bad'); } }
+    else if (c.done === 'iron') { if (holding === c) { c.cnt += dt / 1.4; if (c.cnt >= 1) { holding = null; pay(c, c.amt, '철전'); } } }
+    else c.out = (c.out || 0) + dt; });
+  G.cust = G.cust.filter(c => !(c.done && c.done !== 'iron' && (c.out || 0) > .6));
+  if (G.mode === 'rush') { if (G.angry >= 3) return endNight(); } else if (G.t >= N.T && !G.cust.some(c => !c.done || c.done === 'iron')) endNight(); else if (G.t >= N.T + 8) endNight();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderMenu(); } };
+function endNight(){ G.pause = true; const N = G.N;
+  if (G.mode === 'rush') { G.over = true; const n = G.served, stars = n >= 40 ? 3 : n >= 24 ? 2 : n >= 10 ? 1 : 0, prev = app.store.get('m1-yeshi:best-rush', 0); if (n > prev) app.store.set('m1-yeshi:best-rush', n);
+    return app.finish({stars, best: `대목 ${n}명`, bestValue: n, title: stars >= 3 ? '카이펑 제일 국숫집' : stars >= 2 ? '줄 서는 노점' : '등롱이 꺼졌다', summary: `${Math.round(G.t)}초 동안 손님 ${n}명 · ${G.total}문(최고 ${Math.max(prev, n)}명).<br>송에서는 밤에도 장사했고, 무거운 철전 대신 교자 같은 종이 돈이 쓰였어요.`}); }
+  const win = G.money >= N.goal; G.log.push({n: N.n, money: G.money, win, angry: G.nightAngry});
+  if (win) { app.sfx.win(); app.confetti(40); if (G.n < 2) return card(`${N.n} — ${G.money}문을 벌었다`, `<p>목표 ${N.goal}문 · 모신 손님 ${G.nightServed} · 화가 난 손님 ${G.nightAngry}</p><p>번 돈으로 노점을 늘려요 — 하나를 고르세요.</p>`, ME, () => startNight(G.n + 1), UPS); }
+  else if (!G.retry) { G.retry = 1; return card(`${N.n} — 장사가 덜 되었다`, `<p>${G.money}문 / 목표 ${N.goal}문 · 화가 난 손님 ${G.nightAngry}.${N.infl ? ' 회자 값이 떨어질수록 값표를 올려야 해요(너무 높으면 손님이 돌아서요).' : ''}</p><p>한 번 더 해 볼 수 있어요.</p>`, ME, () => startNight(G.n)); }
+  finish(); }
+function finish(){ G.over = true; const won = G.log.filter(l => l.win).length, stars = won >= 3 && !G.retry ? 3 : won >= 3 ? 2 : won ? 1 : 0, prev = app.store.get('m1-yeshi:best-story', 0); if (G.total > prev) app.store.set('m1-yeshi:best-story', G.total);
+  setTimeout(() => app.finish({stars, best: `세 밤 ${G.total}문`, bestValue: G.total, title: won >= 3 ? '카이펑에서 임안까지, 노점 대박' : won ? '밤 장사를 해 냈다' : '노점을 접었다', summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.win ? '✔' : '✘'} ${l.money}문`).join(' · ')} · 모신 손님 ${G.served} · 화가 난 손님 ${G.angry}<br>강남의 쌀 → 상업 · 도시 → 밤 시장 → 종이 돈(교자 · 회자). 돈을 너무 많이 찍으면 값이 떨어져 물가가 올라요.`}), 500); }
+/* ---------- 화면 글 ---------- */
+function renderMenu(){ if (!G) return; const N = G.N;
+  menu.innerHTML = Object.entries(ITEM).map(([k, it]) => `<button type="button" data-k="${k}" ${k === 'rice' && !G.rice ? 'disabled' : ''}>${it.n}<small>${it.p}문 · ${it.t}초</small></button>`).join('') + (N.infl ? `<button type="button" class="price" data-p="-1">값 내리기<small>×${G.price.toFixed(1)}</small></button><button type="button" class="price" data-p="1">값 올리기<small>회자 1장 = ${Math.round(G.val * 100)}%</small></button>` : '');
+  menu.querySelectorAll('[data-k]').forEach(b => b.onclick = () => cook(b.dataset.k)); menu.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { G.price = D.clamp(G.price + .2 * +b.dataset.p, 1, 3); app.sfx.click(); renderMenu(); });
+  hud.innerHTML = `<span><b>${N.n}</b> ${N.y}</span><span>번 돈 <b>${G.money}</b>${N.goal ? ` / ${N.goal}문` : '문'}</span><span>${G.mode === 'rush' ? `화난 손님 ${G.angry}/3` : `${['1경', '2경', '3경'][Math.min(2, Math.floor(G.t / N.T * 3))]} · 남은 때 ${Math.max(0, Math.ceil(N.T - G.t))}초`}</span>${N.infl ? `<span>회자 1장 값 <b>${Math.round(G.val * 100)}%</b> · 알맞은 값 ×${fair().toFixed(1)}</span>` : ''}`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>밤 시장</b>: 당의 방시제가 풀려 송은 밤에도 장사했다.</li><li><b>강남 쌀</b>: 참파 볍씨 → 쌀이 늘어 대운하로 수도에.</li><li><b>교자</b>: 쓰촨의 무거운 철전 대신 종이 영수증 → 1024년 무렵 나라가 발행.</li><li><b>회자</b>: 남송이 너무 많이 찍어 값이 떨어지고 물가가 올랐다.</li><li>손님: 사대부(차) · 대운하 뱃사공(국수) · 취안저우의 아랍 상인.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">음식 값 · 회자 값이 떨어지는 빠르기는 게임용이에요. 교자는 처음 쓰촨에서 쓰였고, 카이펑 야시장에서 얼마나 쓰였는지는 단순하게 그렸어요. 청명상하도 풍의 배경은 새로 그린 그림이에요.</p>'); }
+/* ---------- 배치 · 그리기 ---------- */
+let LY = null;
+function layout(w, h){ const por = h > w * 1.05, menuH = por ? 128 : 84, counterY = h - menuH - (por ? 120 : 110); LY = {por, counterY, menuH, slotX: i => w * (por ? [.14, .38, .62, .86] : [.2, .4, .6, .8])[i], custY: counterY - 6, fig: por ? 96 : 130}; }
+function street(g, w, h, t){ const sky = g.createLinearGradient(0, 0, 0, LY.counterY); sky.addColorStop(0, '#141a3a'); sky.addColorStop(1, '#3a2a4a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f6eac0'; g.beginPath(); g.arc(w * .82, 70, 26, 0, 7); g.fill(); D.glow(g, w * .82, 70, 90, '246,234,192', .25);
+  /* 무지개다리(홍교) */ const by = LY.counterY * .52; g.strokeStyle = '#6a4a2a'; g.lineWidth = 16; g.beginPath(); g.arc(w * .5, by + w * .55, w * .62, Math.PI * 1.32, Math.PI * 1.68); g.stroke(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 3; for (let k = 0; k < 18; k++) { const a = Math.PI * 1.32 + k / 17 * Math.PI * .36; g.beginPath(); g.moveTo(w * .5 + Math.cos(a) * w * .62, by + w * .55 + Math.sin(a) * w * .62); g.lineTo(w * .5 + Math.cos(a) * w * .62, by + w * .55 + Math.sin(a) * w * .62 - 14); g.stroke(); }
+  /* 가게 줄 */ for (let k = 0; k < Math.ceil(w / 150) + 1; k++) { const x = k * 150 - 20, top = LY.counterY * .42 + (k % 2) * 16, hh = LY.counterY - top; g.fillStyle = k % 2 ? '#4a3020' : '#3a2618'; g.fillRect(x, top, 140, hh); g.fillStyle = '#2a2a32'; g.beginPath(); g.moveTo(x - 12, top + 4); g.quadraticCurveTo(x + 70, top - 26, x + 152, top + 4); g.lineTo(x + 140, top + 14); g.lineTo(x, top + 14); g.fill();
+    g.fillStyle = 'rgba(255,200,100,.55)'; g.fillRect(x + 20, top + 30, 40, 36); g.fillRect(x + 80, top + 30, 40, 36); g.fillStyle = '#e8dcc0'; g.fillRect(x + 56, top + 18, 28, 12);
+    const lx = x + 10, ly = top + 22 + Math.sin(t * 2 + k) * 2; g.strokeStyle = '#2a1a10'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx, top + 12); g.lineTo(lx, ly - 10); g.stroke(); g.fillStyle = '#e04a32'; g.beginPath(); g.ellipse(lx, ly, 9, 12, 0, 0, 7); g.fill(); D.glow(g, lx, ly, 28, '255,120,60', .35); }
+  /* 지나가는 사람 그림자 */ for (let k = 0; k < 6; k++) { const x = ((k * 230 + t * (k % 2 ? 30 : -24)) % (w + 100) + w + 100) % (w + 100) - 50, y = LY.counterY - 10; g.fillStyle = 'rgba(10,8,16,.55)'; g.beginPath(); g.arc(x, y - 60, 10, 0, 7); g.fill(); g.fillRect(x - 9, y - 50, 18, 46); } }
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000; street(g, w, h, t);
+  /* 손님 */ G.cust.forEach(c => { const x = LY.slotX(c.s), fh = LY.fig, fw = fh * 200 / 262, y = LY.custY - fh * (c.done && c.done !== 'iron' ? 1 - Math.min(1, (c.out || 0) / .6) * .2 : 1) + (1 - c.in) * 40; g.globalAlpha = c.done === 'leave' || c.done === 'paid' ? Math.max(0, 1 - (c.out || 0) / .6) : c.in; g.drawImage(c.img, x - fw / 2, y, fw, fh);
+    if (!c.done) { const bw = Math.max(86, c.order.length * 46 + 16), bx = x - bw / 2, byy = y - 56; g.fillStyle = 'rgba(246,234,208,.97)'; D.rr(g, bx, byy, bw, 48, 10); g.fill(); g.strokeStyle = '#1a1426'; g.lineWidth = 2; g.stroke();
+      c.order.forEach((k, i) => dish(g, k, bx + 30 + i * 46, byy + 22, 15)); g.fillStyle = c.pat > .5 ? '#7ab890' : c.pat > .25 ? '#f0b848' : '#e04a32'; g.fillRect(bx + 6, byy + 42, (bw - 12) * c.pat, 4);
+      D.text(g, LOOKS[c.w].n, x, y + fh + 12, {size: 11.5, weight: 700, color: '#f6ead0', stroke: '#1a1426', strokeW: 3}); if (c.pay !== 'coin') D.text(g, c.pay === 'iron' ? '철전' : G.N.infl ? '회자' : '교자', x + fw / 2, y + 8, {size: 12, weight: 900, color: c.pay === 'iron' ? '#c8c8d0' : '#ffe08a', stroke: '#1a1426', strokeW: 3}); }
+    else if (c.done === 'iron') { const cx = x, cy = LY.counterY + 30; for (let k = 0; k < 5; k++) { g.fillStyle = '#5a5a62'; g.beginPath(); g.ellipse(cx - 30 + k * 15, cy - (k % 2) * 6, 10, 5, 0, 0, 7); g.fill(); g.strokeStyle = '#2a2a2e'; g.stroke(); } g.strokeStyle = '#1a1426'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy - 30, 18, 0, 7); g.stroke(); g.strokeStyle = '#ffe08a'; g.beginPath(); g.arc(cx, cy - 30, 18, -Math.PI / 2, -Math.PI / 2 + c.cnt * Math.PI * 2); g.stroke(); D.text(g, '누르고 세기', cx, cy - 58, {size: 12, weight: 900, color: '#ffe08a', stroke: '#1a1426', strokeW: 3}); }
+    g.globalAlpha = 1; });
+  /* 판대 · 화덕 */ const cy = LY.counterY; const cg = g.createLinearGradient(0, cy, 0, h); cg.addColorStop(0, '#8a5a2a'); cg.addColorStop(1, '#4a2a14'); g.fillStyle = cg; g.fillRect(0, cy, w, h - cy); g.fillStyle = '#a8703a'; g.fillRect(0, cy, w, 10); g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 0; x < w; x += 90) g.fillRect(x, cy + 10, 2, h);
+  const sx0 = LY.por ? 16 : 40, sw = LY.por ? 64 : 84; for (let i = 0; i < nStove(); i++) { const x = sx0 + i * (sw + 10), y = cy + 22; g.fillStyle = '#3a3a3a'; D.rr(g, x, y, sw, 56, 8); g.fill(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.ellipse(x + sw / 2, y + 16, sw * .38, 10, 0, 0, 7); g.fill(); const s = G.stoves[i];
+    if (s) { D.glow(g, x + sw / 2, y + 40, 40, '255,140,60', .5 + .2 * Math.sin(t * 10)); dish(g, s.k, x + sw / 2, y + 14, 12); g.fillStyle = '#ffe08a'; g.fillRect(x + 6, y + 48, (sw - 12) * Math.min(1, s.p), 4); for (let q = 0; q < 3; q++) { const ph = (t * .8 + q / 3) % 1; g.fillStyle = `rgba(255,255,255,${.4 * (1 - ph)})`; g.beginPath(); g.arc(x + sw / 2 + Math.sin(ph * 6 + q) * 6, y - ph * 30, 5 + ph * 6, 0, 7); g.fill(); } } }
+  const tx0 = sx0 + nStove() * (sw + 10) + 14; D.text(g, '판대', tx0, cy + 22, {size: 12, weight: 700, color: '#f6ead0', align: 'left'}); G.tray.forEach((k, i) => dish(g, k, tx0 + 20 + i * 40, cy + 52, 15));
+  for (const f of G.fx) { const a = 1 - f.t / f.life; g.globalAlpha = a; D.text(g, f.txt, LY.slotX(f.s), LY.custY - LY.fig - 70 - f.t * 30, {size: 17, weight: 900, color: '#ffe08a', stroke: '#1a1426', strokeW: 4}); g.globalAlpha = 1; } };
+function dish(g, k, x, y, r){ g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + r * .7, r * 1.1, r * .35, 0, 0, 7); g.fill();
+  if (k === 'tea') { g.fillStyle = '#2a2a2a'; g.beginPath(); g.moveTo(x - r * .8, y - r * .3); g.lineTo(x + r * .8, y - r * .3); g.lineTo(x + r * .45, y + r * .6); g.lineTo(x - r * .45, y + r * .6); g.closePath(); g.fill(); g.fillStyle = '#b8d080'; g.beginPath(); g.ellipse(x, y - r * .3, r * .78, r * .22, 0, 0, 7); g.fill(); return; }   /* 흑유 찻잔(건잔)에 말차 거품 */
+  g.fillStyle = k === 'man' ? '#b08a5a' : '#f0eadc'; g.beginPath(); g.moveTo(x - r, y - r * .2); g.quadraticCurveTo(x, y + r * 1.1, x + r, y - r * .2); g.closePath(); g.fill(); g.strokeStyle = '#2a4a8a'; g.lineWidth = 1.5; g.stroke();
+  if (k === 'noodle') { g.strokeStyle = '#f0d890'; g.lineWidth = 2; for (let q = -2; q <= 2; q++) { g.beginPath(); g.moveTo(x + q * r * .25, y - r * .25); g.quadraticCurveTo(x + q * r * .3 + 3, y - r * .6, x + q * r * .2, y - r * .9); g.stroke(); } g.fillStyle = '#5a9a4a'; g.fillRect(x - 3, y - r * .4, 6, 3); }
+  if (k === 'man') [[-.4, -.4], [.4, -.4], [0, -.75]].forEach(([dx, dy]) => { g.fillStyle = '#f8f4ea'; g.beginPath(); g.arc(x + dx * r, y + dy * r, r * .38, 0, 7); g.fill(); g.strokeStyle = '#c8b8a0'; g.lineWidth = 1; g.stroke(); });
+  if (k === 'rice') { g.fillStyle = '#fff'; [[-.35, -.35], [.35, -.35], [0, -.65]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx * r, y + dy * r, r * .32, 0, 7); g.fill(); }); g.fillStyle = '#e07a8a'; g.beginPath(); g.arc(x, y - r * .65, r * .1, 0, 7); g.fill(); } }
+/* ---------- 누르기 ---------- */
+let holding = null;
+function custAt(x, y){ return G.cust.find(c => Math.abs(x - LY.slotX(c.s)) < LY.fig * .45 && ((y > LY.custY - LY.fig - 60 && y < LY.custY + 20) || (c.done === 'iron' && y > LY.counterY && y < LY.counterY + 70))); }
+app.pointer({down(x, y){ if (!G || G.pause || !LY) return; const c = custAt(x, y); if (!c) return; if (c.done === 'iron') { holding = c; return; } serve(c); }, up(){ holding = null; }});
+addEventListener('keydown', e => { if (!G || G.pause) return; const k = {'1': 'noodle', '2': 'man', '3': 'tea', '4': 'rice'}[e.key]; if (k) cook(k); });
+app.onStart = o => newGame(o.mode || 'story');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('story'); ev.hidden = true; G.pause = false; app._ag = 1; G.rice = true; }
+  app.step(1 / 60); G.cust.forEach(c => { if (!c.done) { c.order.forEach(k => { if (!G.tray.includes(k) && G.stoves.length < 2) cook(k); }); serve(c); } else if (c.done === 'iron') { c.done = 'paid'; c.out = 0; } }); app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+let DM = null;
+const mBtn = k => `.ys-menu [data-k="${k}"]`;
+const cXY = () => [LY.slotX(DM.s), LY.custY - LY.fig / 2];
+app.onDemo = on => { if (on) { app._ag = 0; newGame('story'); ev.hidden = true; G.pause = false; G.next = 99; G.cust = []; DM = {id: ++cid, w: 'boat', s: 1, order: ['noodle', 'tea'], pat: 1, pay: 'coin', in: 1, img: pimg('boat', LOOKS.boat.look)}; G.cust.push(DM); } };
+app.demo = [
+  {say: '대운하 뱃사공이 왔어요. 머리 위 주문: <b>국수 · 차</b>. 고리는 참을성이에요.', do: () => { DM.pat = 1; }, wait: 2400},
+  {say: '메뉴 <b>국수</b>를 누르면 화덕에서 만들어요.', click: mBtn('noodle'), wait: 500},
+  {say: '<b>차</b>도 — 화덕은 둘이에요. 다 되면 판대에 올라와요.', click: mBtn('tea'), until: () => G.tray.length >= 2, wait: 400},
+  {say: '이제 <b>손님을 눌러</b> 내요 — 동전을 받아요!', do: () => { DM.pat = 1; }, tap: cXY, wait: 1600},
+  {say: '2밤엔 쓰촨 상인의 <b>철전</b>(누르고 세기)과 <b>교자</b>, 3밤엔 값이 떨어지는 <b>회자</b> — 값표를 올려요!', wait: 3000}];
+window.__ys = {get G(){ return G; }, cook, serve, ITEM, setHold: c => { holding = c; }, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#ysOk') || document.querySelector('.ys-up'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>항상성 저글링 · 멀티태스킹</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.hq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:8px;justify-content:center;padding:0 8px}
+.hq button{font-family:inherit;font-weight:900;font-size:14px;min-height:58px;padding:3px 8px;border-radius:14px;border:3px solid #1a1a2a;color:#1a1a2a;box-shadow:0 3px 0 #1a1a2a;cursor:pointer;line-height:1.15}
+.hq button small{display:block;font-size:10.5px;font-weight:700;opacity:.8}
+.hq .ins{background:#bfe8ff}.hq .glu{background:#ffd8a0}.hq .cool{background:#c8f0e8}.hq .warm{background:#ffc0b0}
+.hq button:disabled{opacity:.35}
+.hq button:active{transform:translateY(3px);box-shadow:0 0 0 #1a1a2a}
+.hq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.hq[hidden]{display:none!important}
+@media (max-width:560px){.hq{grid-template-columns:repeat(2,minmax(0,1fr))}.hq button{font-size:12.5px;min-height:50px}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과19-05] 호르몬과 항상성(혈당량 조절, 체온 조절) — 5차시(슬라이드 5차시: 이자에서 인슐린·글루카곤. 혈당량이 높으면 인슐린 → 간에서 포도당을 글리코젠으로 저장, 낮으면 글루카곤 → 글리코젠을 포도당으로 분해. 체온 조절 중추는 간뇌 — 더울 때 피부 근처 혈관 확장·땀 증가, 추울 때 혈관 수축·땀 감소·근육 떨림·티록신 분비 증가로 물질대사 증가. 식사 후 정상인의 혈당 예시 90 → 150 → 90 mg/dL).
+     항상성 저글링(2026-11-05): 멀티태스킹 저글링 — 아이들이 즐기는 '여러 접시를 동시에 돌리는' 게임에서 원리만 얻음. 규칙 = 항상성 조절.
+     - 하루 동안 식사·운동·추운 바깥·더운 날이 찾아온다. 혈당량과 체온이 정상 범위를 벗어나지 않게 알맞은 조절 단추를 누른다. 글루카곤은 간에 저장된 글리코젠이 있어야 혈당을 높일 수 있다.
+     - 실제로는 간뇌와 이자가 저절로 조절한다(플레이어가 대신 맡는 놀이).
+     모형 한계: 정상 범위(혈당 약 70~140 mg/dL, 체온 약 36.5~37.5 ℃)와 변화 빠르기는 놀이용 값이고, 하루를 1분 남짓으로 줄였다. 실제로는 여러 호르몬과 신경이 함께 작용한다. -->
+<script>
+const DAYS = [{n: '1일차 · 혈당량 지키기', g: true, t: false, sec: 70}, {n: '2일차 · 체온 지키기', g: false, t: true, sec: 60}, {n: '3일차 · 둘 다 동시에!', g: true, t: true, sec: 80}];
+const EV = {meal: ['🍚', '식사', '혈당량이 올라가요'], snack: ['🍰', '간식', '혈당량이 올라가요'], run: ['🏃', '운동', '포도당을 많이 써서 혈당 ↓ · 열 발생 체온 ↑'], fast: ['😴', '오래 굶음', '혈당량이 서서히 내려가요'], cold: ['❄', '추운 바깥', '열을 빼앗겨 체온 ↓'], hot: ['☀', '더운 날', '체온 ↑']};
+const app = AppKit({
+  id: 'juggle', title: '항상성 저글링', unit: '중3 · 05 자극과 반응 · 5차시', back: '../../index.html#g3', sim: 'sim.html#homeo', theme: 'chalk', immersive: true,
+  intro: {person: {outfit: 'lab', shirt: '#ffe0a0', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'curly', eyes: 'glasses', face: 'happy', prop: 'tablet'}, symbols: ['🩸', '🌡', '💉', '🍚', '❄', '☀'],
+    say: ['항상성 연구원 지오예요!\n몸은 늘 일정한 상태를 지키려 해요.', '밥을 먹으면 혈당 ↑, 추우면 체온 ↓ —\n알맞은 조절 단추로 되돌려요.', '실제론 간뇌와 이자가 저절로!\n오늘은 여러분이 대신 해 봐요.']},
+  modes: [{key: 'std', icon: '🩸', name: '사흘', desc: '혈당 → 체온 → 동시에'}, {key: 'pro', icon: '⚡', name: '바쁜 하루', desc: '일이 더 자주 생겨요'}],
+  lead: '하루 동안 <b>식사·운동·추운 바깥·더운 날</b>이 찾아와요. 혈당량과 체온 계기가 <b>정상 범위(초록)</b>를 벗어나지 않게 아래 단추를 눌러요. <b>글루카곤</b>은 간에 저장된 <b>글리코젠</b>이 있어야 효과가 있어요 — 인슐린으로 저장해 두세요!',
+  howto: ['💉 인슐린: 혈당 ↓(포도당 → 글리코젠 저장) · 🍯 글루카곤: 혈당 ↑(글리코젠 → 포도당).', '🌊 혈관 확장·땀: 체온 ↓ · 🔥 혈관 수축·떨림·티록신: 체온 ↑.', '너무 많이 누르면 반대쪽으로 넘어가요. 계기를 보며 조금씩!'],
+  recap: '<b>항상성</b>은 몸 안팎의 환경이 변해도 몸의 상태를 일정하게 유지하는 성질이에요. <b>혈당량</b>: 높으면 이자에서 <b>인슐린</b>이 분비되어 간에서 포도당을 글리코젠으로 저장하고, 낮으면 <b>글루카곤</b>이 분비되어 글리코젠을 포도당으로 분해해요(서로 반대 작용). <b>체온</b>(조절 중추: 간뇌): 더우면 피부 근처 혈관 확장·땀 증가로 열 방출 ↑, 추우면 혈관 수축·땀 감소로 열 방출 ↓, 근육 떨림·티록신 분비 증가로 물질대사 ↑(열 발생).',
+  startLabel: '하루 시작', options: []
+});
+const {S, sfx, toast} = app;
+const JO = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => JO[f] = Person.img(Person.svg({outfit: 'lab', shirt: '#ffe0a0', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'curly', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 160})));
+const BODY = {}; ['smile', 'worry', 'wow'].forEach(f => BODY[f] = Person.img(Person.svg({outfit: 'tee', color: '#3a8ad8', shirt: '#fff', skin: '#f2c49b', hair: '#3a2210', hairStyle: 'short', face: f, size: 220})));
+let phase = 'idle', di = 0, pro = false, G = 90, T = 37, gly = 4, act = [], evT = 0, tt = 0, inG = 0, inT = 0, tot = 0, pulses = [], parts = [], score = 0, auto = false, aw = 0, say = null, face = 'happy', t = 0, cur = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const hq = app.el('div', {class: 'hq', hidden: ''}); hq.innerHTML = '<button type="button" class="ins" data-a="ins">💉 인슐린<small>혈당 ↓ · 글리코젠 저장</small></button><button type="button" class="glu" data-a="glu">🍯 글루카곤<small>혈당 ↑ · 글리코젠 분해</small></button><button type="button" class="cool" data-a="cool">🌊 혈관 확장·땀<small>열 방출 ↑ → 체온 ↓</small></button><button type="button" class="warm" data-a="warm">🔥 수축·떨림·티록신<small>열 방출 ↓ · 열 발생 ↑</small></button>'; app.stage.appendChild(hq); hq.addEventListener('pointerdown', e => e.stopPropagation());
+hq.querySelectorAll('button').forEach(b => b.onclick = () => press(b.dataset.a));
+addEventListener('keydown', e => { const a = {Digit1: 'ins', Digit2: 'glu', Digit3: 'cool', Digit4: 'warm'}[e.code]; if (a && phase === 'play') press(a); });
+function press(a){ if (phase !== 'play') return; const D = DAYS[di]; if ((a === 'ins' || a === 'glu') && !D.g) return; if ((a === 'cool' || a === 'warm') && !D.t) return;
+  if (a === 'glu' && gly <= 0) { sfx.bad(); talk('간에 저장된 글리코젠이 없어요! 혈당이 높을 때 인슐린으로 저장해 둬야 해요.', 'worry', 3); return; }
+  pulses.push({a, left: 1.6}); sfx.click(); if (a === 'ins') gly = Math.min(8, gly + 1); if (a === 'glu') gly = Math.max(0, gly - 1); for (let i = 0; i < 6; i++) parts.push({a, k: Math.random() * .2 - i * .04, life: 1.2}); }
+function day(){ const D = DAYS[di]; phase = 'play'; G = 90; T = 37; gly = 4; act = []; evT = 2; tt = 0; inG = 0; inT = 0; tot = 0; pulses = []; app.setLevel(di, DAYS.length); hq.hidden = false; hq.querySelectorAll('button').forEach(b => b.disabled = (b.dataset.a === 'ins' || b.dataset.a === 'glu') ? !D.g : !D.t); talk(`${D.n} — ${D.g && D.t ? '두 계기를 함께 봐요!' : D.g ? '혈당량 계기를 초록 범위로!' : '체온 계기를 초록 범위로!'}`, 'focus', 3.2); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; di = 0; score = 0; app.panel('혈당량', '<p>높으면 인슐린(이자) → 간에 글리코젠 저장<br>낮으면 글루카곤(이자) → 글리코젠 분해</p>'); app.panel('체온 (중추: 간뇌)', '<p>더울 때: 혈관 확장·땀 ↑<br>추울 때: 혈관 수축·떨림·티록신 ↑</p>'); day(); };
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } parts.forEach(p => { p.k += dt * .9; p.life -= dt; }); parts = parts.filter(p => p.life > 0 && p.k < 1); if (phase !== 'play') return; const D = DAYS[di]; tt += dt;
+  /* 일이 생김 */ if ((evT -= dt) <= 0) { const opts = []; if (D.g) opts.push('meal', 'meal', 'snack', 'fast', 'run'); if (D.t) opts.push('cold', 'hot', 'run'); const k = pick(opts); act.push({k, left: k === 'meal' ? 12 : k === 'fast' ? 14 : 10}); cur = k; talk(`${EV[k][0]} ${EV[k][1]}! ${EV[k][2]}.`, 'focus', 2.6); evT = (pro ? 5 : 7) + Math.random() * 3; }
+  act.forEach(a => a.left -= dt); act = act.filter(a => a.left > 0);
+  let dG = 0, dT = 0; act.forEach(a => { if (a.k === 'meal' && D.g) dG += 7; if (a.k === 'snack' && D.g) dG += 5; if (a.k === 'fast' && D.g) dG -= 2.6; if (a.k === 'run') { if (D.g) dG -= 4; if (D.t) dT += .05; } if (a.k === 'cold' && D.t) dT -= .07; if (a.k === 'hot' && D.t) dT += .06; });
+  pulses.forEach(p => { p.left -= dt; if (p.a === 'ins') dG -= 14; if (p.a === 'glu') dG += 14; if (p.a === 'cool') dT -= .14; if (p.a === 'warm') dT += .14; });   /* 한 번 누르면 1.6초 동안 작용: 혈당 약 22 mg/dL, 체온 약 0.2 ℃ */ pulses = pulses.filter(p => p.left > 0);
+  G = Math.max(30, Math.min(260, G + dG * dt)); T = Math.max(34.5, Math.min(39.5, T + dT * dt));
+  tot += dt; const okG = !D.g || (G >= 70 && G <= 140), okT = !D.t || (T >= 36.5 && T <= 37.5); if (okG) inG += dt; if (okT) inT += dt; if (okG && okT && Math.floor(tt * 2) !== Math.floor((tt - dt) * 2)) { score += 5; app.addScore(5); }
+  if (auto && (aw += dt) > .5) { aw = 0; const pend = a => pulses.filter(p => p.a === a).length; if (D.g) { const proj = G + act.reduce((s, a) => s + (a.k === 'meal' ? 7 : a.k === 'snack' ? 5 : a.k === 'fast' ? -2.6 : a.k === 'run' ? -4 : 0), 0) * 2 - pend('ins') * 20 + pend('glu') * 20; if (proj > 125) press('ins'); else if (proj < 85 && gly > 0) press('glu'); } if (D.t) { const pt = T + act.reduce((s, a) => s + (a.k === 'run' ? .05 : a.k === 'cold' ? -.07 : a.k === 'hot' ? .06 : 0), 0) * 2 - pend('cool') * .2 + pend('warm') * .2; if (pt > 37.25) press('cool'); else if (pt < 36.75) press('warm'); } }
+  if (tt >= D.sec) end(); };
+function end(){ const D = DAYS[di]; phase = 'pause'; hq.hidden = true; const pg = D.g ? inG / tot : 1, pt = D.t ? inT / tot : 1, pct = Math.round(Math.min(pg, pt) * 100); score += pct * 3; app.addScore(pct * 3); sfx.win(); app.confetti && app.confetti(40); talk(`${D.n} 끝! 정상 범위 유지 ${pct} %.`, pct > 80 ? 'wow' : 'worry', 3); DAYS[di].pct = pct; setTimeout(() => { di++; if (di >= DAYS.length) return finish(); day(); }, auto ? 300 : 3000); }
+function finish(){ phase = 'over'; const avg = DAYS.reduce((s, d) => s + (d.pct || 0), 0) / DAYS.length; app.finish({stars: avg > 85 ? 3 : avg > 65 ? 2 : 1, title: '사흘 버티기 끝! 🩸', summary: `정상 범위 평균 ${Math.round(avg)} % · 점수 ${score}<br>과학 한 줄: 혈당량이 높으면 인슐린이 간에 포도당을 글리코젠으로 저장하고, 낮으면 글루카곤이 글리코젠을 포도당으로 분해해요. 체온은 간뇌가 조절해 더우면 혈관 확장·땀, 추우면 혈관 수축·떨림·티록신으로 일정하게 지켜요.`, best: Math.round(avg) + ' %', bestValue: avg}); }
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function gauge(g, x, y, w, h, v, lo, hi, okLo, okHi, lab, unit, col, on){ g.globalAlpha = on ? 1 : .3; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, x, y, w, h, 14); g.fill(); g.fillStyle = '#1a1a2a'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText(lab, x + w / 2, y + 22); const bx = x + w / 2 - 16, by = y + 34, bh = h - 100, Y = u => by + bh - (u - lo) / (hi - lo) * bh; g.fillStyle = '#f0e8e8'; rr(g, bx, by, 32, bh, 10); g.fill(); g.fillStyle = 'rgba(80,200,120,.35)'; g.fillRect(bx, Y(okHi), 32, Y(okLo) - Y(okHi)); const vv = Math.max(lo, Math.min(hi, v)), ok = v >= okLo && v <= okHi; g.fillStyle = ok ? col : '#e04a3a'; rr(g, bx + 6, Y(vv), 20, by + bh - Y(vv), 6); g.fill(); g.strokeStyle = '#1a1a2a'; g.lineWidth = 2; rr(g, bx, by, 32, bh, 10); g.stroke(); g.font = '700 10.5px sans-serif'; g.fillStyle = '#3a3a4a'; g.textAlign = 'left'; [okLo, okHi].forEach(u => g.fillText(u, bx + 38, Y(u) + 4)); g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillStyle = ok ? '#1a6a3a' : '#c03a2a'; g.fillText(`${unit === '℃' ? v.toFixed(1) : Math.round(v)} ${unit}`, x + w / 2, y + h - 20); if (!ok && on) { g.fillStyle = '#c03a2a'; g.font = '900 11px sans-serif'; g.fillText(v > okHi ? '너무 높아요!' : '너무 낮아요!', x + w / 2, y + h - 6); } g.globalAlpha = 1; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720, D = DAYS[di] || DAYS[2]; g.fillStyle = '#1e3a30'; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const top = narrow ? 112 : 70, bot = H - (narrow ? 130 : 84), gw = narrow ? 100 : 150, cx = W / 2, bh = bot - top;
+  /* 몸 */ const okG = !D.g || (G >= 70 && G <= 140), okT = !D.t || (T >= 36.5 && T <= 37.5), im = BODY[okG && okT ? 'smile' : 'worry'], ih = Math.min(bh, (narrow ? W * .62 : 420)), iw = ih / 1.31; g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.arc(cx, top + bh / 2, ih * .52, 0, 7); g.fill();
+  const tint = T > 37.5 ? 'rgba(255,90,60,.25)' : T < 36.5 ? 'rgba(80,140,255,.25)' : null; if (im.complete) g.drawImage(im, cx - iw / 2, top + (bh - ih) / 2, iw, ih); if (tint) { g.fillStyle = tint; g.beginPath(); g.arc(cx, top + bh / 2, ih * .45, 0, 7); g.fill(); }
+  if (T > 37.4 || pulses.some(p => p.a === 'cool')) for (let i = 0; i < 5; i++) { const x = cx - iw * .25 + i * iw * .12, y = top + (bh - ih) / 2 + ih * .2 + ((tm * 50 + i * 30) % 60); g.fillStyle = '#7ad0ff'; g.beginPath(); g.moveTo(x, y - 6); g.quadraticCurveTo(x + 4, y, x, y + 3); g.quadraticCurveTo(x - 4, y, x, y - 6); g.fill(); }
+  if (T < 36.6 || pulses.some(p => p.a === 'warm')) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { const s = (i % 2 ? 1 : -1); g.beginPath(); g.moveTo(cx + s * iw * .42, top + bh * .4 + i * 18); g.lineTo(cx + s * iw * .5 + Math.sin(tm * 40) * 3, top + bh * .4 + i * 18 + 6); g.stroke(); } }
+  /* 이자·간 */ const ox = cx - iw * .05, oy = top + (bh - ih) / 2 + ih * .62; g.fillStyle = '#a8483a'; g.beginPath(); g.ellipse(ox - iw * .12, oy - 10, iw * .14, iw * .07, -.2, 0, 7); g.fill(); g.fillStyle = '#f0c080'; g.beginPath(); g.ellipse(ox + iw * .1, oy + 8, iw * .12, iw * .035, .1, 0, 7); g.fill(); g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.fillStyle = '#5a1a10'; [['간', ox - iw * .12, oy - 6], ['이자', ox + iw * .1, oy + 24]].forEach(([s2, a2, b2]) => { g.strokeText(s2, a2, b2); g.fillText(s2, a2, b2); });
+  parts.forEach(p => { const a = p.a, sx = a === 'ins' || a === 'glu' ? ox + iw * .1 : cx, sy = a === 'ins' || a === 'glu' ? oy + 8 : top + bh * .25, ex = a === 'ins' || a === 'glu' ? ox - iw * .12 : cx + (Math.random() - .5) * 4, ey = a === 'ins' || a === 'glu' ? oy - 10 : top + bh * .6, k = Math.max(0, p.k); g.fillStyle = {ins: '#5ab8ff', glu: '#ffa83a', cool: '#7ae0d0', warm: '#ff7a5a'}[a]; g.beginPath(); g.arc(sx + (ex - sx) * k + Math.sin(k * 10) * 8, sy + (ey - sy) * k - Math.sin(k * Math.PI) * 30, 5, 0, 7); g.fill(); });
+  /* 계기 */ gauge(g, 10, top, gw, bh, G, 30, 230, 70, 140, '혈당량', 'mg/dL', '#d84a6a', D.g); if (D.g) { g.fillStyle = '#5a3a1a'; g.font = '800 10.5px sans-serif'; g.textAlign = 'center'; g.fillText('간의 글리코젠', 10 + gw / 2, top + bh - 50); for (let i = 0; i < 8; i++) { g.fillStyle = i < gly ? '#e0a020' : 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(10 + gw / 2 - 31.5 + i * 9, top + bh - 40, 3.6, 0, 7); g.fill(); } } gauge(g, W - gw - 10, top, gw, bh, T, 35, 39, 36.5, 37.5, '체온', '℃', '#f08a3a', D.t);
+  /* 지금 일 */ g.textAlign = 'center'; act.forEach((a, i) => { const x = cx - (act.length - 1) * 60 + i * 120, y = top + 16; g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, x - 54, y - 14, 108, 30, 10); g.fill(); g.fillStyle = '#1a1a2a'; g.font = '800 12.5px sans-serif'; g.fillText(`${EV[a.k][0]} ${EV[a.k][1]} ${Math.ceil(a.left)}초`, x, y + 6); });
+  g.fillStyle = '#fff'; g.font = '800 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`${D.n} · 남은 ${Math.max(0, D.sec - tt).toFixed(0)}초`, 12, narrow ? 104 : 62);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 2 * gw - 60, 520), ms = narrow ? 0 : 50; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - ms - 20).slice(0, 3), bh2 = 10 + ls.length * fs * 1.45, bxx = narrow ? 10 : (W - bw) / 2, byy = narrow ? 62 : bot - bh2 - 4; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw, bh2, 12); g.fill(); const im2 = JO[face]; if (ms && im2.complete) g.drawImage(im2, bxx + 3, byy + bh2 - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = '#1a1a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + ms + 8, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#1e3a30'; g.fillRect(0, 0, W, H); const im = BODY.smile; if (im.complete) g.drawImage(im, W / 2 - 80, H / 2 - 105, 160, 210); ['🩸', '🌡', '🍚', '❄'].forEach((e, i) => { const a = tm * 1.5 + i * Math.PI / 2; g.font = '36px sans-serif'; g.textAlign = 'center'; g.fillText(e, W / 2 + Math.cos(a) * 150, H / 2 + Math.sin(a) * 110); }); };
+app.demo = [
+  {say: '일이 생기면 계기가 움직여요. <b>초록 범위</b>를 벗어나기 전에 알맞은 단추!', wait: 3800},
+  {say: '혈당이 높으면 <b>인슐린</b>(글리코젠 저장), 낮으면 <b>글루카곤</b>. 추우면 <b>떨림·티록신</b>, 더우면 <b>땀</b>!', wait: 5000}];
+</script>
+</body>
+</html>

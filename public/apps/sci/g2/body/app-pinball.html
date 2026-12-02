@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소화관 핀볼 · 핀볼</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.fl{position:absolute;left:0;right:0;bottom:0;top:0;z-index:2;display:flex}
+.fl button{flex:1;background:transparent;border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.fl button:focus-visible{outline:3px solid #ffd23f;outline-offset:-6px}
+</style>
+</head>
+<body>
+<!-- 중2 [9과13-01] 소화 기관과 소화 효소의 작용, 융털에서의 흡수 — 1차시 소화(슬라이드 1차시 표와 같은 내용).
+     소화관 핀볼(2026-11-04): 핀볼 — 아이들이 즐기는 핀볼에서 '튀기며 정확한 표적을 맞히는' 원리만 얻음. 규칙 = 소화 효소의 작용과 흡수.
+     - 입(침) 아밀레이스: 녹말 → 엿당. 위(위액) 펩신: 단백질 → 단백질 조각. 소장(이자액) 아밀레이스·트립신·라이페이스, 쓸개즙(효소 없음, 지방을 작은 알갱이로 만들어 소화를 도움),
+       소장 효소: 엿당 → 포도당, 단백질 조각 → 아미노산. 라이페이스: 지방 → 지방산, 모노글리세리드.
+     - 소화 효소는 정해진 영양소만 분해한다 → 맞지 않는 범퍼에 맞으면 그냥 튕겨 나간다.
+     - 흡수: 포도당·아미노산(수용성) → 융털의 모세 혈관, 지방산·모노글리세리드(지용성) → 융털의 암죽관. 다 분해되지 않은 것은 흡수되지 않는다.
+     모형 한계: 판의 배치는 실제 기관의 위치·크기가 아니라 '입 → 위 → 소장' 순서만 나타낸 놀이판이다. 쓸개즙을 먼저 만나야 라이페이스가 지방을 분해하게 한 것은 '쓸개즙이 소화를 돕는다'를 단순화한 규칙이다. 실제 소화는 몇 시간에 걸쳐 일어난다. -->
+<script>
+const TW = 400, TH = 720;
+const FOOD = {starch: ['녹말', '#f4e4a8'], maltose: ['엿당', '#ffd27a'], glucose: ['포도당', '#ffb43a'], protein: ['단백질', '#f0a0a0'], pept: ['단백질 조각', '#e87a8a'], amino: ['아미노산', '#d8406a'], fat: ['지방', '#f4f0c8'], drop: ['작은 지방 알갱이', '#e8e0a0'], fatty: ['지방산·모노글리세리드', '#c8b840']};
+const RULE = {amylase: {starch: 'maltose'}, pepsin: {protein: 'pept'}, trypsin: {protein: 'pept'}, bile: {fat: 'drop'}, lipase: {drop: 'fatty'}, intes: {maltose: 'glucose', pept: 'amino'}};
+const BUMP = [{k: 'amylase', n: '아밀레이스', s: '침', x: 118, y: 140, r: 24, c: '#7ac8ff', z: '입'}, {k: 'pepsin', n: '펩신', s: '위액', x: 282, y: 225, r: 24, c: '#ff9a7a', z: '위'},
+  {k: 'amylase', n: '아밀레이스', s: '이자액', x: 110, y: 372, r: 21, c: '#7ac8ff', z: '소장'}, {k: 'trypsin', n: '트립신', s: '이자액', x: 200, y: 330, r: 21, c: '#ffb0d8', z: '소장'}, {k: 'lipase', n: '라이페이스', s: '이자액', x: 290, y: 372, r: 21, c: '#ffe07a', z: '소장'},
+  {k: 'bile', n: '쓸개즙', s: '효소 없음', x: 320, y: 290, r: 18, c: '#9ae07a', z: '소장'}, {k: 'intes', n: '소장 효소', s: '탄수화물·단백질', x: 200, y: 440, r: 22, c: '#c8a0ff', z: '소장'}];
+const TGT = [{k: 'cap', n: '모세 혈관', for: ['glucose', 'amino'], x0: 16, y0: 470, x1: 16, y1: 540, side: 1, c: '#e8413a'}, {k: 'lac', n: '암죽관', for: ['fatty'], x0: 384, y0: 470, x1: 384, y1: 540, side: -1, c: '#e8c83a'}];
+/* 벽: 둥근 위쪽, 아래로 모이는 깔때기, 가운데 빠지는 구멍(대장 쪽), 플리퍼 */
+const WALL = []; (() => { const P = [[16, 600], [16, 90]]; for (let a = Math.PI; a <= Math.PI * 2 + .01; a += Math.PI / 16) P.push([200 + Math.cos(a) * 184, 90 + Math.sin(a) * 74]); P.push([384, 90], [384, 600], [280, 654]); for (let i = 0; i < P.length - 1; i++) WALL.push([...P[i], ...P[i + 1]]); WALL.push([120, 654, 16, 600]); })();
+const SLING = [[56, 520, 96, 566], [344, 520, 304, 566]];   /* 플리퍼 위 비스듬한 튕김 막대(양쪽이 열려 있어 공이 끼지 않음) */
+const FLIP = [{x: 128, y: 660, len: 62, side: 1, a: .45, up: false}, {x: 272, y: 660, len: 62, side: -1, a: .45, up: false}];
+const app = AppKit({
+  id: 'pinball', title: '소화관 핀볼', unit: '중2 · 06 동물과 에너지 · 1차시', back: '../../index.html#g2', sim: 'sim.html#dig', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'lab', shirt: '#ffd8e8', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'bun', eyes: 'glasses', face: 'happy', prop: 'magnifier'}, symbols: ['🍚', '🥩', '🧈', '효소', '융털', '🎯'],
+    say: ['소화관 핀볼에 온 걸 환영해요!\n저는 소화 박사 나린이에요.', '입에서 떨어지는 음식 공을 쳐서\n알맞은 소화 효소 범퍼에 맞혀요.', '끝까지 분해되면 융털로 흡수!\n모세 혈관이냐, 암죽관이냐가 중요해요.']},
+  modes: [{key: 'play', icon: '🕹', name: '핀볼', desc: '공 세 개 · 영양소 여섯 개 흡수'}, {key: 'easy', icon: '🧭', name: '안내 모드', desc: '다음에 맞힐 효소가 반짝여요 · 조금 느리게'}],
+  lead: '입에서 떨어지는 <b>음식 공</b>(녹말·단백질·지방)을 플리퍼로 쳐서 알맞은 <b>소화 효소 범퍼</b>에 맞혀 분해하고, 다 분해되면 옆의 <b>모세 혈관</b>(수용성) 또는 <b>암죽관</b>(지용성) 표적에 넣어 흡수시켜요!',
+  howto: ['← · Z: 왼쪽 플리퍼, → · M: 오른쪽 플리퍼(화면 왼쪽·오른쪽 반을 눌러도 돼요).', '효소는 정해진 영양소만 분해해요. 맞지 않는 범퍼에서는 그냥 튕겨요.', '녹말 → 엿당 → 포도당, 단백질 → 조각 → 아미노산, 지방 → (쓸개즙) 작은 알갱이 → 지방산·모노글리세리드.', '왼쪽 빨간 표적 = 모세 혈관(포도당·아미노산), 오른쪽 노란 표적 = 암죽관(지방산·모노글리세리드).', '가운데 아래로 빠지면 대장으로 — 공 하나를 잃어요.'],
+  recap: '<b>소화</b>: 음식물 속 큰 영양소를 흡수할 수 있게 작게 분해하는 것. 입(침)의 <b>아밀레이스</b>: 녹말 → 엿당. 위(위액)의 <b>펩신</b>: 단백질 → 단백질 조각. 소장에서 이자액의 아밀레이스·<b>트립신</b>·<b>라이페이스</b>가 녹말·단백질·지방을 분해하고, <b>쓸개즙</b>은 효소는 없지만 지방을 작은 알갱이로 만들어 소화를 도와요. 소장 효소가 엿당 → <b>포도당</b>, 단백질 조각 → <b>아미노산</b>. 지방은 <b>지방산과 모노글리세리드</b>로. 소장 <b>융털</b>에서 포도당·아미노산은 <b>모세 혈관</b>으로, 지방산·모노글리세리드는 <b>암죽관</b>으로 흡수돼요.',
+  startLabel: '음식 넣기', options: []
+});
+const {S, sfx, toast} = app;
+const DOC = {}; ['happy', 'wow', 'worry'].forEach(f => DOC[f] = Person.img(Person.svg({outfit: 'lab', shirt: '#ffd8e8', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'bun', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'magnifier', size: 160})));
+let phase = 'idle', ball = null, balls = 3, got = 0, score = 0, absorbed = {glucose: 0, amino: 0, fatty: 0}, easy = false, auto = false, say = null, face = 'happy', hits = [], t = 0, bag = [], key = {l: 0, r: 0}, flash = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+function nextFood(){ if (!bag.length) bag = ['starch', 'protein', 'fat', 'starch', 'protein', 'fat'].sort(() => Math.random() - .5); return bag.pop(); }
+function spawn(){ const f = nextFood(); ball = {x: 200 + (Math.random() - .5) * 40, y: 70, vx: (Math.random() - .5) * 120, vy: 40, r: 11, f, path: [f]}; talk(`${FOOD[f][0]} 공이 입으로 들어왔어요! ${f === 'fat' ? '지방은 쓸개즙이 먼저 도와야 해요.' : ''}`, 'happy', 3); }
+app.onStart = () => { easy = app.opts.mode === 'easy'; balls = 3; got = 0; score = 0; absorbed = {glucose: 0, amino: 0, fatty: 0}; bag = []; phase = 'play'; spawn(); app.panel('소화 효소', '<p>입: 아밀레이스(녹말 → 엿당)<br>위: 펩신(단백질 → 조각)<br>소장: 아밀레이스·트립신·라이페이스(이자액), 쓸개즙(효소 없음), 소장 효소(엿당 → 포도당, 조각 → 아미노산)</p>'); app.panel('흡수', '<p>포도당·아미노산 → <b>모세 혈관</b><br>지방산·모노글리세리드 → <b>암죽관</b></p>'); };
+/* 조작 */
+const fl = app.el('div', {class: 'fl'}); fl.innerHTML = '<button type="button" aria-label="왼쪽 플리퍼"></button><button type="button" aria-label="오른쪽 플리퍼"></button>'; app.stage.appendChild(fl);
+[...fl.children].forEach((b, i) => { const k = i ? 'r' : 'l'; b.addEventListener('pointerdown', e => { e.stopPropagation(); key[k] = 1; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => key[k] = 0)); });
+const KM = {ArrowLeft: 'l', KeyZ: 'l', ArrowRight: 'r', KeyM: 'r', ShiftLeft: 'l', ShiftRight: 'r'}; addEventListener('keydown', e => { if (KM[e.code] && phase === 'play') { e.preventDefault(); key[KM[e.code]] = 1; } }); addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = 0; });
+/* ---------- 물리 ---------- */
+const G = easy => easy ? 620 : 820;
+function segHit(b, x1, y1, x2, y2, e, vs){ const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy, u = Math.max(0, Math.min(1, ((b.x - x1) * dx + (b.y - y1) * dy) / L2)), cx = x1 + dx * u, cy = y1 + dy * u, ox = b.x - cx, oy = b.y - cy, d = Math.hypot(ox, oy) || .001;
+  if (d >= b.r + 4) return false; const nx = ox / d, ny = oy / d; b.x = cx + nx * (b.r + 4); b.y = cy + ny * (b.r + 4); const svx = vs ? vs[0] : 0, svy = vs ? vs[1] : 0, rvx = b.vx - svx, rvy = b.vy - svy, vn = rvx * nx + rvy * ny; if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; } return true; }
+function flipSeg(f){ const ang = f.side > 0 ? f.a : Math.PI - f.a; return [f.x, f.y, f.x + Math.cos(ang) * f.len, f.y + Math.sin(ang) * f.len]; }
+function physics(dt){ const b = ball; if (!b) return; FLIP.forEach((f, i) => { const want = (i ? key.r : key.l) ? -.5 : .55, prev = f.a; f.a += Math.max(-dt * 18, Math.min(dt * 18, want - f.a)); f.w = (f.a - prev) / dt; });
+  b.vy += G(easy) * dt; const sp = Math.hypot(b.vx, b.vy), mx = 1300; if (sp > mx) { b.vx *= mx / sp; b.vy *= mx / sp; } b.x += b.vx * dt; b.y += b.vy * dt;
+  WALL.forEach(w => segHit(b, ...w, .55)); SLING.forEach(s => { if (segHit(b, ...s, .4)) { b.vx += (s[0] < 200 ? 1 : -1) * 220; b.vy -= 200; } });
+  FLIP.forEach(f => { const [x1, y1, x2, y2] = flipSeg(f), u = Math.max(0, Math.min(1, ((b.x - x1) * (x2 - x1) + (b.y - y1) * (y2 - y1)) / (f.len * f.len))), px = x1 + (x2 - x1) * u - f.x, py = y1 + (y2 - y1) * u - f.y, w = f.w * (f.side > 0 ? 1 : -1); segHit(b, x1, y1, x2, y2, .3, [-w * py, w * px]); });
+  BUMP.forEach(p => { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); if (d < b.r + p.r) { const nx = dx / d, ny = dy / d; b.x = p.x + nx * (b.r + p.r + .5); b.y = p.y + ny * (b.r + p.r + .5); const vn = b.vx * nx + b.vy * ny; b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; b.vx += nx * 260; b.vy += ny * 260; bump(p); } });
+  TGT.forEach(T => { if (Math.abs(b.x - T.x0) < b.r + 6 && b.y > T.y0 && b.y < T.y1) absorb(T); });
+  if (Math.hypot(b.vx, b.vy) < 20) { b.still = (b.still || 0) + dt; if (b.still > .8) { b.vx += (200 - b.x > 0 ? 1 : -1) * 80; b.vy -= 40; b.still = 0; } } else b.still = 0;   /* 꼭짓점에 멈춰 서면 살짝 밀어 준다 */
+  if (b.y > TH + 20) drain(); }
+let cool = 0;
+function bump(p){ if (t < cool) return; cool = t + .12; const b = ball, to = (RULE[p.k] || {})[b.f]; flash.push({p, life: .35}); if (p.k === 'lipase' && b.f === 'fat') { sfx.tick(); talk('라이페이스가 큰 지방 덩어리에 잘 닿지 못해요 — 쓸개즙이 먼저 작은 알갱이로!', 'worry', 3); return; }
+  if (to) { b.f = to; b.path.push(to); score += 50; app.addScore(50); sfx.pop(); hits.push({x: p.x, y: p.y - 30, s: `${p.n}: → ${FOOD[to][0]}`, life: 1.4}); talk(`${p.n}(${p.s}) → ${FOOD[to][0]}!${['glucose', 'amino', 'fatty'].includes(to) ? ` 다 분해됐어요. ${to === 'fatty' ? '오른쪽 노란 암죽관' : '왼쪽 빨간 모세 혈관'}으로!` : ''}`, 'wow', 3); }
+  else { score += 5; app.addScore(5); sfx.tick(); } }
+function absorb(T){ const b = ball; if (T.for.includes(b.f)) { absorbed[b.f]++; got++; score += 300; app.addScore(300); sfx.win(); app.confetti && app.confetti(40); talk(`흡수 성공! ${FOOD[b.f][0]} → 융털의 ${T.n} (${b.path.map(f => FOOD[f][0]).join(' → ')})`, 'wow', 3.5); if (got >= 6) return finish(true); spawn(); }
+  else { b.vx = T.side * 420; b.vy = -120; sfx.bad(); talk(['glucose', 'amino', 'fatty'].includes(b.f) ? `${FOOD[b.f][0]}은(는) ${T.k === 'cap' ? '지용성이라 암죽관' : '수용성이라 모세 혈관'}으로 흡수돼요!` : `${FOOD[b.f][0]}은(는) 아직 너무 커서 흡수되지 못해요. 더 분해해야 해요!`, 'worry', 3); } }
+function drain(){ balls--; sfx.bad(); talk(`${FOOD[ball.f][0]} 공이 대장으로 내려갔어요… 남은 공 ${balls}`, 'worry', 3); ball = null; if (balls <= 0) return finish(false); setTimeout(() => { if (phase === 'play') spawn(); }, auto ? 600 : 1400); }
+function finish(win){ phase = 'over'; ball = null; app.finish({stars: win ? (balls >= 3 ? 3 : 2) : got >= 3 ? 2 : 1, title: win ? '소화·흡수 완료! 🎯' : '공이 다 떨어졌어요', summary: `흡수 <b>${got}/6</b> (포도당 ${absorbed.glucose} · 아미노산 ${absorbed.amino} · 지방산·모노글리세리드 ${absorbed.fatty}) · 점수 ${score}<br>과학 한 줄: 소화 효소는 정해진 영양소만 분해해요(아밀레이스 → 녹말, 펩신·트립신 → 단백질, 라이페이스 → 지방). 쓸개즙은 효소가 아니지만 지방 소화를 도와요. 포도당·아미노산은 모세 혈관, 지방산·모노글리세리드는 암죽관으로 흡수돼요.`, best: score + '점', bestValue: score}); }
+/* 자동(시범·점검): 공이 플리퍼 가까이 오면 친다 */
+let ap = {l: 0, r: 0};
+function autoKeys(){ const b = ball; ['l', 'r'].forEach(k => { if (ap[k] > 0) { ap[k] -= 1 / 60; key[k] = 1; } else key[k] = 0; }); if (!b) return; FLIP.forEach((f, i) => { const d = Math.hypot(b.x - f.x, b.y - f.y), k = i ? 'r' : 'l'; if (b.y > 600 && d > 18 && d < f.len + 8 && ap[k] <= -.25) ap[k] = .16; if (ap[k] <= 0 && ap[k] > -.25) ap[k] -= 1 / 60; }); }
+app.step = dt => { dt = Math.min(dt, .033); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } hits.forEach(h => h.life -= dt); hits = hits.filter(h => h.life > 0); flash.forEach(f => f.life -= dt); flash = flash.filter(f => f.life > 0); if (phase !== 'play') return; if (auto) autoKeys(); for (let k = 0; k < 8 && phase === 'play'; k++) physics(dt / 8); };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function nextTarget(f){ const order = {starch: 'amylase', maltose: 'intes', protein: 'pepsin', pept: 'intes', fat: 'bile', drop: 'lipase'}; return order[f]; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a1428'); bg.addColorStop(1, '#5a1a34'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const sc = Math.min((H - 20) / TH, (W - (narrow ? 20 : 340)) / TW), ox = narrow ? (W - TW * sc) / 2 : (W - TW * sc) / 2 - 80, oy = (H - TH * sc) / 2; g.save(); g.translate(ox, oy); g.scale(sc, sc);
+  /* 판 바탕: 분홍 점막, 위쪽 입(입술·이), 위 주머니 그림, 아래 소장 주름과 융털, 맨 아래 대장 */ g.fillStyle = '#f4b8c0'; g.beginPath(); g.moveTo(16, 600); g.lineTo(16, 90); g.ellipse(200, 90, 184, 74, 0, Math.PI, Math.PI * 2); g.lineTo(384, 600); g.lineTo(272, 660); g.lineTo(272, 720); g.lineTo(128, 720); g.lineTo(128, 660); g.closePath(); g.fill();
+  g.fillStyle = '#e8909c'; g.beginPath(); g.ellipse(200, 40, 70, 24, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { rr(g, 146 + i * 13.5, 28, 11, 12, 3); g.fill(); } g.fillStyle = '#8a2a3a'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText('입 (침)', 200, 86);
+  g.fillStyle = 'rgba(200,80,90,.25)'; g.beginPath(); g.ellipse(282, 230, 70, 50, -.3, 0, 7); g.fill(); g.fillStyle = '#8a2a3a'; g.fillText('위 (위액)', 300, 180);
+  g.fillStyle = 'rgba(200,80,90,.18)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(200, 300 + i * 46, 170, 20, 0, 0, Math.PI); g.fill(); } g.fillStyle = '#8a2a3a'; g.fillText('소장', 200, 290); g.font = '700 10px sans-serif'; g.fillText('이자 → 이자액', 200, 304);
+  for (let y = 300; y < 590; y += 12) [[16, 1], [384, -1]].forEach(([x, s]) => { g.fillStyle = '#e88a98'; g.beginPath(); g.ellipse(x + s * 6, y, 6, 4, 0, 0, 7); g.fill(); });
+  g.fillStyle = '#c87a6a'; g.fillRect(128, 690, 144, 30); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.fillText('↓ 대장 (흡수 못 함)', 200, 710);
+  /* 표적: 융털의 모세 혈관(왼쪽 빨강) · 암죽관(오른쪽 노랑) */ TGT.forEach(T => { g.fillStyle = T.c; rr(g, T.x0 - (T.side > 0 ? 0 : 10), T.y0, 10, T.y1 - T.y0, 4); g.fill(); g.save(); g.translate(T.x0 + T.side * 20, (T.y0 + T.y1) / 2); g.rotate(-Math.PI / 2 * T.side); g.fillStyle = T.c; g.font = '900 12px sans-serif'; g.fillText(`융털 ${T.n}`, 0, 4); g.restore(); const on = ball && T.for.includes(ball.f); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.globalAlpha = .5 + .5 * Math.sin(tm * 8); rr(g, T.x0 - 14, T.y0 - 4, 28, T.y1 - T.y0 + 8, 8); g.stroke(); g.globalAlpha = 1; } });
+  /* 벽 */ g.strokeStyle = '#7a2a3a'; g.lineWidth = 8; g.lineCap = 'round'; WALL.forEach(w => { g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(w[2], w[3]); g.stroke(); }); g.strokeStyle = '#ffd23f'; g.lineWidth = 6; SLING.forEach(s => { g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); g.stroke(); });
+  /* 효소 범퍼: 동그란 효소 캐릭터(눈·입·하이라이트) */ const nt = ball && nextTarget(ball.f); BUMP.forEach(p => { const hit = flash.some(f => f.p === p), glow = easy && p.k === nt && (p.z !== '입' || ball.y < 200 || true); g.save(); g.translate(p.x, p.y); const r = p.r * (hit ? 1.15 : 1);
+    if (glow) { g.fillStyle = `rgba(255,255,255,${.3 + .3 * Math.sin(tm * 8)})`; g.beginPath(); g.arc(0, 0, r + 9, 0, 7); g.fill(); }
+    const gr = g.createRadialGradient(-r * .3, -r * .35, 2, 0, 0, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, p.c); gr.addColorStop(1, '#5a2a3a'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.strokeStyle = '#3a1428'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = '#2a1020'; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * r * .3, -r * .12, r * .1, 0, 7); g.fill(); }); g.strokeStyle = '#2a1020'; g.lineWidth = 2; g.beginPath(); g.arc(0, r * .12, r * .25, .2, Math.PI - .2); g.stroke(); g.restore();
+    g.fillStyle = '#fff'; g.strokeStyle = '#3a1428'; g.lineWidth = 3; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.strokeText(p.n, p.x, p.y + p.r + 13); g.fillText(p.n, p.x, p.y + p.r + 13); g.font = '700 9px sans-serif'; g.strokeText(p.s, p.x, p.y + p.r + 24); g.fillText(p.s, p.x, p.y + p.r + 24); });
+  /* 플리퍼 */ FLIP.forEach(f => { const [x1, y1, x2, y2] = flipSeg(f); g.strokeStyle = '#3a1428'; g.lineWidth = 16; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = '#ffd23f'; g.lineWidth = 10; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x1, y1, 5, 0, 7); g.fill(); });
+  /* 음식 공 */ if (ball) { const b = ball, c = FOOD[b.f][1]; const gr = g.createRadialGradient(b.x - 4, b.y - 4, 1, b.x, b.y, b.r); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, c); gr.addColorStop(1, '#8a5a2a'); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); g.strokeStyle = '#3a1428'; g.lineWidth = 2; g.stroke();
+    if (b.f === 'drop' || b.f === 'fatty') { g.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(b.x + Math.cos(k * 1.6) * 5, b.y + Math.sin(k * 1.6) * 5, 2, 0, 7); g.fill(); } }
+    g.font = '900 11px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = '#3a1428'; g.lineWidth = 3; g.strokeText(FOOD[b.f][0], b.x, b.y - b.r - 5); g.fillText(FOOD[b.f][0], b.x, b.y - b.r - 5); }
+  hits.forEach(h => { g.globalAlpha = Math.min(1, h.life * 2); g.font = '900 13px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = '#3a1428'; g.lineWidth = 4; g.strokeText(h.s, h.x, h.y - (1.4 - h.life) * 20); g.fillText(h.s, h.x, h.y - (1.4 - h.life) * 20); g.globalAlpha = 1; });
+  g.restore();
+  /* 옆 판(넓은 화면): 공 상태 · 분해 경로 · 흡수 수 · 박사 말풍선 */ const px = narrow ? 10 : ox + TW * sc + 16, py = narrow ? 10 : oy, pw = narrow ? W - 20 : Math.min(300, W - px - 12);
+  g.fillStyle = 'rgba(255,240,244,.95)'; rr(g, px, py, pw, narrow ? 46 : 150, 12); g.fill(); g.fillStyle = '#3a1428'; g.textAlign = 'left'; g.font = `900 ${narrow ? 12.5 : 15}px sans-serif`; g.fillText(`공 ${'●'.repeat(Math.max(0, balls))} · 흡수 ${got}/6 · ${score}점`, px + 12, py + (narrow ? 18 : 24));
+  g.font = `700 ${narrow ? 10.5 : 12.5}px sans-serif`; if (ball) g.fillText(`지금: ${ball.path.map(f => FOOD[f][0]).join(' → ')}`, px + 12, py + (narrow ? 36 : 46)); if (!narrow) { [['포도당', absorbed.glucose, '#e8413a'], ['아미노산', absorbed.amino, '#e8413a'], ['지방산·모노글리세리드', absorbed.fatty, '#c8a020']].forEach(([n, v, c], i) => { g.fillStyle = c; g.fillText(`● ${n} 흡수 ${v}`, px + 12, py + 72 + i * 20); }); g.fillStyle = '#7a4a5a'; g.font = '700 11px sans-serif'; g.fillText(ball && nextTarget(ball.f) ? `다음 효소: ${BUMP.find(p => p.k === nextTarget(ball.f)).n}${easy ? ' (반짝)' : ''}` : ball ? '이제 융털 표적으로!' : '', px + 12, py + 138); }
+  if (say) { const im = DOC[face], fs = narrow ? 12 : 13, ms = narrow ? 0 : 70, bw = narrow ? W - 20 : pw; g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line);
+    const bh = 10 + ls.length * fs * 1.45, bx = narrow ? 10 : px, by = narrow ? H - bh - 12 : py + 166; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#3a1428'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; if (ms && im.complete) g.drawImage(im, px + pw - ms, by + bh + 8, ms, ms * 1.31); } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#4a1830'; g.fillRect(0, 0, W, H); for (let i = 0; i < 5; i++) { const x = W * (.2 + i * .15), y = H * .5 + Math.sin(tm * 2 + i) * 40; g.fillStyle = ['#7ac8ff', '#ff9a7a', '#ffb0d8', '#ffe07a', '#c8a0ff'][i]; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); } const bx = W / 2 + Math.sin(tm * 3) * W * .3, by = H * .3 + Math.abs(Math.cos(tm * 3)) * H * .4; g.fillStyle = '#ffb43a'; g.beginPath(); g.arc(bx, by, 14, 0, 7); g.fill(); };
+app.onDemo = on => { auto = on; if (!on) key = {l: 0, r: 0}; };
+app.demo = [
+  {say: '음식 공이 <b>입</b>으로 들어와요. 공 위의 이름(녹말·단백질·지방)을 봐요.', wait: 3000},
+  {say: '공이 내려오면 <b>← →</b>(화면 왼쪽·오른쪽)으로 플리퍼를 쳐요! (시범은 자동)', wait: 4500},
+  {say: '알맞은 <b>효소 범퍼</b>에 맞으면 분해! 다 분해되면 옆의 <b>융털 표적</b>이 반짝여요.', wait: 4500}];
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>효소 반응 관제실 · 물질대사와 효소</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:15px;min-height:58px;min-width:70px;flex:0 1 150px;padding:4px 8px;border-radius:14px;border:3px solid #0e2a14;color:#0e2a14;background:#e8f8d8;box-shadow:0 4px 0 #0e2a14;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb .cold{background:#9cd8ff}.tb .hot{background:#ffb08a}.tb .feed{background:#ffe066}.tb .enz{background:#b8f0a0}
+.tb button[aria-pressed="true"]{transform:translateY(3px);box-shadow:0 1px 0 #0e2a14;background:#fff}
+.tb button:disabled{opacity:.45}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #ff5a8a;outline-offset:2px}
+.tb[hidden]{display:none!important}
+@media (max-width:520px){.tb{flex-wrap:nowrap;gap:4px}.tb button{min-width:0;flex:1;font-size:13px;padding:4px 2px}.tb button small{font-size:9px}}
+.ch{position:absolute;left:0;right:0;bottom:82px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #0e2a14;background:#fff;color:#0e2a14;box-shadow:0 3px 0 #0e2a14;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-05] 물질대사와 효소(생체 촉매, 활성화 에너지, 기질 특이성, 온도·기질 농도) — 생명 시스템 2차시 게임.
+     효소 반응 관제실(2026-11-07): 여러 장치를 동시에 돌보며 생산량을 맞추는 실시간 관리 게임에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 2차시): 효소는 활성화 에너지를 낮추는 생체 촉매(주성분 단백질), 활성 부위에 맞는 기질하고만 결합(기질 특이성),
+     반응 후 그대로 남아 다시 쓰인다. 반응 속도는 온도가 오르면 빨라지다 최적 온도(사람 효소 약 37 ℃) 위에서 변성되어 급감 — 한번 변성된 효소는 식혀도 되돌아오지 않는다.
+     낮은 온도에서는 변성되지 않고 느려질 뿐이다. 기질이 많아 모든 효소가 일하는 중이면 기질을 더 넣어도 빨라지지 않는다(포화) → 효소 수가 속도를 정한다.
+     반응: 카탈레이스가 과산화 수소를 물과 산소로 분해(2H₂O₂ → 2H₂O + O₂). 상대 속도 10 ℃ 0.2 · 20 ℃ 0.45 · 30 ℃ 0.75 · 37 ℃ 1 (슬라이드 그래프 예시 자료).
+     모형 한계: 분자 수·크기·움직임과 변성 빠르기는 게임용으로 정한 값이다. 효소가 없을 때의 아주 느린 분해는 가끔 일어나는 것으로만 나타냈다. 실제 분자는 이렇게 보이지 않는다. -->
+<script>
+const STG = [{n: '1교대 · 아침 반응실', goal: 20, T0: 18, drift: 0, junk: 0, enz: 3, say: '아침이라 반응실이 차가워요(18 ℃). 온도를 올려 산소 거품 20개를 만들어요!'},
+  {n: '2교대 · 한낮 과열 경보', goal: 30, T0: 34, drift: .9, junk: 0, enz: 4, say: '한낮이라 반응실이 계속 데워져요! 최적 온도를 넘으면 효소가 변성돼요.'},
+  {n: '3교대 · 섞인 물질 유입', goal: 30, T0: 36, drift: .3, junk: .45, enz: 4, say: '녹말 분자도 섞여 들어와요. 카탈레이스는 과산화 수소만 붙잡아요(기질 특이성)!'}];
+const QS = [{q: '⛰ 효소가 반응을 빠르게 하는 까닭은?', o: ['활성화 에너지를 낮추기 때문', '반응물과 생성물의 에너지 차이(반응열)를 바꾸기 때문', '반응하면서 효소가 소모되기 때문'], a: 0, ex: '효소는 더 낮은 고갯길(작은 활성화 에너지)을 내 줘요. 반응열은 바꾸지 못하고, 반응 후 그대로 남아 다시 쓰여요.'},
+  {q: '📈 효소가 모두 일하는 중일 때 반응을 더 빠르게 하려면?', o: ['효소를 더 넣는다', '기질을 더 넣는다', '온도를 60 ℃로 올린다'], a: 0, ex: '포화 상태에서는 효소 수가 속도를 정해요. 60 ℃에서는 효소가 변성돼 오히려 멈춰요.'},
+  {q: '❄ 10 ℃에서 느려진 효소와 60 ℃에서 멈춘 효소, 37 ℃로 맞추면?', o: ['10 ℃ 효소는 다시 빨라지지만, 60 ℃ 효소는 변성되어 되돌아오지 않는다', '둘 다 되돌아온다', '둘 다 되돌아오지 않는다'], a: 0, ex: '낮은 온도에서는 느려질 뿐 구조는 그대로예요. 높은 온도에서 입체 구조가 변형(변성)되면 식혀도 기능을 되찾지 못해요.'}];
+const app = AppKit({
+  id: 'enzyme', title: '효소 반응 관제실', unit: '고1 · 통합과학1 · 07 생명 시스템 · 2차시', back: '../../index.html#hi1', sim: 'sim.html#enzyme', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'lab', color: '#ffffff', shirt: '#3aa05a', skin: '#f0c8a0', hair: '#1a1210', hairStyle: 'long', eyes: 'glasses', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['효소 반응 관제실에 온 걸 환영해요!', '반응실의 카탈레이스 효소들이 과산화 수소를 물과 산소로 분해해요.', '온도·기질·효소 수를 잘 관리해서 산소 거품 목표를 채워 주세요!'], symbols: ['🌡', '🫧', 'H₂O₂', '⛰', '🧬', '📈']},
+  modes: [{key: 'std', icon: '🧪', name: '3교대 근무', desc: '온도·과열·섞인 물질 + 퀴즈'}, {key: 'free', icon: '⏱', name: '90초 최대 생산', desc: '무작위 온도 변화'}],
+  lead: '반응실의 <b>효소</b>가 <b>과산화 수소(H₂O₂)</b>를 붙잡아 물과 <b>산소 거품</b>으로 분해해요. <b>[❄][🔥]</b>로 온도를, <b>[💧 기질 넣기]</b>로 과산화 수소를, <b>[🧬 효소 +1]</b>(거품 5개)로 효소 수를 관리해요. 최적 온도를 넘기면 효소가 <b>변성</b>돼요!',
+  howto: ['효소 위 표정: 😊 일하는 중 · 💤 기다림 · 😵 변성(다시 못 씀).', '온도가 낮으면 느릴 뿐, 높으면(약 40 ℃ 넘게) 변성이 시작돼요.', '효소가 모두 일하는 중이면 기질을 더 넣어도 빨라지지 않아요(포화).', '효소는 반응 후 그대로 남아 계속 다시 쓰여요.'],
+  recap: '<b>물질대사</b>는 생명체 안의 모든 화학 반응이에요. <b>효소</b>는 <b>활성화 에너지</b>를 낮추는 생체 촉매(주성분 단백질)로, 활성 부위에 맞는 기질하고만 결합하고(<b>기질 특이성</b>) 반응 후 <b>다시 쓰여요</b>. <b>최적 온도</b>를 넘으면 <b>변성</b>되어 반응 속도가 급감하고, 기질 농도가 높아지면 <b>포화</b>되어 속도가 일정해져요.',
+  startLabel: '근무 시작', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'lab', color: '#ffffff', shirt: '#3aa05a', skin: '#f0c8a0', hair: '#1a1210', hairStyle: 'long', eyes: 'glasses'};
+const BOSS = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => BOSS[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 130}))));
+let phase = 'idle', mode = 'std', si = -1, st = null, T = 20, heat = 0, enz = [], mol = [], bub = [], made = 0, bank = 0, feeding = false, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, left = 0, rate = 0, rateHist = [], lastMade = 0, rt = 0, warned = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const fT = T => T <= 37 ? Math.max(.05, .2 + (T - 10) * (.8 / 27)) : Math.max(.05, 1 - (T - 37) * .02);
+/* ---------- 흐름 ---------- */
+function nextStage(){ si++; if (mode === 'std' && si >= STG.length) return quiz(1); if (mode === 'std' && si === 1 && !QS[0].done) { QS[0].done = true; } st = mode === 'std' ? STG[si] : {n: '최대 생산', goal: 9999, T0: 25, drift: 0, junk: .25, enz: 4, say: '90초 동안 최대한 많이! 온도가 제멋대로 바뀌어요.'};
+  T = st.T0; heat = st.drift; enz = []; for (let i = 0; i < st.enz; i++) addEnz(true); mol = []; for (let i = 0; i < 6; i++) addMol('h'); bub = []; made = 0; bank = 0; left = mode === 'std' ? 70 : 90; rateHist = []; lastMade = 0; rt = 0; warned = 0; app.setLevel(si, mode === 'std' ? STG.length : 1); phase = 'run'; tb.hidden = false; renderTB(); talk(`🧪 ${st.n}: ${st.say}`, 'focus', 5); }
+function addEnz(free){ enz.push({x: .2 + Math.random() * .6, y: .25 + Math.random() * .5, vx: 0, vy: 0, busy: 0, sub: null, dead: false, a: Math.random() * 6}); }
+function addMol(k){ mol.push({k, x: Math.random(), y: Math.random() * .9 + .05, vx: (Math.random() - .5) * .2, vy: (Math.random() - .5) * .2}); }
+function stageEnd(){ phase = 'end'; tb.hidden = true; feeding = false; tot++; const pass = made >= st.goal; if (pass) ok++; const dead = enz.filter(e => e.dead).length; talk(pass ? `✅ ${st.n} 목표 달성! 산소 거품 ${made}개 · 변성된 효소 ${dead}개` : `⏰ 시간 끝 — 거품 ${made}/${st.goal}개. 변성된 효소 ${dead}개. 온도와 효소 수를 다시 살펴봐요.`, pass ? 'wow' : 'worry', 4.5); if (pass && app.confetti) app.confetti(24);
+  setTimeout(() => { if (mode === 'std' && si === 0) return choose(QS[0], nextStage); if (mode === 'free') return finish(); nextStage(); }, auto ? 600 : 4200); }
+function quiz(i){ if (i >= QS.length) return finish(); phase = 'q'; tb.hidden = true; choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; tb.hidden = true; const stars = mode === 'free' ? (made >= 60 ? 3 : made >= 35 ? 2 : 1) : (ok >= tot - 1 ? 3 : ok >= tot * .6 ? 2 : 1);
+  app.finish({stars, title: mode === 'free' ? `산소 거품 ${made}개 🫧` : '관제실 근무 끝 🧪', summary: `목표·문제 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 효소는 <b>활성화 에너지</b>를 낮춰 반응을 빠르게 하고 <b>다시 쓰여요</b>. 최적 온도를 넘으면 <b>변성</b>, 효소가 모두 일하면 <b>포화</b>!`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ phase = 'q'; tb.hidden = true; talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderTB(){ tb.innerHTML = '<button type="button" class="cold" data-a="c">❄ 식히기<small>−2 ℃ · ←</small></button><button type="button" class="hot" data-a="h">🔥 데우기<small>+2 ℃ · →</small></button><button type="button" class="feed" data-a="f" aria-pressed="false">💧 기질 넣기<small>누르고 있기 · Space</small></button><button type="button" class="enz" data-a="e">🧬 효소 +1<small>거품 5개 · E</small></button>';
+  tb.querySelector('[data-a="c"]').onclick = () => tempBy(-2); tb.querySelector('[data-a="h"]').onclick = () => tempBy(2); tb.querySelector('[data-a="e"]').onclick = buyEnz; const f = tb.querySelector('[data-a="f"]'); f.addEventListener('pointerdown', e => { e.preventDefault(); feeding = true; f.setAttribute('aria-pressed', 'true'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => f.addEventListener(ev, () => { feeding = false; f.setAttribute('aria-pressed', 'false'); })); }
+function tempBy(d){ if (phase !== 'run') return; T = Math.max(4, Math.min(70, T + d)); sfx.click && sfx.click(); }
+function buyEnz(){ if (phase !== 'run') return; if (bank < 5) { sfx.bad(); return talk('산소 거품 5개를 모아야 효소를 하나 더 넣을 수 있어요.', 'worry', 2); } bank -= 5; addEnz(); sfx.ok(); talk('🧬 새 카탈레이스 투입! 효소가 많을수록 동시에 분해할 수 있어요.', 'happy', 2.2); }
+addEventListener('keydown', e => { if (phase !== 'run') return; if (e.key === 'ArrowLeft') tempBy(-2); if (e.key === 'ArrowRight') tempBy(2); if (e.key === ' ') { e.preventDefault(); feeding = true; } if (e.key === 'e' || e.key === 'E') buyEnz(); });
+addEventListener('keyup', e => { if (e.key === ' ') feeding = false; });
+app.onStart = o => { mode = o.mode || 'std'; si = -1; score = 0; ok = 0; tot = 0; QS.forEach(q => delete q.done); if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('반응실 규칙', '<p>2H₂O₂ → 2H₂O + O₂ (카탈레이스)</p><p>상대 속도: 10 ℃ 0.2 · 20 ℃ 0.45 · 30 ℃ 0.75 · <b>37 ℃ 1</b> · 그 위로는 변성</p><p>효소가 모두 바쁘면 → 포화(효소 수가 속도를 정함)</p>'); phase = 'wait'; talk('반응실 점검 완료!', 'happy', 2); setTimeout(nextStage, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .25) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase !== 'run') return; if (T < 35) tempBy(2); else if (T > 38) tempBy(-2); const free = enz.filter(e => !e.dead && !e.busy).length, hs = mol.filter(m => m.k === 'h').length; feeding = hs < 8 + enz.length; if (bank >= 5 && enz.filter(e => !e.dead).length < 7) buyEnz(); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); bub.forEach(b => { b.y -= dt * .25; b.t += dt; }); bub = bub.filter(b => b.y > -.1);
+  if (phase !== 'run') return; left -= dt; if (mode === 'free') { heat = Math.sin(tt * .35) * 1.6; } T = Math.max(4, Math.min(70, T + heat * dt)); const sp = .15 + T / 160, f = fT(T);
+  if (feeding && mol.length < 60 && Math.random() < dt * 6) addMol('h'); if (st.junk && Math.random() < dt * st.junk * 2 && mol.filter(m => m.k === 's').length < 10) addMol('s');
+  mol.forEach(m => { m.vx += (Math.random() - .5) * sp * dt * 6; m.vy += (Math.random() - .5) * sp * dt * 6; const v = Math.hypot(m.vx, m.vy), vm = sp * .9; if (v > vm) { m.vx *= vm / v; m.vy *= vm / v; } m.x += m.vx * dt; m.y += m.vy * dt; if (m.x < .02 || m.x > .98) m.vx *= -1; if (m.y < .04 || m.y > .96) m.vy *= -1; m.x = Math.max(.02, Math.min(.98, m.x)); m.y = Math.max(.04, Math.min(.96, m.y)); });
+  enz.forEach(e => { e.a += dt * .3; e.x += Math.cos(e.a) * dt * .015; e.y += Math.sin(e.a * 1.3) * dt * .012; e.x = Math.max(.08, Math.min(.92, e.x)); e.y = Math.max(.12, Math.min(.88, e.y)); if (e.dead) return;
+    if (T > 40 && Math.random() < dt * (T - 40) * .03) { e.dead = true; if (e.sub) { addMol('h'); e.sub = null; e.busy = 0; } sfx.bad(); if (tt - warned > 3) { warned = tt; talk(`😵 ${Math.round(T)} ℃ — 효소가 변성됐어요! 입체 구조가 풀려 다시 쓸 수 없어요. 온도를 낮춰요!`, 'worry', 3.4); } return; }
+    if (e.busy > 0) { e.busy -= dt * f; if (e.busy <= 0) { e.busy = 0; e.sub = null; made++; bank++; score += 10; app.addScore(10); bub.push({x: e.x, y: e.y - .05, t: 0}); sfx.ok && Math.random() < .3 && sfx.ok(); } return; }
+    const i = mol.findIndex(m => m.k === 'h' && Math.hypot(m.x - e.x, (m.y - e.y) * .7) < .06); if (i >= 0) { mol.splice(i, 1); e.busy = 1.1; e.sub = 'h'; } });
+  if (Math.random() < dt * .02 * mol.filter(m => m.k === 'h').length * .1) { const i = mol.findIndex(m => m.k === 'h'); if (i >= 0) { const m = mol.splice(i, 1)[0]; made++; bank++; bub.push({x: m.x, y: m.y, t: 0}); } } /* 효소 없이 아주 느린 분해 */
+  rt += dt; if (rt >= 1) { rateHist.push(made - lastMade); if (rateHist.length > 5) rateHist.shift(); lastMade = made; rt = 0; rate = rateHist.reduce((a, b) => a + b, 0) / rateHist.length; const live = enz.filter(e => !e.dead), allBusy = live.length && live.every(e => e.busy > 0); if (allBusy && mol.filter(m => m.k === 'h').length > 14 && tt - warned > 6) { warned = tt; talk('📈 효소가 모두 일하는 중 — 포화! 기질을 더 넣어도 빨라지지 않아요. 효소를 늘려요.', 'focus', 3.5); } if (live.length === 0 && tt - warned > 3) { warned = tt; talk('효소가 모두 변성됐어요! 거품 5개로 새 효소를 넣고 온도를 낮춰요.', 'worry', 3.5); } }
+  if (mode === 'std' && made >= st.goal) return stageEnd(); if (left <= 0) stageEnd(); };
+app.onDemo = on => { auto = on; aw = 0; if (!on) feeding = false; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function enzyme(g, x, y, R, e){ /* 효소 캐릭터: 접힌 단백질 덩어리 + 오목한 활성 부위 + 표정 */ g.save(); g.translate(x, y); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(3, R * .95, R * .9, R * .22, 0, 0, 7); g.fill();
+  if (e.dead) { g.strokeStyle = '#9a8a7a'; g.lineWidth = R * .2; g.lineCap = 'round'; g.beginPath(); for (let k = 0; k <= 20; k++) { const xx = -R * 1.1 + k * R * .11, yy = Math.sin(k * 1.3) * R * .35; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#5a4a3a'; g.font = `900 ${R * .5}px sans-serif`; g.textAlign = 'center'; g.fillText('× ×', 0, -R * .45); g.restore(); return; }
+  const gr = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R * 1.15); gr.addColorStop(0, '#d8ffb8'); gr.addColorStop(.5, '#5ac85a'); gr.addColorStop(1, '#1e7a3a'); g.fillStyle = gr;
+  /* 울퉁불퉁 접힌 덩어리 + 위쪽 오목한 활성 부위(컵 모양) */ g.beginPath(); g.moveTo(-R * .32, -R * .62); g.bezierCurveTo(-R * .9, -R * .9, -R * 1.2, -R * .1, -R * .95, R * .35); g.bezierCurveTo(-R * 1.05, R * .9, -R * .2, R * 1.1, R * .3, R * .9); g.bezierCurveTo(R * 1.1, R * .95, R * 1.15, R * .1, R * .92, -R * .3); g.bezierCurveTo(R * 1.05, -R * .8, R * .6, -R * .9, R * .32, -R * .62); g.bezierCurveTo(R * .3, -R * .2, -R * .3, -R * .2, -R * .32, -R * .62); g.closePath(); g.fill(); g.strokeStyle = '#0e4a1e'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = 'rgba(14,74,30,.35)'; g.lineWidth = R * .06; g.beginPath(); g.moveTo(-R * .7, R * .55); g.quadraticCurveTo(-R * .2, R * .35, R * .2, R * .62); g.moveTo(R * .45, R * .1); g.quadraticCurveTo(R * .75, R * .3, R * .7, R * .6); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = R * .08; g.beginPath(); g.arc(-R * .45, -R * .05, R * .38, 3.5, 4.9); g.stroke();
+  if (e.sub) { g.fillStyle = '#ffffff'; g.strokeStyle = '#3d8cf0'; g.lineWidth = 2; g.beginPath(); g.arc(0, -R * .5, R * .24, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#e04a3c'; g.beginPath(); g.arc(-R * .1, -R * .5, R * .09, 0, 7); g.arc(R * .1, -R * .5, R * .09, 0, 7); g.fill(); }
+  const ex = 0, ey = R * .12; g.fillStyle = '#0e2a14'; if (e.busy > 0) { g.lineWidth = 2.4; g.strokeStyle = '#0e2a14'; [ex - R * .18, ex + R * .18].forEach(xx => { g.beginPath(); g.arc(xx, ey + 2, R * .09, Math.PI, 0); g.stroke(); }); g.beginPath(); g.arc(ex, ey + R * .25, R * .14, 0, Math.PI); g.fill(); } else { [ex - R * .18, ex + R * .18].forEach(xx => { g.beginPath(); g.ellipse(xx, ey, R * .07, R * .1, 0, 0, 7); g.fill(); }); g.fillStyle = '#fff'; [ex - R * .16, ex + R * .2].forEach(xx => { g.beginPath(); g.arc(xx, ey - R * .04, R * .03, 0, 7); g.fill(); }); g.fillStyle = '#0e2a14'; g.fillRect(ex - R * .08, ey + R * .2, R * .16, 2.5); }
+  g.fillStyle = 'rgba(255,120,120,.45)'; g.beginPath(); g.ellipse(ex - R * .32, ey + R * .14, R * .1, R * .06, 0, 0, 7); g.ellipse(ex + R * .32, ey + R * .14, R * .1, R * .06, 0, 0, 7); g.fill(); if (T > 39) { g.fillStyle = '#3d8cf0'; g.beginPath(); g.ellipse(R * .62, -R * .2, R * .07, R * .12, 0, 0, 7); g.fill(); } g.restore(); }
+function molecule(g, x, y, r, k){ if (k === 'h') { g.strokeStyle = '#2a2a2a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - r * 1.2, y - r * .5); g.lineTo(x - r * .5, y); g.lineTo(x + r * .5, y); g.lineTo(x + r * 1.2, y + r * .5); g.stroke(); [[-1.2, -.5, '#fff', .42], [1.2, .5, '#fff', .42], [-.5, 0, '#e04a3c', .6], [.5, 0, '#e04a3c', .6]].forEach(([dx, dy, c, s]) => { const gr = g.createRadialGradient(x + dx * r - r * .15, y + dy * r - r * .15, 1, x + dx * r, y + dy * r, r * s); gr.addColorStop(0, '#fff'); gr.addColorStop(1, c === '#fff' ? '#c8d0d8' : '#a01a1a'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx * r, y + dy * r, r * s, 0, 7); g.fill(); }); }
+  else { g.fillStyle = '#e8d8a0'; g.strokeStyle = '#8a7a3a'; g.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { g.beginPath(); for (let a = 0; a <= 6; a++) { const an = a / 6 * Math.PI * 2; a ? g.lineTo(x + i * r * 1.5 + Math.cos(an) * r * .7, y + Math.sin(an) * r * .7) : g.moveTo(x + i * r * 1.5 + r * .7, y); } g.closePath(); g.fill(); g.stroke(); } } }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#e8f4dc'); bg.addColorStop(1, '#b8d8a8'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(30,90,40,.06)'; for (let x = 0; x < W; x += 40) g.fillRect(x, 0, 1, H); if (phase === 'idle' || !st) return;
+  const nar = W < 720, cx0 = nar ? 10 : 40, cy0 = nar ? 140 : 140, cw = nar ? W - 20 : W * .62, ch = H - cy0 - (nar ? 250 : 110), X = v => cx0 + v * cw, Y = v => cy0 + v * ch, s = Math.min(cw, ch);
+  /* 반응실(유리) */ const tc = T > 40 ? `rgba(255,${Math.max(80, 200 - (T - 40) * 6)},80,.22)` : T < 25 ? 'rgba(120,190,255,.22)' : 'rgba(180,240,200,.22)'; g.fillStyle = tc; rr(g, cx0, cy0, cw, ch, 22); g.fill(); g.strokeStyle = '#2a5a3a'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx0 + 20, cy0 + 26); g.lineTo(cx0 + 20, cy0 + ch * .4); g.stroke();
+  mol.forEach(m => molecule(g, X(m.x), Y(m.y), s * .014, m.k)); enz.forEach(e => enzyme(g, X(e.x), Y(e.y), s * .055, e)); bub.forEach(b => { g.strokeStyle = `rgba(255,255,255,${.9 - b.t * .3})`; g.lineWidth = 2; g.beginPath(); g.arc(X(b.x), Y(b.y), s * .016 + b.t * 2, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fill(); if (b.t < .6) { g.fillStyle = '#2f6fd0'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText('O₂', X(b.x), Y(b.y) + 3); } });
+  /* 계기판 */ const pw = nar ? W - 16 : W - cw - cx0 - 30, px = nar ? 8 : cx0 + cw + 18, py = nar ? H - 236 : 140, ph = nar ? 150 : ch; g.fillStyle = 'rgba(255,255,255,.88)'; rr(g, px, py, pw, ph, 14); g.fill(); g.strokeStyle = '#2a5a3a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#0e2a14'; g.textAlign = 'left';
+  const live = enz.filter(e => !e.dead), busy = live.filter(e => e.busy > 0).length, hs = mol.filter(m => m.k === 'h').length; const lines = [[`${st.n}`, 900, 13], [`🫧 산소 거품 ${made}${mode === 'std' ? ' / ' + st.goal : ''} · ⏱ ${Math.ceil(left)}초`, 800, 12], [`🌡 ${T.toFixed(0)} ℃ · 상대 속도 ${fT(T).toFixed(2)}${T > 40 ? ' ⚠변성 위험' : ''}`, 800, 12], [`🧬 효소 ${live.length}개 (일하는 중 ${busy}) · 😵 ${enz.length - live.length}`, 800, 12], [`💧 과산화 수소 ${hs}개 · 저금 거품 ${bank}`, 800, 12], [`📈 분해 빠르기 ${rate.toFixed(1)}개/초${live.length && busy === live.length ? ' (포화!)' : ''}`, 800, 12]];
+  if (nar) { lines.forEach((l, i) => { g.font = `${l[1]} ${l[2]}px sans-serif`; g.fillText(l[0], px + 10, py + 20 + i * 21); }); }
+  else { lines.forEach((l, i) => { g.font = `${l[1]} ${l[2]}px sans-serif`; wrapT(g, l[0], pw - 20).forEach((ln, k) => g.fillText(ln, px + 10, py + 24 + i * 34 + k * 15)); });
+    /* 온도-속도 그래프 */ const gx = px + 14, gy = py + ph - 24, gw = pw - 28, gh = Math.min(130, ph - 250); if (gh > 50) { g.strokeStyle = '#2a5a3a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(gx, gy - gh); g.lineTo(gx, gy); g.lineTo(gx + gw, gy); g.stroke(); g.strokeStyle = '#3aa05a'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k <= 60; k++) { const TT = 5 + k, yy = gy - (TT > 40 ? Math.max(0, 1 - (TT - 37) * .055) : fT(TT)) * gh * .9; k ? g.lineTo(gx + (TT - 5) / 60 * gw, yy) : g.moveTo(gx, yy); } g.stroke(); const tx = gx + (Math.min(65, Math.max(5, T)) - 5) / 60 * gw; g.fillStyle = '#e04a3c'; g.beginPath(); g.arc(tx, gy - (T > 40 ? Math.max(0, 1 - (T - 37) * .055) : fT(T)) * gh * .9, 5, 0, 7); g.fill(); g.fillStyle = '#0e2a14'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('온도 (℃) → 반응 속도 (예시)', gx + gw / 2, gy + 16); g.fillText('37', gx + 32 / 60 * gw, gy + 4 + 0); } }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(248,255,244,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#0e2a14'; g.lineWidth = 2; g.stroke(); const fi = BOSS[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#0e2a14'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#d8ecd0'; g.fillRect(0, 0, W, H); [[.55, .4], [.7, .6], [.82, .38]].forEach(([x, y], i) => enzyme(g, W * x, H * y + Math.sin(tm + i) * 8, 40, {busy: i % 2, sub: i % 2 ? 'h' : null, dead: false})); for (let i = 0; i < 10; i++) molecule(g, W * (.45 + (i * .053) % .5), H * (.2 + (i * .137) % .6), 8, 'h'); };
+app.demo = [
+  {say: '초록 <b>효소</b>가 <b>과산화 수소</b>(빨강·하양 분자)에 닿으면 붙잡아 분해해 <b>산소 거품</b>을 내요. 효소는 그대로 남아 다시 일해요!', wait: 6000},
+  {say: '<b>❄🔥</b>로 37 ℃ 근처를 지키고, 효소가 모두 바쁘면(포화) <b>🧬 효소 +1</b>! 40 ℃를 넘기면 변성돼요.', wait: 6000}];
+</script>
+</body>
+</html>

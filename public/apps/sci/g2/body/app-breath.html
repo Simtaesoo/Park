@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숨쉬기 마라톤 · 몸 조종 경주</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bk{position:absolute;left:0;right:0;bottom:10px;z-index:3;display:flex;justify-content:space-between;padding:0 10px;pointer-events:none}
+.bk button{pointer-events:auto;font-family:inherit;font-weight:900;font-size:15px;width:min(42vw,220px);height:78px;border-radius:20px;border:4px solid #1a2a1a;background:#fff4dc;color:#1a2a1a;box-shadow:0 5px 0 #1a2a1a;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1.2}
+.bk button small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.bk button.on{background:#7ae0a0;transform:translateY(4px);box-shadow:0 1px 0 #1a2a1a}
+.bk button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+@media (max-width:560px){.bk button{height:64px;font-size:13px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과13-03] 호흡계의 구조, 폐포·조직 세포의 기체 교환(확산), 호흡 운동의 원리 — 3차시 호흡(슬라이드 3차시 '들숨과 날숨' 표와 같은 내용).
+     숨쉬기 마라톤(2026-11-04): 몸 조종 경주 — 아이들이 즐기는 '두 손으로 몸의 부분을 따로 움직이는' 엉뚱한 몸 조종 게임에서 원리만 얻음. 규칙 = 호흡 운동.
+     - 들숨: 갈비뼈 올라감·가로막 내려감 → 흉강 부피 커짐 → 폐 속 압력이 대기압보다 낮아짐 → 공기가 밖에서 폐로. 날숨: 반대(근육이 풀리면 갈비뼈·가로막이 제자리로).
+     - 폐에는 근육이 없어 스스로 커지지 못한다 — 갈비뼈와 가로막의 움직임으로 흉강이 커지고 작아진다.
+     - 들이마신 공기의 산소 약 21 %, 내쉰 공기 약 16 %(슬라이드 예제). 산소는 폐포 → 모세 혈관으로 확산(폐포 쪽 농도가 높을 때). 한 번에 드나드는 공기 약 0.5 L(조용히 쉴 때), 깊게 쉬면 더 많이.
+     - 달릴수록 근육 세포가 산소를 많이 쓰므로 숨을 더 자주·깊게 쉬어야 한다.
+     모형 한계: 폐의 부피·압력·산소 흡수 빠르기는 게임용 단순 모형이다. 실제로는 숨 쉬는 빠르기를 뇌(연수)가 저절로 조절하고, 날숨은 대부분 근육이 풀리며 저절로 일어난다. 물속 구간은 '숨 참기'를 보여 주려는 놀이 장치다. -->
+<script>
+const app = AppKit({
+  id: 'breath', title: '숨쉬기 마라톤', unit: '중2 · 06 동물과 에너지 · 3차시', back: '../../index.html#g2', sim: 'sim.html#breath', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'tee', shirt: '#ff6a3a', skin: '#8a5a3a', hair: '#1a0f0a', hairStyle: 'short', hat: 'band', hatColor: '#3ac8e8', face: 'happy'}, symbols: ['🫁', '갈비뼈', '가로막', '들숨', '날숨', 'O₂'],
+    say: ['마라토너 다온이에요! 오늘은 숨쉬기 마라톤.\n다리는 저절로 달려요. 숨은 여러분이!', '왼손은 갈비뼈를 올리고, 오른손은 가로막을 내려요.\n둘 다 하면 흉강이 커져 공기가 들어와요.', '손을 떼면 날숨! 들이마신 산소로 달려요.\n물웅덩이 터널에선 숨을 참아야 해요!']},
+  modes: [{key: 'race', icon: '🏃', name: '1.5 km 경주', desc: '평지 → 오르막 → 물웅덩이 터널 → 결승'}, {key: 'pro', icon: '🫁', name: '심폐 박사', desc: '가슴 단면 그림 없이 — 계기만 보고'}],
+  lead: '<b>왼손(F)</b> = 갈비뼈 올리기, <b>오른손(J)</b> = 가로막 내리기. 둘을 누르면 <b>흉강이 커지고 폐 속 압력이 낮아져</b> 공기가 들어오고(들숨), 떼면 나가요(날숨). 들이마신 산소가 다리 근육으로 가야 빨리 달려요!',
+  howto: ['F(또는 왼쪽 단추)와 J(오른쪽 단추)를 함께 누르고 있으면 들숨, 떼면 날숨이에요.', '하나만 누르면 흉강이 조금만 커져요 — 깊은 숨은 둘 다!', '오른쪽 아래 산소 막대가 떨어지면 느려져요. 오르막에서는 더 자주·깊게.', '💧 물웅덩이 터널: 들어가기 전에 깊게 들이쉬고, 터널 안에서는 숨을 참아요(누른 채로 버티기).'],
+  recap: '<b>호흡 운동</b>: 폐에는 근육이 없어서 갈비뼈와 가로막이 움직여 숨을 쉬어요. <b>들숨</b> — 갈비뼈가 올라가고 가로막이 내려가 흉강 부피가 커지고, 폐 속 압력이 대기압보다 낮아져 공기가 들어와요. <b>날숨</b> — 갈비뼈가 내려가고 가로막이 올라가 흉강이 작아지고, 압력이 높아져 공기가 나가요. 폐포에서 산소는 모세 혈관으로, 이산화 탄소는 폐포로 <b>확산</b>해요(들이마신 공기 산소 약 21 %, 내쉰 공기 약 16 %).',
+  startLabel: '출발선에 서기', options: []
+});
+const {S, sfx, toast} = app;
+const RUN = [{outfit: 'tee', shirt: '#ff6a3a', skin: '#8a5a3a', hair: '#1a0f0a', hairStyle: 'short', hat: 'band', hatColor: '#3ac8e8', n: '다온(나)'}, {outfit: 'tee', shirt: '#3a6ad8', skin: '#f2c49b', hair: '#c88a3a', hairStyle: 'pony', n: '하람'}, {outfit: 'tee', shirt: '#8a3ac8', skin: '#e8b890', hair: '#2a1a12', hairStyle: 'bob', eyes: 'glasses', n: '윤슬'}];
+const RI = RUN.map(o => ({run: Person.img(Person.svg(Object.assign({face: 'focus', pose: 'cheer', size: 160}, o))), tired: Person.img(Person.svg(Object.assign({face: 'worry', size: 160}, o))), happy: Person.img(Person.svg(Object.assign({face: 'happy', pose: 'cheer', size: 160}, o)))}));
+const LEN = 1500, HILL = [500, 850], POOL = [1100, 1180];
+let phase = 'idle', key = {f: 0, j: 0}, rib = 0, dia = 0, V = 2.5, air = 2.5, f = 21, Bo = 80, dist = 0, sp = 0, t = 0, rv = [], auto = false, pro = false, say = null, breaths = [], inhale = false, cough = 0, held = 0, score = 0, aw = 0, lastIn = 0, flow = 0, P = 0;
+function talk(s, sec){ say = {t: s, life: sec || 3}; }
+const bk = app.el('div', {class: 'bk'}); bk.innerHTML = '<button type="button" data-k="f">갈비뼈 ↑<small>왼손 · F</small></button><button type="button" data-k="j">가로막 ↓<small>오른손 · J</small></button>'; app.stage.appendChild(bk);
+bk.querySelectorAll('button').forEach(b => { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.stopPropagation(); key[k] = 1; b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { key[k] = 0; b.classList.remove('on'); })); });
+const KM = {KeyF: 'f', KeyD: 'f', ArrowLeft: 'f', KeyJ: 'j', KeyK: 'j', ArrowRight: 'j'}; addEventListener('keydown', e => { if (KM[e.code] && phase === 'run') { e.preventDefault(); key[KM[e.code]] = 1; } }); addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = 0; });
+app.onStart = () => { pro = app.opts.mode === 'pro'; phase = 'count'; t = 0; dist = 0; Bo = 80; f = 21; rib = dia = 0; V = air = 2.5; breaths = []; score = 0; cough = 0; rv = [{d: 0, v: 4.2, ph: 0}, {d: 0, v: 4.0, ph: 1.3}]; app.panel('들숨', '<p>갈비뼈 ↑ · 가로막 ↓ → 흉강 부피 ↑ → 폐 속 압력 &lt; 대기압 → 공기가 들어옴</p>'); app.panel('날숨', '<p>갈비뼈 ↓ · 가로막 ↑ → 흉강 부피 ↓ → 폐 속 압력 &gt; 대기압 → 공기가 나감</p>'); talk('준비… 3, 2, 1!', 2.5); };
+function zone(d){ return d >= POOL[0] && d < POOL[1] ? 'pool' : d >= HILL[0] && d < HILL[1] ? 'hill' : 'flat'; }
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'count') { t += dt; if (t > 2.5) { phase = 'run'; t = 0; sfx.ok(); talk('출발! 숨을 쉬어요 — 둘 다 누르면 들숨!', 3); } return; } if (phase !== 'run') return; t += dt; if (auto) autoKeys(dt);
+  /* 근육: 누르면 수축(갈비뼈 올라감·가로막 내려감), 떼면 풀려 제자리 */ rib += ((key.f ? 1 : 0) - rib) * Math.min(1, dt * 3.2); dia += ((key.j ? 1 : 0) - dia) * Math.min(1, dt * 3.2);
+  const z = zone(dist), Vt = 2.4 + .3 * rib + .4 * dia; /* 흉강(폐) 부피 L */ const dV = (Vt - V); V = Vt;
+  /* 폐 속 압력: 부피가 공기보다 크면 압력이 낮아져 공기가 들어오고, 작으면 나간다 (물속에서는 코·입을 막아 공기가 드나들지 못함) */ P = (air - V) / V * 40; flow = z === 'pool' ? 0 : -P * 1.6 * dt; if (z === 'pool' && Math.abs(P) > 3) { if (!cough) { cough = 1.2; sfx.bad(); talk('물속에서 숨을 쉬려다 콜록! 터널 안에서는 숨을 참아요(누른 채 버티기).', 3); } }
+  if (flow > 0) { f += (21 - f) * flow / air * 1.2; } air += flow; air = Math.max(1.6, Math.min(3.6, air)); f = Math.min(21, f);
+  if (flow > .002 && !inhale) { inhale = true; } if (flow < -.002 && inhale) { inhale = false; breaths.push(t); } breaths = breaths.filter(x => t - x < 20);
+  /* 확산: 폐포 산소(%)가 혈액보다 높을수록 혈액으로 */ const up = Math.max(0, f - 14) * .9 * dt; f -= up * .55; Bo = Math.min(100, Bo + up * 4.4);
+  const need = (z === 'hill' ? 3.2 : 1.9) * (sp / 4.5) + .4; Bo = Math.max(0, Bo - need * dt * 2.2); if (cough > 0) cough -= dt;
+  sp = (cough > 0 ? 1.5 : 1.8 + 3.4 * Math.min(1, Math.max(0, (Bo - 15) / 55))) * (z === 'hill' ? .78 : 1); dist += sp * dt * 6;
+  rv.forEach((r, i) => { const zz = zone(r.d), v = (zz === 'hill' ? 3.5 : 4.6) + Math.sin(t * .3 + r.ph) * .3 + (i ? -.15 : .1); r.d += v * dt * 6; });
+  if (dist >= LEN) finish(); };
+let cyc = 0; function autoKeys(dt){ cyc += dt; const z = zone(dist), pre = dist > POOL[0] - 90 && dist < POOL[1]; if (pre) { key.f = key.j = 1; return; } const per = z === 'hill' ? 1.9 : 2.6; const ph = (cyc % per) / per; key.f = key.j = ph < .5 ? 1 : 0; }
+function finish(){ phase = 'over'; const place = 1 + rv.filter(r => r.d >= LEN).length, bpm = breaths.length * 3; sfx[place === 1 ? 'win' : 'ok'](); app.confetti && place === 1 && app.confetti(80); app.finish({stars: place === 1 ? 3 : place === 2 ? 2 : 1, title: place === 1 ? '1등 골인! 🏅' : `${place}등 골인!`, summary: `기록 ${t.toFixed(1)}초 · 마지막 20초 호흡 ${bpm}회/분<br>과학 한 줄: 폐에는 근육이 없어요. 갈비뼈가 올라가고 가로막이 내려가면 흉강이 커지고 폐 속 압력이 낮아져 공기가 들어와요(들숨). 들이마신 산소는 폐포에서 모세 혈관으로 확산되어 근육 세포로 가요.`, best: t.toFixed(1) + '초', bestValue: -t}); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function arrow(g, x1, y1, x2, y2, c, w){ g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .5) * 10, y2 - Math.sin(a - .5) * 10); g.lineTo(x2 - Math.cos(a + .5) * 10, y2 - Math.sin(a + .5) * 10); g.fill(); }
+/* 가슴 단면(앞에서 본 그림): 기관·기관지, 폐 두 개(부피에 따라 커짐), 갈비뼈(올라가며 벌어짐), 가로막(수축하면 납작하게 내려감) */
+function chest(g, cx, cy, s){ const k = (V - 2.4) / .7; g.save(); g.translate(cx, cy); g.scale(s, s);
+  g.fillStyle = '#f4d8c8'; rr(g, -110, -120, 220, 230, 60); g.fill(); g.strokeStyle = '#8a5a4a'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = '#d8d0c0'; g.lineWidth = 10; g.beginPath(); g.moveTo(0, -130); g.lineTo(0, -70); g.stroke(); g.lineWidth = 7; [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(0, -70); g.quadraticCurveTo(sd * 20, -60, sd * 34, -40); g.stroke(); });
+  [-1, 1].forEach(sd => { const w = 52 + k * 14, h = 92 + k * 22; const gr = g.createRadialGradient(sd * 44 - 10, -14, 6, sd * 44, 0, h); gr.addColorStop(0, '#ffc8d0'); gr.addColorStop(1, '#e8788a'); g.fillStyle = gr; g.beginPath(); g.ellipse(sd * (40 + k * 4), -6 + k * 8, w, h * .62, 0, 0, 7); g.fill(); g.strokeStyle = '#a84a5a'; g.lineWidth = 2; g.stroke(); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(sd * (40 + k * 4) + Math.cos(i * 1.7) * w * .5, -6 + k * 8 + Math.sin(i * 2.3) * h * .35, 4, 0, 7); g.fill(); } });
+  g.fillStyle = '#e8a0a8'; g.beginPath(); g.ellipse(-12, 30 + k * 6, 26, 32, -.3, 0, 7); g.fill();
+  g.strokeStyle = '#f4f0e0'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { const y0 = -86 + i * 30 - rib * 10, sw = 96 + rib * 10; [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(sd * 6, y0); g.quadraticCurveTo(sd * sw, y0 - 6 + rib * 4, sd * (sw - 8), y0 + 34 - rib * 12); g.stroke(); }); } g.strokeStyle = '#c8b8a0'; g.lineWidth = 8; g.beginPath(); g.moveTo(0, -96); g.lineTo(0, 30); g.stroke();
+  const dy = 70 + dia * 26, dome = 40 - dia * 30; g.strokeStyle = '#c8402a'; g.lineWidth = 7; g.beginPath(); g.moveTo(-104, dy + 10); g.quadraticCurveTo(-50, dy - dome, 0, dy - dome * .6); g.quadraticCurveTo(50, dy - dome, 104, dy + 10); g.stroke();
+  g.fillStyle = '#8a3a2a'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('가로막', 76, dy + 30); g.fillStyle = '#6a5a4a'; g.fillText('갈비뼈', -80, -98 - rib * 10); g.fillStyle = '#a84a5a'; g.fillText('폐', 44, -6);
+  if (Math.abs(flow) > .0015) { const inn = flow > 0; for (let i = 0; i < 3; i++) { const o = ((performance.now() / 300 + i / 3) % 1) * 40; arrow(g, 0, inn ? -190 + o : -150 - o, 0, inn ? -160 + o : -180 - o, inn ? '#3ac8e8' : '#9a9aa8', 4); } }
+  g.restore(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; if (phase === 'idle') { g.fillStyle = '#9ad8a0'; g.fillRect(0, 0, W, H); return; }
+  /* 위: 경주로(옆으로 흐름) */ const th = narrow ? H * .36 : H * .5, z = zone(dist); const sk = g.createLinearGradient(0, 0, 0, th); sk.addColorStop(0, '#8ac8f0'); sk.addColorStop(1, '#e0f4ff'); g.fillStyle = sk; g.fillRect(0, 0, W, th);
+  const px = W * .3, pxOf = d => px + (d - dist) * 2.2, groundY = d => th - 30 - (d > HILL[0] && d < HILL[1] ? Math.sin((d - HILL[0]) / (HILL[1] - HILL[0]) * Math.PI) * th * .22 : 0);
+  g.fillStyle = '#7ac860'; g.beginPath(); g.moveTo(0, th); for (let x = 0; x <= W; x += 6) { const d = dist + (x - px) / 2.2; g.lineTo(x, groundY(d)); } g.lineTo(W, th); g.fill(); g.fillStyle = '#d8784a'; for (let x = 0; x <= W; x += 6) { const d = dist + (x - px) / 2.2; g.fillRect(x, groundY(d), 6, 8); }
+  if (pxOf(POOL[0]) < W && pxOf(POOL[1]) > 0) { const x0 = pxOf(POOL[0]), x1 = pxOf(POOL[1]); g.fillStyle = 'rgba(60,140,220,.75)'; g.fillRect(x0, th - 80, x1 - x0, 58); g.fillStyle = '#6a6a6a'; g.fillRect(x0 - 8, th - 96, x1 - x0 + 16, 16); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('💧 물웅덩이 터널 — 숨 참기', (x0 + x1) / 2, th - 102); }
+  if (pxOf(HILL[0]) < W && pxOf(HILL[1]) > 0) { g.fillStyle = '#2a5a2a'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('⛰ 오르막 — 산소가 더 필요해요', pxOf((HILL[0] + HILL[1]) / 2), groundY((HILL[0] + HILL[1]) / 2) - 120); }
+  const fx = pxOf(LEN); if (fx < W + 20) { g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#1a1a1a' : '#fff'; g.fillRect(fx, th - 110 + i * 10, 10, 10); } }
+  const sz = narrow ? 70 : 96; [[dist, 0], [rv[0].d, 1], [rv[1].d, 2]].sort((a, b) => b[1] - a[1]).forEach(([d, i]) => { const x = pxOf(d) + i * 10, y = groundY(d) + 4 - i * 4, im = RI[i][i === 0 ? (Bo < 25 ? 'tired' : 'run') : 'run'], b = Math.abs(Math.sin(tm * 9 + i)) * 5; if (x > -60 && x < W + 60 && im.complete) g.drawImage(im, x - sz / 2.62, y - sz - b, sz / 1.31, sz); g.fillStyle = i === 0 ? '#ff6a3a' : '#555'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(RUN[i].n, x, y - sz - 6 - b); });
+  /* 진행 막대 */ g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, 12, 10, W - 24, 10, 5); g.fill(); [[dist, '#ff6a3a'], [rv[0].d, '#3a6ad8'], [rv[1].d, '#8a3ac8']].forEach(([d, c]) => { g.fillStyle = c; g.beginPath(); g.arc(12 + (W - 24) * Math.min(1, d / LEN), 15, 7, 0, 7); g.fill(); });
+  /* 아래: 가슴 단면 + 계기 */ g.fillStyle = '#1e2a24'; g.fillRect(0, th, W, H - th); const bot = narrow ? 84 : 96, ah = H - th - bot;
+  if (!pro) chest(g, narrow ? W * .3 : W * .26, th + ah * .58, Math.min(ah / 330, narrow ? .62 : 1));
+  const gx = narrow ? W * .58 : W * .5, gw = narrow ? W * .4 : Math.min(360, W * .45), gy = th + 14; g.textAlign = 'left';
+  const bar = (y, lab, v, mx, c, txt) => { g.fillStyle = '#fff'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.fillText(lab, gx, y); g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, gx, y + 6, gw, 14, 7); g.fill(); g.fillStyle = c; rr(g, gx, y + 6, gw * Math.max(0, Math.min(1, v / mx)), 14, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${narrow ? 10 : 11}px sans-serif`; g.fillText(txt, gx + gw - g.measureText(txt).width, y); };
+  const lh = narrow ? 40 : 50; bar(gy + 12, '혈액의 산소(근육으로)', Bo, 100, Bo < 25 ? '#e8413a' : '#3ac87a', `${Math.round(Bo)} %`); bar(gy + 12 + lh, '폐 속 공기의 산소', f - 12, 9, '#3ac8e8', `${f.toFixed(1)} %`); bar(gy + 12 + lh * 2, '폐(흉강) 부피', V - 2.2, 1, '#ffb0c0', `${V.toFixed(2)} L`);
+  /* 압력 계기: 대기압 기준선 */ const py = gy + 12 + lh * 3, pc = gx + gw / 2; g.fillStyle = '#fff'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.fillText('폐 속 압력', gx, py); g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, gx, py + 6, gw, 14, 7); g.fill(); g.fillStyle = '#ffd23f'; g.fillRect(pc - 1, py + 2, 2, 22); const pv = Math.max(-1, Math.min(1, P / 6)); g.fillStyle = pv < 0 ? '#3ac8e8' : '#c8a0ff'; g.fillRect(Math.min(pc, pc + pv * gw / 2), py + 6, Math.abs(pv * gw / 2), 14);
+  g.font = `700 ${narrow ? 9.5 : 11}px sans-serif`; g.fillStyle = '#ddd'; g.fillText(Math.abs(P) < .3 ? '대기압과 같음' : P < 0 ? '대기압보다 낮음 → 공기 들어옴' : '대기압보다 높음 → 공기 나감', gx, py + 36); g.fillText(`호흡 ${breaths.length * 3}회/분 · ${z === 'pool' ? '💧 숨 참기!' : z === 'hill' ? '⛰ 오르막' : '평지'} · ${Math.round(dist)} m`, gx, py + 52);
+  if (phase === 'count') { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, th); g.fillStyle = '#fff'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.fillText(Math.max(1, 3 - Math.floor(t / .85)), W / 2, th / 2 + 18); }
+  if (say) { const fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 440); g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = (W - bw) / 2, by = 28;
+    g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#1a2a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#1e2a24'; g.fillRect(0, 0, W, H); const k = (Math.sin(tm * 1.6) + 1) / 2; V = 2.4 + .7 * k; rib = dia = k; flow = Math.cos(tm * 1.6) * .01; chest(g, W / 2, H * .55, Math.min(W, H) / 420); };
+app.onDemo = on => { auto = on; if (!on) key = {f: 0, j: 0}; };
+app.demo = [
+  {say: '<b>F + J</b>(두 단추)를 함께 누르면 갈비뼈 ↑ 가로막 ↓ → 흉강이 커져 <b>들숨</b>! (시범은 자동)', wait: 4500},
+  {say: '손을 떼면 근육이 풀려 <b>날숨</b>. 폐 속 압력 막대가 대기압 선 아래·위로 움직여요.', wait: 4500},
+  {say: '오른쪽 위 <b>혈액의 산소</b>가 떨어지면 느려져요. 오르막에선 더 자주!', wait: 3500}];
+</script>
+</body>
+</html>

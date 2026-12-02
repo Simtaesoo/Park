@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 68의 벽보</title>
+<meta name="description" content="1968년 5월 파리의 점거된 미술 학교 공방처럼, 주문마다 알맞은 실크스크린 판(구호와 상징)을 골라 고무 밀대를 고른 빠르기로 끌어 벽보를 찍는다 — 학생 · 노동자 · 반전 · 여성 · 환경 · 프라하의 봄 · 국경을 넘는 시민. 평범한 사람들은 어떻게 세상을 바꾸었을까?">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.pw-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.pw-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:70%}
+.pw-hud span{background:#f2ecdc;color:#141210;border:2px solid #141210;padding:2px 8px;font:800 13px var(--f-body)}
+.pw-hud b{font:400 15px var(--f-display);color:#d8261c}
+.pw-order{position:absolute;pointer-events:none;background:#f2ecdc;border:2px solid #141210;padding:7px 10px;color:#141210;box-shadow:3px 3px 0 #d8261c}
+.pw-order b.t{display:block;font:400 15px var(--f-display);color:#d8261c}
+.pw-order p{margin:2px 0 4px;font-size:13.5px;line-height:1.45;font-weight:600}
+.pw-order i{display:block;height:6px;background:#d8cfb8;overflow:hidden}.pw-order i u{display:block;height:100%;background:#141210}
+.pw-order.hurry i u{background:#d8261c}
+.pw-rack{position:absolute;display:flex;gap:8px;pointer-events:auto}
+.pw-rack button{flex:1;min-width:0;border:2px solid #141210;background:#fbf8ee;padding:4px;min-height:44px;box-shadow:2px 3px 0 #141210;cursor:pointer}
+.pw-rack button[aria-pressed="true"]{outline:4px solid #d8261c;outline-offset:1px}
+#stage .pw-rack canvas{position:static;inset:auto;width:100%;height:auto;display:block}
+.pw-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,12,10,.62);z-index:6;padding:12px;pointer-events:auto}
+.pw-ev[hidden]{display:none}
+.pw-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#141210;border:3px solid #141210;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f2ecdc;box-shadow:7px 7px 0 #d8261c}
+.pw-ev .art svg{width:110px;height:auto}
+.pw-ev .yr{font:400 30px/1 var(--f-display);color:#d8261c}
+.pw-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.pw-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.pw-ev small{color:#5a5046}
+.pw-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pw-ev button{border:2px solid #141210;background:#fffaf0;color:#141210;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:3px 3px 0 #141210;text-align:left}
+.pw-ev button small{display:block;font-weight:500;font-size:12px}
+.pw-ev button.go2{background:#d8261c;color:#fff}
+#stage .toast{top:auto;bottom:46%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.pw-hud span{font-size:11.5px;padding:1px 5px}.pw-order p{font-size:12px}.pw-ev .c{grid-template-columns:1fr}.pw-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 68의 벽보 (역사① 7단원 4차시 · 9역07-02 여성 · 학생 · 시민의 목소리) — 실크스크린 벽보 공방 =====================
+   착안(원리만): 요리 · 공방 게임의 '주문 받기 → 알맞은 재료 고르기 → 손기술로 만들기 → 시간 안에 내보내기' + 실크스크린의 '밀대를 고른 빠르기로 당겨야 잉크가 고르게 나온다'.
+   역사① 처음 쓰는 조작: 끄는 '빠르기'를 맞추기(너무 빠르면 흐리고 너무 느리면 번진다 — 찍힌 벽보에 그대로 남는다).
+   역사 지식이 곧 규칙:
+   · 주문 = 그때 그곳의 운동(누가 · 무엇을 원했나). 판 걸이의 판 셋 가운데 그 운동의 구호 · 상징을 골라야 한다 — 다른 판은 다른 운동의 것(헷갈리기 쉬운 짝).
+   · 1막 1968.5 파리(점거된 미술 학교의 공방: 학생 · 노동자 총파업 · 검열 반대 · 상상력) / 2막 미국 1962~1970(침묵의 봄 · 반전 · 여성 평등 파업 · 지구의 날) / 3막 국경을 넘는 시민(프라하의 봄 · 앰네스티 · 국경 없는 의사회 · 그린피스 · 스톡홀름 · 여성 차별 철폐 협약).
+   · 주문마다 ‘방법’(거리 · 불매 · 투표 · 법 · 편지 · 기록)이 함께 적힌다 — 시민이 목소리를 내는 방법은 시위 하나뿐이 아니다.
+   모형의 한계: 판의 그림 · 구호는 이 게임에서 새로 그린 것(그때의 실제 벽보를 그대로 옮기지 않음). 구호의 원문은 널리 알려진 것만 작게 적었다. 단체의 상표(로고)는 쓰지 않았다. */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  student: {hat: 'none', hair: '#3a2a1a', hairStyle: 'short', coat: 'tunic', robe: '#3a3a40', trim: '#f0e8d8', sash: '#d8261c', pants: '#2a2a30', skin: '#f2d0b0', boots: '#1a1410', face: 'happy', prop: 'scroll'},
+  worker: {hat: 'flatcap', hatColor: '#2a3a5a', hair: '#3a2a1a', beard: 'mustache', coat: 'tunic', robe: '#2a4a7a', trim: '#e8e0d0', sash: '#3a3028', pants: '#2a3a5a', skin: '#f0c8a8', boots: '#1a1410', face: 'focus'},
+  carson: {hat: 'none', hair: '#8a6a4a', hairStyle: 'bun', coat: 'caftan', robe: '#5a6a5a', trim: '#e8e0d0', sash: '#e8e0d0', skin: '#f2d0b0', boots: '#2a1a12', face: 'smile', prop: 'scroll'},
+  peace: {hat: 'none', hair: '#c8a060', hairStyle: 'braid', coat: 'tunic', robe: '#e8a040', trim: '#3a7a3a', sash: '#3a7a3a', pants: '#3a4a7a', skin: '#f2d0b0', boots: '#5a3a22', face: 'happy'},
+  woman: {hat: 'none', hair: '#3a2a1a', hairStyle: 'bun', glasses: true, coat: 'tunic', robe: '#8a2a5a', trim: '#f0e8d8', sash: '#f0e8d8', pants: '#2a2a30', skin: '#e8b890', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  prague: {hat: 'none', hair: '#5a3a22', hairStyle: 'short', coat: 'tunic', robe: '#4a5a4a', trim: '#e8e0d0', sash: '#d8261c', pants: '#3a3a30', skin: '#f2d0b0', boots: '#1a1410', face: 'worry'},
+  doctor: {hat: 'none', hair: '#1a1210', hairStyle: 'short', glasses: true, coat: 'tunic', robe: '#f4f0e8', trim: '#d8261c', sash: '#d8261c', pants: '#3a3a40', skin: '#c8905a', boots: '#1a1410', face: 'smile'},
+  korea: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'tunic', robe: '#f4f0e8', trim: '#2a3a6a', sash: '#2a3a6a', pants: '#2a2a30', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 110, pose: 'point'}, P[k], o || {})));
+
+/* ---------- 판(구호 + 상징) ---------- ink: 잉크 색 */
+const ST = {
+  sorbonne: {sym: 'fist', t: '대학은 우리 것', o: '1968 · 소르본', ink: '#d8261c'},
+  strike: {sym: 'factory', t: '공장을 멈추자 — 총파업', o: '1968 · 천만 명', ink: '#d8261c'},
+  imagine: {sym: 'eye', t: '상상력에 권력을', o: "L'imagination au pouvoir", ink: '#141210'},
+  ortf: {sym: 'mic', t: '방송을 검열하지 마라', o: '1968 · ORTF', ink: '#141210'},
+  spring: {sym: 'bird', t: '새가 울지 않는 봄', o: '1962 · 침묵의 봄', ink: '#2a6a3a'},
+  antiwar: {sym: 'flower', t: '총 대신 꽃을', o: '1967 · 펜타곤', ink: '#d8261c'},
+  equal: {sym: 'scales', t: '같은 일에 같은 임금', o: '1970.8.26', ink: '#8a2a5a'},
+  earth: {sym: 'earth', t: '지구의 날 — 하나뿐인 지구', o: '1970.4.22', ink: '#2a6a3a'},
+  prague: {sym: 'tank', t: '탱크는 생각을 막지 못한다', o: '1968.8 · 프라하', ink: '#141210'},
+  letter: {sym: 'letter', t: '양심수에게 편지를', o: '1961 · 국제 앰네스티', ink: '#e8a020'},
+  doctor: {sym: 'bag', t: '국경 없이 치료한다', o: '1971 · 국경 없는 의사회', ink: '#d8261c'},
+  sea: {sym: 'boat', t: '핵실험을 멈춰라', o: '1971 · 그린피스', ink: '#2a5a8a'},
+  oneearth: {sym: 'leaf', t: '오직 하나뿐인 지구', o: '1972 · 스톡홀름', ink: '#2a6a3a'},
+  cedaw: {sym: 'venus', t: '여성 차별을 없애자', o: '1979 · 유엔 협약', ink: '#8a2a5a'},
+  vote: {sym: 'ballot', t: '내 표가 내 목소리', o: '참정권', ink: '#2a5a8a'},
+  boycott: {sym: 'cart', t: '사지 않는 것도 목소리', o: '불매', ink: '#141210'}};
+/* 주문: st(맞는 판) · alt(헷갈리는 판 둘) · who · d · t(누가 · 무엇) · how(방법) · n(장수) · b(끝난 뒤 사실) */
+const ACTS = [
+  {key: 'paris', name: '1968.5 파리: 점거된 공방', who: 'student', life: 1,
+    pre: ['student', '미술 학교가 공방이 되다', '1968년 5월, 파리 대학생들이 낡은 대학 · 권위 · 베트남 전쟁에 맞서 거리로 나왔다. 미술 학교 학생들은 학교를 점거해 <b>민중 공방</b>을 열고 밤낮으로 벽보를 찍었다.<br><b>주문</b>을 읽고 아래 <b>판 걸이</b>에서 알맞은 판을 고른 뒤, 고무 밀대를 <b>왼쪽에서 오른쪽으로 끌어요</b> — 너무 빠르면 흐리고, 너무 느리면 번져요. 위 빠르기 막대의 <b>초록 칸</b>을 지켜요!'],
+    orders: [
+      {st: 'sorbonne', alt: ['strike', 'imagine'], who: 'student', d: '1968.5.3', t: '소르본 학생들: “경찰은 대학에서 나가라, 대학은 우리가 바꾼다”', how: '거리', n: 2},
+      {st: 'strike', alt: ['sorbonne', 'ortf'], who: 'worker', d: '1968.5.13~', t: '노동자들: 공장을 점거하고 일손을 놓는다 — 약 천만 명의 총파업', how: '파업', n: 2},
+      {st: 'ortf', alt: ['imagine', 'strike'], who: 'student', d: '1968.5', t: '방송국 기자들: 정부가 뉴스를 막는다 — 있는 그대로 보도하게 하라', how: '기록 · 언론', n: 2},
+      {st: 'imagine', alt: ['sorbonne', 'antiwar'], who: 'student', d: '1968.5', t: '벽에 쓴 글: 권위 대신 자유로운 생각을 — 가장 유명한 낙서', how: '거리', n: 2}],
+    post: ['worker', '이루어진 것과 꺾인 것', '6월 선거에서는 드골 정부가 다시 이겼다. 그러나 대학 개혁, 임금 인상, 더 자유로운 생활 문화가 뒤따랐다. 같은 해 미국 · 독일 · 일본 · 멕시코 · 프라하의 젊은이들도 권위에 맞섰다 — <b>68 운동</b>.']},
+  {key: 'usa', name: '1962~1970 미국: 꽃 · 평등 · 지구', who: 'peace', life: .92,
+    pre: ['peace', '거리, 투표, 법, 소비', '베트남 전쟁이 길어지자 미국의 대학생 · 시민이 반대에 나섰다. 여성은 투표권 다음의 평등을, 시민은 오염된 강과 하늘을 걱정했다.<br>이번에는 주문이 더 빨리 와요. 같은 1970년이라도 무엇을 요구했는지 잘 읽어요.'],
+    orders: [
+      {st: 'spring', alt: ['earth', 'oneearth'], who: 'carson', d: '1962', t: '생물학자 레이철 카슨의 책: 살충제(DDT)가 새와 벌레, 사람까지 해친다', how: '기록 · 책', n: 2},
+      {st: 'antiwar', alt: ['prague', 'sorbonne'], who: 'peace', d: '1967.10', t: '펜타곤 앞 반전 시위: 군인에게 꽃을 내밀며 “베트남 전쟁을 멈춰라”', how: '거리', n: 3},
+      {st: 'equal', alt: ['cedaw', 'vote'], who: 'woman', d: '1970.8.26', t: '여성 참정권 50년 되는 날의 행진: 같은 일을 하면 같은 임금을', how: '거리 · 파업', n: 3},
+      {st: 'earth', alt: ['spring', 'oneearth'], who: 'peace', d: '1970.4.22', t: '첫 지구의 날: 2천만 명이 거리로 — 깨끗한 공기와 물을 지키는 법을', how: '거리 · 법', n: 3},
+      {st: 'boycott', alt: ['strike', 'equal'], who: 'worker', d: '1965~1970', t: '포도 농장 노동자들(세사르 차베스): 일한 만큼 받을 때까지 이 포도를 사지 마세요', how: '불매', n: 2}],
+    post: ['woman', '법이 바뀌다', '1970년 환경 보호청, 깨끗한 공기법 · 물법이 생겼다. 1972년 남녀 평등 교육법. 1973년 미국은 베트남에서 군대를 거두었다. 거리 · 투표 · 법 · 소비 · 기록 — 목소리를 내는 방법은 여러 가지였다.']},
+  {key: 'world', name: '1961~1995 국경을 넘는 시민', who: 'doctor', life: .85,
+    pre: ['doctor', '국경을 넘는 목소리', '1968년 8월, 개혁을 꿈꾸던 체코슬로바키아(프라하의 봄)에 소련 탱크가 들어왔다. 한편 시민들은 나라를 넘어 단체를 만들었다 — 감옥의 양심수, 전쟁터의 환자, 핵실험의 바다를 위해.<br>마지막 공방이에요. 주문이 한꺼번에 둘씩 오기도 해요.'],
+    orders: [
+      {st: 'prague', alt: ['antiwar', 'ortf'], who: 'prague', d: '1968.8.21', t: '프라하 시민들: 탱크 앞에서 말로 맞선다 — 개혁(인간의 얼굴을 한 사회주의)을 멈출 수 없다', how: '거리 · 기록', n: 2},
+      {st: 'letter', alt: ['vote', 'ortf'], who: 'woman', d: '1961', t: '국제 앰네스티: 생각 때문에 갇힌 사람(양심수)에게, 그리고 그 나라 정부에 편지를', how: '편지', n: 2},
+      {st: 'doctor', alt: ['letter', 'sea'], who: 'doctor', d: '1971', t: '국경 없는 의사회: 전쟁터와 재난 현장 어디든, 누구든 치료한다', how: '직접 돕기', n: 2},
+      {st: 'sea', alt: ['oneearth', 'earth'], who: 'peace', d: '1971', t: '알래스카 앞바다 핵실험장으로 배를 띄운 시민들(그린피스의 시작)', how: '거리 · 기록', n: 2},
+      {st: 'oneearth', alt: ['earth', 'spring'], who: 'carson', d: '1972.6', t: '스톡홀름 유엔 인간 환경 회의: 환경이 국제 회의의 의제가 되다', how: '국제 회의 · 법', n: 2},
+      {st: 'cedaw', alt: ['equal', 'vote'], who: 'woman', d: '1979', t: '유엔 여성 차별 철폐 협약: 나라가 지켜야 할 약속(1995 베이징 세계 여성 대회로)', how: '법 · 국제 약속', n: 2},
+      {st: 'vote', alt: ['letter', 'cedaw'], who: 'korea', d: '1987.6', t: '같은 때 한국: 학생과 시민이 “대통령을 우리 손으로” — 6월 민주 항쟁(4 · 19 · 5 · 18을 이어)', how: '거리 · 투표', n: 2}],
+    post: ['korea', '평범한 사람들이 바꾼 것', '참정권 · 환경법 · 차별 금지법 · 국제 협약 — 많은 법과 제도가 시민의 운동에서 나왔다. 1992년 리우 환경 회의는 ‘지속 가능한 발전’을 약속했다. 나라면 우리 학교 · 동네의 어떤 문제에, 어떤 방법으로 목소리를 낼까?']}];
+const UPG = [{k: 'wide', n: '넓은 밀대', d: '빠르기 초록 칸이 넓어져요'}, {k: 'helper', n: '공방 동료', d: '주문을 읽고 알맞은 판에 작은 표시를 해 줘요(조금 뒤)'}, {k: 'dry', n: '빠른 건조', d: '주문 시간이 15% 늘어요'}];
+
+const app = AppKit({
+  id: 'm1-poster', theme: 'serigraph', immersive: true, dark: false, back: '../index.html#u7', players: false,
+  title: '68의 벽보', unit: '역사① 7단원 4차시 · 여성 · 학생 · 시민의 목소리',
+  lead: '1968년 5월 파리의 점거된 미술 학교처럼, 주문마다 알맞은 <b>실크스크린 판</b>(구호 · 상징)을 골라 고무 밀대를 <b>고른 빠르기로 끌어</b> 벽보를 찍어요. 학생 · 노동자 · 반전 · 여성 · 환경 · 프라하 — 평범한 사람들은 어떻게 세상을 바꾸었을까?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.student)),
+    say: ['1968년 5월, 파리.\n미술 학교가 공방이 되었어요.', '알맞은 판을 고르고\n밀대를 고르게 끌어요!', '평범한 사람들은 어떻게\n세상을 바꾸었을까?'],
+    symbols: ['1968', '총파업', '반전', '평등', '지구의 날', '프라하', '앰네스티', '1979']},
+  modes: [{key: 'story', name: '세 공방', desc: '1968.5 파리 → 1962~1970 미국 → 1961~1995 국경을 넘는 시민', icon: '🖨️'},
+          {key: 'endless', name: '밤샘 인쇄', desc: '모든 주문이 순서 없이 끝없이 — 갈수록 빨라져요. 놓침 3번이면 끝', icon: '🌙'}],
+  howto: ['위의 <b>주문</b>을 읽고(누가 · 언제 · 무엇을 원했나), 아래 <b>판 걸이</b>에서 그 운동의 판을 눌러 골라요(1 2 3).', '판을 고르면 틀에 끼워져요. 화면 가운데 틀을 <b>왼쪽에서 오른쪽으로 끌어</b> 밀대를 당겨요.', '위 <b>빠르기 막대</b>의 초록 칸을 지키면 잉크가 고르게 — 너무 빠르면 흐리고, 너무 느리면 번져요.', '주문 장수를 다 찍으면 내보내요. 시간 띠가 다 줄면 놓침. 틀린 판은 잉크를 버려요(시간 −).'],
+  recap: '<b>68 운동</b>: 1968년 파리(학생 → 노동자 천만 명 총파업, “상상력에 권력을”) · 미국 · 독일 · 일본 · 멕시코 · 프라하의 젊은이들이 권위 · 전쟁 · 차별에 맞섬. <b>프라하의 봄</b>(1968)은 소련 탱크에 꺾였다.<br><b>반전 평화</b>: 베트남 전쟁 반대(1967 펜타곤 앞 시위).<br><b>여성</b>: 참정권(20세기, 오랜 운동 끝에) 다음의 평등 — 1970.8.26 행진(같은 일에 같은 임금) → 1979 유엔 여성 차별 철폐 협약 → 1995 베이징 세계 여성 대회.<br><b>환경</b>: 1962 『침묵의 봄』(레이철 카슨) → 1970.4.22 첫 지구의 날(2천만 명) → 1972 스톡홀름 · 1992 리우(지속 가능한 발전).<br><b>국경을 넘는 시민</b>: 1961 국제 앰네스티(양심수에게 편지) · 1971 국경 없는 의사회 · 1971 그린피스(핵실험 반대).<br><b>방법</b>: 거리 · 투표 · 법(소송 · 청원) · 소비(불매) · 기록(언론 · 책 · 편지). 같은 때 한국: 1960 4 · 19, 1980 5 · 18, 1987 6월 민주 항쟁.',
+  startLabel: '공방 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'pw-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="pw-hud"></div><div class="pw-order"></div><div class="pw-rack"></div><div class="pw-ev" hidden></div>';
+const hudEl = ui.querySelector('.pw-hud'), orderEl = ui.querySelector('.pw-order'), rackEl = ui.querySelector('.pw-rack'), evEl = ui.querySelector('.pw-ev');
+[rackEl, evEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+
+/* ---------- 상징 그리기(직접 그린 단순한 판화 꼴) ---------- */
+function sym(g, k, x, y, s, c){ g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
+  const P2 = pts => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); };
+  if (k === 'fist') { D.rr(g, -22, -18, 44, 34, 8); g.fill(); [-14, -3, 8].forEach(dx => { D.rr(g, dx - 6, -30, 12, 18, 6); g.fill(); }); g.fillRect(-14, 14, 28, 34); }
+  if (k === 'factory') { P2([[-40, 40], [-40, -4], [-20, 8], [-20, -4], [0, 8], [0, -4], [20, 8], [20, -30], [32, -30], [32, 40]]); g.lineWidth = 5; [[-4, -12], [6, -28], [-2, -40]].forEach(([a, b], i) => { g.beginPath(); g.arc(26 + a, -40 + b * .5, 6 + i * 2, 0, TAU); g.stroke(); }); }
+  if (k === 'eye') { g.beginPath(); g.moveTo(-42, 0); g.quadraticCurveTo(0, -36, 42, 0); g.quadraticCurveTo(0, 36, -42, 0); g.closePath(); g.lineWidth = 7; g.stroke(); g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill(); for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 12, -24); g.lineTo(i * 16, -40); g.stroke(); } }
+  if (k === 'mic') { D.rr(g, -12, -40, 24, 44, 12); g.fill(); g.lineWidth = 6; g.beginPath(); g.arc(0, -6, 22, 0, Math.PI); g.stroke(); g.fillRect(-3, 16, 6, 18); g.fillRect(-16, 32, 32, 6); g.beginPath(); g.moveTo(-34, -42); g.lineTo(34, 30); g.lineWidth = 8; g.stroke(); }
+  if (k === 'bird') { g.beginPath(); g.ellipse(0, 4, 24, 15, -.2, 0, TAU); g.fill(); g.beginPath(); g.arc(20, -8, 10, 0, TAU); g.fill(); P2([[28, -8], [40, -4], [28, -2]]); P2([[-20, 0], [-44, -10], [-36, 10]]); g.lineWidth = 3; g.beginPath(); g.moveTo(-6, 18); g.lineTo(-10, 34); g.moveTo(6, 18); g.lineTo(4, 34); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(-40, 40); g.lineTo(40, -40); g.stroke(); }
+  if (k === 'flower') { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 14, -14 + Math.sin(a) * 14, 11, 7, a, 0, TAU); g.fill(); } g.lineWidth = 5; g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(-6, 20, 0, 44); g.stroke(); g.beginPath(); g.ellipse(-12, 26, 10, 4, -.6, 0, TAU); g.fill(); }
+  if (k === 'scales') { g.fillRect(-3, -34, 6, 70); g.fillRect(-22, 34, 44, 6); g.fillRect(-40, -28, 80, 5); [-34, 34].forEach(a => { g.beginPath(); g.moveTo(a, -26); g.lineTo(a - 12, 2); g.lineTo(a + 12, 2); g.stroke(); g.beginPath(); g.arc(a, 2, 13, 0, Math.PI); g.fill(); }); }
+  if (k === 'earth') { g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 36, 0, TAU); g.stroke(); P2([[-20, -24], [4, -28], [10, -12], [-6, -2], [-18, 8], [-28, -6]]); P2([[8, 6], [26, 2], [24, 22], [10, 28]]); }
+  if (k === 'tank') { D.rr(g, -40, 4, 80, 22, 10); g.fill(); g.fillRect(-22, -14, 40, 20); g.fillRect(14, -8, 32, 6); g.fillStyle = '#fbf8ee'; [-28, -12, 4, 20].forEach(a => { g.beginPath(); g.arc(a + 4, 15, 5, 0, TAU); g.fill(); }); g.fillStyle = c; g.lineWidth = 4; g.beginPath(); g.moveTo(46, -5); g.lineTo(46, -24); g.stroke(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; g.beginPath(); g.ellipse(46 + Math.cos(a) * 6, -30 + Math.sin(a) * 6, 5, 3, a, 0, TAU); g.fill(); } }
+  if (k === 'letter') { g.lineWidth = 6; g.strokeRect(-38, -24, 76, 50); g.beginPath(); g.moveTo(-38, -24); g.lineTo(0, 6); g.lineTo(38, -24); g.stroke(); g.fillRect(-4, -44, 8, 14); g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(10, -48, 0, -42); g.quadraticCurveTo(-10, -48, 0, -56); g.fill(); }
+  if (k === 'bag') { D.rr(g, -36, -16, 72, 52, 8); g.fill(); g.lineWidth = 6; g.beginPath(); g.moveTo(-14, -16); g.lineTo(-14, -30); g.lineTo(14, -30); g.lineTo(14, -16); g.stroke(); g.fillStyle = '#fbf8ee'; g.fillRect(-5, -4, 10, 30); g.fillRect(-15, 6, 30, 10); }
+  if (k === 'boat') { P2([[-44, 10], [44, 10], [30, 30], [-30, 30]]); g.fillRect(-2, -40, 4, 50); P2([[2, -38], [30, 2], [2, 2]]); g.lineWidth = 4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-44 + i * 24, 40); g.quadraticCurveTo(-32 + i * 24, 34, -20 + i * 24, 40); g.stroke(); } }
+  if (k === 'leaf') { g.beginPath(); g.moveTo(0, -42); g.bezierCurveTo(36, -20, 30, 24, 0, 40); g.bezierCurveTo(-30, 24, -36, -20, 0, -42); g.fill(); g.strokeStyle = '#fbf8ee'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 34); for (let i = 0; i < 4; i++) { g.moveTo(0, -18 + i * 12); g.lineTo(14, -26 + i * 12); g.moveTo(0, -18 + i * 12); g.lineTo(-14, -26 + i * 12); } g.stroke(); }
+  if (k === 'venus') { g.lineWidth = 8; g.beginPath(); g.arc(0, -12, 22, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(0, 10); g.lineTo(0, 44); g.moveTo(-14, 28); g.lineTo(14, 28); g.stroke(); }
+  if (k === 'ballot') { g.fillRect(-36, 0, 72, 40); g.fillStyle = '#fbf8ee'; g.fillRect(-20, 2, 40, 5); g.fillStyle = c; g.save(); g.translate(0, -14); g.rotate(-.15); g.lineWidth = 5; g.strokeRect(-16, -22, 32, 30); g.beginPath(); g.moveTo(-8, -8); g.lineTo(-2, 0); g.lineTo(10, -16); g.stroke(); g.restore(); }
+  if (k === 'cart') { g.lineWidth = 6; g.beginPath(); g.moveTo(-44, -26); g.lineTo(-32, -26); g.lineTo(-22, 16); g.lineTo(30, 16); g.lineTo(38, -14); g.lineTo(-28, -14); g.stroke(); [-16, 24].forEach(a => { g.beginPath(); g.arc(a, 28, 6, 0, TAU); g.fill(); }); g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(-32, 32); g.lineTo(32, -32); g.stroke(); }
+  g.restore(); }
+function poster(g, x, y, w, h, k, cover){ const s = ST[k]; g.fillStyle = '#fbf8ee'; g.fillRect(x, y, w, h); if (cover === false) return; sym(g, s.sym, x + w / 2, y + h * .4, Math.min(w, h) / 150, s.ink);
+  D.text(g, s.t, x + w / 2, y + h * .78, {size: Math.max(8, Math.min(w * .9 / (s.t.length * .98), h * .1)), weight: 900, color: s.ink}); D.text(g, s.o, x + w / 2, y + h * .9, {size: Math.max(7, h * .05), weight: 700, color: 'rgba(20,18,16,.55)'}); }
+
+/* ---------- 상태 ---------- */
+function newAct(A, up){ G = {A, up, t: 0, q: A.orders ? A.orders.slice() : [], cur: null, pick: null, frame: null, prints: [], line: [], pull: null, sent: 0, miss: 0, wrong: 0, qsum: 0, qn: 0, over: false, pause: false, endless: !!A.endless, nextAt: .5, fx: []}; renderRack(); renderOrder(); }
+function nextOrder(){ if (G.cur || G.over) return; let o = null; if (G.endless) { const pool = ACTS.flatMap(a => a.orders); o = pool[Math.floor(Math.random() * pool.length)]; G.n = (G.n || 0) + 1; } else o = G.q.shift(); if (!o) return;
+  const lifeK = (G.endless ? Math.max(.55, Math.pow(.96, G.n)) : G.A.life) * (G.up.dry ? 1.15 : 1), L0 = (10 + o.n * 5.5) * lifeK; G.cur = Object.assign({}, o, {life: L0, life0: L0, done: 0, born: G.t, rack: [o.st, ...o.alt].sort(() => Math.random() - .5)}); G.pick = null; G.frame = null; app.sfx.tick(); renderRack(); renderOrder(); }
+function choose(k){ if (!G || !G.cur || G.over || G.pause || G.pull) return; const o = G.cur; G.pick = k; if (k === o.st) { G.frame = k; app.sfx.ok(); app.toast(`판을 틀에 끼웠다 — ‘${ST[k].t}’`, 'good'); }
+  else { G.wrong++; o.life -= 6; G.frame = null; app.sfx.bad(); app.toast(`이 판은 ${ST[k].o}의 것 — 이 주문(${o.d})과 맞지 않아요. 잉크를 버렸다(−6초)`, 'bad'); } renderRack(); }
+function deliver(){ const o = G.cur; G.sent++; app.addScore(Math.round(30 + 70 * (o.qs / o.n))); app.sfx.win(); G.fx.push({k: 'sent', t: 0}); app.toast(`✔ ${o.d} 벽보 ${o.n}장 — 내보냈다 (방법: ${o.how})`, 'good'); G.cur = null; G.frame = null; G.pick = null; G.nextAt = G.t + 1.2; renderRack(); renderOrder(); }
+
+/* ---------- 밀대 ---------- 빠르기 = 틀 너비 / 초 */
+const BAND = () => G.up.wide ? [.45, 1.5] : [.6, 1.2];
+function pullStart(x, y){ if (!G || G.over || G.pause || !G.frame || !G.cur) return false; const f = L.fr; if (x < f.x - 20 || x > f.x + f.w * .35 || y < f.y - 10 || y > f.y + f.h + 10) { app.toast('밀대는 틀의 왼쪽 끝에서부터 끌어요', 'info'); return false; } G.pull = {x0: x, x: x, t: performance.now(), cols: new Array(40).fill(-1), lastX: x, lastT: performance.now(), v: 0}; return true; }
+function pullMove(x){ const p = G.pull; if (!p) return; const now = performance.now(), dt = Math.max(1, now - p.lastT) / 1000, f = L.fr, vx = (x - p.lastX) / f.w / dt; p.v = p.v * .6 + vx * .4; const [a, b] = BAND();
+  const c0 = Math.floor(D.clamp((p.lastX - f.x) / f.w, 0, .999) * 40), c1 = Math.floor(D.clamp((x - f.x) / f.w, 0, .999) * 40); for (let c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) if (x > p.lastX) p.cols[c] = p.v; p.lastX = Math.max(p.lastX, x); p.lastT = now; p.x = x; }
+function pullEnd(){ const p = G.pull; if (!p) return; G.pull = null; const [a, b] = BAND(), cov = p.cols.filter(v => v >= 0).length / 40; if (cov < .85) { app.toast('끝까지 끌어요 — 덜 찍혔다', 'bad'); app.sfx.bad(); return; }
+  const qs = p.cols.map(v => v < 0 ? 0 : v < a ? Math.max(0, 1 - (a - v) / a * 1.6) : v > b ? Math.max(0, 1 - (v - b) / b * 1.4) : 1), q = qs.reduce((s, v) => s + v, 0) / 40; const o = G.cur; o.done++; o.qs = (o.qs || 0) + q; G.qsum += q; G.qn++;
+  G.prints.push({k: G.frame, cols: p.cols.slice(), q, t: 0}); if (G.prints.length > 7) G.prints.shift(); app.sfx[q > .75 ? 'ok' : 'pop'](); app.toast(q > .85 ? `깨끗하게 찍혔다! (${Math.round(q * 100)}%)` : q > .55 ? `조금 얼룩졌다 (${Math.round(q * 100)}%) — 초록 칸을 지켜요` : `${p.cols.filter(v => v > b).length > 20 ? '너무 빨라 흐리다' : '너무 느려 번졌다'} (${Math.round(q * 100)}%)`, q > .55 ? 'good' : 'bad');
+  if (o.done >= o.n) deliver(); else renderOrder(); }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; if (!G.cur && G.t >= G.nextAt) nextOrder();
+  if (G.cur) { G.cur.life -= dt; if (G.cur.life <= 0) { G.miss++; app.sfx.bad(); app.toast(`놓쳤다 — ${G.cur.d} ${G.cur.t.slice(0, 22)}…`, 'bad'); G.cur = null; G.pull = null; G.frame = null; G.nextAt = G.t + 1; renderRack(); } }
+  G.prints.forEach(p => p.t += dt); G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.2);
+  if (G.endless ? G.miss >= 3 : G.miss >= 2) return actEnd(false);
+  if (!G.endless && !G.cur && !G.q.length) return actEnd(true);
+  tickOrder(); renderHud(); };
+let lastO = 0;
+function renderOrder(){ if (!G) return; const o = G.cur; orderEl.style.display = o ? '' : 'none'; if (!o) return; orderEl.innerHTML = `<b class="t">주문 · ${o.d}</b><p>${o.t}</p><p style="font-size:12px;color:#5a5046">방법: <b>${o.how}</b> · 찍을 장수 <b>${o.done}/${o.n}</b></p><i><u></u></i>`; lastO = 0; tickOrder(); }
+function tickOrder(){ const n = performance.now(); if (n - lastO < 120 || !G.cur) return; lastO = n; const f = G.cur.life / G.cur.life0, u = orderEl.querySelector('u'); if (u) u.style.width = Math.max(0, f * 100) + '%'; orderEl.classList.toggle('hurry', f < .3);
+  if (G.up.helper && G.t - G.cur.born > 3 && !rackEl.querySelector('.tip')) renderRack(); }
+function renderRack(){ if (!G) return; const o = G.cur; if (!o) { rackEl.innerHTML = ''; return; } rackEl.innerHTML = o.rack.map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${G.pick === k}" aria-label="판 ${i + 1}: ${ST[k].t}">${G.up.helper && k === o.st && G.t - o.born > 3 ? '<span class="tip" style="position:absolute;margin:-10px 0 0 -6px;background:#d8261c;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:900 13px sans-serif">✓</span>' : ''}<canvas width="180" height="230"></canvas></button>`).join('');
+  rackEl.querySelectorAll('button').forEach(b => { const c = b.querySelector('canvas'), g = c.getContext('2d'); poster(g, 0, 0, 180, 230, b.dataset.k); b.onclick = () => { app.sfx.click(); choose(b.dataset.k); }; }); placeUI(); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const lim = G.endless ? 3 : 2;
+  hudEl.innerHTML = `<span><b>${G.endless ? '밤샘 인쇄' : G.A.name}</b></span><span>내보냄 <b>${G.sent}</b>${G.endless ? '' : '/' + G.A.orders.length}</span><span>놓침 <b>${G.miss}</b>/${lim}</span><span>찍힘 평균 <b>${G.qn ? Math.round(G.qsum / G.qn * 100) : 0}%</b></span>`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; G.pull = null; const A = G.A, avg = G.qn ? G.qsum / G.qn : 0;
+  if (G.endless) { RES.push({endless: true, n: G.sent}); return setTimeout(finishAll, 600); }
+  if (ok) { const stars = G.miss === 0 && G.wrong === 0 && avg >= .8 ? 3 : G.miss === 0 && avg >= .6 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, sent: G.sent, avg, wrong: G.wrong, stars}); app.sfx.win(); app.confetti(80);
+    return setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><small>내보냄 ${G.sent}/${A.orders.length} · 찍힘 평균 ${Math.round(avg * 100)}% · 틀린 판 ${G.wrong}</small></p>`, [['계속', () => nextAct()]]), 700); }
+  RES.push({key: A.key, name: A.name, ok: false, why: `놓침 ${G.miss}`}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.who, '주문을 놓쳤다', '<p>주문의 <b>누가 · 무엇을</b>을 읽고 판을 먼저 골라요. 밀대는 너무 천천히 끌지 말고, 한 번에 쭉 — 위 빠르기 막대의 초록 칸!</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>공방에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); layout(); G.pause = true; card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p>`, [['찍기 시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 14 ? 3 : r.n >= 7 ? 2 : r.n ? 1 : 0, title: `벽보 주문 ${r.n}개를 내보냈다`, best: `${r.n}개`, bestValue: r.n, summary: '밤새 밀대를 당겼다. 거리 · 투표 · 법 · 불매 · 편지 — 목소리를 내는 방법은 여러 가지였다.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '벽보가 거리를 덮었다' : '공방이 문을 닫았다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `내보냄 ${r.sent} · 평균 ${Math.round(r.avg * 100)}%` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>68 운동 · 반전 · 여성 · 환경 · 국경을 넘는 시민 — 평범한 사람들의 목소리가 법과 제도를 바꾸었다.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>주문</b> = 그때 그곳의 운동: 누가 · 언제 · 무엇을 원했나.</li><li><b>판 걸이</b>의 판 셋 가운데 둘은 다른 운동의 것 — 반전과 프라하, 지구의 날과 침묵의 봄과 스톡홀름, 같은 임금과 여성 차별 철폐 협약처럼 헷갈리기 쉬운 짝.</li><li><b>방법</b>: 거리 · 파업 · 불매 · 투표 · 법 · 편지 · 기록 — 시위 하나뿐이 아니에요.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">판의 그림 · 구호는 이 게임에서 새로 그린 것이에요(그때의 실제 벽보를 옮기지 않음). 원문은 널리 알려진 것만 작게 적었어요. 단체 상표(로고)는 쓰지 않았어요. 실크스크린은 실제로 잉크를 고르게 밀어야 깨끗하게 찍혀요.</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 64 : 40; const rackH = por ? Math.min(170, h * .22) : Math.min(180, h * .26), rackW = por ? w - 20 : Math.min(420, w * .34);
+  const fw = por ? Math.min(w - 60, (h - 300 - rackH - 30) / 1.28) : Math.min(w * .36, (h - top - 96) * .72), fh = fw * 1.28; L = {w, h, por, top, fr: {x: por ? (w - fw) / 2 : w * .36 - fw / 2 + 20, y: por ? 300 : top + 78, w: fw, h: fh}};
+  L.rack = por ? {x: 10, y: h - rackH - 10, w: rackW, h: rackH} : {x: w - rackW - 14, y: h - rackH - 14, w: rackW, h: rackH};
+  L.line = por ? null : {x: w - rackW - 14, y: top + 140, w: rackW, h: Math.max(60, L.rack.y - top - 160)}; placeUI(); }
+function placeUI(){ if (!L.rack) return; Object.assign(rackEl.style, {left: L.rack.x + 'px', top: L.rack.y + 'px', width: L.rack.w + 'px'}); const ow = L.por ? L.w - 20 : Math.min(420, L.w * .34);
+  Object.assign(orderEl.style, {left: (L.por ? 10 : L.w - ow - 14) + 'px', top: (L.por ? 104 : L.top + 6) + 'px', width: ow + 'px'}); }
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.pw-ev, .pw-rack, .demo-ov, button')) return; pullStart(...rel(e)); });
+stageEl.addEventListener('pointermove', e => { if (G && G.pull) pullMove(rel(e)[0]); }); addEventListener('pointerup', () => { if (G && G.pull) pullEnd(); });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) pullStart(x, y); }, move(x, y, d, e){ if (!(e && e.pointerId != null) && G && G.pull) pullMove(x); }, up(x, y, a){ if (!(a && a.pointerId != null) && G && G.pull) pullEnd(); }});
+addEventListener('keydown', e => { if (!G || !G.cur || app.S.cv.offsetParent === null || !evEl.hidden) return; if (['1', '2', '3'].includes(e.key)) choose(G.cur.rack[+e.key - 1]); });
+
+/* ---------- 그리기 ---------- */
+const INK = '#141210';
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, f = L.fr;
+  /* 공방 벽 · 탁자 */ g.fillStyle = '#e6dcc4'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(20,18,16,.05)'; for (let y = 0; y < h; y += 7) for (let x = (y / 7 % 2) * 3.5; x < w; x += 7) g.fillRect(x, y, 1.6, 1.6);
+  g.fillStyle = '#6a5038'; g.fillRect(f.x - 30, f.y - 26, f.w + 60, f.h + 52); g.fillStyle = '#7a5e42'; g.fillRect(f.x - 30, f.y - 26, f.w + 60, 6);
+  /* 종이 + 찍힌 잉크 */ const cur = G.prints.length && G.cur && G.cur.done > 0 && !G.pull ? G.prints[G.prints.length - 1] : null; g.fillStyle = '#fbf8ee'; g.fillRect(f.x, f.y, f.w, f.h);
+  const show = G.pull ? {k: G.frame, cols: G.pull.cols} : cur;
+  if (show && show.k) { const off = document.createElement('canvas'); off.width = Math.ceil(f.w); off.height = Math.ceil(f.h); const og = off.getContext('2d'); poster(og, 0, 0, f.w, f.h, show.k); og.globalCompositeOperation = 'destination-in'; const [a, b] = BAND();
+    show.cols.forEach((v, c) => { if (v < 0) return; const al = v < a ? 1 : v > b ? Math.max(.15, 1 - (v - b) / b * 1.4) : 1; og.fillStyle = `rgba(0,0,0,${al})`; og.fillRect(c / 40 * f.w, 0, f.w / 40 + 1, f.h); }); g.drawImage(off, f.x, f.y);
+    show.cols.forEach((v, c) => { if (v < 0 || v >= a) return; const k = Math.min(1, (a - v) / a * 1.6); g.fillStyle = `${ST[show.k].ink}`; g.globalAlpha = k * .35; for (let i = 0; i < 5; i++) { const r = D.rng(c * 7 + i + 1); g.beginPath(); g.arc(f.x + (c + r()) / 40 * f.w, f.y + r() * f.h, 4 + r() * 9 * k, 0, TAU); g.fill(); } g.globalAlpha = 1; }); }
+  /* 망사 틀 */ if (G.frame) { g.fillStyle = 'rgba(200,190,160,.28)'; g.fillRect(f.x, f.y, f.w, f.h); g.strokeStyle = 'rgba(120,110,90,.25)'; g.lineWidth = 1; for (let x = f.x; x < f.x + f.w; x += 5) { g.beginPath(); g.moveTo(x, f.y); g.lineTo(x, f.y + f.h); g.stroke(); }
+    if (!G.pull) { g.save(); g.globalAlpha = .25; poster(g, f.x, f.y, f.w, f.h, G.frame); g.restore(); } }
+  g.strokeStyle = '#a8865a'; g.lineWidth = 14; g.strokeRect(f.x - 7, f.y - 7, f.w + 14, f.h + 14); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(f.x - 14, f.y - 14, f.w + 28, f.h + 28);
+  /* 밀대 */ const sx = G.pull ? D.clamp(G.pull.x, f.x, f.x + f.w) : f.x - 4; g.fillStyle = '#2a2a2a'; g.fillRect(sx - 6, f.y - 22, 12, f.h + 44); g.fillStyle = '#c8402a'; D.rr(g, sx - 9, f.y - 32, 18, f.h + 64, 8); g.globalAlpha = .9; g.fill(); g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a1a1a'; g.fillRect(sx - 2, f.y - 10, 4, f.h + 20);
+  if (G.frame && !G.pull) { D.text(g, '→ 끌어서 찍기', f.x + f.w / 2, f.y + f.h + 30, {size: 15, weight: 900, color: INK}); const k = (t * .8) % 1; g.fillStyle = 'rgba(216,38,28,.5)'; g.beginPath(); g.arc(f.x + k * f.w, f.y + f.h / 2, 10, 0, TAU); g.fill(); }
+  else if (!G.frame && G.cur) D.text(g, '↓ 판 걸이에서 알맞은 판을 골라요', f.x + f.w / 2, f.y + f.h / 2, {size: 14, weight: 900, color: 'rgba(20,18,16,.6)'});
+  /* 빠르기 막대 */ const [a, b] = BAND(), bx = f.x, by = f.y - (L.por ? 38 : 58), bw = f.w, mx = 2; g.fillStyle = '#fbf8ee'; g.fillRect(bx, by, bw, 16); g.fillStyle = '#7ac08a'; g.fillRect(bx + a / mx * bw, by, (b - a) / mx * bw, 16); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(bx, by, bw, 16);
+  D.text(g, '느림 — 번짐', bx + 4, by - 8, {size: 11, weight: 800, color: INK, align: 'left'}); D.text(g, '빠름 — 흐림', bx + bw - 4, by - 8, {size: 11, weight: 800, color: INK, align: 'right'});
+  if (G.pull) { const v = D.clamp(G.pull.v, 0, mx); g.fillStyle = v >= a && v <= b ? '#1a6a3a' : '#d8261c'; g.fillRect(bx + v / mx * bw - 3, by - 4, 6, 24); }
+  /* 말리는 줄(가로 화면) */ if (L.line) { const ln = L.line; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(ln.x, ln.y); g.quadraticCurveTo(ln.x + ln.w / 2, ln.y + 14, ln.x + ln.w, ln.y); g.stroke(); const pw = Math.min(ln.w / 4.4, (ln.h - 10) / 1.28);
+    G.prints.slice(-4).forEach((p, i) => { const px = ln.x + 8 + i * (pw + 10), py = ln.y + 8 + Math.sin(t * 1.5 + i) * 2; g.save(); g.translate(px + pw / 2, py); g.rotate(Math.sin(t + i) * .03); const off = document.createElement('canvas'); off.width = Math.ceil(pw); off.height = Math.ceil(pw * 1.28); const og = off.getContext('2d'); poster(og, 0, 0, pw, pw * 1.28, p.k); og.globalCompositeOperation = 'destination-in'; p.cols.forEach((v, c) => { const al = v < 0 ? 0 : v > b ? Math.max(.15, 1 - (v - b) / b * 1.4) : 1; og.fillStyle = `rgba(0,0,0,${al})`; og.fillRect(c / 40 * pw, 0, pw / 40 + 1, pw * 1.28); });
+      g.fillStyle = '#fbf8ee'; g.fillRect(-pw / 2, 0, pw, pw * 1.28); g.drawImage(off, -pw / 2, 0); g.fillStyle = '#a8865a'; g.fillRect(-4, -4, 8, 8); g.restore(); }); D.text(g, '말리는 줄', ln.x, ln.y - 10, {size: 11, weight: 800, color: 'rgba(20,18,16,.6)', align: 'left'}); }
+  G.fx.forEach(e => { if (e.k === 'sent') { g.globalAlpha = 1 - e.t / 1.2; D.text(g, '내보냄!', f.x + f.w / 2, f.y + f.h * .45 - e.t * 30, {size: 34, weight: 900, color: '#d8261c', stroke: '#fbf8ee', strokeW: 6, display: true}); g.globalAlpha = 1; } }); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#e6dcc4'; g.fillRect(0, 0, w, h); const ks = ['imagine', 'antiwar', 'earth', 'equal', 'prague', 'letter'], pw = Math.min(w / 7, h / 3.2); ks.forEach((k, i) => { const x = w * .5 + (i % 3) * (pw + 14), y = h * .14 + Math.floor(i / 3) * (pw * 1.3 + 18) + Math.sin(t + i) * 3; g.save(); g.translate(x, y); g.rotate(Math.sin(t * .7 + i) * .03); poster(g, 0, 0, pw, pw * 1.28, k); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(0, 0, pw, pw * 1.28); g.restore(); }); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '밤샘 인쇄', endless: true, orders: []}, {}); layout(); card('student', '밤샘 인쇄', '<p>모든 주문이 순서 없이 끝없이 와요. 갈수록 시간이 짧아져요. 놓침 3번이면 끝!</p>', [['찍기 시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(Object.assign({}, ACTS[0], {life: 4}), {}); layout(); G.nextAt = 0; } };
+app.demo = [
+  {say: '위의 <b>주문</b>: 누가 · 언제 · 무엇을 원했는지 읽어요 — 1968년 5월 소르본 학생들!', until: () => G && G.cur, wait: 1800},
+  {say: '아래 <b>판 걸이</b>에서 그 운동의 판을 골라요.', do: () => { const i = G.cur.rack.indexOf(G.cur.st); app.__demoSel = `.pw-rack button:nth-child(${i + 1})`; }, wait: 300},
+  {say: '‘대학은 우리 것’ — 학생 운동의 판!', click: '.pw-rack button[data-k="sorbonne"]', wait: 1200},
+  {say: '밀대를 틀의 <b>왼쪽 끝에서 오른쪽으로</b> 고르게 끌어요 — 위 막대의 <b>초록 칸</b>을 지켜요.', drag: () => [[L.fr.x + 4, L.fr.y + L.fr.h / 2], [L.fr.x + L.fr.w + 6, L.fr.y + L.fr.h / 2]], ms: 1150, wait: 1500},
+  {say: '너무 빠르면 흐리고, 너무 느리면 번져요. 장수를 다 찍으면 내보내요!', wait: 2400}];
+window.__pw = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ST, ACTS, choose, pullStart, pullMove, pullEnd, get L(){ return L; }, BAND: () => BAND(), evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }};
+</script>
+</body>
+</html>

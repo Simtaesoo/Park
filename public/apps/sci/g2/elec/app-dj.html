@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전압 리듬 DJ · 리듬 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중2 [9과14-02] 저항, 전류, 전압 사이의 관계(옴의 법칙).
+     전압 리듬 DJ(2026-11-03): 리듬 게임. 규칙 = V = I × R.
+     음표마다 무대 조명의 저항 R과 켜는 데 필요한 전류 I가 적혀 있다. 판정선에서 그 전류를 흘려 줄 전압 줄을 박자에 맞춰 누른다.
+     같은 저항이면 전압이 클수록 전류가 크고(비례), 같은 전압이면 저항이 클수록 전류가 작다. 조명 밝기는 전류에 따라 달라지는 모형.
+     모형 한계: 전등의 저항을 일정하게 두었다(실제 필라멘트 전구는 뜨거울수록 저항이 커짐). 밝기를 전류로만 나타낸 단순화이다. -->
+<script>
+const VOLTS = [1.5, 3, 6, 9], KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], RS = [5, 10, 15, 20, 30];
+const SONGS = [{name: '첫 무대 · 느린 박자', bpm: 84, n: 20, fall: 2.6}, {name: '앙코르 · 보통 박자', bpm: 100, n: 26, fall: 2.1}, {name: '피날레 · 빠른 박자', bpm: 120, n: 32, fall: 1.7}];
+const app = AppKit({
+  id: 'dj', title: '전압 리듬 DJ', unit: '중2 · 07 전기와 자기', back: '../../index.html#g2', sim: 'sim.html#ohm', immersive: true, theme: 'pit',
+  intro: {mascot: {shape: 'bolt', color: '#ffd23f', face: 'cool', pose: 'cheer', prop: 'cap'}, symbols: ['V', 'I', 'R', '🎧', '🎵', 'V=IR'],
+    say: ['요! 나는 DJ 볼티야. 오늘 공연 조명은\n전부 네 손에 달렸어!', '음표에 적힌 저항과 전류를 보고\nV = I × R 로 전압을 골라!', '박자에 맞춰 누르면 조명이 번쩍!\n틀린 전압이면 조명이 깜깜해져.']},
+  modes: [{key: 'live', icon: '🎤', name: '라이브 공연', desc: '세 곡, 점점 빨라지는 박자'}, {key: 'practice', icon: '🎧', name: '연습실', desc: '느린 박자 + 계산 풀이가 보여요'}],
+  lead: '떨어지는 음표에 무대 조명의 <b>저항 R</b>과 필요한 <b>전류 I</b>가 적혀 있어요. 판정선에 닿을 때 <b>V = I × R</b> 에 맞는 전압 줄을 누르세요!',
+  howto: ['D · F · J · K 키(또는 화면 아래 네 줄)가 1.5 V · 3 V · 6 V · 9 V예요.', '예: R 20 Ω, I 0.3 A → V = 0.3 × 20 = 6 V → J. 판정선에 닿는 순간 누르면 PERFECT!', '맞는 전압이면 조명이 켜지고 콤보가 쌓여요. 전류가 클수록 조명이 밝아요.'],
+  recap: '<b>옴의 법칙</b>: 전류 I는 전압 V에 비례하고 저항 R에 반비례해요(V = I × R). 같은 조명(같은 저항)에 전압을 두 배로 걸면 전류도 두 배가 되어 더 밝아져요. 저항이 큰 조명은 같은 전압에서 전류가 적게 흘러요.',
+  startLabel: '공연 시작', options: []
+});
+const {S, sfx, toast} = app;
+let notes = [], song = 0, t = 0, phase = 'idle', combo = 0, best = 0, hits = 0, perfect = 0, miss = 0, judge = null, lights = 0, flashL = [0, 0, 0, 0], auto = false, crowd = [];
+function makeSong(i){ const S0 = SONGS[i], beat = 60 / S0.bpm, out = []; let tt = 2.4; for (let k = 0; k < S0.n; k++) { let v, r, I; do { v = Math.floor(Math.random() * 4); r = RS[Math.floor(Math.random() * RS.length)]; I = VOLTS[v] / r; } while (Math.abs(I * 100 - Math.round(I * 100)) > 1e-6 || I > 1.2 || I < .05); out.push({t: tt, lane: v, r, I: +I.toFixed(2), hit: null}); tt += beat * (k % 4 === 3 ? 2 : 1) * (i === 0 ? 2 : 1); } return out; }
+function startSong(){ notes = makeSong(song); t = 0; phase = 'play'; combo = 0; app.setLevel(song, app.opts.mode === 'live' ? SONGS.length : 1); }
+app.onStart = () => { song = 0; best = 0; hits = perfect = miss = 0; crowd = Array.from({length: 26}, (_, i) => ({x: (i + .5) / 26, h: .8 + Math.random() * .4, c: ['#ff4fd8', '#3fe0ff', '#ffd23f', '#3fff9a'][i % 4], p: Math.random() * 6})); startSong();
+  app.panel('옴의 법칙', '<p><b>V = I × R</b><br>전압(V) = 전류(A) × 저항(Ω)<br>예: 0.3 A × 20 Ω = 6 V</p>'); };
+const fallT = () => app.opts.mode === 'practice' ? 3.4 : SONGS[song].fall;
+function press(l){ if (phase !== 'play') return; flashL[l] = 1; const cand = notes.filter(n => n.hit == null && Math.abs(n.t - t) < .3).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0]; if (!cand) { sfx.click(); return; }
+  const dtm = Math.abs(cand.t - t), right = cand.lane === l; if (!right) { cand.hit = 'wrong'; combo = 0; miss++; sfx.bad(); judge = {txt: `전압이 달라요! ${cand.I} × ${cand.r} = ${VOLTS[cand.lane]} V`, c: '#ff6a5a', t: 1.4}; return; }
+  cand.hit = dtm < .08 ? 'perfect' : 'good'; combo++; best = Math.max(best, combo); hits++; if (cand.hit === 'perfect') perfect++; app.addScore((cand.hit === 'perfect' ? 100 : 60) + combo * 5); lights = Math.min(1.4, cand.I * 1.4 + .3); sfx.ok(); judge = {txt: cand.hit === 'perfect' ? 'PERFECT!' : 'GOOD', c: cand.hit === 'perfect' ? '#3fff9a' : '#ffd23f', t: .7}; }
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]') || e.repeat) return; const i = KEYS.indexOf(e.code); if (i >= 0) { press(i); e.preventDefault(); } });
+app.stage.addEventListener('pointerdown', e => { const r = app.stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (y > .55) { const L = laneGeo(r.width, r.height); for (let i = 0; i < 4; i++) if (e.clientX - r.left > L.x0 + i * L.w && e.clientX - r.left < L.x0 + (i + 1) * L.w) press(i); } });
+let beatPrev = -1;
+app.step = dt => { if (phase !== 'play') return; t += dt; flashL = flashL.map(f => Math.max(0, f - dt * 4)); lights = Math.max(0, lights - dt * .9); if (judge) { judge.t -= dt; if (judge.t <= 0) judge = null; }
+  const S0 = SONGS[song], beat = 60 / S0.bpm, bi = Math.floor(t / beat); if (bi !== beatPrev) { beatPrev = bi; sfx.tick(); }
+  if (auto) notes.forEach(n => { if (n.hit == null && Math.abs(n.t - t) < .02) press(n.lane); });
+  notes.forEach(n => { if (n.hit == null && t - n.t > .3) { n.hit = 'miss'; combo = 0; miss++; judge = {txt: `놓쳤어요 — ${n.I} A × ${n.r} Ω = ${VOLTS[n.lane]} V`, c: '#ff9a8a', t: 1.4}; } });
+  if (notes.every(n => n.hit != null) && t > notes[notes.length - 1].t + 1) { phase = 'between'; sfx.win(); app.confetti && app.confetti(); const acc = Math.round(hits / notes.length * 100); toast(`${SONGS[song].name} 끝! 정확도 ${acc}%`, 'good'); setTimeout(() => { song++; if (app.opts.mode === 'practice' || song >= SONGS.length) finishAll(); else startSong(); }, 2200); } };
+function finishAll(){ phase = 'end'; const tot = hits + miss, acc = tot ? Math.round(hits / tot * 100) : 0; app.finish({stars: acc >= 90 ? 3 : acc >= 70 ? 2 : 1, summary: `정확도 <b>${acc}%</b> · PERFECT ${perfect} · 최고 콤보 ${best}<br>과학 한 줄: 전류는 전압에 비례하고 저항에 반비례해요(V = I × R). 같은 조명이라도 전압을 높이면 전류가 커져 더 밝아져요.`, best: acc + '%', bestValue: acc}); }
+function laneGeo(W, H){ const w = Math.min(110, W / 4.6), x0 = W / 2 - w * 2, y1 = H * .82; return {w, x0, y1, y0: H * .08}; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, L = laneGeo(W, H), narrow = W < 600;
+  // 무대 배경: 어두운 공연장, 스포트라이트, 진열 조명(밝기 = 전류)
+  g.fillStyle = '#100a14'; g.fillRect(0, 0, W, H); const lit = Math.min(1, lights);
+  ['#ff4fd8', '#3fe0ff', '#ffd23f', '#3fff9a'].forEach((c, i) => { const sx = W * (.15 + i * .23), sw = Math.sin(tm * 1.2 + i) * W * .08; g.save(); g.globalAlpha = .08 + lit * .28; const gr = g.createLinearGradient(sx, 0, sx + sw, H); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(sx - 10, 0); g.lineTo(sx + 10, 0); g.lineTo(sx + sw + W * .12, H); g.lineTo(sx + sw - W * .12, H); g.fill(); g.restore(); });
+  // 조명 바(트러스) — 전구 밝기 = 전류
+  g.fillStyle = '#2a2a33'; g.fillRect(W * .05, H * .04, W * .9, 8); for (let i = 0; i < 12; i++) { const x = W * (.08 + i * .076), b = lit * (i % 3 === Math.floor(tm * 4) % 3 ? 1 : .7); g.fillStyle = `rgba(255,${200 + 55 * b},${120 + 100 * b},${.25 + b * .75})`; g.shadowColor = '#ffe080'; g.shadowBlur = 25 * b; g.beginPath(); g.arc(x, H * .04 + 16, 7, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; }
+  // 관객(응원봉)
+  crowd.forEach(p => { const x = p.x * W, y = H * .985, jump = Math.max(0, Math.sin(tm * 6 + p.p)) * (6 + lit * 10); g.fillStyle = '#1e1428'; g.beginPath(); g.arc(x, y - 34 * p.h - jump, 11 * p.h, 0, Math.PI * 2); g.fill(); g.fillRect(x - 12 * p.h, y - 24 * p.h - jump, 24 * p.h, 30); g.strokeStyle = p.c; g.lineWidth = 4; g.shadowColor = p.c; g.shadowBlur = 10 + lit * 15; g.beginPath(); g.moveTo(x + 8, y - 30 * p.h - jump); g.lineTo(x + 16 + Math.sin(tm * 6 + p.p) * 6, y - 52 * p.h - jump); g.stroke(); g.shadowBlur = 0; });
+  // 레인
+  for (let i = 0; i < 4; i++) { const x = L.x0 + i * L.w; g.fillStyle = `rgba(255,255,255,${.04 + flashL[i] * .2})`; g.fillRect(x + 2, L.y0, L.w - 4, L.y1 - L.y0 + 50); g.strokeStyle = 'rgba(255,255,255,.12)'; g.strokeRect(x + 2, L.y0, L.w - 4, L.y1 - L.y0 + 50); }
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.shadowColor = '#fff'; g.shadowBlur = 10; g.beginPath(); g.moveTo(L.x0, L.y1); g.lineTo(L.x0 + L.w * 4, L.y1); g.stroke(); g.shadowBlur = 0;
+  // 음표 카드: R과 I
+  const ft = fallT(); notes.forEach(n => { if (n.hit === 'perfect' || n.hit === 'good') return; const p = 1 - (n.t - t) / ft; if (p < 0 || p > 1.15) return; const y = L.y0 + (L.y1 - L.y0) * p, lane = app.opts.mode === 'practice' && n.t - t < 1 ? n.lane : null;
+    // 음표는 4줄 가운데 '줄 없이' 떨어진다(답을 숨김) — 가운데 넓은 카드
+    const cw = L.w * 2.6, cx = L.x0 + L.w * 2 - cw / 2; g.globalAlpha = n.hit ? .3 : 1; g.fillStyle = 'rgba(30,20,50,.92)'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.roundRect ? g.roundRect(cx, y - 20, cw, 40, 10) : g.rect(cx, y - 20, cw, 40); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = `700 ${narrow ? 13 : 16}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`R ${n.r} Ω · I ${n.I} A`, cx + cw / 2, y); if (lane != null) { g.fillStyle = '#3fff9a'; g.font = '600 12px sans-serif'; g.fillText(`${n.I} × ${n.r} = ${VOLTS[n.lane]} V`, cx + cw / 2, y + 30); } g.globalAlpha = 1; });
+  // 줄 이름(전압)
+  for (let i = 0; i < 4; i++) { const x = L.x0 + i * L.w; g.fillStyle = flashL[i] > 0 ? '#ffd23f' : 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect ? g.roundRect(x + 6, L.y1 + 8, L.w - 12, 40, 10) : g.rect(x + 6, L.y1 + 8, L.w - 12, 40); g.fill(); g.fillStyle = '#100a14'; g.font = `800 ${narrow ? 15 : 18}px sans-serif`; g.textAlign = 'center'; g.fillText(`${VOLTS[i]} V`, x + L.w / 2, L.y1 + 28); if (!narrow) { g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '600 11px sans-serif'; g.fillText(['D', 'F', 'J', 'K'][i], x + L.w / 2, L.y1 + 60); } }
+  if (judge) { g.fillStyle = judge.c; g.font = `800 ${judge.txt.length > 10 ? (narrow ? 13 : 18) : 34}px sans-serif`; g.textAlign = 'center'; g.shadowColor = judge.c; g.shadowBlur = 16; g.fillText(judge.txt, W / 2, L.y1 - 70); g.shadowBlur = 0; }
+  g.fillStyle = '#fff'; g.font = '700 14px sans-serif'; g.textAlign = 'left'; g.fillText(`${SONGS[song] ? SONGS[song].name : ''}`, 14, H * .1 + 20); g.fillText(`콤보 ${combo}`, 14, H * .1 + 42); };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#100a14'; g.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) { const x = W * (.55 + i * .1), y = ((tm * 140 + i * 90) % (H + 60)) - 30; g.fillStyle = ['#ff4fd8', '#3fe0ff', '#ffd23f', '#3fff9a'][i]; g.shadowColor = g.fillStyle; g.shadowBlur = 20; g.fillRect(x, y, 70, 22); g.shadowBlur = 0; } };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '가운데로 떨어지는 음표에 <b>저항 R</b>과 <b>전류 I</b>가 있어요. (시범은 자동으로 눌러요)', wait: 3200},
+  {say: '<b>V = I × R</b> 로 전압을 계산해, 판정선에 닿을 때 그 전압 줄(D·F·J·K)을 눌러요.', wait: 4200},
+  {say: '맞으면 조명이 켜져요 — 전류가 클수록 더 밝게! 콤보를 이어 가 봐요.', wait: 3600}];
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 분식집 값 정하기</title>
+<meta name="description" content="골목 떡볶이 가게의 가격판을 올리고 내리며 손님 줄과 남는 그릇을 보고 균형 가격을 찾는다. 값이 내리면 사려는 사람이 늘고(수요 법칙), 값이 오르면 더 많은 가게가 만든다(공급 법칙). 그래프에 내가 해 본 값마다 사려는 양과 팔려는 양이 찍힌다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sn-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.sn-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.sn-hud span{background:rgba(255,250,240,.96);color:#2a1410;border:2px solid #2a1410;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.sn-hud b{font:400 15px var(--f-display);color:#d0302a}
+.sn-btn{position:absolute;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.sn-btn button,.sn-ev button{border:2px solid #2a1410;border-radius:10px;background:#fffaf0;color:#2a1410;font:800 16px var(--f-body);padding:6px 12px;min-height:46px;min-width:56px;box-shadow:0 3px 0 #2a1410}
+.sn-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(30,14,10,.6);z-index:6;padding:12px}
+.sn-ev[hidden]{display:none}
+.sn-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#2a1410;border:3px solid #2a1410;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffaf0;box-shadow:0 7px 0 #d0302a}
+.sn-ev .art svg{width:104px;height:auto}
+.sn-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.sn-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.sn-ev small{color:#6a5048}
+.sn-ev table{border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;width:100%}.sn-ev td,.sn-ev th{border-bottom:1px dashed #c8b0a0;padding:3px 6px;text-align:center}
+.sn-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sn-ev button{font-size:14px;padding:8px 16px}
+.sn-ev button.go2{background:#d0302a;color:#fff}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.sn-hud span{font-size:11.5px;padding:1px 6px}.sn-ev .c{grid-template-columns:1fr}.sn-ev .art{display:none}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 분식집 값 정하기 (사회 일반사회 9단원 2차시 · 9사(일사)09-02 수요 · 공급과 시장 가격) — 가격판 올리고 내리기 =====================
+   착안(원리만): 가게 운영 게임의 '값을 바꾸면 손님 줄과 재고가 바로 반응하고, 그것을 보고 다시 맞추기' — 신호를 읽고 균형을 찾는 손맛.
+   사회 과목 처음 쓰는 조작: 나무 가격판을 위아래로 끌어 값 바꾸기(▲ ▼ · 방향키).
+   교과 개념이 곧 규칙:
+   · 수요 법칙: 지나가는 사람마다 낼 수 있는 값(지갑 생각)이 달라, 가격 ≤ 그 값이면 줄을 섬 → 값이 내리면 사려는 양 ↑.
+   · 공급 법칙: 값이 오르면 이웃 가게도 떡볶이를 만들기 시작(요리사 · 불 켜진 가게 수 ↑) → 팔려는 양 ↑.
+   · 초과 공급(값이 높음): 그릇이 남아 식어 버림 → 값을 내려야. 초과 수요(값이 낮음): 줄이 길어지고 못 산 손님이 떠남 → 값이 오름.
+   · 균형 가격: 사려는 양 = 팔려는 양. 1라운드는 수업 표 그대로(2,000원 모자람 60 · 3,000원 20 · 4,000원 균형 · 5,000원 남음 20, 1분에 그릇 수).
+   · 가격은 신호등: 누가 시키지 않아도 조정된다 — 그래프에 해 본 값마다 사려는 양 · 팔려는 양이 찍혀 두 곡선이 드러남.
+   모형의 한계: 손님 · 요리사는 일정한 규칙으로 움직이게 줄였고 수요 · 공급 곡선은 직선이다. 실제 시장에서는 가게 하나가 값을 정하지 않고 많은 거래가 값을 정한다(이 게임은 그 신호를 한 화면에 모은 것). */
+const D = Draw, TAU = Math.PI * 2;
+const OWNER = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'bun', coat: 'tunic', robe: '#d0302a', trim: '#fff', sash: '#f4f0e8', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'happy'}, o || {}));
+const PEOPLE = [['#3a6ac8', '#2a1a10', 'short', '#f2d0b0'], ['#e8a02a', '#1a1a1a', 'braid', '#e8c0a0'], ['#3a8a5a', '#4a2a14', 'curly', '#c89a70'], ['#8a4a9a', '#d8d8d8', 'short', '#e8c0a0'], ['#e0602a', '#2a1a10', 'bun', '#f2d0b0'], ['#2a5a6a', '#1a1a1a', 'short', '#8a5a3a']].map(([robe, hair, hs, skin], i) => ['smile', 'worry', 'happy'].map(face => Figure.person({size: 120, pose: 'stand', hat: 'none', hair, hairStyle: hs, coat: 'tunic', robe, trim: '#fff', sash: '#3a3a3a', pants: '#3a3a4a', skin, boots: '#2a1e14', face})));
+const COOK = Figure.person({size: 120, pose: 'point', hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#f8f4ec', trim: '#d0302a', sash: '#d0302a', pants: '#3a3a4a', skin: '#e8c0a0', boots: '#2a1e14', face: 'smile'});
+/* 라운드: 수요 D(p) = a − b·p, 공급 S(p) = c + d·p (p 천 원, 그릇/분) */
+const ROUNDS = [
+  {key: 'tteok', name: '1라운드 · 떡볶이', food: '떡볶이', a: 80, b: 10, c: -40, d: 20, p0: 2.5, color: '#e0402a', note: '수업 표: 2,000원 모자람 60 · 3,000원 20 · 4,000원 균형 · 5,000원 남음 20'},
+  {key: 'fish', name: '2라운드 · 겨울 붕어빵', food: '붕어빵', a: 90, b: 15, c: -10, d: 15, p0: 5.5, color: '#c8883a', note: '이번엔 어디가 균형일까? 줄과 남는 그릇을 보고 찾아요.'},
+  {key: 'kimbap', name: '3라운드 · 소풍날 김밥', food: '김밥', a: 120, b: 18, c: -24, d: 18, p0: 1.5, color: '#3a8a3a', note: '손님이 많은 날! 가격 신호를 빨리 읽어요.'}];
+const app = AppKit({
+  id: 'sc-snack', theme: 'alley', immersive: true, dark: false, back: '../index.html#u9', players: false,
+  title: '분식집 값 정하기', unit: '사회(일반사회) 9단원 2차시 · 수요 · 공급과 시장 가격',
+  lead: '골목 분식 가게의 <b>가격판</b>을 올리고 내려요. 손님 <b>줄</b>이 길면 모자란 것, <b>그릇</b>이 남아 식으면 남는 것 — 사려는 양 = 팔려는 양, <b>균형 가격</b>을 찾아요!',
+  intro: {art: s => OWNER({size: s, pose: 'wave'}),
+    say: ['얼마에\n팔까?', '줄이 길면\n값이 올라', '남으면\n값을 내려'],
+    symbols: ['수요', '공급', '수요 법칙', '공급 법칙', '초과 수요', '초과 공급', '균형 가격', '균형 거래량']},
+  modes: [{key: 'story', name: '세 가게', desc: '떡볶이 → 붕어빵 → 김밥', icon: '🍢'},
+          {key: 'blind', name: '그래프 없이', desc: '그래프 없이 줄과 그릇만 보고', icon: '👀'}],
+  howto: ['가운데 <b>가격판</b>을 위아래로 끌거나 <b>▲ ▼</b>(방향키)로 값을 바꿔요(100원 단위).', '지나가는 사람은 각자 낼 수 있는 값이 달라요 — 가격이 그보다 낮으면 <b>줄</b>을 서요(수요 법칙).', '값이 오르면 이웃 가게도 만들기 시작해 <b>그릇</b>이 늘어요(공급 법칙).', '줄이 길면(모자람) 값을 올리고, 그릇이 남아 식으면(남음) 값을 내려요.', '<b>균형 막대</b>가 다 차면 라운드 통과!'],
+  recap: '<b>수요 법칙</b>: 가격이 내리면 수요량(사려는 양) ↑, 수요 곡선은 오른쪽 아래로. <b>공급 법칙</b>: 가격이 오르면 공급량(팔려는 양) ↑, 공급 곡선은 오른쪽 위로.<br><b>초과 공급</b>(가격 > 균형): 남음 → 값이 내림. <b>초과 수요</b>(가격 < 균형): 모자람 → 값이 오름. <b>균형 가격</b>: 수요량 = 공급량이 되는 가격, 그때의 양이 <b>균형 거래량</b>.<br><b>가격은 신호등</b>: 값이 오르면 생산자는 더 만들고 소비자는 덜 사고, 값이 내리면 그 반대 — 누가 시키지 않아도 조정된다. 수산 시장 경매도 같은 원리.',
+  startLabel: '가게 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'sn-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="sn-hud"></div><div class="sn-btn"><button type="button" data-a="up" aria-label="값 올리기">▲</button><button type="button" data-a="dn" aria-label="값 내리기">▼</button></div>';
+const ev = app.el('div', {class: 'sn-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.sn-hud'), btnEl = ui.querySelector('.sn-btn');
+[ev, btnEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+btnEl.querySelector('[data-a="up"]').onclick = () => nudge(.1); btnEl.querySelector('[data-a="dn"]').onclick = () => nudge(-.1);
+function card(art, t, html, acts){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2'); b && b.focus(); }, 50); }
+const won = p => Math.round(p * 1000).toLocaleString('ko-KR') + '원';
+const Dq = p => Math.max(0, G.R.a - G.R.b * p), Sq = p => Math.max(0, G.R.c + G.R.d * p), PE = R => (R.a - R.c) / (R.b + R.d);
+
+/* ---------- 배치 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; L.top = 40; L.ground = h - (por ? 70 : 60);
+  L.k = D.clamp((h - 300) / 330, 1, 1.7); L.stall = {x: por ? w * .5 : w * .42, w: Math.min(por ? w * .8 : w * .42, 420 * L.k)}; L.gr = por ? {x: 10, y: L.top + 34, w: w - 20, h: Math.min(170, h * .22)} : {x: w - Math.min(300, w * .3) - 12, y: L.top + 40, w: Math.min(300, w * .3), h: 220};
+  L.sign = {x: L.stall.x, y: por ? L.gr.y + L.gr.h + 40 : L.top + 60};
+  btnEl.style.left = (L.sign.x + 92) + 'px'; btnEl.style.top = (L.sign.y - 34) + 'px'; }
+/* ---------- 라운드 ---------- */
+function startRound(i){ const R = ROUNDS[i]; app.setLevel(i, ROUNDS.length);
+  G = {R, p: R.p0, t: 0, people: [], bowls: [], served: 0, lost: 0, waste: 0, acc: 0, bal: 0, next: 0, cook: 0, pts: {}, pause: true, over: false, history: []};
+  renderHud(); card(OWNER(), `${R.name}`, `<p>오늘은 <b>${R.food}</b>! 처음 값은 <b>${won(R.p0)}</b>.</p><p>줄이 길어지면(<b>모자람</b>) 값을 올리고, 그릇이 남아 식으면(<b>남음</b>) 값을 내려요. 사려는 양과 팔려는 양이 같아지는 <b>균형 가격</b>을 찾아 그 값에 머물면 균형 막대가 차요.</p><p><small>${R.note}</small></p>`, [['영업 시작', () => { G.pause = false; }]]); }
+function nudge(d){ if (!G || G.pause || G.over) return; G.p = D.clamp(Math.round((G.p + d) * 10) / 10, .5, 9.5); app.sfx.tick(); renderHud(); }
+function renderHud(){ if (!G) return; const dq = Dq(G.p), sq = Sq(G.p), gap = dq - sq; hudEl.innerHTML = `<span><b>${G.R.name}</b></span><span>판 그릇 <b>${G.served}</b></span><span>못 산 손님 <b>${G.lost}</b></span><span>식은 그릇 <b>${G.waste}</b></span>`; }
+const RATE = 1 / 25; /* 그릇/분 → 화면 속 초당 수(시간을 줄임) */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const R = G.R, p = G.p;
+  /* 지나가는 사람: 낼 수 있는 값은 고르게 퍼짐 — 가격 이하면 줄 */ G.next -= dt; const arrive = R.a * RATE * 1.0; if (G.next <= 0) { G.next = 1 / arrive * (.7 + Math.random() * .6); const wtp = R.a / R.b * Math.random(); const buy = wtp >= p; G.people.push({x: -30, st: buy ? 'go' : 'pass', wtp, look: Math.floor(Math.random() * PEOPLE.length), wait: 0, bubble: buy ? '' : '비싸!', bt: 0}); }
+  /* 요리: 공급량에 비례 */ G.cook += Sq(p) * RATE * dt; while (G.cook >= 1) { G.cook -= 1; if (G.bowls.length < 14) G.bowls.push({age: 0}); }
+  G.bowls.forEach(b => b.age += dt); const cold = G.bowls.filter(b => b.age > 9); if (cold.length) { G.bowls = G.bowls.filter(b => b.age <= 9); G.waste += cold.length; app.sfx.drip(); }
+  /* 사람 움직임 */ const qx = L.stall.x - L.stall.w * .1, sp = Math.max(70, S.w * .12); const queue = G.people.filter(q => q.st === 'q' || q.st === 'go');
+  G.people.forEach(q => { q.bt += dt; if (q.st === 'pass' || q.st === 'leave' || q.st === 'happy') { q.x += sp * dt * (q.st === 'pass' ? 1 : 1.3); return; }
+    const idx = queue.indexOf(q), tx = qx - idx * 30 * (L.k || 1); if (q.x < tx) q.x = Math.min(tx, q.x + sp * dt); else q.st = 'q';
+    if ((q.st === 'q' || q.st === 'go') && q.wtp < p) { q.st = 'leave'; q.bubble = '비싸졌네'; q.bt = 0; return; }
+    if (q.st === 'q') { q.wait += dt; if (idx === 0 && G.bowls.length) { G.bowls.shift(); q.st = 'happy'; q.bubble = '냠!'; q.bt = 0; G.served++; app.addScore(2); app.sfx.pop(); }
+      else if (q.wait > 7) { q.st = 'leave'; q.bubble = '못 사!'; q.bt = 0; G.lost++; } } });
+  G.people = G.people.filter(q => q.x < S.w + 40);
+  /* 그래프 점 · 균형 막대 */ const key = Math.round(p * 10); G.pts[key] = (G.pts[key] || 0) + dt;
+  const near = Math.abs(Dq(p) - Sq(p)) <= Math.max(6, R.a * .08); G.bal = D.clamp(G.bal + dt * (near ? 1 / 7 : -1 / 14), 0, 1);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) renderHud();
+  if (G.bal >= 1) endRound(true); else if (G.t > 75) endRound(false); };
+function endRound(ok){ G.over = true; G.pause = true; const R = G.R, pe = PE(R), qe = Dq(pe); RES.push({key: R.key, ok, t: Math.round(G.t), served: G.served, lost: G.lost, waste: G.waste}); app.sfx[ok ? 'win' : 'bad'](); if (ok) { app.confetti(50); app.addScore(Math.max(10, 80 - Math.round(G.t))); }
+  const rows = [pe - 2, pe - 1, pe, pe + 1].filter(x => x > .4).map(x => { const d = Dq(x), s = Sq(x); return `<tr><td>${won(x)}</td><td>${Math.round(d)}</td><td>${Math.round(s)}</td><td>${Math.abs(d - s) < .5 ? '<b>균형</b>' : d > s ? `모자람 ${Math.round(d - s)}` : `남음 ${Math.round(s - d)}`}</td></tr>`; }).join('');
+  card(OWNER({face: ok ? 'happy' : 'worry'}), ok ? `${R.food} — 균형 가격을 찾았어요!` : `${R.food} — 아직 못 찾았어요`, `<p>균형 가격 <b>${won(pe)}</b> · 균형 거래량 1분에 <b>${Math.round(qe)}그릇</b>.${ok ? ` ${Math.round(G.t)}초 만에!` : ''}</p><table><tr><th>가격</th><th>사려는 양</th><th>팔려는 양</th><th>시장</th></tr>${rows}</table><p><small>판 그릇 ${G.served} · 못 산 손님 ${G.lost} · 식은 그릇 ${G.waste}. 값이 균형보다 높으면 남고(초과 공급) 낮으면 모자라요(초과 수요).</small></p>`,
+    [[ROUNDS.indexOf(R) < ROUNDS.length - 1 ? '다음 가게' : '결과 보기', () => { const i = ROUNDS.indexOf(R) + 1; if (i >= ROUNDS.length) return finishAll(); startRound(i); }]]); }
+function finishAll(){ const ok = RES.filter(r => r.ok).length, lost = RES.reduce((s, r) => s + r.lost + r.waste, 0); app.finish({stars: ok >= 3 ? (lost <= 90 ? 3 : 2) : ok >= 2 ? 1 : 0, title: ok >= 3 ? '가격 신호를 읽는 사장님' : '균형을 더 찾아봐요', best: app.player.score, bestValue: app.player.score, summary: RES.map(r => `${ROUNDS.find(x => x.key === r.key).food} ${r.ok ? r.t + '초' : '실패'}`).join(' · ') + ` · 못 산 손님 + 식은 그릇 ${lost}`}); }
+
+/* ---------- 가격판 끌기 ---------- */
+let drag = null; app.pointer({down(x, y){ if (!G || G.pause) return; if (Math.abs(x - L.sign.x) < 110 && Math.abs(y - L.sign.y) < 60) drag = {y, p: G.p}; }, move(x, y){ if (drag && G) { const np = D.clamp(Math.round((drag.p - (y - drag.y) / 30 * .1) * 10) / 10, .5, 9.5); if (np !== G.p) { G.p = np; app.sfx.tick(); renderHud(); } } }, up(){ drag = null; }, long(){}});
+addEventListener('pointerup', () => drag = null);
+addEventListener('keydown', e => { if (e.key === 'ArrowUp') { nudge(.1); e.preventDefault(); } else if (e.key === 'ArrowDown') { nudge(-.1); e.preventDefault(); } });
+
+/* ---------- 그리기 ---------- */
+function bg(g, w, h, t){ g.fillStyle = '#c8705a'; g.fillRect(0, 0, w, L.ground); for (let y = 0; y < L.ground; y += 18) for (let x = (y / 18 % 2) * 20; x < w; x += 40) { g.fillStyle = 'rgba(80,30,20,.12)'; g.fillRect(x, y, 38, 16); }
+  /* 이웃 가게들(공급이 늘면 불이 켜짐) */ const lit = G ? Math.round(Sq(G.p) / Math.max(1, G.R.a) * 6) : 3; for (let i = 0; i < 6; i++) { const x = (i < 3 ? 6 + i * 70 : w - 76 - (i - 3) * 70), y = L.ground - 150 * (L.k || 1); if (Math.abs(x + 32 - L.stall.x) < L.stall.w / 2 + 40) continue; g.fillStyle = '#5a3a2a'; g.fillRect(x, y, 64, 100); g.fillStyle = i < lit ? '#ffd86a' : '#3a2a22'; g.fillRect(x + 6, y + 14, 52, 36); if (i < lit) D.glow(g, x + 32, y + 32, 50, '255,210,100', .35); g.fillStyle = ['#d0302a', '#2a6ac8', '#3a8a3a'][i % 3]; g.fillRect(x - 4, y - 8, 72, 12); }
+  g.fillStyle = '#8a8a8a'; g.fillRect(0, L.ground, w, h - L.ground); g.fillStyle = '#a8a8a8'; g.fillRect(0, L.ground, w, 5); }
+function drawStall(g, t){ const k = L.k || 1; g.save(); g.translate(L.stall.x, L.ground); g.scale(k, k); g.translate(-L.stall.x, -L.ground); const sx = L.stall.x, sw = L.stall.w / k, top = L.ground - 170, R = G ? G.R : ROUNDS[0];
+  /* 차양 */ for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff' : '#d0302a'; g.beginPath(); g.moveTo(sx - sw / 2 + i * sw / 8, top); g.lineTo(sx - sw / 2 + (i + 1) * sw / 8, top); g.lineTo(sx - sw / 2 + (i + 1) * sw / 8, top + 26); g.quadraticCurveTo(sx - sw / 2 + (i + .5) * sw / 8, top + 36, sx - sw / 2 + i * sw / 8, top + 26); g.fill(); }
+  /* 요리사(공급) */ const cooks = G ? D.clamp(Math.ceil(Sq(G.p) / Math.max(1, R.a) * 4), 0, 4) : 2, im = Figure.img(COOK); for (let i = 0; i < cooks; i++) if (im.complete) g.drawImage(im, sx + sw * .05 + i * sw * .1, top + 40, 52, 68);
+  /* 솥 */ g.fillStyle = '#3a3a3a'; g.beginPath(); g.ellipse(sx - sw * .22, top + 92, 44, 14, 0, 0, TAU); g.fill(); g.fillStyle = R.color; g.beginPath(); g.ellipse(sx - sw * .22, top + 90, 38, 10, 0, 0, TAU); g.fill(); for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(255,255,255,${.35 + .2 * Math.sin(t * 3 + i)})`; g.lineWidth = 3; g.beginPath(); g.moveTo(sx - sw * .3 + i * 16, top + 80); g.bezierCurveTo(sx - sw * .32 + i * 16, top + 64, sx - sw * .26 + i * 16, top + 58, sx - sw * .3 + i * 16, top + 42 - Math.sin(t * 2 + i) * 4); g.stroke(); }
+  /* 계산대 · 그릇 */ g.fillStyle = '#8a5a3a'; g.fillRect(sx - sw / 2, top + 104, sw, 66); g.fillStyle = '#a8744a'; g.fillRect(sx - sw / 2, top + 104, sw, 8);
+  if (G) G.bowls.forEach((b, i) => { const bx = sx - sw * .05 + (i % 7) * 22, by = top + 100 - Math.floor(i / 7) * 14, cold = b.age > 6; g.fillStyle = '#f4f0e8'; g.beginPath(); g.ellipse(bx, by, 10, 5, 0, 0, Math.PI); g.fill(); g.fillStyle = cold ? '#8a6a5a' : R.color; g.beginPath(); g.ellipse(bx, by, 9, 3, 0, 0, TAU); g.fill(); if (!cold && Math.sin(t * 4 + i) > .6) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx + 2, by - 12); g.stroke(); } });
+  if (G && G.bowls.length > 6) D.text(g, '남음! 식어 가요', sx + sw * .2, top + 66 - 14, {size: 13, weight: 800, color: '#fff', stroke: '#2a1410', strokeW: 4}); g.restore(); }
+function drawSign(g){ const {x, y} = L.sign, p = G ? G.p : 4; g.fillStyle = 'rgba(0,0,0,.2)'; D.rr(g, x - 84, y - 30, 172, 66, 10); g.fill(); g.fillStyle = '#c89a5a'; D.rr(g, x - 86, y - 34, 172, 66, 10); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 3; g.stroke();
+  D.text(g, `${G ? G.R.food : '떡볶이'} 한 그릇`, x, y - 18, {size: 12, weight: 800, color: '#3a2210'}); D.text(g, won(p), x, y + 10, {size: 28, weight: 800, color: '#2a1410', display: true});
+  g.fillStyle = '#5a3a1a'; g.fillRect(x - 60, y - 70, 4, 36); g.fillRect(x + 56, y - 70, 4, 36); D.text(g, '⇕ 끌어서 값 바꾸기', x, y + 46, {size: 11, weight: 700, color: '#fff', stroke: '#2a1410', strokeW: 3}); }
+function drawPeople(g, t){ if (!G) return; G.people.forEach(q => { const im = Figure.img(PEOPLE[q.look][q.st === 'leave' ? 1 : q.st === 'happy' ? 2 : 0]), hh = Math.min(140, L.h * .16); const bob = (q.st === 'q' ? 0 : Math.abs(Math.sin(t * 9 + q.wtp * 3)) * 3); if (im.complete) g.drawImage(im, q.x - hh * .38, L.ground - hh - bob, hh * .76, hh);
+    if (q.bubble && q.bt < 1.6) { g.fillStyle = '#fff'; D.rr(g, q.x - 24, L.ground - hh - 26, 48, 20, 8); g.fill(); D.text(g, q.bubble, q.x, L.ground - hh - 16, {size: 11, weight: 800, color: q.st === 'happy' ? '#3a8a3a' : '#d0302a'}); }
+    if (q.st === 'q' && q.wait > 4) D.text(g, '💢', q.x + 12, L.ground - hh, {size: 14}); });
+  const qn = G.people.filter(q => q.st === 'q').length; if (qn >= 4) D.text(g, `줄 ${qn}명 — 모자람!`, L.stall.x - L.stall.w * .1 - qn * 15, L.ground - Math.min(140, L.h * .16) - 44, {size: 13, weight: 800, color: '#fff', stroke: '#d0302a', strokeW: 4}); }
+function drawGraph(g){ if (!G || CAMP.mode === 'blind') return; const {x, y, w, h} = L.gr, R = G.R, pmax = 9.5, qmax = Math.max(R.a, R.c + R.d * pmax) * .9, X = q => x + 30 + q / qmax * (w - 40), Y = p => y + h - 20 - p / pmax * (h - 34);
+  g.fillStyle = 'rgba(255,250,240,.94)'; D.rr(g, x, y, w, h, 10); g.fill(); g.strokeStyle = '#2a1410'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 30, y + 8); g.lineTo(x + 30, y + h - 20); g.lineTo(x + w - 8, y + h - 20); g.stroke();
+  D.text(g, '가격', x + 16, y + 12, {size: 10, weight: 800, color: '#2a1410'}); D.text(g, '양(그릇/분)', x + w - 36, y + h - 8, {size: 10, weight: 800, color: '#2a1410'});
+  Object.keys(G.pts).forEach(k => { const p = k / 10, a = Math.min(1, G.pts[k] / 1.5); g.globalAlpha = .3 + .7 * a; g.fillStyle = '#2a6ac8'; g.beginPath(); g.arc(X(Dq(p)), Y(p), 3.5, 0, TAU); g.fill(); g.fillStyle = '#d0302a'; g.beginPath(); g.arc(X(Sq(p)), Y(p), 3.5, 0, TAU); g.fill(); }); g.globalAlpha = 1;
+  const p = G.p; g.strokeStyle = 'rgba(42,20,16,.35)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x + 30, Y(p)); g.lineTo(x + w - 8, Y(p)); g.stroke(); g.setLineDash([]); D.text(g, won(p), x + 6, Y(p), {size: 9.5, weight: 800, color: '#2a1410', align: 'left'});
+  g.fillStyle = '#2a6ac8'; g.beginPath(); g.arc(X(Dq(p)), Y(p), 6, 0, TAU); g.fill(); g.fillStyle = '#d0302a'; g.beginPath(); g.arc(X(Sq(p)), Y(p), 6, 0, TAU); g.fill();
+  D.text(g, '● 사려는 양', x + w - 70, y + 14, {size: 10.5, weight: 800, color: '#2a6ac8'}); D.text(g, '● 팔려는 양', x + w - 70, y + 28, {size: 10.5, weight: 800, color: '#d0302a'});
+  const gap = Dq(p) - Sq(p); D.text(g, Math.abs(gap) <= Math.max(6, R.a * .08) ? '균형에 가까워요!' : gap > 0 ? `모자람 ${Math.round(gap)}` : `남음 ${Math.round(-gap)}`, x + w / 2 + 10, y + h - 34, {size: 12, weight: 800, color: Math.abs(gap) <= Math.max(6, R.a * .08) ? '#3a8a3a' : '#2a1410'}); }
+function drawBal(g){ if (!G) return; const x = L.sign.x - 86, y = L.sign.y + 58, w = 172; g.fillStyle = '#fff'; D.rr(g, x, y, w, 12, 6); g.fill(); g.strokeStyle = '#2a1410'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#3a8a3a'; D.rr(g, x + 2, y + 2, (w - 4) * G.bal, 8, 4); g.fill(); D.text(g, '균형 막대', x + w / 2, y + 22, {size: 10.5, weight: 800, color: '#fff', stroke: '#2a1410', strokeW: 3}); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; bg(g, w, h, t); drawStall(g, t); drawPeople(g, t); drawSign(g); drawBal(g); drawGraph(g); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); bg(g, w, h, t); drawStall(g, t); drawSign(g); };
+app.onStart = o => { RES = []; G = null; CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('가격의 신호', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>줄이 길다</b> = 초과 수요(모자람) → 값 ↑</li><li><b>그릇이 남아 식는다</b> = 초과 공급(남음) → 값 ↓</li><li><b>수요 법칙</b>: 값 ↓ → 사려는 양 ↑</li><li><b>공급 법칙</b>: 값 ↑ → 팔려는 양 ↑(이웃 가게 불이 켜짐)</li><li><b>균형 가격</b>: 사려는 양 = 팔려는 양</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">수요 · 공급 곡선을 직선으로 줄였고, 실제로는 가게 하나가 아니라 많은 거래가 값을 정해요. 그 신호를 한 가게 화면에 모은 거예요.</p>');
+  startRound(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; RES = []; G = null; CAMP = {mode: 'story'}; layout(); startRound(0); ev.hidden = true; G.pause = false; } };
+app.demo = [
+  {say: '값이 2,500원 — 싸니까 <b>줄</b>이 길어져요(초과 수요). 그래프의 파랑(사려는 양)이 빨강(팔려는 양)보다 오른쪽!', wait: 4200},
+  {say: '<b>가격판을 위로 끌어</b> 값을 올려요.', drag: () => [[L.sign.x, L.sign.y], [L.sign.x, L.sign.y - 150]], ms: 1800, wait: 2600},
+  {say: '값이 오르니 사려는 사람은 줄고, 이웃 가게도 만들기 시작(공급 ↑) — 두 점이 가까워져요.', wait: 3000},
+  {say: '<b>4,000원</b> 근처 — 사려는 양 = 팔려는 양, <b>균형 가격</b>! 균형 막대가 차요.', do: () => { G.p = 4; }, wait: 3600}];
+window.__sn = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, nudge, PE, ROUNDS, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

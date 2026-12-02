@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>옥상 과일가게 받아라 · 운동량과 충격량</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ch{position:absolute;left:0;right:0;bottom:84px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #4a2a10;background:#fff8e8;color:#3a1f08;box-shadow:0 3px 0 #4a2a10;cursor:pointer;max-width:440px}
+.ch button:focus-visible{outline:3px solid #2f8a55;outline-offset:2px}
+.shop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#fff8e8;border:4px solid #4a2a10;border-radius:18px;padding:16px 18px;max-width:min(92vw,520px);box-shadow:0 8px 0 #4a2a10;font-weight:700;color:#3a1f08}
+.shop h3{margin:0 0 8px;font-size:20px}.shop p{margin:4px 0 10px;font-size:14px;line-height:1.5}
+.shop button{font:inherit;font-weight:900;font-size:15px;min-height:48px;margin:4px 4px 0 0;padding:4px 12px;border-radius:12px;border:3px solid #4a2a10;background:#ffd23f;color:#3a1f08;cursor:pointer}
+.shop button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-04] 충격량과 운동량의 관계 — 역학 시스템 3차시 게임.
+     옥상 과일가게 받아라(2026-11-06): '떨어지는 것을 받는 아케이드'에서 원리만 얻음(베끼지 않음). 규칙 = 충격량과 운동량.
+     위층 창문에서 떨어진 물건은 높이 h에서 v = √(2gh)로 바구니에 닿는다. 멈출 때까지의 충격량 = 운동량 변화량 = mv 는 받는 방법과 관계없이 같다.
+     바구니 완충재 두께 c 와 받으며 아래로 빼는 거리 d 를 합한 멈추는 거리 s = c + d 동안 일정하게 느려진다고 보면 멈추는 시간 Δt = 2s / v, 평균 힘 F = mv / Δt.
+     물건마다 견디는 힘(게임에서 정한 값)보다 F 가 크면 깨진다. 값: 달걀 0.06 kg·25 N(시뮬레이션과 같음), 토마토 0.15 kg·30 N, 물풍선 0.5 kg·60 N, 화분 1.5 kg·250 N, 수박 5 kg·600 N.
+     높이: 창턱이 3·6·9·12 m(1층 가게 위로 네 층, 화면 왼쪽 표척은 1 m 눈금). 물건은 창턱 높이에서 떨어진다. 예) 달걀 6 m: F = 0.06 × 9.8 × 6 ÷ s → s ≥ 14 cm. 수박 3 m: s ≥ 25 cm.
+     모형 한계: 멈추는 동안 힘이 일정하다고 놓았지만 실제 충돌에서 힘은 시간에 따라 변하고 가장 큰 힘은 평균보다 크다. 공기 저항은 무시했다. 받는 순간은 실제로 수십 ms 안에 끝나므로 화면에서는 아주 느리게(슬로 모션) 보여 준다. 견디는 힘은 놀이를 위해 정한 값이다. -->
+<script>
+const G = 9.8;
+const ITEM = {egg: {n: '달걀', m: .06, Fx: 25, r: 9}, tom: {n: '토마토', m: .15, Fx: 30, r: 11}, bal: {n: '물풍선', m: .5, Fx: 60, r: 15}, pot: {n: '화분', m: 1.5, Fx: 250, r: 16}, mel: {n: '수박', m: 5, Fx: 600, r: 22}};
+const CUSH = [{n: '맨손 바구니', c: .02}, {n: '그물 바구니', c: .06, cost: 120}, {n: '스펀지 바구니', c: .12, cost: 260}];
+const DAYS = [
+  {name: '1일차 · 달걀 도매', list: [['egg', 1], ['egg', 1], ['egg', 2], ['tom', 1], ['egg', 2], ['tom', 2]]},
+  {name: '2일차 · 여름 과일', list: [['tom', 2], ['bal', 1], ['egg', 3], ['mel', 1], ['bal', 2], ['egg', 3], ['tom', 3]]},
+  {name: '3일차 · 꽃 시장', list: [['pot', 2], ['egg', 4], ['mel', 1], ['bal', 2], ['pot', 3], ['egg', 4], ['mel', 1], ['tom', 4]]}];
+const Q = [{q: '같은 높이에서 떨어진 달걀을 손을 많이 빼며 받으면, 손을 고정하고 받을 때와 비교해 충격량은?', o: ['커진다', '같다', '작아진다'], a: 1, ex: '멈출 때까지의 운동량 변화량(= 충격량)은 같아요. 손을 빼면 멈추는 시간이 길어져 평균 힘이 작아질 뿐이에요.'},
+  {q: '9 m 높이에서 떨어진 달걀은 3 m 높이에서 떨어진 달걀보다 바구니에 닿을 때 운동량이 어떨까?', o: ['같다', '√3 배 크다', '3배 크다'], a: 1, ex: 'v = √(2gh)이므로 높이가 3배면 빠르기는 √3배(약 1.7배), 운동량 mv도 √3배예요.'}];
+const app = AppKit({
+  id: 'catch', title: '옥상 과일가게 받아라', unit: '고1 · 통합과학1 · 06 역학 시스템 · 3차시', back: '../../index.html#hi1', sim: 'sim.html#impulse', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#2f8a55', shirt: '#fff3c4', skin: '#e9b48a', hair: '#9a9a9a', hairStyle: 'bun', face: 'happy', prop: 'none'}, say: ['과일가게 할머니예요! 위층 창고에서 물건을 내려보낼게.', '바구니로 받되, 닿는 순간 아래로 쭉 빼면서 받아야 안 깨져!', '충격량은 같아도, 시간을 늘리면 힘이 작아진단다.'], symbols: ['🥚', '🍅', '🍉', '🎈', 'mv', 'FΔt']},
+  modes: [{key: 'std', icon: '🛒', name: '사흘 영업', desc: '3일 · 바구니 바꾸기'}, {key: 'slow', icon: '🐢', name: '천천히 연습', desc: '더 느리게 떨어져요'}],
+  lead: '위층 창문에서 떨어지는 물건을 <b>바구니로 받아요</b>. 닿는 순간 <b>아래로 끌어(↓ 키) 손을 빼면</b> 멈추는 시간이 길어져 물건이 받는 <b>평균 힘이 작아져요</b>. 높이 떨어질수록, 무거울수록 운동량이 커요!',
+  howto: ['좌우로 끌거나 ←·→ 키로 바구니를 물건 아래로 옮겨요.', '물건이 바구니에 닿으면(느리게 보여요) 아래로 끌거나 ↓ 키를 누르고 있어 손을 빼요.', '평균 힘이 물건이 견디는 힘보다 작으면 성공! 번 돈으로 더 두꺼운 바구니를 사요.'],
+  recap: '<b>운동량</b> = 질량 × 속도. 높이 h에서 떨어진 물체는 v = √(2gh)로 닿아요. 멈출 때까지의 <b>충격량 = 운동량의 변화량</b>은 어떻게 받든 같아요. 충격량 = 평균 힘 × 충돌 시간이므로, <b>멈추는 시간을 길게</b> 하면(완충재, 손 빼기) <b>평균 힘이 작아져요</b>.',
+  startLabel: '가게 문 열기', options: []
+});
+const {S, sfx, toast} = app;
+const GRAN = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => GRAN[f] = Person.img(Person.svg({outfit: 'apron', color: '#2f8a55', shirt: '#fff3c4', skin: '#e9b48a', hair: '#9a9a9a', hairStyle: 'bun', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+const ME = {}; ['focus', 'wow', 'worry'].forEach(f => ME[f] = Person.img(Person.svg({outfit: 'tee', color: '#ff8a3d', shirt: '#ff8a3d', pants: '#2b3440', skin: '#c8885a', hair: '#1a1210', hairStyle: 'pony', hat: 'cap', hatColor: '#2f6fd0', face: f, pose: 'hold'})));
+const DROP = [{skin: '#f2c49b', hair: '#5a3a1e', hairStyle: 'curly', outfit: 'apron', color: '#c0392b'}, {skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', outfit: 'overall', color: '#2f6fd0'}, {skin: '#e9c9a8', hair: '#d9b46a', hairStyle: 'long', outfit: 'tee', color: '#9b59b6'}, {skin: '#b07a52', hair: '#1a1210', hairStyle: 'spiky', outfit: 'vest', color: '#f1c40f'}].map(o => Person.img(Person.svg(Object.assign({face: 'focus', pose: 'hold'}, o))));
+let phase = 'idle', mode = 'std', day = 0, qi = 0, li = 0, coins = 0, cush = 0, x = .5, keyL = false, keyR = false, keyD = false, it = null, res = null, auto = false, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, shopUI = null, dragY = null, last = null, myFace = 'focus';
+function talk(s, f, sec){ say = {t: s, life: sec || 3.6}; if (f) face = f; }
+function geo(w, h){ const W = w || S.w, H = h || S.h, nar = W < 720, gy = H - 96, k = (gy - 150) / 14.1, bx0 = nar ? W * .08 : W * .2, bw = nar ? W * .84 : W * .6; return {W, H, nar, gy, k, bx0, bw, cy: gy - 40}; }   /* k = 1 m 당 px, 지붕 14.1 m 까지 */
+const winX = i => .08 + .84 * ((i * 37) % 10) / 9;   /* 창문 열(10칸) 가운데 */
+/* ---------- 흐름 ---------- */
+function nextItem(){ res = null; li++; const D = DAYS[day]; if (li >= D.list.length) return endDay(); const [k, fl] = D.list[li]; const I = ITEM[k], h = fl * 3; it = {k, I, fl, h, u: winX(li + day * 3), y: h, vy: 0, st: 'fall', pull: 0, t: 0, who: DROP[(li + day) % DROP.length]}; app.setLevel(li, D.list.length); phase = 'play';
+  talk(`${h} m 높이 창문에서 ${I.n}(${I.m} kg)이 내려가요! 견디는 힘 ${I.Fx} N.`, 'focus', 3); }
+function judge(){ const I = it.I, v = Math.sqrt(2 * G * it.h), s = CUSH[cush].c + it.pull, dt = 2 * s / v, F = I.m * v / dt; tot++; res = {v, s, dt, F, p: I.m * v, ok: F <= I.Fx, I}; last = res;
+  if (res.ok) { ok++; const pts = 60 + Math.round(it.h * 8 * I.m ** .3) + 20; score += pts; coins += 30 + it.fl * 10; app.addScore(pts); sfx.ok(); myFace = 'wow'; talk(`✅ 무사히 받았어요! 운동량 ${res.p.toFixed(2)} kg·m/s, 멈추는 시간 ${(dt * 1000).toFixed(0)} ms → 평균 힘 ${F.toFixed(0)} N (견디는 힘 ${I.Fx} N)`, 'wow', 4); }
+  else { sfx.bad(); myFace = 'worry'; score -= 10; app.addScore(-10); const need = I.m * v * v / (2 * I.Fx) - CUSH[cush].c; talk(`✖ 깨졌어요… 평균 힘 ${F.toFixed(0)} N > 견디는 힘 ${I.Fx} N. 멈추는 거리를 ${Math.max(1, Math.round(need * 100))} cm 이상 늘려 봐요(손을 더 빼기·두꺼운 바구니).`, 'worry', 5); }
+  it.st = res.ok ? 'safe' : 'broke'; phase = 'show'; setTimeout(nextItem, auto ? 500 : 2600); }
+function miss(){ tot++; sfx.bad(); myFace = 'worry'; talk(`${it.I.n}이(가) 땅에 떨어졌어요! 바구니를 아래로 옮겨요.`, 'worry', 3); it.st = 'broke'; phase = 'show'; setTimeout(nextItem, auto ? 400 : 2000); }
+function endDay(){ phase = 'q'; it = null; const q = Q[day % Q.length]; if (day >= DAYS.length - 1) return choose(q, () => finish()); choose(q, () => shop()); }
+function shop(){ phase = 'shop'; if (shopUI) shopUI.remove(); const d = app.el('div', {class: 'shop'}); const nx = CUSH[cush + 1];
+  d.innerHTML = `<h3>🛒 ${DAYS[day].name} 끝!</h3><p>번 돈 🪙 ${coins}. ${nx ? `<b>${nx.n}</b>(완충재 ${nx.c * 100} cm)는 멈추는 거리를 늘려 평균 힘을 줄여 줘요.` : '가장 두꺼운 바구니를 쓰고 있어요.'}</p>${nx ? `<button type="button" id="buy" ${coins < nx.cost ? 'disabled' : ''}>${nx.n} 사기 🪙${nx.cost}</button>` : ''}<button type="button" id="go">다음 날 ▶</button>`;
+  app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); shopUI = d; const b = d.querySelector('#buy'); if (b) b.onclick = () => { coins -= nx.cost; cush++; sfx.win(); shop(); };
+  d.querySelector('#go').onclick = () => { d.remove(); shopUI = null; day++; li = -1; talk(`${DAYS[day].name} — 더 높은 층, 더 무거운 물건!`, 'happy', 3); setTimeout(nextItem, auto ? 200 : 1800); }; }
+function finish(){ phase = 'over'; const st = ok >= tot - 1 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '사흘 영업 끝 🛒', summary: `무사히 받은 물건 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 멈출 때까지의 <b>충격량(= 운동량 변화량 mv)</b>은 받는 방법과 관계없이 같아요. 완충재와 손 빼기로 <b>멈추는 시간을 늘리면 평균 힘이 작아져요</b>.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk('🔮 ' + q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const i = +b.dataset.i, k = i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4500); }); }
+/* ---------- 조작 ---------- */
+addEventListener('keydown', e => { if (e.code === 'ArrowLeft') keyL = true; else if (e.code === 'ArrowRight') keyR = true; else if (e.code === 'ArrowDown') keyD = true; else return; if (phase === 'play') e.preventDefault(); });
+addEventListener('keyup', e => { if (e.code === 'ArrowLeft') keyL = false; if (e.code === 'ArrowRight') keyR = false; if (e.code === 'ArrowDown') keyD = false; });
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(); dragY = e.clientY - r.top; moveTo(e.clientX - r.left); });
+app.stage.addEventListener('pointermove', e => { if (phase !== 'play' || (e.buttons === 0 && e.pointerType === 'mouse' && dragY == null)) return; const r = app.stage.getBoundingClientRect(); moveTo(e.clientX - r.left); if (it && it.st === 'catch' && dragY != null) { const g = geo(), dy = Math.max(0, e.clientY - r.top - dragY) / (g.k * 2); it.pull = Math.max(it.pull, Math.min(.6, dy)); } });
+addEventListener('pointerup', () => { dragY = null; });
+function moveTo(px){ const g = geo(); x = Math.max(0, Math.min(1, (px - g.bx0) / g.bw)); }
+app.onStart = o => { mode = o.mode || 'std'; day = 0; li = -1; coins = 0; cush = 0; score = 0; ok = 0; tot = 0; x = .5; it = null; last = null; if (choiceUI) { choiceUI.remove(); choiceUI = null; } if (shopUI) { shopUI.remove(); shopUI = null; }
+  app.panel('규칙', '<p>떨어지는 빠르기 v = √(2gh) · 운동량 = mv<br>충격량 = 평균 힘 × 멈추는 시간 = mv (같음)<br>멈추는 거리가 길면 → 시간이 길면 → 힘이 작아요</p>');
+  phase = 'wait'; talk('첫 물건이 내려가요! 바구니를 아래로!', 'happy', 2.5); setTimeout(nextItem, auto ? 200 : 1800); };
+/* ---------- 자동(시범·점검) ---------- */
+function autoStep(){ if (choiceUI) { const q = Q[day % Q.length], b = choiceUI.querySelector(`[data-i="${q.a}"]`); if (b) b.click(); return; } if (shopUI) { const b = shopUI.querySelector('#buy'); if (b && !b.disabled) b.click(); else shopUI.querySelector('#go').click(); return; }
+  if (!it || phase !== 'play') return; const d = it.u - x; x += Math.sign(d) * Math.min(Math.abs(d), .03); if (it.st === 'catch') { const v = Math.sqrt(2 * G * it.h), need = it.I.m * v * v / (2 * it.I.Fx) - CUSH[cush].c; keyD = it.pull < need + .03; } else keyD = false; }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep();
+  if (keyL) x = Math.max(0, x - dt * .9); if (keyR) x = Math.min(1, x + dt * .9);
+  if (phase === 'play' && it) { const slow = mode === 'slow' ? .3 : .45;
+    if (it.st === 'fall') { it.vy += G * dt * slow; it.y -= it.vy * dt * slow; const g = geo(), bh = (g.gy - g.cy) / g.k; if (it.y <= bh + .05) { if (Math.abs(it.u - x) < .07) { it.st = 'catch'; it.t = 0; it.pull = 0; it.y = bh; sfx.click && sfx.click(); } else if (it.y <= 0) miss(); } }
+    else if (it.st === 'catch') { it.t += dt; if (keyD) it.pull = Math.min(.6, it.pull + dt * 1.1); if (it.t > .7) judge(); } } };
+app.onDemo = on => { auto = on; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function itemArt(g, k, x, y, r, broke){ g.save(); g.translate(x, y);
+  if (k === 'egg') { if (broke) { g.fillStyle = '#fff8e8'; g.beginPath(); g.ellipse(0, r * .5, r * 2, r * .5, 0, 0, 7); g.fill(); g.fillStyle = '#f2b81c'; g.beginPath(); g.arc(r * .3, r * .3, r * .55, 0, 7); g.fill(); } else { const gr = g.createRadialGradient(-r * .3, -r * .4, 1, 0, 0, r * 1.3); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#d9bf96'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * .8, r, 0, 0, 7); g.fill(); } }
+  else if (k === 'tom') { g.fillStyle = broke ? '#b0281c' : '#e0402e'; g.beginPath(); broke ? g.ellipse(0, r * .4, r * 1.6, r * .5, 0, 0, 7) : g.arc(0, 0, r, 0, 7); g.fill(); if (!broke) { g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(-r * .35, -r * .35, r * .25, 0, 7); g.fill(); g.fillStyle = '#2f8a3a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(Math.cos(i * 1.26) * 4, -r + Math.sin(i * 1.26) * 2, 4, 1.6, i * 1.26, 0, 7); g.fill(); } } }
+  else if (k === 'bal') { if (broke) { g.fillStyle = 'rgba(90,160,230,.5)'; g.beginPath(); g.ellipse(0, r * .5, r * 2.2, r * .4, 0, 0, 7); g.fill(); } else { const gr = g.createRadialGradient(-r * .3, -r * .4, 1, 0, 0, r * 1.2); gr.addColorStop(0, '#cfe8ff'); gr.addColorStop(1, '#2f7fd0'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -r); g.bezierCurveTo(r * 1.2, -r, r, r * .8, 0, r); g.bezierCurveTo(-r, r * .8, -r * 1.2, -r, 0, -r); g.fill(); g.fillStyle = '#1f5fa0'; g.fillRect(-2, -r - 4, 4, 5); } }
+  else if (k === 'pot') { g.fillStyle = '#c0663a'; g.beginPath(); if (broke) { g.moveTo(-r, r * .6); g.lineTo(-r * .4, 0); g.lineTo(0, r * .6); g.lineTo(r * .5, r * .1); g.lineTo(r, r * .6); g.closePath(); } else { g.moveTo(-r * .8, -r * .2); g.lineTo(r * .8, -r * .2); g.lineTo(r * .55, r); g.lineTo(-r * .55, r); g.closePath(); } g.fill(); if (!broke) { g.fillStyle = '#a0522d'; g.fillRect(-r * .9, -r * .35, r * 1.8, r * .25); g.fillStyle = '#3a9a4a'; [-.4, 0, .4].forEach(a => { g.beginPath(); g.ellipse(a * r, -r * .7, r * .25, r * .55, a, 0, 7); g.fill(); }); g.fillStyle = '#ff6fa0'; g.beginPath(); g.arc(0, -r * 1.2, r * .28, 0, 7); g.fill(); } }
+  else { if (broke) { g.fillStyle = '#e8483a'; g.beginPath(); g.ellipse(0, r * .4, r * 1.6, r * .45, 0, 0, 7); g.fill(); g.fillStyle = '#2f7a3a'; g.beginPath(); g.ellipse(-r * 1.2, r * .5, r * .5, r * .2, 0, 0, 7); g.fill(); } else { g.fillStyle = '#2f7a3a'; g.beginPath(); g.ellipse(0, 0, r * 1.15, r, 0, 0, 7); g.fill(); g.strokeStyle = '#1a4a22'; g.lineWidth = 3; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(0, 0, Math.abs(i) * r * .28 + 1, r, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-r * .4, -r * .4, r * .3, r * .2, -.5, 0, 7); g.fill(); } }
+  g.restore(); }
+/* 배경(크기가 바뀔 때만 다시 그림): 하늘·뒤 건물 → 벽돌 건물(1층 과일가게 + 위 네 층) → 보도. 창턱 높이가 정확히 3·6·9·12 m 가 되게 그리고 왼쪽에 1 m 눈금 표척을 세움 — 물건은 창턱 높이에서 떨어진다 */
+let BG = null; const colU = c => .08 + .84 * c / 9;
+function scene(P){ const key = P.W + 'x' + P.H; if (BG && BG.key === key) return BG; const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); c.width = P.W * dpr; c.height = P.H * dpr; c.key = key; const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const {W, H, gy, k, bx0, bw, nar} = P, Y = m => gy - m * k, X0 = bx0 - 20, BW = bw + 40, sk = g.createLinearGradient(0, 0, 0, gy); sk.addColorStop(0, '#8fcbf2'); sk.addColorStop(1, '#fdf2d8'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.85)'; [[.1, .2, 1], [.47, .13, .8], [.9, .24, 1.1]].forEach(q => [[0, 0, 1], [-.9, .25, .7], [.9, .2, .75], [.35, -.35, .7]].forEach(d => { g.beginPath(); g.arc(q[0] * W + d[0] * 30 * q[2], q[1] * H + d[1] * 30 * q[2], 26 * q[2] * d[2], 0, 7); g.fill(); }));
+  for (let i = 0; i < 9; i++) { const w = W / 9, h = (4 + (i * 53) % 5 * 1.6) * k; g.fillStyle = i % 2 ? '#b8c6d8' : '#c8d3e0'; g.fillRect(i * w, gy - h, w - 3, h); g.fillStyle = 'rgba(240,246,252,.55)'; for (let yy = gy - h + 10; yy < gy - 14; yy += 16) for (let xx = i * w + 7; xx < i * w + w - 14; xx += 14) g.fillRect(xx, yy, 7, 9); }
+  /* 벽돌 벽 */ const wall = g.createLinearGradient(X0, 0, X0 + BW, 0); wall.addColorStop(0, '#c57a5c'); wall.addColorStop(.5, '#d08766'); wall.addColorStop(1, '#bd7355'); g.fillStyle = wall; g.fillRect(X0, Y(14.1), BW, 14.1 * k);
+  g.strokeStyle = 'rgba(255,236,216,.2)'; g.lineWidth = 1; g.beginPath(); let row = 0; for (let yy = Y(14.1) + 8; yy < Y(2.1); yy += 8, row++) { g.moveTo(X0, yy); g.lineTo(X0 + BW, yy); for (let xx = X0 + (row % 2 ? 11 : 0); xx < X0 + BW; xx += 22) { g.moveTo(xx, yy - 8); g.lineTo(xx, yy); } } g.stroke();
+  [5.1, 8.1, 11.1].forEach(m => { g.fillStyle = '#eadcc4'; g.fillRect(X0 - 3, Y(m) - 3, BW + 6, 6); g.fillStyle = 'rgba(60,30,15,.22)'; g.fillRect(X0, Y(m) + 3, BW, 3); });
+  g.fillStyle = '#b06a4d'; g.fillRect(X0 + 4, Y(14.1) - 20, BW - 8, 14); g.fillStyle = '#eadcc4'; g.fillRect(X0 - 8, Y(14.1) - 8, BW + 16, 10); g.fillRect(X0, Y(14.1) - 24, BW, 5);
+  g.fillStyle = '#3f9a52'; for (let i = 0; i < 7; i++) { const px = X0 + BW * (.08 + i * .1); g.beginPath(); g.arc(px, Y(14.1) - 26, 9, Math.PI, 0); g.arc(px + 11, Y(14.1) - 25, 7, Math.PI, 0); g.fill(); } g.fillStyle = '#8fa3b5'; rr(g, X0 + BW * .82, Y(14.1) - 52, 44, 28, 5); g.fill(); g.fillStyle = '#6f8396'; g.fillRect(X0 + BW * .82 + 5, Y(14.1) - 26, 4, 6); g.fillRect(X0 + BW * .82 + 35, Y(14.1) - 26, 4, 6);
+  /* 창문 4줄 × 10칸 */ const ww = Math.min(34, bw * .84 / 9 * .62), wh = 1.35 * k; for (let n = 1; n <= 4; n++) for (let i = 0; i < 10; i++) { const x = bx0 + bw * colU(i) - ww / 2, top = Y(3 * n + 1.35); g.fillStyle = '#a45c42'; g.fillRect(x - 5, top - 9, ww + 10, 5); g.fillStyle = '#f7f1e3'; g.fillRect(x - 3, top - 3, ww + 6, wh + 3); const gl = g.createLinearGradient(0, top, 0, top + wh); gl.addColorStop(0, '#55809f'); gl.addColorStop(1, '#9cc6e0'); g.fillStyle = gl; g.fillRect(x, top, ww, wh);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(x, top + wh * .55); g.lineTo(x + ww * .7, top); g.lineTo(x + ww, top); g.lineTo(x, top + wh * .9); g.fill(); if ((i * 7 + n * 3) % 4 === 0) { g.fillStyle = '#f5e4bf'; g.beginPath(); g.moveTo(x, top); g.lineTo(x + ww * .45, top); g.quadraticCurveTo(x + ww * .3, top + wh * .6, x, top + wh * .8); g.fill(); g.beginPath(); g.moveTo(x + ww, top); g.lineTo(x + ww * .55, top); g.quadraticCurveTo(x + ww * .7, top + wh * .6, x + ww, top + wh * .8); g.fill(); }
+    g.fillStyle = '#f7f1e3'; g.fillRect(x + ww / 2 - 1, top, 2, wh); g.fillRect(x, top + wh * .4, ww, 2); g.fillStyle = 'rgba(60,30,15,.22)'; g.fillRect(x - 4, Y(3 * n) + 4, ww + 8, 3); g.fillStyle = '#eadcc4'; g.fillRect(x - 6, Y(3 * n), ww + 12, 4); }
+  /* 1층 과일가게: 진열창·차양·간판·과일 상자 */ g.fillStyle = '#f4ead8'; g.fillRect(X0, Y(2.1), BW, 2.1 * k); const np = nar ? 3 : 5; for (let i = 0; i < np; i++) { const px = X0 + 10 + i * (BW - 20) / np, pw = (BW - 20) / np - 10; const gl = g.createLinearGradient(0, Y(1.9), 0, gy); gl.addColorStop(0, '#3f5f78'); gl.addColorStop(1, '#6f93ad'); g.fillStyle = gl; g.fillRect(px + 5, Y(1.55), pw, 1.55 * k - 12); g.fillStyle = '#d9c7a6'; g.fillRect(px + 5, gy - 12, pw, 12); g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(px + 5, gy - 12); g.lineTo(px + 5 + pw * .5, Y(1.55)); g.lineTo(px + 5 + pw * .75, Y(1.55)); g.lineTo(px + 5 + pw * .25, gy - 12); g.fill(); }
+  const sw = Math.min(BW * .6, 300), sh = Math.min(.72 * k, 28); g.fillStyle = '#245c3b'; rr(g, X0 + BW / 2 - sw / 2, Y(2.92), sw, sh, 5); g.fill(); g.strokeStyle = '#f2c94c'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff7e0'; g.font = `900 ${Math.round(sh * .62)}px sans-serif`; g.textAlign = 'center'; g.fillText('옥상 과일가게', X0 + BW / 2, Y(2.92) + sh * .73);
+  const ah = .55 * k; for (let xx = X0 - 6, j = 0; xx < X0 + BW + 6; xx += 16, j++) { g.fillStyle = j % 2 ? '#fff7e6' : '#2f8a55'; g.fillRect(xx, Y(2.1), 16, ah); g.beginPath(); g.arc(xx + 8, Y(2.1) + ah, 8, 0, Math.PI); g.fill(); } g.fillStyle = 'rgba(40,25,10,.18)'; g.fillRect(X0, Y(2.1) + ah + 8, BW, 5);
+  [[X0 + 34, 'tom'], [X0 + BW - 34, 'mel'], [X0 + 96, 'egg']].forEach(q => { if (nar && q[1] === 'egg') return; g.fillStyle = '#b98a52'; g.fillRect(q[0] - 26, gy - 22, 52, 22); g.strokeStyle = '#7d5a2e'; g.lineWidth = 1.5; g.strokeRect(q[0] - 26, gy - 22, 52, 22); g.beginPath(); g.moveTo(q[0] - 26, gy - 11); g.lineTo(q[0] + 26, gy - 11); g.stroke(); for (let j = 0; j < 4; j++) itemArt(g, q[1], q[0] - 18 + j * 12, gy - 26 - (j % 2) * 3, q[1] === 'mel' ? 8 : 6, false); });
+  /* 보도 */ g.fillStyle = '#bdb6a8'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#dcd6c8'; g.fillRect(0, gy, W, 6); g.strokeStyle = 'rgba(90,80,65,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, gy + 36); g.lineTo(W, gy + 36); for (let i = -12; i <= 12; i++) { g.moveTo(W / 2 + i * 70, gy + 6); g.lineTo(W / 2 + i * 96, H); } g.stroke();
+  /* 표척(1 m 눈금)과 창턱 높이 */ const rx = nar ? X0 + 1 : X0 - 16; for (let m = 0; m < 14; m++) { g.fillStyle = m % 2 ? '#fff' : '#d83a2e'; g.fillRect(rx, Y(m + 1), 7, k); } g.strokeStyle = '#3a1f08'; g.lineWidth = 1; g.strokeRect(rx, Y(14), 7, 14 * k);
+  [3, 6, 9, 12].forEach(m => { g.strokeStyle = 'rgba(255,255,255,.3)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(X0, Y(m) + 2); g.lineTo(X0 + BW, Y(m) + 2); g.stroke(); g.setLineDash([]); const tx = nar ? rx + 10 : rx - 40; g.fillStyle = '#3a1f08'; rr(g, tx, Y(m) - 8, 36, 16, 5); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(m + ' m', tx + 18, Y(m) + 4); });
+  return BG = c; }
+function basket(g, cx, by, w, ci){ const gr = g.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gr.addColorStop(0, '#a56d2c'); gr.addColorStop(.5, '#d39a50'); gr.addColorStop(1, '#9a6426'); g.fillStyle = gr; g.beginPath(); g.moveTo(cx - w / 2, by); g.lineTo(cx + w / 2, by); g.lineTo(cx + w * .38, by + 22); g.quadraticCurveTo(cx + w * .36, by + 27, cx + w * .3, by + 27); g.lineTo(cx - w * .3, by + 27); g.quadraticCurveTo(cx - w * .36, by + 27, cx - w * .38, by + 22); g.closePath(); g.fill(); g.save(); g.clip(); g.strokeStyle = 'rgba(90,50,10,.55)'; g.lineWidth = 1.3; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(cx - w / 2, by + i * 7); g.quadraticCurveTo(cx, by + i * 7 + 3, cx + w / 2, by + i * 7); g.stroke(); } for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(cx - w / 2 + i * w / 8, by); g.lineTo(cx - w * .36 + i * w * .72 / 8, by + 27); g.stroke(); } g.restore();
+  if (ci === 1) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i <= 8; i++) { const x = cx - w / 2 + 5 + i * (w - 10) / 8; g.moveTo(x, by - 7); g.lineTo(x + (i % 2 ? -5 : 5), by); } g.moveTo(cx - w / 2 + 4, by - 7); g.lineTo(cx + w / 2 - 4, by - 7); g.stroke(); }
+  if (ci === 2) { g.fillStyle = '#f6d365'; rr(g, cx - w / 2 + 3, by - 13, w - 6, 14, 5); g.fill(); g.fillStyle = 'rgba(190,140,30,.6)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(cx - w / 2 + 9 + i * (w - 18) / 8, by - 6 + (i % 2 ? 2 : -2), 1.6, 0, 7); g.fill(); } }
+  g.fillStyle = '#e3b062'; rr(g, cx - w / 2 - 3, by - 3, w + 6, 6, 3); g.fill(); g.strokeStyle = '#7a4a1a'; g.lineWidth = 1; g.stroke(); }
+app.draw = (g, W, H) => { const P = geo(); g.drawImage(scene(P), 0, 0, W, H); if (phase === 'idle') return; const Y = m => P.gy - m * P.k;
+  /* 열린 창과 물건을 내려보내는 사람 — 손(물건)이 창턱 높이 */ if (it) { const wx = P.bx0 + P.bw * it.u, ww = Math.min(34, P.bw * .84 / 9 * .62), wh = 1.35 * P.k, top = Y(it.h + 1.35), im = it.who; g.fillStyle = '#3b2a22'; g.fillRect(wx - ww / 2, top, ww, wh); if (im.complete && im.naturalWidth) { g.save(); g.beginPath(); g.rect(wx - ww / 2 - 4, top, ww + 8, wh); g.clip(); const h = 1.75 * P.k, w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, wx - w / 2, top + wh * .12, w, h); g.restore(); }
+    [-1, 1].forEach(d => { g.fillStyle = 'rgba(160,200,228,.75)'; g.strokeStyle = '#f7f1e3'; g.lineWidth = 2; g.beginPath(); g.moveTo(wx + d * ww / 2, top); g.lineTo(wx + d * (ww / 2 + 9), top + 4); g.lineTo(wx + d * (ww / 2 + 9), top + wh - 3); g.lineTo(wx + d * ww / 2, top + wh); g.closePath(); g.fill(); g.stroke(); }); g.fillStyle = '#eadcc4'; g.fillRect(wx - ww / 2 - 6, Y(it.h), ww + 12, 4);
+    if (it.st === 'fall') { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.5; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(wx, Y(it.y) + it.I.r + 4); g.lineTo(wx, P.gy); g.stroke(); g.setLineDash([]); } }
+  /* 받는 사람 + 바구니 */ const cx = P.bx0 + P.bw * x, pullPx = it && (it.st === 'catch' || it.st === 'safe' || it.st === 'broke') ? it.pull * P.k * 2 : 0, im = ME[myFace]; g.fillStyle = 'rgba(40,30,20,.22)'; g.beginPath(); g.ellipse(cx, P.gy + 3, 34, 6, 0, 0, 7); g.fill(); if (im.complete && im.naturalWidth) { const h = 120, w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, cx - w / 2, P.gy - h + pullPx * .35, w, h - pullPx * .35); }
+  const by = P.cy + pullPx, bw2 = 64; basket(g, cx, by, bw2, cush);
+  if (pullPx > 2) { g.strokeStyle = '#1f6a40'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(cx + 42, P.cy); g.lineTo(cx + 42, by); g.stroke(); g.setLineDash([]); g.font = '800 11px sans-serif'; const tx = `손 뺀 거리 ${Math.round(it.pull * 100)} cm`; g.fillStyle = 'rgba(255,248,232,.9)'; rr(g, cx + 46, (P.cy + by) / 2 - 12, g.measureText(tx).width + 10, 17, 5); g.fill(); g.fillStyle = '#1f6a40'; g.textAlign = 'left'; g.fillText(tx, cx + 51, (P.cy + by) / 2); }
+  /* 물건 */ if (it) { const ix = P.bx0 + P.bw * it.u, iy = it.st === 'fall' ? P.gy - it.y * P.k : by - it.I.r * .6, broke = it.st === 'broke'; itemArt(g, it.k, it.st === 'fall' ? ix : (broke && Math.abs(it.u - x) >= .07 ? ix : cx), broke && Math.abs(it.u - x) >= .07 ? P.gy - 4 : iy, it.I.r, broke);
+    if (it.st === 'catch') { g.fillStyle = 'rgba(0,0,0,.55)'; rr(g, W / 2 - 150, P.gy - 7.6 * P.k, 300, 34, 10); g.fill(); g.fillStyle = '#ffd23f'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText('슬로 모션 — 지금 ↓ 끌어 손을 빼요!', W / 2, P.gy - 7.6 * P.k + 22); } }
+  /* 결과 그래프(힘–시간) */ if (last) { const gw = P.nar ? 150 : 220, gh = P.nar ? 90 : 120, gx = W - gw - 12, gy0 = P.nar ? H - gh - 4 : 64; g.fillStyle = 'rgba(255,248,232,.95)'; rr(g, gx, gy0, gw, gh, 10); g.fill(); g.strokeStyle = '#4a2a10'; g.lineWidth = 2; g.stroke(); const I = last.I, fx = Math.max(I.Fx, last.F) * 1.2, tm = Math.max(last.dt, .2) * 1.1, X = t => gx + 14 + t / tm * (gw - 24), Y = f => gy0 + gh - 16 - f / fx * (gh - 34);
+    g.strokeStyle = '#c0392b'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(0), Y(I.Fx)); g.lineTo(X(tm), Y(I.Fx)); g.stroke(); g.setLineDash([]); g.fillStyle = last.ok ? 'rgba(47,138,85,.35)' : 'rgba(192,57,43,.35)'; g.fillRect(X(0), Y(last.F), X(last.dt) - X(0), Y(0) - Y(last.F)); g.strokeStyle = '#3a1f08'; g.strokeRect(X(0), Y(last.F), X(last.dt) - X(0), Y(0) - Y(last.F));
+    g.fillStyle = '#3a1f08'; g.font = '800 10px sans-serif'; g.textAlign = 'left'; g.fillText('힘–시간 (넓이 = 충격량)', gx + 8, gy0 + 13); g.fillText(`${last.F.toFixed(0)} N · ${(last.dt * 1000).toFixed(0)} ms`, gx + 8, gy0 + gh - 4); g.fillStyle = '#c0392b'; g.textAlign = 'right'; g.fillText('견디는 힘', gx + gw - 6, Y(I.Fx) - 3); }
+  g.fillStyle = '#3a1f08'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`🪙 ${coins} · ${CUSH[cush].n}`, 12, H - 12);
+  if (say) { const fs = P.nar ? 12 : 13.5, bw = P.nar ? W - 16 : Math.min(W * .6, 680), bx = P.nar ? 8 : 16, byy = P.nar ? 52 : 60; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, bw - 70).slice(0, 4), bh = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,232,.97)'; rr(g, bx, byy, bw, bh, 12); g.fill(); g.strokeStyle = '#4a2a10'; g.lineWidth = 2; g.stroke(); const fi = GRAN[face]; if (fi.complete) g.drawImage(fi, bx + 4, byy + 3, 52, 52); g.fillStyle = '#3a1f08'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 62, byy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { if (!W || !H) return; g.drawImage(scene(geo(W, H)), 0, 0, W, H); const ks = ['egg', 'tom', 'bal', 'pot', 'mel']; ks.forEach((k, i) => { const x = W * (.55 + i * .09), y = ((tm * 90 + i * 120) % (H + 80)) - 40; itemArt(g, k, x, y, ITEM[k].r * 1.4, false); }); };
+app.demo = [
+  {say: '바구니를 <b>물건 아래</b>로 옮겨요. 좌우로 끌거나 ←·→ 키.', wait: 5500},
+  {say: '물건이 닿으면 느려져요 — 그때 <b>아래로 끌어 손을 빼면</b> 멈추는 시간이 길어져 평균 힘이 작아져요.', wait: 6500}];
+</script>
+</body>
+</html>

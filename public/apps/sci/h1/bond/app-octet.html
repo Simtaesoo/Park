@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>옥텟 전자 배달부 · 이온 결합</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.bar button{font:inherit;font-weight:900;font-size:15px;min-height:54px;min-width:120px;padding:4px 12px;border-radius:14px;border:3px solid #102a2a;background:#e6fff7;color:#102a2a;box-shadow:0 4px 0 #102a2a;cursor:pointer}
+.bar button small{display:block;font-size:10px;font-weight:700;opacity:.7}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #ff8a3d;outline-offset:2px}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:80px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #102a2a;background:#fff;color:#102a2a;box-shadow:0 3px 0 #102a2a;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-02-02] 이온 결합 — 물질의 규칙성과 결합 3차시 게임.
+     옥텟 전자 배달부(2026-11-06): 물건을 집어 다른 곳으로 옮겨 채우는 배달 퍼즐에서 원리만 얻음(베끼지 않음). 규칙 = 슬라이드 3차시(옥텟 규칙·이온 결합·화학식).
+     Na 2,8,1 → 전자 1개 잃음 → Na⁺(2,8) · Mg 2,8,2 → Mg²⁺ · Al 2,8,3 → Al³⁺ · K 2,8,8,1 → K⁺ · Ca 2,8,8,2 → Ca²⁺ / Cl 2,8,7 → 전자 1개 얻음 → Cl⁻(2,8,8) · O 2,6 → O²⁻(2,8) · F 2,7 → F⁻ · S 2,8,6 → S²⁻.
+     금속 원자의 바깥 전자를 비금속 원자로 옮겨, 모든 원자가 18족처럼 바깥 껍질 8개가 되면 성공. 이온 결합 물질은 분자가 아니라 양이온과 음이온이 규칙적으로 쌓인 결정이며, 화학식은 가장 간단한 개수비(전하의 합 0)이다.
+     주문: NaCl, MgO, MgCl₂, K₂S, CaF₂, Al₂O₃(슬라이드 표·예제).
+     모형 한계: 전자를 한 개씩 옮기는 그림은 원리를 보이는 모형이다. 실제로 이온 결합 물질이 생기는 반응은 여러 단계로 일어나며, 화면의 원자는 한 묶음(화학식 단위)만 보여 준다. -->
+<script>
+const AT = {Na: {z: 11, c: [2, 8, 1], m: true, col: '#b8a0ff', n: '나트륨'}, Mg: {z: 12, c: [2, 8, 2], m: true, col: '#7be0b0', n: '마그네슘'}, Al: {z: 13, c: [2, 8, 3], m: true, col: '#c9cdd3', n: '알루미늄'}, K: {z: 19, c: [2, 8, 8, 1], m: true, col: '#e0a0ff', n: '칼륨'}, Ca: {z: 20, c: [2, 8, 8, 2], m: true, col: '#ffd0a0', n: '칼슘'},
+  Cl: {z: 17, c: [2, 8, 7], m: false, col: '#9be37a', n: '염소'}, O: {z: 8, c: [2, 6], m: false, col: '#ff7a6a', n: '산소'}, F: {z: 9, c: [2, 7], m: false, col: '#b0f0ff', n: '플루오린'}, S: {z: 16, c: [2, 8, 6], m: false, col: '#ffe27a', n: '황'}};
+const ORD = [{f: 'NaCl', a: {Na: 1, Cl: 1}, n: '염화 나트륨(소금)'}, {f: 'MgO', a: {Mg: 1, O: 1}, n: '산화 마그네슘'}, {f: 'MgCl₂', a: {Mg: 1, Cl: 2}, n: '염화 마그네슘(간수)'}, {f: 'K₂S', a: {K: 2, S: 1}, n: '황화 칼륨'}, {f: 'CaF₂', a: {Ca: 1, F: 2}, n: '플루오린화 칼슘(형석)'}, {f: 'Al₂O₃', a: {Al: 2, O: 3}, n: '산화 알루미늄(루비·사파이어의 주성분)'}];
+const Q = [{q: '나트륨 원자가 나트륨 이온(Na⁺)이 될 때 일어나는 일은?', o: ['전자 1개를 얻는다', '전자 1개를 잃는다', '양성자 1개를 잃는다'], a: 1, ex: 'Na(2, 8, 1)은 바깥 전자 1개를 잃어 Na⁺(2, 8)가 돼요. 양성자 수는 그대로예요.'}, {q: '고체 염화 나트륨이 분자가 아니라고 하는 까닭은?', o: ['양이온과 음이온이 규칙적으로 쌓인 결정이어서', '원자가 하나뿐이어서', '전자가 없어서'], a: 0, ex: '이온 결합 물질은 양이온과 음이온이 정전기적 인력으로 규칙적으로 쌓인 결정이에요. 화학식은 개수비를 나타내요.'}];
+const app = AppKit({
+  id: 'octet', title: '옥텟 전자 배달부', unit: '고1 · 통합과학1 · 03 물질의 규칙성과 결합 · 3차시', back: '../../index.html#hi1', sim: 'sim.html#ionic', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#2fb5a8', shirt: '#102a2a', skin: '#e9b48a', hair: '#1a1210', hairStyle: 'bob', hat: 'cap', hatColor: '#ff8a3d', face: 'happy', prop: 'none'}, say: ['전자 배달부 신입이군요, 반가워요!', '금속 원자의 바깥 전자를 비금속 원자에게 배달해 모두 바깥 껍질 8개(옥텟)를 만들어 주세요.', '그러면 양이온과 음이온이 되어 서로 끌어당겨요!'], symbols: ['e⁻', 'Na⁺', 'Cl⁻', 'Mg²⁺', 'O²⁻', '8']},
+  modes: [{key: 'std', icon: '📦', name: '배달 주문 6건', desc: 'NaCl → Al₂O₃'}, {key: 'slow', icon: '🐢', name: '천천히', desc: '시간이 넉넉해요'}],
+  lead: '주문서의 화학식대로 원자가 놓여 있어요. <b>금속 원자의 바깥 전자(노랑)</b>를 눌러 끌어서 <b>비금속 원자의 바깥 껍질</b>에 놓아요. 모든 원자가 <b>바깥 껍질 8개</b>(18족처럼)가 되면 양이온과 음이온이 되어 <b>이온 결합</b>!',
+  howto: ['금속 원자 가장 바깥 껍질의 노란 전자를 끌어요.', '전자가 모자란 비금속 원자 위에 놓아요. 한 원자가 다 차면 다른 원자로!', '주문서에 없는 원자 수가 필요하면 [+ 원자] 단추로 더 데려와요.'],
+  recap: '<b>옥텟 규칙</b>: 원자들은 18족처럼 가장 바깥 껍질에 전자 8개를 채워 안정해지려 해요. 금속 원자는 전자를 <b>잃어 양이온</b>(Na⁺, Mg²⁺, Al³⁺), 비금속 원자는 전자를 <b>얻어 음이온</b>(Cl⁻, O²⁻)이 되고, 둘이 정전기적 인력으로 결합해요(<b>이온 결합</b>). 화학식은 전하의 합이 0인 가장 간단한 개수비: MgCl₂, Al₂O₃.',
+  startLabel: '배달 시작', options: []
+});
+const {S, sfx, toast} = app;
+const BOSS = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => BOSS[f] = Person.img(Person.svg({outfit: 'vest', color: '#2fb5a8', shirt: '#102a2a', skin: '#e9b48a', hair: '#1a1210', hairStyle: 'bob', hat: 'cap', hatColor: '#ff8a3d', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+let phase = 'idle', mode = 'std', oi = -1, ord = null, atoms = [], drag = null, left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, pull = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+function outer(a){ return a.c[a.c.length - 1]; }
+function chargeOf(a){ return a.z - a.c.reduce((x, y) => x + y, 0); }
+function stable(a){ const o = a.c[a.c.length - 1]; return o === 8 || (a.c.length === 1 && o === 2); }
+/* ---------- 흐름 ---------- */
+function layout(){ const W = S.w, H = S.h, nar = W < 720, n = atoms.length, cy = nar ? H * .45 : H * .48, gap = Math.min((W - 40) / n, nar ? 150 : 220); atoms.forEach((a, i) => { a.tx = W / 2 + (i - (n - 1) / 2) * gap; a.ty = cy + (i % 2 ? 30 : -30) * (nar ? 1 : 1.3); if (a.x == null) { a.x = a.tx; a.y = a.ty; } }); }
+function mk(k){ const A = AT[k]; return {k, z: A.z, c: A.c.slice(), m: A.m, x: null, y: null}; }
+function nextOrder(){ oi++; if (oi >= ORD.length) return finish(); ord = ORD[oi]; atoms = []; Object.keys(ord.a).forEach(k => atoms.push(mk(k))); layout(); left = mode === 'slow' ? 80 : 50; pull = 0; app.setLevel(oi, ORD.length); phase = 'play'; bar.hidden = false; renderBar(); talk(`📦 주문: ${ord.n}. 원자 ${Object.keys(ord.a).map(k => AT[k].n).join('·')}이(가) 왔어요. 개수가 모자라면 [+ 원자]!`, 'focus', 5); }
+function addAtom(k){ if (phase !== 'play') return; if (atoms.length >= 6) return; atoms.push(mk(k)); layout(); sfx.click && sfx.click(); }
+function moveE(from, to){ if (from === to || !from.m || to.m) return false; if (stable(from) || from.c[from.c.length - 1] === 0) return false; const tOut = to.c[to.c.length - 1]; if (tOut >= 8) { talk(`${AT[to.k].n}은(는) 이미 바깥 껍질이 8개예요. 다른 원자로!`, 'worry', 2.5); return false; }
+  from.c[from.c.length - 1]--; if (from.c[from.c.length - 1] === 0) from.c.pop(); to.c[to.c.length - 1]++; sfx.ok(); check(); return true; }
+function check(){ if (!atoms.every(stable)) return; const cnt = {}; atoms.forEach(a => cnt[a.k] = (cnt[a.k] || 0) + 1); const need = ord.a, same = Object.keys(need).every(k => cnt[k] === need[k]) && Object.keys(cnt).every(k => need[k]); tot++; phase = 'done'; bar.hidden = true;
+  const ions = atoms.map(a => { const q = chargeOf(a); return a.k + (q > 0 ? (q > 1 ? q : '') + '⁺' : (-q > 1 ? -q : '') + '⁻'); });
+  if (same) { ok++; const pts = 120 + Math.round(left * 2); score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(30); talk(`✅ ${ions.join(' + ')} → 전하 합 0, 화학식 ${ord.f}! 양이온과 음이온이 정전기적 인력으로 결합했어요.`, 'wow', 5); }
+  else { sfx.bad(); talk(`모두 옥텟이 되었지만 주문(${ord.f})과 개수비가 달라요. 가장 간단한 개수비로!`, 'worry', 4.5); }
+  pull = 0; setTimeout(() => { if (oi === 2 || oi === 5) { phase = 'q'; choose(Q[oi === 2 ? 0 : 1], nextOrder); } else nextOrder(); }, auto ? 600 : 5200); }
+function finish(){ phase = 'over'; bar.hidden = true; const st = ok >= tot - 1 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '배달 마감 📦', summary: `완성한 화합물 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 금속 원자는 전자를 <b>잃어 양이온</b>, 비금속 원자는 전자를 <b>얻어 음이온</b>이 되어 모두 옥텟을 이루고, 정전기적 인력으로 <b>이온 결합</b>을 해요. 화학식은 전하의 합이 0인 가장 간단한 개수비.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk('🔮 ' + q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); app.stage.appendChild(bar); bar.addEventListener('pointerdown', e => e.stopPropagation());
+function renderBar(){ bar.innerHTML = Object.keys(ord.a).map(k => `<button type="button" data-k="${k}">+ ${AT[k].n}<small>${k} 원자 하나 더</small></button>`).join('') + '<button type="button" data-r="1">↺ 처음부터<small>원자 다시 놓기</small></button>'; bar.querySelectorAll('[data-k]').forEach(b => b.onclick = () => addAtom(b.dataset.k)); bar.querySelector('[data-r]').onclick = () => { atoms = []; Object.keys(ord.a).forEach(k => atoms.push(mk(k))); layout(); }; }
+const lp = e => { const r = app.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const rad = () => S.w < 720 ? 52 : 70;
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const [x, y] = lp(e); const a = atoms.find(a => Math.hypot(a.x - x, a.y - y) < rad() + 12); if (a && a.m && !stable(a)) drag = {from: a, x, y}; else if (a && a.m) talk(`${AT[a.k].n}은(는) 이미 옥텟 — 바깥 전자를 다 내줬어요.`, 'focus', 2); else if (a) talk('비금속 원자는 전자를 받는 쪽이에요. 금속 원자의 노란 전자를 끌어 오세요.', 'focus', 2.5); });
+app.stage.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = lp(e); drag.x = x; drag.y = y; });
+addEventListener('pointerup', () => { if (!drag) return; const to = atoms.find(a => Math.hypot(a.x - drag.x, a.y - drag.y) < rad() + 14); const f = drag.from; drag = null; if (to && !to.m) moveE(f, to); else if (to && to.m && to !== f) talk('금속끼리는 전자를 주고받지 않아요 — 비금속 원자로!', 'worry', 2.5); });
+app.onStart = o => { mode = o.mode || 'std'; oi = -1; score = 0; ok = 0; tot = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('이온이 되는 길', '<p>Na 2,8,1 → Na⁺ · Mg 2,8,2 → Mg²⁺ · Al 2,8,3 → Al³⁺<br>Cl 2,8,7 → Cl⁻ · O 2,6 → O²⁻ · F 2,7 → F⁻ · S 2,8,6 → S²⁻</p>'); phase = 'wait'; talk('첫 주문서가 도착해요!', 'happy', 2); setTimeout(nextOrder, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .25) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${Q[oi === 2 ? 0 : 1].a}"]`).click(); return; } if (phase !== 'play') return; const f = atoms.find(a => a.m && !stable(a)), t = atoms.find(a => !a.m && a.c[a.c.length - 1] < 8); if (f && t) moveE(f, t); else if (f) addAtom(Object.keys(ord.a).find(k => !AT[k].m)); else if (t) addAtom(Object.keys(ord.a).find(k => AT[k].m)); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt);
+  atoms.forEach(a => { a.x += (a.tx - a.x) * Math.min(1, dt * 6); a.y += (a.ty - a.y) * Math.min(1, dt * 6); });
+  if (phase === 'done') { pull = Math.min(1, pull + dt); atoms.forEach((a, i) => { a.tx = S.w / 2 + (i - (atoms.length - 1) / 2) * (rad() * 1.15); a.ty = (S.w < 720 ? S.h * .45 : S.h * .48) + (i % 2 ? 1 : -1) * rad() * .55; }); }
+  if (phase === 'play') { left -= dt; if (left <= 0) { tot++; sfx.bad(); phase = 'done'; bar.hidden = true; talk(`⏰ 시간 초과! ${ord.f}: ${Object.keys(ord.a).map(k => `${AT[k].n} ${ord.a[k]}개`).join(', ')}가 필요했어요.`, 'worry', 4); setTimeout(nextOrder, auto ? 300 : 3800); } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function atom(g, a, R){ const A = AT[a.k], n = a.c.length, q = chargeOf(a), st = stable(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(a.x, a.y + R + 8, R * .8, 8, 0, 0, 7); g.fill();
+  g.fillStyle = st ? (a.m ? 'rgba(255,200,160,.35)' : 'rgba(160,220,255,.35)') : 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(a.x, a.y, R, 0, 7); g.fill();
+  for (let k = 0; k < Math.max(n, a.m ? AT[a.k].c.length : n); k++) { const r = R * (.32 + .68 * (k + 1) / Math.max(AT[a.k].c.length, n)); g.strokeStyle = k < n ? 'rgba(16,42,42,.55)' : 'rgba(16,42,42,.15)'; g.setLineDash(k < n ? [] : [3, 4]); g.lineWidth = 1.5; g.beginPath(); g.arc(a.x, a.y, r, 0, 7); g.stroke(); g.setLineDash([]);
+    const m = k < n ? a.c[k] : 0, outerK = k === n - 1; for (let i = 0; i < m; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / Math.max(m, k === 0 ? 2 : 8) + (outerK ? tt * .6 : 0); g.fillStyle = outerK && a.m && !st ? '#ffd23f' : outerK && !a.m ? '#2f6fd0' : '#5a6a6a'; g.beginPath(); g.arc(a.x + Math.cos(an) * r, a.y + Math.sin(an) * r, outerK ? 5.5 : 3.5, 0, 7); g.fill(); } }
+  g.fillStyle = A.col; g.beginPath(); g.arc(a.x, a.y, R * .26, 0, 7); g.fill(); g.strokeStyle = '#102a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#102a2a'; g.font = `900 ${R * .26}px sans-serif`; g.textAlign = 'center'; g.fillText(a.k, a.x, a.y + R * .09);
+  const lab = q ? `${a.k}${Math.abs(q) > 1 ? Math.abs(q) : ''}${q > 0 ? '⁺' : '⁻'}` : a.k; g.font = `900 ${R * .26}px sans-serif`; g.fillStyle = q > 0 ? '#c0392b' : q < 0 ? '#2f6fd0' : '#102a2a'; g.fillText(lab, a.x, a.y - R - 10); g.font = `800 ${R * .17}px sans-serif`; g.fillStyle = '#102a2a'; g.fillText(a.c.join(', ') + (st ? ' ✓' : ''), a.x, a.y + R + 26); }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#dff7ee'); bg.addColorStop(1, '#bfe8dc'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const R = rad();
+  if (phase === 'done' && pull > .3) { atoms.forEach((a, i) => atoms.forEach((b, j) => { if (j <= i || a.m === b.m) return; g.strokeStyle = `rgba(255,120,80,${.5 * pull})`; g.lineWidth = 3; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); })); g.fillStyle = '#c0392b'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText('정전기적 인력', W / 2, (S.w < 720 ? H * .45 : H * .48) - R * 1.6); }
+  atoms.forEach(a => atom(g, a, R));
+  if (drag) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(drag.x, drag.y, 8, 0, 7); g.fill(); g.strokeStyle = '#102a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#102a2a'; g.font = '900 10px sans-serif'; g.textAlign = 'center'; g.fillText('e⁻', drag.x, drag.y + 3); }
+  if (ord) { const nar = W < 720, bw = nar ? W - 16 : 300, bx = nar ? 8 : W - bw - 12, by = nar ? 54 : 68; g.fillStyle = '#fffdf4'; rr(g, bx, by, bw, 62, 10); g.fill(); g.strokeStyle = '#102a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#102a2a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`📋 주문서 ${oi + 1}/${ORD.length}`, bx + 10, by + 20); g.font = '900 20px sans-serif'; g.fillText(ord.f, bx + 10, by + 48); g.font = '800 12px sans-serif'; g.fillText(ord.n, bx + 90, by + 46); if (phase === 'play') { g.textAlign = 'right'; g.fillStyle = left < 10 ? '#c0392b' : '#102a2a'; g.fillText(`⏱ ${Math.ceil(left)}초`, bx + bw - 10, by + 20); } }
+  if (say) { const nar = W < 720, fs = nar ? 12 : 13.5, sw = nar ? W - 16 : Math.min(W * .55, 600), sx = 8, sy = nar ? H - 220 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw - 70).slice(0, 4), sh = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,253,244,.97)'; rr(g, sx, sy, sw, sh, 12); g.fill(); g.strokeStyle = '#102a2a'; g.lineWidth = 2; g.stroke(); const fi = BOSS[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#102a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#dff7ee'; g.fillRect(0, 0, W, H); const a = {k: 'Na', z: 11, c: [2, 8, 1], m: true, x: W * .6, y: H * .5}, b = {k: 'Cl', z: 17, c: [2, 8, 7], m: false, x: W * .8, y: H * .5}; atom(g, a, 60); atom(g, b, 60); const f = (tm % 2) / 2; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(W * .6 + 60 + f * W * .2 - 60, H * .5 - 40 * Math.sin(f * Math.PI), 7, 0, 7); g.fill(); };
+app.demo = [
+  {say: '<b>금속 원자</b> 바깥 껍질의 <b>노란 전자</b>를 눌러 끌어요.', wait: 5000},
+  {say: '<b>비금속 원자</b> 위에 놓으면 전자가 옮겨 가요. 모두 바깥 껍질 8개가 되면 이온 결합!', wait: 6000}];
+</script>
+</body>
+</html>

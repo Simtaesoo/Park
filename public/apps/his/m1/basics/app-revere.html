@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 판화 감정관 1770</title>
+<meta name="description" content="1770년 보스턴, 폴 리비어의 판화 「보스턴 학살」을 확대해 살피며 재판 증언 · 진술 · 판결 기록과 맞대 본다 — 증언이 말하는 곳을 판화에서 찾아 '같음 · 다름 · 엇갈림 · 판화에 없음' 도장을 찍는 사료 감정 게임.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.rv-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.rv-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:60%}
+.rv-hud span{background:rgba(246,238,219,.95);color:#1a1612;border:1.5px solid #1a1612;border-radius:2px;padding:2px 8px;font:700 13px var(--f-body)}
+.rv-hud b{font:900 15px var(--f-display);color:#a8241a}.rv-hud .low{background:#f2c8bc}
+.rv-zoom{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;pointer-events:auto}
+.rv-zoom button,.rv-card .tools button{min-width:44px;min-height:44px;border:2px solid #1a1612;border-radius:3px;background:linear-gradient(#fffaf0,#ecdcb8);color:#1a1612;font:700 15px var(--f-body);box-shadow:0 3px 0 #1a1612;padding:0 10px}
+.rv-card{position:absolute;right:8px;top:8px;bottom:8px;width:300px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;overflow:auto;color:#1a1612;padding:12px 14px;background:linear-gradient(rgba(246,238,219,.97),rgba(238,226,198,.97));border:1px solid #6a5a3a;box-shadow:0 0 0 4px #a8241a,0 10px 24px rgba(0,0,0,.5)}
+.rv-card .src{display:grid;grid-template-columns:56px 1fr;gap:8px;align-items:center}.rv-card .src svg{width:56px;height:auto}
+.rv-card .src b{display:block;font:900 15px var(--f-display);color:#a8241a}.rv-card .src small{font-size:12px;color:#5a4a3a}
+.rv-card blockquote{margin:0;font:600 15.5px/1.6 var(--f-body);border-left:4px solid #1a1612;padding:2px 0 2px 10px}
+.rv-card .st{font-size:13px;line-height:1.5;color:#3a2a1a}
+.rv-card .stamps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rv-card .stamps button{min-height:48px;border:3px double var(--c);border-radius:4px;background:#fffaf0;color:var(--c);font:900 15px var(--f-display);transform:rotate(-1.5deg);cursor:pointer}
+.rv-card .stamps button small{display:block;font:500 11px var(--f-body);color:#5a4a3a}
+.rv-card .stamps button:disabled{opacity:.35}
+.rv-card .tools{display:flex;gap:6px;flex-wrap:wrap}
+.rv-card .pins{display:flex;gap:4px;flex-wrap:wrap}.rv-card .pins i{width:22px;height:22px;border-radius:50%;border:2px solid #1a1612;font:700 12px/18px var(--f-body);text-align:center;font-style:normal;background:#fffaf0}
+.rv-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,6,.72);z-index:6;padding:12px;pointer-events:auto}
+.rv-ev[hidden]{display:none}
+.rv-ev .c{max-width:640px;width:100%;color:#1a1612;border:1px solid #6a5a3a;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#f6eedb;box-shadow:0 0 0 5px #a8241a,0 0 0 7px #1a1612,0 14px 30px rgba(0,0,0,.6)}
+.rv-ev h3{margin:0 0 6px;font:900 21px var(--f-display);color:#a8241a}
+.rv-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.65}.rv-ev small{color:#5a4a3a}
+.rv-ev .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.rv-ev button{border:2px solid #1a1612;border-radius:3px;background:linear-gradient(#fffaf0,#ecdcb8);color:#1a1612;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1a1612;text-align:left}
+.rv-ev button small{display:block;font-weight:500;font-size:12px}.rv-ev button.go2{background:linear-gradient(#c8302a,#8a1a12);color:#f6eedb}
+.rv-ev table{width:100%;border-collapse:collapse;font-size:13px;margin:0 0 8px}.rv-ev td{border-top:1px solid #c8b890;padding:4px 4px;vertical-align:top}
+#stage .toast{top:auto;bottom:12%;font-size:15px;max-width:min(92%,520px);white-space:normal;text-align:center}
+@media (max-width:640px){.rv-card{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-height:44%;padding:8px 10px;gap:6px}.rv-card .src{grid-template-columns:40px 1fr}.rv-card .src svg{width:40px}.rv-card blockquote{font-size:14px}
+  .rv-hud{max-width:none;right:8px}.rv-hud span{font-size:11.5px;padding:1px 6px}.rv-zoom{left:auto;right:8px;top:40px;bottom:auto;flex-direction:column}.rv-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 판화 감정관 1770 (역사① 1단원 3차시 · 사료로 탐구하기) =====================
+   착안(원리만): 숨은 단서 찾기(큰 그림을 확대해 훑기) + 감정 도장(판단을 남기기) + 시간 제한.
+   역사① 처음 쓰는 조작: 진짜 판화(폴 리비어, 1770, 미국 국립미술관 CC0)를 눌러 확대 · 끌어 옮기기 · 축소(휠 · 두 손가락 · 단추).
+   역사 지식이 곧 규칙:
+   · 증언 · 진술 · 판결 기록이 한 장씩 온다. 그 기록이 말하는 곳을 판화에서 찾아(확대해야 짚을 수 있다) 견준다 = 교차 검증.
+   · 도장 넷: 같음(판화와 기록이 맞다) · 다름(판화가 다르게 그렸다) · 엇갈림(기록끼리 서로 달라 아직 단정할 수 없다) · 판화에 없음(빠진 목소리).
+   · 눈 덮인 땅이 없음, 줄 맞춘 일제 사격, 가만히 선 군중, 칼을 든 지휘관(증언 엇갈림 · 프레스턴 무죄), 세관에 붙인 ‘Butcher's Hall’과 창문 총(세관 사람들 무죄),
+     달(밤 9시 무렵), 리비어가 만들어 팜(펠럼 원화 · 3주 뒤), 크리스퍼스 애턱스를 알아볼 수 없음, 시가 판결 전에 ‘살인자’ · 뇌물 받을 법정이라 부름.
+   · 끝에 사건에 이름을 붙인다(학살 · 충돌 · 총격 사건) — 정답은 없고, 근거를 남긴다.
+   모형의 한계: 증언은 재판 기록 여러 사람의 말을 간추린 것이다. 판화 속 자리(짚는 칸)는 게임용으로 넓게 잡았다. */
+const D = Draw, TAU = Math.PI * 2, IW = 1280, IH = 1476;
+const P = {
+  me: {hat: 'tricorn', wig: '#e8e2d6', hatColor: '#1a1816', coat: 'caftan', robe: '#3a3a4a', trim: '#f4f0e6', sash: '#3a3a4a', skin: '#f0c8a0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  citizen: {hat: 'tricorn', wig: '#6a4a2a', hatColor: '#2a221a', coat: 'tunic', robe: '#7a4a2a', trim: '#e8dcc0', sash: '#5a3a22', pants: '#d8ceb8', skin: '#e8b890', boots: '#3a2a1a', face: 'worry'},
+  sailor: {hat: 'flatcap', hatColor: '#2a2a3a', hair: '#5a3a20', coat: 'tunic', robe: '#e8e4d8', trim: '#2a3a6a', sash: '#c8302a', pants: '#e8e4d8', skin: '#e8b890', boots: '#2a1a10', face: 'focus'},
+  preston: {hat: 'tricorn', wig: '#f2eee6', hatColor: '#1a1816', coat: 'tunic', robe: '#c8302a', trim: '#f4f0e6', sash: '#c9a14a', pants: '#f4f0e6', skin: '#f2d0b0', boots: '#1a1410', face: 'worry'},
+  clerk: {hat: 'periwig', wig: '#f2eee6', coat: 'caftan', robe: '#1a1a1a', trim: '#f4f0e6', sash: '#1a1a1a', skin: '#f2d0b0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  revere: {hat: 'none', hair: '#4a3020', hairStyle: 'short', coat: 'tunic', robe: '#5a6a7a', trim: '#e8dcc0', sash: '#3a2a1a', pants: '#3a3a3a', skin: '#f0c8a0', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  woman: {hat: 'mobcap', band: '#6a5a48', hair: '#5a3a20', hairStyle: 'bun', coat: 'caftan', robe: '#6a5a7a', trim: '#e8e0d0', sash: '#e8e0d0', skin: '#f0c8a0', boots: '#2a1a10', face: 'worry'}};
+const psvg = (k, o) => Figure.person(Object.assign({size: 112, pose: 'stand'}, P[k], o || {}));
+const STAMP = {same: {n: '같음', d: '판화와 기록이 맞다', c: '#2a6a3a'}, diff: {n: '다름', d: '판화가 다르게 그렸다', c: '#a8241a'}, split: {n: '엇갈림', d: '기록끼리 달라 단정 못 함', c: '#8a5a10'}, none: {n: '판화에 없음', d: '그림에 빠진 것', c: '#2a4a8a'}};
+/* 단서: 짚을 칸(판화 픽셀) · 맞는 도장 · 설명 */
+const CL = [
+  {k: 'moon', who: 'citizen', src: '재판 증언', t: '“사건은 3월 5일 밤 9시 무렵에 일어났다.”', r: [60, 75, 160, 170], ans: 'same', find: '왼쪽 위 하늘의 초승달', why: '판화에도 달이 떠 있다 — 밤이다. 그런데 거리는 낮처럼 밝게 그렸다.'},
+  {k: 'sign', who: 'revere', src: '판화 아래 글', t: '“이 판화는 은세공인 폴 리비어가 새기고 찍어 팔았다.”', r: [620, 1082, 1090, 1130], ans: 'same', find: '판화 아래 ‘Engrav’d Printed & Sold by PAUL REVERE’', why: '판화가 그렇게 적었다. 리비어는 헨리 펠럼의 그림을 바탕으로 사건 3주쯤 뒤에 팔았다 — 만든 사람은 현장을 그린 사람이 아니고, 팔려고 만들었다.'},
+  {k: 'ground', who: 'sailor', src: '재판 증언 · 날씨', t: '“그날 밤 거리에는 눈과 얼음이 덮여 있었다.”', r: [690, 1000, 1265, 1095], ans: 'diff', find: '군인들 발밑의 거리', why: '판화의 땅에는 눈이 없다. 깨끗하고 고요한 거리 — 군중이 던진 눈덩이 · 얼음도 사라진다.'},
+  {k: 'crowd', who: 'citizen', src: '재판 증언', t: '“군중은 눈덩이 · 얼음 · 몽둥이를 던지고 소리치며 군인들 앞으로 밀려들었다.”', r: [20, 620, 500, 960], ans: 'diff', find: '왼쪽의 시민들', why: '판화 속 시민들은 가만히 서서 쓰러진 사람을 돌본다. 던지는 사람도, 몽둥이도 없다.'},
+  {k: 'volley', who: 'sailor', src: '재판 증언', t: '“총은 한꺼번에 터지지 않았다. 한 발, 잠깐 뒤 여러 발이 흩어져 터졌다.”', r: [620, 700, 1085, 990], ans: 'diff', find: '줄 선 군인들과 총구', why: '판화의 군인들은 한 줄로 서서 일제히 쏜다 — 명령에 따른 처형처럼 보인다.'},
+  {k: 'butcher', who: 'clerk', src: '판결 기록(1770.12)', t: '“세관 사람들이 창문에서 총을 쏘았다는 혐의는 재판에서 받아들여지지 않았다(무죄).”', r: [1000, 470, 1260, 690], ans: 'diff', find: '오른쪽 건물의 ‘BUTCHER’S HALL’ 간판과 세관 창문', why: '리비어는 영국 세관(GR CUSTOM HOUSE)에 ‘도살장(Butcher’s Hall)’이라는 간판을 달고, 창문에서 연기 — 총을 쏘는 것처럼 그렸다. 이름도 주장이다.'},
+  {k: 'officer', who: 'preston', src: '프레스턴 대위의 진술 · 증언들', t: '“나는 쏘라고 명령하지 않았다.” — 그러나 몇몇 증인은 명령을 들었다고, 다른 증인은 군중 쪽에서 ‘쏴!’ 소리가 났다고 했다.', r: [1090, 680, 1270, 1012], ans: 'split', find: '오른쪽 끝, 칼을 든 지휘관', why: '판화는 지휘관이 칼을 들어 명령한다. 기록끼리 서로 달라 단정할 수 없다 — 배심원은 의심이 남아 프레스턴을 무죄로 보았다(1770.10).'},
+  {k: 'victims', who: 'woman', src: '장례 기록 · 판화 아래 이름', t: '“죽은 다섯 사람 가운데 크리스퍼스 애턱스는 아프리카계 · 원주민 혈통의 뱃사람이었다.”', r: [20, 960, 660, 1185], ans: 'none', find: '쓰러진 사람들', why: '판화 아래 이름은 있지만, 그림 속에서 그를 알아볼 수 없다 — 빠진 목소리. 자료를 남긴 사람이 누구인지 생각해 본다.'},
+  {k: 'poem', who: 'clerk', src: '판결 기록(1770.10~12)', t: '“프레스턴은 무죄. 군인 8명 가운데 6명 무죄, 2명은 과실 치사(엄지에 낙인). 변호인은 존 애덤스.”', r: [0, 1135, 1280, 1392], ans: 'diff', find: '판화 아래의 시', why: '시는 판결이 나기 전부터 프레스턴을 ‘믿을 수 없는 자’, 군인들을 ‘살인자’라 부르고, 법정이 뇌물을 받을 수 있다고 말한다 — 사실보다 주장.'}];
+const MODES = {story: {keys: ['moon', 'sign', 'ground', 'crowd', 'volley', 'butcher', 'officer', 'victims'], time: 240}, quick: {n: 6, time: 130}};
+
+const app = AppKit({
+  id: 'm1-revere', theme: 'broadside', immersive: true, dark: true, back: '../index.html#u1', players: false,
+  title: '판화 감정관 1770', unit: '역사① 1단원 3차시 · 사료로 탐구하기',
+  lead: '1770년 3월 5일 보스턴. 3주 뒤 거리에 팔린 판화 한 장 — <b>「보스턴 학살」</b>. 재판 증언 · 진술 · 판결 기록을 한 장씩 받아, 판화를 <b>확대해</b> 그 자리를 찾고 <b>감정 도장</b>을 찍어요. 이 판화는 무엇을 보여 주고, 무엇을 감추었을까?',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.me, {face: 'happy'})),
+    say: ['1770년 보스턴의 판화 한 장.\n믿어도 될까?', '증언을 들고\n판화 속 그 자리를 찾아요.', '같음? 다름? 엇갈림?\n도장으로 감정해요.'],
+    symbols: ['1770', '판화', '증언', '같음', '다름', '?', '🔍', 'B']},
+  modes: [{key: 'story', name: '재판 전 감정', desc: '기록 8장 · 240초 · 쉬운 것부터', icon: '🔍'},
+          {key: 'quick', name: '빠른 감정', desc: '9장 가운데 6장이 아무렇게나 · 130초', icon: '⏱'}],
+  howto: ['판화를 <b>누르면</b> 그곳이 확대돼요. 확대한 채 <b>끌면</b> 옮겨지고, <b>−</b> · 휠 · 두 손가락으로 줄여요.', '오른쪽 <b>기록 카드</b>가 말하는 곳을 판화에서 찾아, <b>확대한 채</b> 그 자리를 눌러요.', '찾으면 <b>도장</b>: 같음 · 다름 · 엇갈림(기록끼리 서로 다름) · 판화에 없음.', '틀린 도장은 −10초. 🔍 단서는 그 자리를 비춰 줘요(−15초).'],
+  recap: '<b>사료 비판의 세 질문</b>: 누가 남겼나(은세공인 리비어, 펠럼의 그림을 바탕으로) · 누구에게 보여 주려 했나(식민지 사람들에게 팔려고, 3주 뒤) · 사실과 주장은?(‘학살’ · ‘Butcher’s Hall’ · 시의 ‘살인자’).<br><b>교차 검증</b>: 판화 ↔ 재판 증언 · 진술 · 판결 기록. 판화에는 눈 덮인 거리 · 던지는 군중 · 흩어진 총성이 없고, 일제 사격 · 명령하는 지휘관 · 세관 창문의 총이 있다. 기록끼리 엇갈리면(명령이 있었나?) 단정하지 않는다.<br><b>빠진 목소리</b>: 크리스퍼스 애턱스. <b>1차 사료</b>(그때 만든 판화 · 증언) ↔ <b>2차 사료</b>(교과서). 1차 사료도 만든 사람의 목적이 담긴다.',
+  startLabel: '돋보기를 들다'
+});
+const S = app.S;
+const IMG = new Image(); IMG.src = '../../assets/photo/m1/basics/boston-revere.jpg';
+let G = null, CAMP = null;
+const ui = app.el('div', {class: 'rv-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="rv-hud"></div><div class="rv-zoom"><button type="button" id="rvOut" aria-label="축소">－</button><button type="button" id="rvAll" aria-label="전체 보기">⤢</button></div><div class="rv-card"></div><div class="rv-ev" hidden></div>';
+const hudEl = ui.querySelector('.rv-hud'), cardEl = ui.querySelector('.rv-card'), evEl = ui.querySelector('.rv-ev');
+const por = () => S.h > S.w * 1.05;
+/* 판화가 놓일 칸(오른쪽 · 아래 카드를 비킴) */
+function area(){ const w = S.w, h = S.h; if (por()) { const ch = Math.min(h * .44, cardEl.offsetHeight + 12); return {x: 0, y: 34, w, h: h - ch - 40}; } return {x: 0, y: 34, w: w - 320, h: h - 34 - 56}; }
+function fitScale(){ const a = area(); return Math.min(a.w / IW, a.h / IH) * .96; }
+function clampView(o){ o = o || G; const a = area(), f = fitScale(); o.s = D.clamp(o.s, f, f * 6); const w = IW * o.s, h = IH * o.s;
+  o.x = w <= a.w ? a.x + (a.w - w) / 2 : D.clamp(o.x, a.x + a.w - w, a.x); o.y = h <= a.h ? a.y + (a.h - h) / 2 : D.clamp(o.y, a.y + a.h - h, a.y); return o; }
+const zoomOf = () => G.s / fitScale();
+function zoomAt(sx, sy, k, anim){ const ix = (sx - G.x) / G.s, iy = (sy - G.y) / G.s, ns = D.clamp(G.s * k, fitScale(), fitScale() * 6); const a = area();
+  const tx = a.x + a.w / 2 - ix * ns, ty = a.y + a.h / 2 - iy * ns; if (anim) G.anim = clampView({s: ns, x: anim === 'center' ? tx : sx - ix * ns, y: anim === 'center' ? ty : sy - iy * ns}); else { G.s = ns; G.x = sx - ix * ns; G.y = sy - iy * ns; clampView(); } }
+function viewAll(){ G.s = fitScale(); G.x = 0; G.y = 0; G.anim = null; clampView(); }
+function newGame(mode){ let keys = mode === 'quick' ? CL.map(c => c.k).sort(() => Math.random() - .5).slice(0, MODES.quick.n) : MODES.story.keys;
+  G = {mode, list: keys.map(k => CL.find(c => c.k === k)), i: 0, found: false, left: MODES[mode].time, wrong: 0, hints: 0, pins: [], hintT: 0, over: false, pause: false, fx: [], s: 1, x: 0, y: 0, anim: null, res: []};
+  viewAll(); renderCard(); hud(); }
+const cur = () => G && G.list[G.i];
+function hud(){ hudEl.innerHTML = `<span>기록 <b>${Math.min(G.i + 1, G.list.length)}/${G.list.length}</b></span><span class="${G.left < 30 ? 'low' : ''}">⏳ <b>${Math.ceil(G.left)}</b></span><span>배율 <b>${zoomOf().toFixed(1)}×</b></span>`; }
+function renderCard(){ const c = cur(); if (!c) return; cardEl.innerHTML = `<div class="src">${psvg(c.who)}<div><b>${c.src}</b><small>기록 ${G.i + 1} / ${G.list.length}</small></div></div><blockquote>${c.t}</blockquote>
+  <div class="st">${G.found ? `<b>찾았다!</b> ${c.find}. 판화는 이 기록과 어떤가요?` : `이 기록이 말하는 곳을 판화에서 찾아 <b>확대한 채</b> 눌러요.`}</div>
+  <div class="stamps">${Object.entries(STAMP).map(([k, s]) => `<button type="button" data-s="${k}" style="--c:${s.c}" ${G.found ? '' : 'disabled'}>${s.n}<small>${s.d}</small></button>`).join('')}</div>
+  <div class="tools"><button type="button" id="rvHint">🔍 단서 (−15초)</button></div><div class="pins">${G.list.map((x, i) => { const p = G.res[i]; return `<i style="${p ? `background:${STAMP[p.got].c};color:#fff` : ''}">${i + 1}</i>`; }).join('')}</div>`;
+  cardEl.querySelectorAll('[data-s]').forEach(b => b.onclick = () => stamp(b.dataset.s)); cardEl.querySelector('#rvHint').onclick = hint; }
+function hint(){ if (!G || G.over || G.pause || G.found) return; G.hints++; G.left = Math.max(1, G.left - 15); G.hintT = 4; const r = cur().r; const a = area();
+  G.anim = {s: fitScale() * 1.3, x: 0, y: 0}; const ns = G.anim.s; G.anim.x = a.x + a.w / 2 - (r[0] + r[2]) / 2 * ns; G.anim.y = a.y + a.h / 2 - (r[1] + r[3]) / 2 * ns; clampView(G.anim); app.sfx.click(); app.toast(`단서: ${cur().find}`); hud(); }
+function inspect(sx, sy){ const c = cur(), ix = (sx - G.x) / G.s, iy = (sy - G.y) / G.s; if (ix < 0 || iy < 0 || ix > IW || iy > IH) return;
+  const inR = r => ix >= r[0] && ix <= r[2] && iy >= r[1] && iy <= r[3];
+  if (zoomOf() < 1.8) { zoomAt(sx, sy, 2.2 / zoomOf(), 'center'); app.sfx.click(); return; }
+  if (G.found) return;
+  if (inR(c.r)) { G.found = true; G.fx.push({k: 'ring', x: ix, y: iy, t: 0}); app.sfx.ok(); renderCard(); return; }
+  const other = G.list.find(o => o !== c && inR(o.r)); G.left = Math.max(1, G.left - 2); G.fx.push({k: 'miss', x: ix, y: iy, t: 0}); app.sfx.bad && app.sfx.bad();
+  app.toast(other ? '여기는 다른 기록과 맞댈 곳이에요. 이 기록이 말하는 곳을 찾아요.' : '여기엔 이 기록과 맞댈 것이 없어요 (−2초).'); hud(); }
+function stamp(k){ const c = cur(); if (!G.found || G.pause) return; const ok = k === c.ans;
+  if (!ok) { G.wrong++; G.left = Math.max(1, G.left - 10); app.sfx.bad && app.sfx.bad(); G.fx.push({k: 'x', t: 0}); const s = STAMP[k], a = STAMP[c.ans]; G.pause = true;
+    return card('도장을 다시 생각해요', `<p>‘${s.n}’이 아니라 <b style="color:${a.c}">${a.n}</b>.</p><p>${c.why}</p><p><small>−10초</small></p>`, [['알겠다', () => next(k)]]); }
+  app.addScore(100 + (G.hints ? 0 : 20)); app.sfx.win(); app.confetti(30); G.pause = true;
+  card(`${STAMP[k].n} — 도장 쾅!`, `<p>${c.why}</p>`, [['다음 기록', () => next(k)]]); }
+function next(got){ const c = cur(); G.res[G.i] = {k: c.k, got: c.ans, ok: got === c.ans}; G.pins.push({x: (c.r[0] + c.r[2]) / 2, y: (c.r[1] + c.r[3]) / 2, n: G.i + 1, s: c.ans}); G.i++; G.found = false;
+  if (G.i >= G.list.length) return naming(); renderCard(); hud(); app.setLevel(G.i, G.list.length); }
+function naming(){ G.over = true; const left = Math.round(G.left);
+  card('이 사건에 이름을 붙인다면?', `<p>판화를 만든 사람은 <b>‘학살(Massacre)’</b>이라 불렀다. 영국 쪽과 변호인은 군중의 공격에 맞선 일이라 했다. 감정한 기록을 근거로 골라 보세요 — 정답은 없어요. 근거를 남기는 것이 역사가의 일.</p><table>${G.res.map((r, i) => `<tr><td>${i + 1}</td><td style="color:${STAMP[r.got].c};font-weight:700">${STAMP[r.got].n}</td><td>${G.list[i].find}</td></tr>`).join('')}</table>`,
+    [['학살<small>5명이 죽었다 — 군대가 시민을 쏘았다</small>', () => end('학살', left)], ['충돌<small>던지고 밀려든 군중과 겁먹은 군인</small>', () => end('충돌', left)], ['총격 사건<small>이름은 판단을 미룬다 — 더 찾아본다</small>', () => end('총격 사건', left)]]); }
+function end(name, left){ const n = G.list.length, ok = G.res.filter(r => r.ok).length; if (G.left > 0) app.addScore(left);
+  const stars = ok === n && G.hints <= 1 ? 3 : ok >= n - 2 ? 2 : ok >= n / 2 ? 1 : 0;
+  app.finish({stars, title: G.left > 0 ? `기록 ${n}장 감정 — 첫 도장 ${ok}개가 맞았다` : `시간이 끝났다 — ${G.i}/${n}장 감정`, best: app.player.score, bestValue: app.player.score,
+    summary: `내가 붙인 이름: <b>${name}</b><br>맞은 도장 ${ok}/${n} · 단서 ${G.hints}번 · 남은 시간 ${Math.max(0, left)}초<br>점수 ${app.player.score}<br>판화는 1차 사료지만, 만든 사람의 목적이 담겨 있다. 여러 기록을 맞대어 본다.`}); }
+function timeUp(){ G.over = true; while (G.res.length < G.list.length) G.res.push({k: G.list[G.res.length].k, got: G.list[G.res.length].ans, ok: false}); card('재판이 시작되었다', '<p>시간이 다 되었어요. 감정하지 못한 기록은 정답 도장만 표시해 둘게요.</p>', [['이름 붙이기로', () => naming()]]); }
+function card(t, html, acts){ evEl.hidden = false; evEl.innerHTML = `<div class="c"><h3>${t}</h3>${html}<div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2') || evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>교차 검증</b>: 판화 한 장을 재판 증언 · 진술 · 판결 기록과 맞대요.</li><li><b>같음 · 다름</b>: 판화가 기록과 맞는지, 다르게 그렸는지.</li><li><b>엇갈림</b>: 기록끼리 서로 달라 아직 단정할 수 없을 때(명령이 있었나?).</li><li><b>판화에 없음</b>: 그림에서 빠진 사람 · 일 — 빠진 목소리.</li></ul>');
+  app.panel('자료 · 모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">판화: 폴 리비어(헨리 펠럼 원화), 「보스턴 학살」(1770), 손으로 색칠한 동판화 · 미국 국립미술관 · CC0. 기록 카드의 말은 1770년 재판의 여러 증언 · 진술 · 판결을 간추려 쉽게 옮긴 것이에요. 판화 속 짚는 자리는 게임용으로 넓게 잡았어요.</p>'); }
+
+/* ---------- 조작 ---------- */
+let drag = null, moved = 0; const touches = new Map(); let pinch = null;
+app.pointer({down(x, y){ if (!G || G.pause) return; drag = {x, y, gx: G.x, gy: G.y}; moved = 0; G.anim = null; },
+  move(x, y){ if (!drag || !G || pinch) return; moved = Math.max(moved, Math.hypot(x - drag.x, y - drag.y)); if (moved > 6) { G.x = drag.gx + x - drag.x; G.y = drag.gy + y - drag.y; clampView(); } },
+  up(){ drag = null; }, tap(x, y){ if (!G || G.over || G.pause || moved > 6) return; inspect(x, y); }});
+addEventListener('pointerup', () => { drag = null; });
+const pos = e => { const r = app.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+app.stage.addEventListener('pointerdown', e => { touches.set(e.pointerId, pos(e)); if (touches.size === 2 && G) { const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: G.s, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; drag = null; moved = 99; } });
+app.stage.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, pos(e)); if (pinch && touches.size === 2 && G) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt(pinch.cx, pinch.cy, pinch.s * d / pinch.d / G.s); hud(); } });
+const tEnd = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; }; app.stage.addEventListener('pointerup', tEnd); app.stage.addEventListener('pointercancel', tEnd);
+app.stage.addEventListener('wheel', e => { if (!G || G.pause) return; e.preventDefault(); const [x, y] = pos(e); zoomAt(x, y, Math.exp(-e.deltaY * .0016)); hud(); }, {passive: false});
+ui.querySelector('#rvOut').onclick = () => { if (!G) return; const a = area(); zoomAt(a.x + a.w / 2, a.y + a.h / 2, .5); hud(); app.sfx.click(); };
+ui.querySelector('#rvAll').onclick = () => { if (!G) return; viewAll(); hud(); app.sfx.click(); };
+addEventListener('keydown', e => { if (!G || G.pause) return; const a = area(); if (e.key === '+' || e.key === '=') zoomAt(a.x + a.w / 2, a.y + a.h / 2, 1.4); else if (e.key === '-') zoomAt(a.x + a.w / 2, a.y + a.h / 2, 1 / 1.4); else if (e.key.startsWith('Arrow')) { const d = 60; G.x += e.key === 'ArrowLeft' ? d : e.key === 'ArrowRight' ? -d : 0; G.y += e.key === 'ArrowUp' ? d : e.key === 'ArrowDown' ? -d : 0; clampView(); } else return; e.preventDefault(); hud(); });
+
+/* ---------- 진행 · 그리기 ---------- */
+app.step = dt => { if (!G) return; if (G.anim) { const k = Math.min(1, dt * 7), A = G.anim; G.s += (A.s - G.s) * k; G.x += (A.x - G.x) * k; G.y += (A.y - G.y) * k; if (Math.abs(A.s - G.s) < A.s * .002 && Math.abs(A.x - G.x) < .5) { G.s = A.s; G.x = A.x; G.y = A.y; G.anim = null; } clampView(); hud(); }
+  G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1.2); if (G.hintT > 0) G.hintT -= dt;
+  if (G.over || G.pause) return; const before = Math.ceil(G.left); G.left -= dt; if (Math.ceil(G.left) !== before) hud(); if (G.left <= 0) { G.left = 0; timeUp(); } };
+app.onResize = () => { if (G) { clampView(); hud(); } };
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000;
+  /* 감정 책상(호두나무) */ g.fillStyle = '#2a1e16'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,220,170,.05)'; g.lineWidth = 2; for (let y = 6; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + Math.sin(y) * 6, w * .6, y - 5, w, y + 3); g.stroke(); }
+  D.glow(g, w * .4, h * .45, Math.max(w, h) * .55, '255,210,140', .16);
+  const iw = IW * G.s, ih = IH * G.s; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(G.x + 8, G.y + 10, iw, ih);
+  if (IMG.complete && IMG.naturalWidth) g.drawImage(IMG, G.x, G.y, iw, ih); else { g.fillStyle = '#d8c8a0'; g.fillRect(G.x, G.y, iw, ih); D.text(g, '판화를 불러오는 중…', G.x + iw / 2, G.y + ih / 2, {size: 16, weight: 700, color: '#3a2a1a'}); }
+  const X = ix => G.x + ix * G.s, Y = iy => G.y + iy * G.s;
+  /* 찍은 도장 핀 */ G.pins.forEach(p => { const x = X(p.x), y = Y(p.y), c = STAMP[p.s].c; g.fillStyle = c; g.beginPath(); g.arc(x, y, 13, 0, TAU); g.fill(); g.strokeStyle = '#fffaf0'; g.lineWidth = 2.5; g.stroke(); D.text(g, p.n, x, y + 1, {size: 13, weight: 900, color: '#fff'}); });
+  /* 단서 빛 */ if (G.hintT > 0 && cur()) { const r = cur().r; g.strokeStyle = `rgba(255,220,90,${.5 + .4 * Math.sin(t * 8)})`; g.lineWidth = 4; g.setLineDash([10, 6]); g.strokeRect(X(r[0]), Y(r[1]), (r[2] - r[0]) * G.s, (r[3] - r[1]) * G.s); g.setLineDash([]); }
+  if (G.found && cur()) { const r = cur().r; g.strokeStyle = '#ffd23a'; g.lineWidth = 3; g.strokeRect(X(r[0]), Y(r[1]), (r[2] - r[0]) * G.s, (r[3] - r[1]) * G.s); }
+  G.fx.forEach(f => { if (f.k === 'ring') { g.strokeStyle = `rgba(255,210,58,${1 - f.t / 1.2})`; g.lineWidth = 5; g.beginPath(); g.arc(X(f.x), Y(f.y), 20 + f.t * 60, 0, TAU); g.stroke(); } if (f.k === 'miss') D.text(g, '✕', X(f.x), Y(f.y) - f.t * 20, {size: 26, weight: 900, color: `rgba(168,36,26,${1 - f.t / 1.2})`, stroke: '#fffaf0', strokeW: 3}); });
+  /* 돋보기 테(확대 중) */ const z = zoomOf(); if (z >= 1.8) { const a = area(); g.strokeStyle = 'rgba(200,160,70,.85)'; g.lineWidth = 6; g.strokeRect(a.x + 3, a.y + 3, a.w - 6, a.h - 6); D.text(g, '🔍 확대 중 — 짚어 볼 수 있어요', a.x + a.w / 2, a.y + a.h - 16, {size: 12.5, weight: 700, color: '#fffaf0', stroke: '#2a1e16', strokeW: 4}); }
+  else if (!G.pause && !G.found) { const a = area(); D.text(g, '판화를 누르면 확대돼요', a.x + a.w / 2, a.y + a.h - 16, {size: 12.5, weight: 700, color: '#fffaf0', stroke: '#2a1e16', strokeW: 4}); } };
+app.attract = (g, w, h, t) => { g.fillStyle = '#2a1e16'; g.fillRect(0, 0, w, h); if (!IMG.complete || !IMG.naturalWidth) return; const s = Math.max(w / IW, h / IH) * (1.6 + Math.sin(t * .15) * .3), cx = IW * (.5 + Math.sin(t * .1) * .3), cy = IH * (.5 + Math.cos(t * .13) * .2);
+  g.globalAlpha = .45; g.drawImage(IMG, w / 2 - cx * s, h / 2 - cy * s, IW * s, IH * s); g.globalAlpha = 1; };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; buildSide(); evEl.hidden = true; newGame(CAMP.mode); app.setLevel(0, G.list.length);
+  card('1770년 10월, 재판을 앞두고', '<p>3월 5일 밤 보스턴 킹 스트리트에서 영국 군인들의 총에 주민 5명이 죽었다. 3주 뒤 거리에서 이 <b>판화</b>가 팔렸다.</p><p>나는 재판에 낼 기록을 정리하는 서기. 증언 · 진술 · 판결 기록을 한 장씩 받아 판화와 맞대 본다 — 판화는 믿을 만할까?</p>', [['돋보기를 들다', () => {}]]); };
+/* ---------- 시범 ---------- */
+const scr = (ix, iy) => [G.x + ix * G.s, G.y + iy * G.s];
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story'}; newGame('story'); G.left = 999; } };
+app.demo = [
+  {say: '오른쪽 <b>기록 카드</b>: “사건은 밤 9시 무렵.” 판화에서 밤을 알려 주는 곳은?', wait: 2600},
+  {say: '판화를 <b>누르면</b> 그곳이 확대돼요. 왼쪽 위 하늘을 눌러 볼게요.', tap: () => scr(110, 130), wait: 1200},
+  {say: '확대한 채 그 자리(<b>달</b>)를 다시 눌러 짚어요.', tap: () => scr(110, 122), until: () => G.found, wait: 900},
+  {say: '판화에도 달이 있다 → <b>같음</b> 도장!', click: '.rv-card [data-s="same"]', until: () => !evEl.hidden, wait: 1800},
+  {say: '판화와 기록이 다르면 <b>다름</b>, 기록끼리 서로 다르면 <b>엇갈림</b>, 그림에 아예 없으면 <b>판화에 없음</b>.', do: () => { if (!evEl.hidden) evEl.querySelector('.go2').click(); }, wait: 3200}];
+window.__rv = {get G(){ return G; }, CL, inspect, stamp, scr, zoomOf, area, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`) || evEl.querySelector('.go2'); b && b.click(); },
+  step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

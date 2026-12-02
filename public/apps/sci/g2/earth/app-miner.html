@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>땅속 광부 탐사 · 광물 감정</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중2 [9과09-02] 조암 광물의 특성(색·조흔색·굳기·염산 반응·자성만, 굳기는 방해석과 석영 정도만 비교), [9과09-03] 암석을 생성 과정에 따라 분류(대표 암석만), [9과09-04] 풍화와 토양, [9과09-01] 지권의 층상 구조(명칭·상태만).
+     땅속 광부 탐사(2026-11-03): 채굴 탐험 장르에서 원리만 얻음. 규칙 = 광물의 특성으로 감정해야 돈이 된다.
+     굳기 시험은 '표준 방해석에 긁어 흠집이 나는가'(방해석보다 단단한가)로만 한다. 지층 순서·광물 위치는 단순화한 모형.
+     모형 한계: 실제 땅속에서는 광물이 이렇게 칸마다 따로 묻혀 있지 않고 암석 속에 섞여 있다. 지층의 순서·깊이와 광물 위치는 놀이를 위한 단순화이다. -->
+<script>
+const RK = {
+  soil: ['흙(토양)', '풍화', '암석이 잘게 부서지고 생물이 섞여 만들어짐', '#8a6a46'],
+  mud: ['이암', '퇴적암', '진흙이 쌓여 굳음', '#7d7468'], sand: ['사암', '퇴적암', '모래가 쌓여 굳음', '#c9a874'], cong: ['역암', '퇴적암', '자갈이 쌓여 굳음', '#a08e74'], lime: ['석회암', '퇴적암', '생물 껍데기·석회질 물질이 쌓여 굳음', '#cfc9b6'],
+  schist: ['편암', '변성암', '열과 압력을 받아 얇게 쪼개지는 결이 생김', '#6f7a80'], gneiss: ['편마암', '변성암', '열과 압력을 받아 줄무늬가 생김', '#8a8580'], marble: ['대리암', '변성암', '석회암이 열과 압력을 받아 변함', '#e8e6e0'], quartzite: ['규암', '변성암', '사암이 열과 압력을 받아 변함', '#d8cdbb'],
+  basalt: ['현무암', '화성암', '마그마가 지표 가까이에서 빨리 식어 결정이 작음', '#3d4146'], rhyolite: ['유문암', '화성암', '마그마가 지표 가까이에서 빨리 식어 결정이 작음(밝은색)', '#b9a99a'], granite: ['화강암', '화성암', '마그마가 땅속 깊은 곳에서 천천히 식어 결정이 큼', '#c7beb6'], gabbro: ['반려암', '화성암', '마그마가 깊은 곳에서 천천히 식어 결정이 큼(어두운색)', '#4a4e4a']};
+const MN = {
+  quartz: {n: '석영', color: '무색·흰색', streak: '흰색', hard: true, hcl: false, mag: false, v: 20, c: '#f0f2f5'},
+  feld: {n: '장석', color: '흰색·분홍색', streak: '흰색', hard: true, hcl: false, mag: false, v: 15, c: '#f2c8b8'},
+  calcite: {n: '방해석', color: '무색·흰색', streak: '흰색', hard: false, hcl: true, mag: false, v: 20, c: '#eef4f2'},
+  biotite: {n: '흑운모', color: '검은색', streak: '흰색', hard: false, hcl: false, mag: false, v: 15, c: '#2a2622'},
+  magnet: {n: '자철석', color: '검은색', streak: '검은색', hard: true, hcl: false, mag: true, v: 35, c: '#26282c'},
+  hema: {n: '적철석', color: '검붉은색', streak: '적갈색', hard: true, hcl: false, mag: false, v: 30, c: '#6a2a24'},
+  pyrite: {n: '황철석', color: '노란색(금빛)', streak: '검은색', hard: true, hcl: false, mag: false, v: 25, c: '#d9b84a'},
+  gold: {n: '금', color: '노란색(금빛)', streak: '노란색', hard: false, hcl: false, mag: false, v: 120, c: '#f2c230'}};
+const HOST = {sand: ['quartz', 'hema'], mud: ['pyrite', 'hema'], lime: ['calcite'], marble: ['calcite'], quartzite: ['quartz', 'gold'], gneiss: ['biotite', 'feld'], schist: ['biotite'], granite: ['quartz', 'feld', 'biotite', 'gold'], basalt: ['magnet'], gabbro: ['magnet', 'biotite'], rhyolite: ['feld', 'quartz'], cong: ['quartz']};
+const TESTS = [['color', '눈으로 색 보기'], ['streak', '조흔판에 긁기'], ['hard', '방해석에 긁어 보기'], ['hcl', '묽은 염산 떨어뜨리기'], ['mag', '자석 대 보기']];
+const CW = 22, CH = 64, SURF = 3;
+const app = AppKit({
+  id: 'miner', title: '땅속 광부 탐사', unit: '중2 · 02 지권의 변화', back: '../../index.html#g2', sim: 'sim.html', theme: 'pit', immersive: true,
+  intro: {mascot: {shape: 'round', color: '#f2a03a', face: 'happy', pose: 'point', prop: 'hardhat'}, symbols: ['조흔색', '굳기', 'HCl', '🧲', '⛏️', '💎'],
+    say: ['반가워! 나는 광부 반장 돌쇠야.\n땅속엔 암석과 광물이 가득하지!', '반짝이는 광물을 캐서 감정소에 가져오면 돈이 돼.\n단, 이름을 맞혀야 제값을 받아!', '황철석은 금처럼 보여도 조흔색이 검어.\n색만 믿지 말고 시험해 봐!']},
+  modes: [{key: 'adv', icon: '⛏️', name: '탐사 모험', desc: '광물 6종 감정 + 암석 도감 채우기'}, {key: 'exam', icon: '🔬', name: '감정사 시험', desc: '시료 8개를 시험해 이름 맞히기, 시험 횟수를 아껴라'}],
+  lead: '땅을 파 내려가며 <b>퇴적암·변성암·화성암</b>을 만나고, 반짝이는 <b>광물 시료</b>를 캐서 지상의 감정소에서 <b>색·조흔색·굳기·염산 반응·자성</b>으로 감정하세요.',
+  howto: ['← → ↓ 로 파며 움직이고, 판 굴에서는 ↑로 올라가요. 휴대폰은 화면의 왼쪽·오른쪽·아래·위를 눌러요.', '반짝이는 💠 칸을 파면 광물 시료를 얻어요. 연료가 다 떨어지기 전에 지상으로 돌아와요(지상에 오면 자동 충전).', '지상의 <b>감정소</b>에 서면 시험을 골라 해 보고 이름을 맞혀요. 맞히면 돈, 틀리면 시료를 잃어요. 돈으로 연료통·가방을 키워요.'],
+  recap: '광물은 <b>색</b>만으로 구별하기 어려워요. 금과 황철석은 모두 금빛이지만 <b>조흔색</b>이 노란색과 검은색으로 달라요. 석영과 방해석은 모두 흰색이지만 석영이 더 <b>단단</b>하고, 방해석은 <b>묽은 염산</b>에 거품이 나요. 자철석은 <b>자성</b>이 있어요. 암석은 생성 과정에 따라 <b>화성암</b>(마그마가 식음), <b>퇴적암</b>(퇴적물이 굳음), <b>변성암</b>(열과 압력으로 변함)으로 나눠요.',
+  startLabel: '탐사 시작'
+});
+const {S, sfx, toast} = app;
+let W0 = null, me = null, bag = [], fuel = 100, fuelMax = 100, bagMax = 4, money = 0, found = new Set(), ided = new Set(), phase = 'play', lab = null, msg = '', msgT = 0, auto = false, aiT = 0, buttons = [], examN = 0, examTests = 0, rocksSeen = new Set(), camY = 0;
+function rngF(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function genWorld(){ const r = rngF(1234), g = [];
+  for (let y = 0; y < CH; y++) { g.push([]); for (let x = 0; x < CW; x++) { let k;
+      if (y < SURF) k = null; else if (y < SURF + 3) k = 'soil';
+      else if (y < 20) k = ['mud', 'sand', 'cong', 'lime'][Math.floor(((y - 6) / 3.5 + Math.sin(x * .4) * .6 + 4)) % 4];
+      else if (y < 23) k = r() < .5 ? 'basalt' : 'rhyolite';
+      else if (y < 38) k = ['schist', 'gneiss', 'marble', 'quartzite'][Math.floor(((y - 23) / 4 + Math.sin(x * .3 + 1) * .7 + 4)) % 4];
+      else k = ['granite', 'gabbro'][Math.floor(((y - 38) / 6 + Math.sin(x * .25) * .8 + 4)) % 2];
+      const cell = k ? {k} : null;
+      if (cell && HOST[k] && r() < .085) { const opts = HOST[k]; let m = opts[Math.floor(r() * opts.length)]; if (m === 'gold' && y < 40 && r() < .6) m = opts[0]; cell.m = m; }
+      g[y].push(cell); } }
+  for (let x = 8; x <= 11; x++) for (let y = 0; y < SURF; y++) g[y][x] = null; return g; }
+function setMsg(t){ msg = t; msgT = 3.2; }
+app.onStart = () => { W0 = genWorld(); me = {x: 9, y: SURF - 1, fx: 9, fy: SURF - 1, face: 1, dig: 0}; bag = []; fuel = fuelMax = 100; bagMax = 4; money = 0; found = new Set(); ided = new Set(); rocksSeen = new Set(); phase = 'play'; lab = null; examN = 0; examTests = 0; camY = 0;
+  if (app.opts.mode === 'exam') { bag = Object.keys(MN).concat(['quartz', 'calcite']).sort(() => Math.random() - .5).slice(0, 8).map(m => ({m})); bagMax = 8; openLab(); }
+  else setMsg('감정소는 지상 오른쪽 건물! 아래로 파 내려가 볼까?');
+  app.panel('광물 특성', '<p><b>색</b> · <b>조흔색</b>(조흔판에 긁은 가루 색)<br><b>굳기</b>: 방해석에 흠집을 내면 더 단단<br><b>염산 반응</b>: 방해석은 거품<br><b>자성</b>: 자철석은 자석에 붙음</p>');
+  app.panel('암석 분류', '<p><b>화성암</b>: 마그마가 식음 (깊으면 결정 큼)<br><b>퇴적암</b>: 퇴적물이 쌓여 굳음 (층리)<br><b>변성암</b>: 열과 압력으로 변함 (줄무늬)</p>'); };
+const at = (x, y) => (y < 0 || y >= CH || x < 0 || x >= CW) ? {k: 'wall'} : W0[y][x];
+function tryGo(dx, dy){ if (phase !== 'play' || lab || me.dig > 0) return; const nx = me.x + dx, ny = me.y + dy; if (dx) me.face = dx; if (nx < 0 || nx >= CW || ny < 0 || ny >= CH - 1) return;
+  const c = at(nx, ny); if (dy < 0 && c) return; if (dy < 0 && fuel <= 0) return;
+  if (c) { if (bag.length >= bagMax && c.m) { setMsg('가방이 가득 찼어요! 지상의 감정소로 가요'); } me.dig = c.k === 'granite' || c.k === 'quartzite' || c.k === 'gabbro' ? .5 : .32; me.tx = nx; me.ty = ny; fuel = Math.max(0, fuel - (ny > 20 ? 1.4 : 1)); sfx.click(); }
+  else { me.x = nx; me.y = ny; if (dy < 0) me.climb = .45; fuel = Math.max(0, fuel - (dy < 0 ? .6 : .15)); } }
+function dug(){ const c = W0[me.ty][me.tx]; if (!c) return; if (!rocksSeen.has(c.k) && RK[c.k]) { rocksSeen.add(c.k); const R = RK[c.k]; setMsg(`${R[0]} 발견! (${R[1]}) — ${R[2]}`); app.addScore(15); }
+  if (c.m) { if (bag.length < bagMax) { bag.push({m: c.m, from: c.k}); sfx.pop(); setMsg(`반짝이는 광물 시료를 얻었어요! (${RK[c.k][0]} 속) 감정소에서 이름을 맞혀요`); } }
+  W0[me.ty][me.tx] = null; me.x = me.tx; me.y = me.ty; }
+function openLab(){ if (!bag.length) { setMsg('감정할 시료가 없어요. 땅을 파서 💠를 찾아요'); return; } lab = {i: 0, done: {}}; }
+function finishAll(win){ phase = 'end'; const ex = app.opts.mode === 'exam'; app.finish({stars: ex ? (examN >= 7 ? 3 : examN >= 5 ? 2 : 1) : (ided.size >= 6 ? 3 : ided.size >= 4 ? 2 : 1), title: win ? (ex ? '감정사 시험 끝!' : '탐사 성공!') : '탐사 종료',
+  summary: (ex ? `시료 8개 중 <b>${examN}개</b> 맞힘 · 시험 ${examTests}번` : `감정한 광물 <b>${ided.size}종</b> · 만난 암석 ${rocksSeen.size}종 · 번 돈 ${money}`) + '<br>과학 한 줄: 광물은 색만으로 구별하기 어려워 조흔색·굳기·염산 반응·자성을 함께 봐요. 암석은 생성 과정에 따라 화성암·퇴적암·변성암으로 나눠요.', best: ex ? examN + '/8' : ided.size + '종', bestValue: ex ? examN : ided.size}); }
+function judge(name){ const s = bag[lab.i], ok = MN[s.m].n === name; if (app.opts.mode === 'exam') { if (ok) { examN++; app.addScore(100); sfx.ok(); toast(`정답! ${name}`, 'good'); } else { sfx.bad(); toast(`아쉬워요 — ${MN[s.m].n}였어요`, 'bad'); } }
+  else if (ok) { const v = MN[s.m].v; money += v; app.addScore(v * 5); ided.add(s.m); sfx.ok(); toast(`정답! ${name} — ${v}원을 받았어요`, 'good'); } else { sfx.bad(); toast(`아쉬워요 — ${MN[s.m].n}였어요. 시료를 잃었어요`, 'bad'); }
+  bag.splice(lab.i, 1); lab = bag.length ? {i: 0, done: {}} : null; if (app.opts.mode === 'exam' && !bag.length) return finishAll(true); if (app.opts.mode === 'adv' && ided.size >= 6) return finishAll(true); }
+function testResult(m, t){ const M = MN[m]; return {color: M.color, streak: `조흔색: ${M.streak}`, hard: M.hard ? '방해석에 흠집이 남 → 방해석보다 단단' : m === 'calcite' ? '흠집이 나지 않음 (같은 방해석)' : '흠집이 나지 않음 → 방해석보다 무름', hcl: M.hcl ? '거품(이산화 탄소)이 생김!' : '변화 없음', mag: M.mag ? '자석에 붙음!' : '붙지 않음'}[t]; }
+addEventListener('keydown', e => { if (app.stage.closest('[hidden]')) return; const k = e.code; if (lab) { if (/^Digit[1-5]$/.test(k)) doTest(TESTS[+k.slice(5) - 1][0]); return; } if (k === 'ArrowLeft' || k === 'KeyA') tryGo(-1, 0); else if (k === 'ArrowRight' || k === 'KeyD') tryGo(1, 0); else if (k === 'ArrowDown' || k === 'KeyS') tryGo(0, 1); else if (k === 'ArrowUp' || k === 'KeyW') tryGo(0, -1); else if (k === 'KeyE' && me.y < SURF) openLab(); else return; e.preventDefault(); });
+function doTest(t){ if (!lab || lab.done[t]) return; lab.done[t] = true; examTests++; sfx.click(); }
+app.stage.addEventListener('pointerdown', e => { const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = buttons.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h); if (b) { b.fn(); return; } if (lab) return; const px = S.w / 2, py = S.h / 2, dx = x - px, dy = y - py; Math.abs(dx) > Math.abs(dy) ? tryGo(Math.sign(dx), 0) : tryGo(0, Math.sign(dy)); });
+app.step = dt => { if (phase !== 'play' || !W0) return; msgT = Math.max(0, msgT - dt);
+  if (me.dig > 0) { me.dig -= dt; if (me.dig <= 0) { me.dig = 0; dug(); } }
+  // 떨어지기: 아래가 비었으면 떨어짐
+  me.climb = Math.max(0, (me.climb || 0) - dt);
+  if (me.dig === 0 && !lab && !me.climb && me.y < CH - 2 && !at(me.x, me.y + 1) && !(me.y < SURF && me.y === SURF - 1)) { me.fallT = (me.fallT || 0) + dt; if (me.fallT > .12) { me.fallT = 0; me.y++; } }
+  me.fx += (me.x - me.fx) * Math.min(1, dt * 14); me.fy += (me.y - me.fy) * Math.min(1, dt * 14);
+  if (me.y < SURF) { if (fuel < fuelMax) fuel = Math.min(fuelMax, fuel + dt * 40); if (me.x >= 14 && me.x <= 16 && bag.length && !lab && app.opts.mode === 'adv' && !me.inLab) { me.inLab = true; openLab(); } if (me.x < 14 || me.x > 16) me.inLab = false; }
+  else if (fuel <= 0 && me.dig === 0) { phase = 'end'; toast('연료가 떨어졌어요! 구조대가 지상으로 데려왔어요', 'bad'); setTimeout(() => finishAll(false), 900); }
+  if (auto && !lab) { aiT -= dt; if (aiT <= 0) { aiT = .25; if (bag.length >= 2 || fuel < 35) { if (me.y >= SURF) { if (!at(me.x, me.y - 1)) tryGo(0, -1); else tryGo(me.x < 15 ? 1 : -1, 0); } else tryGo(me.x < 15 ? 1 : me.x > 15 ? -1 : 0, 0); } else { let tgt = null; for (let r = 1; r < 6 && !tgt; r++) for (let dx = -r; dx <= r && !tgt; dx++) for (let dy = 0; dy <= r && !tgt; dy++) { const c = at(me.x + dx, me.y + dy); if (c && c.m) tgt = [dx, dy]; } if (tgt && tgt[0]) tryGo(Math.sign(tgt[0]), 0); else tryGo(0, 1); } } }
+  if (auto && lab) { aiT -= dt; if (aiT <= 0) { aiT = .7; const t = TESTS.find(q => !lab.done[q[0]]); if (t && Object.keys(lab.done).length < 4) doTest(t[0]); else judge(MN[bag[lab.i].m].n); } } };
+/* ---------- 그리기 ---------- */
+const texCache = {};
+function rockTex(k, sz){ const key = k + sz; if (texCache[key]) return texCache[key]; const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'), base = RK[k][3], r = rngF(k.length * 97 + sz);
+  g.fillStyle = base; g.fillRect(0, 0, sz, sz); const sp = (n, cols, s0, s1) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; const s = s0 + r() * (s1 - s0); g.fillRect(r() * sz, r() * sz, s, s); } };
+  if (k === 'soil') { sp(30, ['#6a4e30', '#a3825a', '#3e5a2a'], 2, 4); }
+  else if (RK[k][1] === '퇴적암') { for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, i * sz / 4 + r() * 3, sz, 2); } if (k === 'cong') for (let i = 0; i < 6; i++) { g.fillStyle = ['#d8cbb6', '#8a7a66', '#b8a48a'][i % 3]; g.beginPath(); g.ellipse(r() * sz, r() * sz, 3 + r() * 4, 2 + r() * 3, r() * 3, 0, 7); g.fill(); } else if (k === 'sand') sp(40, ['#e0c896', '#a88a5a'], 1, 2); else if (k === 'lime') sp(6, ['#f2efe2', '#a8a090'], 2, 4); else sp(20, ['#6a6258', '#8f877a'], 1, 2); }
+  else if (RK[k][1] === '변성암') { if (k === 'gneiss' || k === 'schist') for (let i = 0; i < 5; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)'; g.lineWidth = k === 'gneiss' ? 3 : 1.5; g.beginPath(); for (let x = 0; x <= sz; x += 4) { const y = i * sz / 5 + 3 + Math.sin(x / 6 + i) * 2.5; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } else if (k === 'marble') { g.strokeStyle = 'rgba(120,120,130,.35)'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(r() * sz, 0); g.bezierCurveTo(r() * sz, sz * .3, r() * sz, sz * .6, r() * sz, sz); g.stroke(); } } else sp(30, ['#e8dfd0', '#c4b8a2'], 1, 3); }
+  else { const big = k === 'granite' || k === 'gabbro'; sp(big ? 18 : 60, k === 'granite' ? ['#f4ece4', '#e8b8a8', '#2a2622', '#cfc8c0'] : k === 'gabbro' ? ['#2a2e2a', '#6a6e66', '#1a1c1a'] : k === 'basalt' ? ['#2a2d31', '#55595f'] : ['#cfc2b4', '#a89888'], big ? 4 : 1, big ? 8 : 2); }
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.strokeRect(.5, .5, sz - 1, sz - 1); texCache[key] = c; return c; }
+function minerSprite(g, x, y, s, face, digging, t){ g.save(); g.translate(x, y); g.scale(face * s / 40, s / 40);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 19, 14, 3, 0, 0, 7); g.fill();
+  g.fillStyle = '#2f5f9a'; g.fillRect(-8, 6, 7, 12); g.fillRect(1, 6, 7, 12); g.fillStyle = '#3a2a1e'; g.fillRect(-10, 16, 9, 4); g.fillRect(1, 16, 9, 4);
+  g.fillStyle = '#f2a03a'; g.beginPath(); g.roundRect ? g.roundRect(-11, -8, 22, 17, 5) : g.rect(-11, -8, 22, 17); g.fill(); g.fillStyle = '#e8e23a'; g.fillRect(-11, -1, 22, 3);
+  const sw = digging ? Math.sin(t * 30) * .9 : 0; g.save(); g.translate(8, -4); g.rotate(-.6 + sw); g.fillStyle = '#7a5230'; g.fillRect(0, -2, 16, 4); g.fillStyle = '#9aa3ad'; g.beginPath(); g.moveTo(14, -9); g.quadraticCurveTo(22, 0, 14, 9); g.lineTo(16, 0); g.closePath(); g.fill(); g.fillStyle = '#f6d2b0'; g.beginPath(); g.arc(1, 0, 3.5, 0, 7); g.fill(); g.restore();
+  g.fillStyle = '#f6d2b0'; g.beginPath(); g.arc(0, -16, 9, 0, 7); g.fill(); g.fillStyle = '#2b1a14'; g.beginPath(); g.arc(3, -17, 1.6, 0, 7); g.fill(); g.beginPath(); g.arc(-2, -17, 1.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,120,120,.6)'; g.beginPath(); g.arc(5, -13, 2, 0, 7); g.fill(); g.strokeStyle = '#5a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.arc(1.5, -13.5, 2.5, .3, Math.PI - .3); g.stroke();
+  g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, -20, 10, Math.PI, 0); g.fill(); g.fillRect(-11, -21, 23, 3); g.fillStyle = '#fff8c0'; g.beginPath(); g.arc(4, -25, 3, 0, 7); g.fill(); g.restore(); }
+function bx(g, x, y, w, h, bg, line){ g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 10) : g.rect(x, y, w, h); g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = 2; g.stroke(); } }
+function tx(g, s, x, y, o){ o = o || {}; g.fillStyle = o.c || '#fff'; g.font = `${o.w || 700} ${o.s || 13}px sans-serif`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+app.draw = (g, W, H) => { if (!W0) return; buttons = []; const narrow = W < 600, ts = narrow ? 34 : 42, tm = performance.now() / 1000;
+  const ty = me.fy * ts - H * .45; camY += (ty - camY) * .15; const ox = W / 2 - me.fx * ts - ts / 2, oy = -camY;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#8fcdf2'); sky.addColorStop(1, '#d8eef9'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  { const gy = oy + SURF * ts; if (gy < H) { g.fillStyle = '#1e1610'; g.fillRect(0, Math.max(0, gy), W, H); } }
+  const y0 = Math.max(0, Math.floor(camY / ts) - 1), y1 = Math.min(CH, Math.ceil((camY + H) / ts) + 1), x0 = Math.max(0, Math.floor(-ox / ts) - 1), x1 = Math.min(CW, Math.ceil((W - ox) / ts) + 1);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const c = W0[y][x], px = ox + x * ts, py = oy + y * ts; if (y >= SURF) { g.fillStyle = '#2a1e16'; g.fillRect(px, py, ts, ts); } if (!c) continue; g.drawImage(rockTex(c.k, ts), px, py, ts, ts);
+    if (c.m) { const sp = .6 + .4 * Math.sin(tm * 4 + x + y); g.fillStyle = MN[c.m].c; g.beginPath(); g.moveTo(px + ts / 2, py + ts * .2); g.lineTo(px + ts * .78, py + ts / 2); g.lineTo(px + ts / 2, py + ts * .8); g.lineTo(px + ts * .22, py + ts / 2); g.closePath(); g.fill(); g.strokeStyle = `rgba(255,255,255,${sp})`; g.lineWidth = 2; g.stroke(); g.fillStyle = `rgba(255,255,255,${sp})`; g.fillRect(px + ts * .6, py + ts * .25, 3, 3); } }
+  if (y0 <= SURF) { const gy = oy + SURF * ts; g.fillStyle = '#5fa848'; g.fillRect(ox, gy - 6, CW * ts, 8);
+    // 감정소 건물
+    const lx = ox + 14 * ts, ly = gy; g.fillStyle = '#c8d6e4'; g.fillRect(lx, ly - ts * 2.4, ts * 3, ts * 2.4); g.fillStyle = '#d8463c'; g.beginPath(); g.moveTo(lx - 8, ly - ts * 2.4); g.lineTo(lx + ts * 1.5, ly - ts * 3.3); g.lineTo(lx + ts * 3 + 8, ly - ts * 2.4); g.fill(); g.fillStyle = '#5a3a24'; g.fillRect(lx + ts * 1.15, ly - ts * 1.2, ts * .7, ts * 1.2); g.fillStyle = '#8fd0f2'; g.fillRect(lx + ts * .25, ly - ts * 1.9, ts * .6, ts * .5); g.fillRect(lx + ts * 2.15, ly - ts * 1.9, ts * .6, ts * .5); tx(g, '🔬 감정소', lx + ts * 1.5, ly - ts * 2.75, {c: '#fff', s: narrow ? 11 : 13});
+    g.fillStyle = '#7a5230'; g.fillRect(ox + 9 * ts, gy - ts * 1.6, 6, ts * 1.6); tx(g, '⛽ 연료 충전', ox + 9 * ts + 3, gy - ts * 1.8, {c: '#2a1e16', s: 11}); }
+  minerSprite(g, ox + me.fx * ts + ts / 2, oy + me.fy * ts + ts * .48, ts, me.face, me.dig > 0, tm);
+  // 깊은 곳: 헤드램프 빛 바깥은 어둡게
+  if (me.y > SURF + 6) { const px = ox + me.fx * ts + ts / 2, py = oy + me.fy * ts + ts / 2, R = ts * 4.2, gr = g.createRadialGradient(px, py, R * .4, px, py, R * 1.6); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${Math.min(.8, (me.y - SURF - 6) * .03)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  // 계기판
+  bx(g, 10, 10, narrow ? 170 : 220, 76, 'rgba(20,14,10,.72)'); tx(g, `깊이 ${Math.max(0, me.y - SURF + 1) * 2} m · 💰 ${money}원`, 20, 26, {a: 'left', s: 13}); g.fillStyle = '#3a2e24'; g.fillRect(20, 40, (narrow ? 150 : 200), 10); g.fillStyle = fuel < 25 ? '#ff5a4a' : '#ffd23f'; g.fillRect(20, 40, (narrow ? 150 : 200) * fuel / fuelMax, 10); tx(g, `연료 ${Math.round(fuel)}`, 20, 62, {a: 'left', s: 11, w: 600}); tx(g, `가방 ${bag.length}/${bagMax} · 감정 ${ided.size}종`, (narrow ? 170 : 220), 62, {a: 'right', s: 11, w: 600});
+  // 지권 단면 막대(층상 구조): 지각만 팔 수 있음
+  if (!narrow) { const sx = W - 70, sy = 100, sh = H - 220; bx(g, sx - 10, sy - 30, 70, sh + 60, 'rgba(20,14,10,.6)'); [['지각', '#9a7a5a', .12], ['맨틀', '#d8743a', .45], ['외핵', '#f2a03a', .25], ['내핵', '#ffd23f', .18]].reduce((yy, [n, c, f]) => { g.fillStyle = c; g.fillRect(sx, yy, 50, sh * f); tx(g, n, sx + 25, yy + sh * f / 2, {s: 11, c: '#1b1208'}); return yy + sh * f; }, sy);
+    g.fillStyle = '#fff'; g.fillRect(sx - 6, sy + sh * .12 * (me.y / CH), 62, 2); tx(g, '나', sx - 14, sy + sh * .12 * (me.y / CH), {s: 10}); tx(g, '지권의 층', sx + 25, sy - 14, {s: 11}); }
+  if (msgT > 0) { g.globalAlpha = Math.min(1, msgT); bx(g, W / 2 - Math.min(W / 2 - 10, 300), narrow ? 94 : 14, Math.min(W - 20, 600), 40, 'rgba(255,255,255,.95)'); tx(g, msg, W / 2, (narrow ? 94 : 14) + 20, {c: '#2a1e16', s: narrow ? 11 : 14}); g.globalAlpha = 1; }
+  if (!lab && me.y < SURF && bag.length && me.x >= 13 && me.x <= 17) { const bw = 160; bx(g, W / 2 - bw / 2, H - 70, bw, 46, '#3fae6a'); tx(g, '🔬 감정하기 (E)', W / 2, H - 47, {s: 15}); buttons.push({x: W / 2 - bw / 2, y: H - 70, w: bw, h: 46, fn: openLab}); }
+  if (lab && bag[lab.i]) drawLab(g, W, H, narrow); };
+function drawLab(g, W, H, narrow){ const s = bag[lab.i], M = MN[s.m]; g.fillStyle = 'rgba(10,8,6,.7)'; g.fillRect(0, 0, W, H); const pw = Math.min(W - 20, 720), px = (W - pw) / 2, py = narrow ? 70 : 60, ph = H - py - 20; bx(g, px, py, pw, ph, '#fbf7f0');
+  tx(g, `🔬 감정소 — 시료 ${app.opts.mode === 'exam' ? (8 - bag.length + 1) + '/8' : (lab.i + 1) + '/' + bag.length}${s.from && !narrow ? ` (${RK[s.from][0]} 속에서 캠)` : ''}`, narrow ? px + 12 : px + pw / 2, py + 22, {c: '#2a1e16', s: narrow ? 14 : 17, a: narrow ? 'left' : 'center'});
+  // 시료 그림
+  const cx = px + (narrow ? pw / 2 : 110), cy = py + (narrow ? 82 : 120); g.fillStyle = M.c; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, rr = (narrow ? 26 : 40) * (.8 + ((i * 37) % 10) / 30); i ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(cx - 8, cy - 14, 6, 6);
+  // 시험 단추
+  const tx0 = narrow ? px + 12 : px + 220, tw = narrow ? pw - 24 : pw - 240; TESTS.forEach(([k, n], i) => { const y = py + (narrow ? 124 : 52) + i * (narrow ? 40 : 46), done = lab.done[k]; bx(g, tx0, y, tw, narrow ? 34 : 40, done ? '#eef6ee' : '#ffffff', '#c8b8a0'); tx(g, `${i + 1}. ${n}`, tx0 + 10, y + (narrow ? 17 : 20), {a: 'left', c: '#2a1e16', s: narrow ? 12 : 14});
+    if (done) { tx(g, testResult(s.m, k), tx0 + tw - 10, y + (narrow ? 17 : 20), {a: 'right', c: k === 'hcl' && M.hcl || k === 'mag' && M.mag ? '#c0504a' : '#2f6fd0', s: narrow ? 11 : 13}); if (k === 'streak') { g.fillStyle = {흰색: '#f4f4f4', 검은색: '#222', 적갈색: '#8a3a24', 노란색: '#e8c030'}[M.streak]; g.fillRect(tx0 + tw * .42, y + 8, 40, (narrow ? 18 : 24)); } }
+    else buttons.push({x: tx0, y, w: tw, h: narrow ? 34 : 40, fn: () => doTest(k)}); });
+  // 이름 고르기
+  const names = Object.values(MN).map(m => m.n), cols = 4, bw = (pw - 24 - (cols - 1) * 8) / cols, by0 = py + (narrow ? 362 : 300); tx(g, '이 광물의 이름은?', px + pw / 2, by0 - 16, {c: '#2a1e16', s: 14});
+  names.forEach((n, i) => { const x = px + 12 + (i % cols) * (bw + 8), y = by0 + Math.floor(i / cols) * 48; bx(g, x, y, bw, 40, '#ffd23f'); tx(g, n, x + bw / 2, y + 20, {c: '#2a1e16', s: narrow ? 13 : 15}); buttons.push({x, y, w: bw, h: 40, fn: () => judge(n)}); });
+  if (app.opts.mode === 'adv') { bx(g, px + pw - 100, py + 8, 88, 30, '#e3d8c8'); tx(g, '닫기', px + pw - 56, py + 23, {c: '#2a1e16'}); buttons.push({x: px + pw - 100, y: py + 8, w: 88, h: 30, fn: () => { lab = null; }}); } }
+app.attract = (g, W, H, t) => { for (let y = 0; y < H; y += 32) for (let x = 0; x < W; x += 32) { const k = y < H * .2 ? null : y < H * .45 ? 'sand' : y < H * .7 ? 'gneiss' : 'granite'; if (!k) { g.fillStyle = '#8fcdf2'; g.fillRect(x, y, 32, 32); continue; } g.drawImage(rockTex(k, 32), x, y); } minerSprite(g, W * .75, H * .2 + ((t * 30) % (H * .6)), 48, 1, true, t); };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '↓로 땅을 파 내려가요. 처음 만나는 암석은 <b>생성 과정</b>과 함께 알려 줘요. (시범은 자동으로 팔게요)', wait: 4000},
+  {say: '반짝이는 💠 칸을 파면 <b>광물 시료</b>! 연료가 줄어들면 지상으로 돌아와요.', wait: 4500},
+  {say: '감정소에서 <b>조흔판·방해석 긁기·염산·자석</b> 시험을 해 보고 이름을 골라요. 색만 믿으면 속아요!', until: () => !!lab, wait: 5000}];
+</script>
+</body>
+</html>

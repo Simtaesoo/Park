@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 백가쟁명 토론회</title>
+<meta name="description" content="전국 시대 왕 앞에서 유가 · 법가 · 도가 · 묵가의 사상가가 되어, 나라의 어려움마다 알맞은 주장 카드(죽간)를 내고 상대의 논리를 반박해 왕의 마음을 얻는 마주 보기 카드 대결.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.bg-ui{position:absolute;inset:0;z-index:3;font-family:var(--f-body);display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;padding:8px 10px 10px;color:#f3e8c8}
+.bg-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px}
+.bg-who{display:flex;align-items:flex-end;gap:6px;min-width:0}
+.bg-who.r{flex-direction:row-reverse;text-align:right}
+.bg-who svg{width:min(96px,22vw);height:auto;flex:none}
+.bg-who b{display:block;font:900 15px var(--f-display);letter-spacing:1px}
+.bg-who small{font-size:12px;color:#cdbf98}
+.bg-king{text-align:center}
+.bg-king svg{width:min(104px,24vw);height:auto}
+.bg-tug{position:relative;height:16px;border:2px solid #f3e8c8;border-radius:8px;background:linear-gradient(90deg,#3a7a8a,#2a1c14 50%,#8a2a18);margin:2px 0 0}
+.bg-tug i{position:absolute;top:-6px;width:8px;height:24px;margin-left:-4px;background:#e2b24a;border:2px solid #2a1c14;border-radius:3px;transition:left .5s cubic-bezier(.3,1.4,.5,1)}
+.bg-tugl{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:#cdbf98}
+.bg-mid{display:grid;grid-template-columns:1fr minmax(0,1.3fr) 1fr;gap:8px;align-items:center;min-height:0}
+.bg-sit{background:linear-gradient(#f3e8c8,#e2d2a4);color:#2a1c14;border:3px solid #2a1c14;border-radius:6px;padding:10px 12px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.45);position:relative}
+.bg-sit h3{margin:0 0 4px;font:900 18px var(--f-display);color:#8a2a18}
+.bg-sit p{margin:0;font-size:13.5px;line-height:1.5}
+.bg-sit .need{margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.bg-sit .need span{font-size:11.5px;font-weight:700;background:#2a1c14;color:#f3e8c8;border-radius:10px;padding:1px 8px}
+.bg-time{height:6px;border-radius:3px;background:rgba(42,28,20,.25);margin-top:8px;overflow:hidden}.bg-time b{display:block;height:100%;background:#c4382a}
+.bg-slot{min-height:120px;display:grid;place-items:center}
+.bg-hand{display:flex;gap:7px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 2px}
+.slip{flex:none;width:118px;min-height:150px;border:2px solid #2a1c14;border-radius:5px;padding:6px 6px 7px;color:#2a1c14;text-align:center;cursor:pointer;position:relative;font-family:var(--f-body);
+  background:repeating-linear-gradient(90deg,#e8d590 0 18px,#cdb468 18px 20px),#e8d590;box-shadow:0 4px 0 #2a1c14;display:flex;flex-direction:column;gap:4px;align-items:center}
+.slip:hover,.slip:focus-visible{transform:translateY(-4px)}
+.slip:disabled{opacity:.45;cursor:default;transform:none}
+.slip .han{writing-mode:vertical-rl;font:900 17px 'Noto Serif KR',serif;letter-spacing:3px;color:#1e140e;min-height:62px;background:rgba(255,250,230,.55);border-radius:3px;padding:3px 1px}
+.slip b{font-size:12.5px;line-height:1.25}
+.slip small{font-size:10.5px;line-height:1.3;color:#4a3420}
+.slip .tg{font-size:10px;font-weight:700;color:#8a2a18}
+.slip.rebut{background:repeating-linear-gradient(90deg,#d8b8a8 0 18px,#c09888 18px 20px),#d8b8a8}
+.slip.rebut::after{content:"반박";position:absolute;top:-9px;right:-6px;background:#c4382a;color:#fff;font-size:10.5px;font-weight:900;border-radius:9px;padding:1px 6px;border:1.5px solid #2a1c14}
+.slip.played{cursor:default;transform:scale(.95)}
+.slip.lost{filter:grayscale(1) brightness(.7)}
+.bg-score{font:900 22px var(--f-display);color:#e2b24a;text-align:center;text-shadow:0 2px 0 #2a1c14}
+.bg-say{font-size:13px;line-height:1.45;background:rgba(243,232,200,.12);border-radius:8px;padding:5px 8px;margin-top:4px}
+.bg-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,8,6,.62);z-index:6;padding:14px}
+.bg-ev[hidden]{display:none}
+.bg-ev .c{max-width:560px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#2a1c14;border:3px solid #2a1c14;border-radius:6px;padding:16px 18px;background:linear-gradient(#f3e8c8,#e2d2a4);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.bg-ev .art svg{width:110px;height:auto}
+.bg-ev h3{margin:0 0 6px;font:900 21px var(--f-display);color:#8a2a18}
+.bg-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.bg-ev button{grid-column:1/-1;justify-self:end;border:0;border-radius:6px;background:#8a2a18;color:#f3e8c8;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #3a0c04}
+@media (max-width:640px){.bg-mid{grid-template-columns:1fr 1fr;grid-template-areas:"sit sit" "me riv"}.bg-mid .bg-sit{grid-area:sit}.bg-mid .me{grid-area:me}.bg-mid .riv{grid-area:riv}.slip{width:86px;min-height:132px;padding:4px}.slip .han{font-size:14px;min-height:50px}.slip small{display:none}.bg-slot{min-height:96px}.bg-ev .c{grid-template-columns:1fr}.bg-ev .art{display:none}.bg-who small{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 백가쟁명 토론회 (역사① 2단원 5차시 · 9역02-03) — 마주 보기 말 카드(죽간) 겨루기 =====================
+   착안(원리만): 카드 대결 게임의 '상황에 맞는 카드 · 상대 카드 막기', 줄다리기 게이지의 '한 판마다 기울어지는 긴장', 제한 시간 안에 고르기.
+   상대는 다른 학파의 사상가(인공지능) · 시간.
+   역사 지식이 곧 규칙(지시 14):
+   · 춘추 전국 시대(기원전 8~3세기) 제후들이 다투자, 나라를 어떻게 다스릴지 여러 사상가가 나섰다(제자백가 · 백가쟁명).
+   · 유가(공자 · 맹자): 인(仁)과 예(禮), 덕치, 정명(君君臣臣), 효 · 민본(民爲貴) — 『논어』 · 『맹자』.
+     법가(상앙 · 한비자): 엄한 법과 상벌(二柄), 부국강병, 법은 귀한 사람에게 아첨하지 않는다(法不阿貴), 수주대토 — 『한비자』.
+     도가(노자 · 장자): 무위자연, 법령이 늘수록 도둑이 는다(法令滋彰 盜賊多有, 『도덕경』 57장), 소국과민, 상선약수, 지족.
+     묵가(묵자): 겸애 · 비공(침략 전쟁 반대) · 절용 · 상현, 성을 지키는 기술(墨守) — 『묵자』.
+   · 학파끼리의 반박: 맹자는 묵가의 겸애를 '아버지를 모르는 것'이라 비판, 한비자는 말만 하는 유가 선비를 나라를 좀먹는 '다섯 좀벌레(五蠹)'에 넣음, 노자는 인의를 앞세우는 것을 꾸짖음(絶仁棄義), 묵가는 유가의 성대한 장례 · 음악을 낭비라 비판(節葬 · 非樂).
+   · 결과: 진은 법가(상앙의 개혁)를 받아들여 기원전 221년 통일 → 분서갱유, 15년 만에 멸망. 한 초기에는 도가의 황로 사상으로 쉬게 하다가, 한 무제 때 동중서의 건의로 유학을 높였다. 묵가는 진 · 한 이후 크게 약해졌다.
+   모형의 한계: 사상을 몇 장의 카드와 점수로 줄였다. 실제 사상은 서로 섞이고 바뀌었으며, 한 왕 앞에서 네 학파가 겨룬 토론회는 꾸민 장면이다. 인용은 뜻을 쉽게 풀었다. */
+const D = Draw;
+const LOOK = {
+  yu: {hat: 'none', hair: '#2b1d16', hairStyle: 'bun', coat: 'po', robe: '#3a5a8a', trim: '#f3e8c8', sash: '#e2b24a', skin: '#e2b08a', beard: 'long', prop: 'scroll', boots: '#2a1c14'},
+  beop: {hat: 'none', hair: '#1e140e', hairStyle: 'bun', coat: 'po', robe: '#2a2a2e', trim: '#c4382a', sash: '#c4382a', skin: '#d6a070', beard: 'short', prop: 'scroll', face: 'focus', boots: '#2a1c14'},
+  do: {hat: 'none', hair: '#d8d0c4', hairStyle: 'bun', coat: 'po', robe: '#6a8a5a', trim: '#e8dcc0', sash: '#8a6a4a', skin: '#e2b08a', beard: 'long', face: 'happy', boots: '#5a3a22'},
+  muk: {hat: 'none', hair: '#3a2a1e', hairStyle: 'short', coat: 'tunic', robe: '#7a6a5a', trim: '#5a4a3a', sash: '#3a2a1e', skin: '#b5814f', pants: '#5a4a3a', boots: '#5a3a22', beard: 'short', face: 'smile'}};
+const KING = {hat: 'mian', coat: 'po', robe: '#1e1a18', trim: '#c4382a', sash: '#e2b24a', skin: '#e2b08a', beard: 'long', face: 'focus', boots: '#2a1c14'};
+const SCH = {yu: {name: '유가', who: '공자 · 맹자', col: '#3a5a8a'}, beop: {name: '법가', who: '상앙 · 한비자', col: '#2a2a2e'}, do: {name: '도가', who: '노자 · 장자', col: '#6a8a5a'}, muk: {name: '묵가', who: '묵자', col: '#7a6a5a'}};
+const TAG = {pyeong: '평화', bu: '부강', jil: '질서', min: '백성', geom: '검소', ja: '자연', in: '인재', ye: '예 · 효'};
+const SIT = [
+  {t: '국경에 이웃 나라 군대가', d: '이웃 제후가 군대를 모아 우리 성을 노린다. 어찌해야 하는가?', need: {bu: 2, pyeong: 2}},
+  {t: '흉년 — 백성이 굶주린다', d: '가뭄으로 곡식이 말랐다. 백성이 떠돌기 시작했다.', need: {min: 3, geom: 1}},
+  {t: '뇌물 받는 대신들', d: '높은 신하들이 뇌물을 받고 법을 어기는데 아무도 벌하지 못한다.', need: {jil: 3}},
+  {t: '더 큰 궁궐과 음악을', d: '왕이 화려한 궁궐을 짓고 큰 악단을 두고 싶어 한다.', need: {geom: 3, ja: 1}},
+  {t: '효와 질서가 무너졌다', d: '아들이 아버지를 섬기지 않고, 신하가 임금을 업신여긴다.', need: {ye: 3, jil: 1}},
+  {t: '작고 약한 나라', d: '우리는 작고 약하다. 어떻게 하면 천하를 하나로 할 수 있는가?', need: {bu: 3}},
+  {t: '법령이 너무 많다', d: '날마다 새 명령이 내려와 백성이 지쳤다. 도둑은 오히려 늘었다.', need: {ja: 3, min: 1}},
+  {t: '인재를 어떻게 뽑을까', d: '귀족 집안 사람만 벼슬을 한다. 나라에 쓸 인재가 모자란다.', need: {in: 3}}];
+const DECK = {
+  yu: [{n: '인(仁)', h: '仁者愛人', k: '어진 사람은 남을 사랑한다', t: {min: 2, pyeong: 1}}, {n: '덕치', h: '爲政以德', k: '덕으로 다스리면 뭇별이 북극성을 돌듯 따른다', t: {jil: 1, min: 2, pyeong: 1}}, {n: '정명', h: '君君臣臣', k: '임금은 임금답게, 신하는 신하답게', t: {jil: 2, ye: 2}}, {n: '효제', h: '孝悌', k: '부모를 섬기고 형을 따르는 것이 인의 뿌리', t: {ye: 3}},
+    {n: '민본(맹자)', h: '民爲貴', k: '백성이 가장 귀하고 임금은 가볍다', t: {min: 3}}, {n: '왕도(맹자)', h: '以德行仁', k: '힘이 아니라 덕으로 천하를 얻는다', t: {pyeong: 2, bu: 1}}, {n: '배움으로 벼슬', h: '學而優則仕', k: '배움이 넉넉하면 벼슬에 나아간다', t: {in: 2, ye: 1}},
+    {n: '맹자의 반박', h: '無父', k: '모두를 똑같이 사랑하라니, 아버지도 모르는 것이다', rebut: 'muk'}],
+  beop: [{n: '법불아귀', h: '法不阿貴', k: '법은 귀한 사람에게 아첨하지 않는다', t: {jil: 3}}, {n: '상과 벌', h: '二柄', k: '상과 벌, 두 자루로 신하를 부린다', t: {jil: 2, in: 1}}, {n: '부국강병', h: '富國强兵', k: '나라를 부유하게, 군대를 강하게', t: {bu: 3}}, {n: '농사와 전쟁', h: '農戰', k: '백성은 농사짓고 싸우는 일에 힘써야 한다', t: {bu: 2, min: 1}},
+    {n: '수주대토', h: '守株待兎', k: '그루터기만 지키는 농부처럼 옛 법만 따르지 말라', t: {bu: 1, in: 1, jil: 1}}, {n: '공로로 뽑기', h: '論功', k: '집안이 아니라 공로로 벼슬을 준다', t: {in: 3}}, {n: '법을 드러내라', h: '法莫如顯', k: '법은 백성 모두가 알게 널리 알린다', t: {jil: 2, min: 1}},
+    {n: '다섯 좀벌레', h: '五蠹', k: '옛 성왕만 말하는 선비는 나라를 좀먹는다', rebut: 'yu'}],
+  do: [{n: '무위', h: '無爲而治', k: '억지로 하지 않으면 다스려지지 않는 것이 없다', t: {ja: 3, min: 1}}, {n: '소국과민', h: '小國寡民', k: '작은 나라, 적은 백성 — 다툴 일이 없다', t: {pyeong: 2, ja: 1}}, {n: '상선약수', h: '上善若水', k: '가장 좋은 것은 물처럼 다투지 않는다', t: {pyeong: 2, geom: 1}}, {n: '지족', h: '知足', k: '만족할 줄 알면 욕되지 않는다', t: {geom: 3}},
+    {n: '무용의 쓸모(장자)', h: '無用之用', k: '쓸모없어 보이는 나무가 오래 산다', t: {ja: 2, in: 1}}, {n: '부드러움이 이긴다', h: '柔弱勝剛强', k: '부드럽고 약한 것이 굳센 것을 이긴다', t: {pyeong: 1, ja: 1, bu: 1}}, {n: '백성의 마음', h: '以百姓心爲心', k: '성인은 백성의 마음을 제 마음으로 삼는다', t: {min: 3}}, {n: '세 가지 보물', h: '三寶', k: '자애 · 검소 · 앞에 나서지 않음', t: {geom: 2, pyeong: 1, min: 1}},
+    {n: '법령이 늘면', h: '盜賊多有', k: '법령이 늘수록 도둑이 많아진다', rebut: 'beop'}, {n: '인의를 버려라', h: '絶仁棄義', k: '인의를 버리면 백성은 저절로 효도한다', rebut: 'yu'}],
+  muk: [{n: '겸애', h: '兼愛', k: '남의 나라를 내 나라처럼 아껴라', t: {pyeong: 2, min: 2}}, {n: '비공', h: '非攻', k: '남의 나라를 치는 전쟁은 큰 도둑질이다', t: {pyeong: 3}}, {n: '절용', h: '節用', k: '쓰임을 아껴 백성을 넉넉하게', t: {geom: 3, min: 1}}, {n: '상현', h: '尙賢', k: '신분이 낮아도 어진 이를 높여 쓴다', t: {in: 3}},
+    {n: '성 지키기', h: '墨守', k: '쳐들어오면 성을 굳게 지킨다(수비 기술)', t: {pyeong: 1, bu: 2}}, {n: '하늘의 뜻', h: '天志', k: '하늘은 모두를 고루 사랑하기를 바란다', t: {min: 1, pyeong: 1, ye: 1}},
+    {n: '장례를 간소하게', h: '節葬', k: '성대한 장례 · 음악은 백성의 재물을 축낸다', rebut: 'yu'}]};
+const EPI = {
+  yu: '<p>왕은 유가를 받아들였다. 그러나 전국 시대에 이 길을 끝까지 택한 나라는 없었다 — 실제로 유학이 나라의 바탕이 된 것은 <b>한 무제</b> 때(동중서의 건의, 기원전 2세기)였다. 그 뒤 유교는 오랫동안 동아시아의 정치 · 가족 질서가 되었다.</p>',
+  beop: '<p>왕은 법가를 받아들였다. 실제로 <b>진</b>은 상앙의 개혁으로 강해져 기원전 221년 천하를 통일했다(시황제). 그러나 분서갱유처럼 너무 엄한 다스림에 반발이 커져 15년 만에 무너졌다.</p>',
+  do: '<p>왕은 도가를 받아들였다. 실제로 <b>한</b> 초기에는 오랜 전쟁에 지친 백성을 쉬게 하려고 도가의 황로 사상으로 다스렸다(문제 · 경제). 도가는 뒤에 도교 · 예술에도 큰 영향을 주었다.</p>',
+  muk: '<p>왕은 묵가를 받아들였다. 그러나 실제로 묵가는 진 · 한 이후 거의 이어지지 못했다. 다만 겸애 · 비공(전쟁 반대)의 생각은 오늘날 평화와 평등을 말할 때 다시 읽힌다.</p>'};
+
+const app = AppKit({
+  id: 'm1-baekga', theme: 'jukgan', immersive: true, dark: true, back: '../index.html#u2',
+  title: '백가쟁명 토론회', unit: '역사① 2단원 5차시 · 중국 고대 국가와 제자백가, 진 · 한',
+  lead: '전국 시대, 왕이 묻습니다. “나라를 어떻게 다스려야 하는가?” 학파를 골라 다른 학파의 사상가와 마주 앉아, 어려움마다 알맞은 주장(죽간)을 내고 상대의 논리를 반박해 왕의 마음을 얻으세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, LOOK.yu)),
+    say: ['나라마다 싸우는 전국 시대 — 왕들은 지혜를 구한다.', '유가, 법가, 도가, 묵가… 백 가지 학파가 다투어 말한다!', '알맞은 주장을 내고, 상대의 논리는 반박하라.'],
+    symbols: ['仁', '法', '道', '兼愛', '無爲', '富國强兵', '民爲貴', '非攻']},
+  modes: [{key: 'yu', name: '유가', desc: '공자 · 맹자 — 인 · 예 · 덕치', icon: '仁'}, {key: 'beop', name: '법가', desc: '상앙 · 한비자 — 법 · 상벌', icon: '法'}, {key: 'do', name: '도가', desc: '노자 · 장자 — 무위자연', icon: '道'}, {key: 'muk', name: '묵가', desc: '묵자 — 겸애 · 비공', icon: '墨'}],
+  howto: ['왕이 나라의 어려움(가운데 카드)을 내놓아요. 필요한 것(꼬리표)에 맞는 <b>주장 죽간</b>을 손패에서 골라 내요.', '상대 사상가가 먼저 주장을 내요. 그 학파를 겨누는 <b>반박</b> 죽간이 있으면 상대 주장을 꺾을 수 있어요.', '시간 안에 내지 않으면 말문이 막혀요! 맞을수록 왕의 마음(줄)이 내 쪽으로 기울어요.', '세 사상가와 겨뤄 두 번 이상 이기면 왕이 내 학파를 받아들여요(세 번 다 이기면 별 셋).'],
+  recap: '<b>춘추 전국 시대</b>(기원전 8~3세기): 주 왕실이 약해지고 제후들이 다투자, 나라를 다스릴 길을 두고 여러 사상가가 나섰다(<b>제자백가</b>).<br><b>유가</b>(공자 · 맹자): 인과 예, 덕으로 다스리기(덕치), 효와 가족 질서, 백성을 근본으로. <b>법가</b>(상앙 · 한비자): 엄한 법과 상벌로 나라를 강하게(부국강병). <b>도가</b>(노자 · 장자): 억지로 하지 않는 무위자연. <b>묵가</b>(묵자): 차별 없는 사랑(겸애)과 침략 전쟁 반대(비공), 절약.<br><b>진 · 한</b>: 진은 법가를 받아들여 기원전 221년 통일하고(시황제) 군현제 · 문자 · 화폐 · 도량형을 통일했으나, 분서갱유 등 엄한 다스림으로 곧 무너졌다. 한은 군국제로 시작해 무제 때 유학을 나라의 바탕으로 삼고, 비단길을 열었다.<br><small>모형의 한계: 사상을 카드와 점수로 줄였고, 네 학파가 한자리에서 겨룬 토론회는 꾸민 장면이에요. 인용은 뜻을 쉽게 풀었어요.</small>',
+  startLabel: '왕 앞에 나아가다'
+});
+/* ---------- 화면 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'bg-ui'}); app.stage.appendChild(ui);
+const ev = app.el('div', {class: 'bg-ev', hidden: ''}); app.stage.appendChild(ev);
+ui.addEventListener('pointerdown', e => e.stopPropagation()); ev.addEventListener('pointerdown', e => e.stopPropagation());
+const art = (look, o) => Figure.person(Object.assign({size: 100}, look, o || {}));
+const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+const score = (c, s) => c.rebut ? 0 : Object.entries(c.t).reduce((a, [k, v]) => a + v * (s.need[k] || 0), 0) / 3;
+function newGame(me){ const r = D.rng((Date.now() % 9973) + 3); const rivals = shuffle(Object.keys(SCH).filter(k => k !== me), r);
+  G = {me, rivals, ri: 0, wins: 0, losses: 0, r, over: false, pause: true, log: [], matchLog: []}; buildSide(); startMatch(); }
+function startMatch(){ const rv = G.rivals[G.ri]; G.rv = rv; G.mind = 0; G.round = 0; G.sits = shuffle(SIT, G.r).slice(0, 6); G.deck = shuffle(DECK[G.me], G.r); G.rdeck = shuffle(DECK[rv], G.r); G.hand = G.deck.splice(0, 4); G.rhand = G.rdeck.splice(0, 4); G.phase = 'idle';
+  render(); showEvent(`${G.ri + 1}번째 겨루기 — ${SCH[rv].name}`, `<p>왕 앞에 <b>${SCH[rv].name}</b>(${SCH[rv].who})의 사상가가 앉았다. 여섯 번의 물음 가운데 왕의 마음을 더 많이 얻는 쪽이 이긴다(줄이 끝까지 기울면 바로 끝).</p>`, KING, () => nextRound()); }
+function showEvent(t, html, look, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}</div><button type="button" id="bgOk">계속</button></div>`;
+  const ok = ev.querySelector('#bgOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+function nextRound(){ if (G.round >= G.sits.length || Math.abs(G.mind) >= 6) return endMatch(); G.sit = G.sits[G.round]; G.phase = 'rival'; G.mine = G.theirs = null; G.say = ''; G.tLeft = 11; G.rt = 1.3; render(); }
+function rivalPlay(){ /* 상대: 가장 잘 맞는 주장(가끔 실수) — 반박 카드는 내 학파를 겨눌 때 내 주장 뒤에 쓰지 않고 앞서 주장만 낸다 */
+  const args = G.rhand.filter(c => !c.rebut); let c = args.sort((a, b) => score(b, G.sit) - score(a, G.sit))[G.r() < .25 && args.length > 1 ? 1 : 0] || G.rhand[0];
+  G.rhand.splice(G.rhand.indexOf(c), 1); if (G.rdeck.length) G.rhand.push(G.rdeck.shift()); G.theirs = c; G.phase = 'me'; G.say = `“${c.k}”`; app.sfx.pop(); render(); }
+function play(i){ if (!G || G.phase !== 'me' || G.pause) return; const c = G.hand[i]; G.hand.splice(i, 1); if (G.deck.length) G.hand.push(G.deck.shift()); else G.hand.push(...shuffle(DECK[G.me], G.r).slice(0, 1)); G.mine = c; resolve(); }
+function resolve(){ const s = G.sit, a = G.mine, b = G.theirs; let my = a ? score(a, s) : 0, th = b ? score(b, s) : 0, note = '';
+  if (a && a.rebut) { if (b && a.rebut === G.rv) { note = `반박 성공! ${SCH[G.rv].name}의 주장이 꺾였다`; th = 0; my = 1.2; app.sfx.ok(); } else { note = '반박이 빗나갔다 — 상대 학파를 겨누지 않는다'; my = 0; app.sfx.bad(); } }
+  else if (!a) { note = '말문이 막혔다!'; app.sfx.bad(); }
+  const d = Math.round((my - th) * 10) / 10; G.mind = D.clamp(G.mind + d, -6, 6); G.round++; G.phase = 'show'; G.note = `${note ? note + ' · ' : ''}나 ${my.toFixed(1)} : 상대 ${th.toFixed(1)}`; G.log.push({sit: s.t, mine: a ? a.n : '—', theirs: b ? b.n : '—', d});
+  if (d > 0) { app.sfx.ok(); } else if (d < 0) app.sfx.bad(); render(); setTimeout(() => { if (!G.over) nextRound(); }, 1900); }
+function endMatch(){ const win = G.mind > 0; if (win) G.wins++; else G.losses++; G.matchLog.push({rv: G.rv, win, mind: G.mind}); G.phase = 'idle'; render();
+  if (win) { app.sfx.win(); app.confetti(60); }
+  const done = G.losses >= 2 || G.ri >= 2;
+  showEvent(win ? `${SCH[G.rv].name}을 이겼다` : `${SCH[G.rv].name}에게 졌다`, `<p>왕의 마음 ${G.mind > 0 ? '+' : ''}${G.mind.toFixed(1)}.</p>${done ? '' : '<p>다음 사상가가 들어온다.</p>'}`, win ? LOOK[G.me] : LOOK[G.rv], () => { if (done) return finale(); G.ri++; startMatch(); }); }
+function finale(){ const ok = G.wins >= 2; showEvent(ok ? `왕이 ${SCH[G.me].name}를 받아들였다` : '왕은 다른 길을 골랐다', ok ? EPI[G.me] : `<p>왕의 마음을 얻지 못했다. 그래도 제자백가의 생각은 서로 다투며 다듬어졌다.</p>${EPI[G.me]}`, KING, end); }
+function end(){ G.over = true; const stars = G.wins >= 3 ? 3 : G.wins >= 2 ? 2 : G.wins >= 1 ? 1 : 0, sc = Math.round(G.matchLog.reduce((a, m) => a + m.mind, 0) * 10 + G.wins * 50), k = 'm1-baekga:best-' + G.me, prev = app.store.get(k, 0); if (sc > prev) app.store.set(k, sc);
+  app.finish({stars, best: sc, bestValue: sc, title: G.wins >= 2 ? `${SCH[G.me].name}의 승리` : '왕을 설득하지 못했다', summary: `겨루기 ${G.wins}승 ${G.losses}패 (${G.matchLog.map(m => `${SCH[m.rv].name} ${m.win ? '승' : '패'}`).join(' · ')}) · 점수 ${sc}${prev ? ` (최고 ${prev})` : ''}<br>알맞게 낸 주장: ${G.log.filter(l => l.d > 0).map(l => `${l.sit} → ${l.mine}`).slice(0, 6).join(' / ') || '없음'}<br>같은 어려움이라도 학파마다 답이 달랐어요 — 그래서 ‘백가쟁명’.`}); }
+/* ---------- 그리기(DOM) ---------- */
+const slip = (c, i, opts) => { const tg = c.rebut ? `${SCH[c.rebut].name}를 겨눔` : Object.entries(c.t).map(([k, v]) => TAG[k] + '+'.repeat(v)).join(' '); return `<button type="button" class="slip${c.rebut ? ' rebut' : ''}${opts && opts.cls ? ' ' + opts.cls : ''}" ${i != null ? `data-i="${i}"` : 'tabindex="-1"'} ${opts && opts.dis ? 'disabled' : ''}><span class="han">${c.h}</span><b>${c.n}</b><small>${c.k}</small><span class="tg">${tg}</span></button>`; };
+function render(){ if (!G) return; const s = G.sit, me = SCH[G.me], rv = SCH[G.rv], pos = 50 + G.mind / 6 * 50;
+  ui.innerHTML = `<div class="bg-top"><div class="bg-who"><div>${art(LOOK[G.me], {face: G.mind > 1 ? 'happy' : G.mind < -1 ? 'worry' : 'smile'})}</div><div><b style="color:#9cc4e8">나 · ${me.name}</b><small>${me.who}</small></div></div>
+    <div class="bg-king">${art(KING, {size: 100, face: Math.abs(G.mind) > 3 ? 'wow' : 'focus'})}<div class="bg-tug" aria-label="왕의 마음"><i style="left:${100 - pos}%"></i></div><div class="bg-tugl"><span>나</span><span>왕의 마음</span><span>상대</span></div></div>
+    <div class="bg-who r"><div>${art(LOOK[G.rv], {face: G.mind < -1 ? 'happy' : G.mind > 1 ? 'worry' : 'focus'})}</div><div><b style="color:#f0a090">${rv.name}</b><small>${rv.who}</small></div></div></div>
+    <div class="bg-score">${G.round}/${G.sits.length} 물음 · ${G.ri + 1}번째 겨루기</div>
+    <div class="bg-mid"><div class="bg-slot me">${G.mine ? slip(G.mine, null, {cls: 'played'}) : G.phase === 'me' ? '<div class="bg-say">내 차례 — 손패에서 죽간을 고르세요</div>' : ''}</div>
+      <div class="bg-sit">${s ? `<h3>${s.t}</h3><p>${s.d}</p><div class="need">${Object.keys(s.need).map(k => `<span>${TAG[k]}</span>`).join('')}</div>${G.phase === 'me' ? `<div class="bg-time"><b style="width:${G.tLeft / 11 * 100}%"></b></div>` : ''}${G.phase === 'show' ? `<p style="margin-top:6px;font-weight:700;color:#8a2a18">${G.note}</p>` : ''}` : '<h3>왕을 기다리는 중</h3>'}</div>
+      <div class="bg-slot riv">${G.theirs ? slip(G.theirs, null, {cls: 'played' + (G.phase === 'show' && G.mine && G.mine.rebut === G.rv ? ' lost' : '')}) : G.phase === 'rival' ? '<div class="bg-say">상대가 생각 중…</div>' : ''}</div></div>
+    <div class="bg-hand" role="group" aria-label="내 손패">${G.hand.map((c, i) => slip(c, i, {dis: G.phase !== 'me'})).join('')}</div>`;
+  ui.querySelectorAll('.bg-hand [data-i]').forEach(b => b.onclick = () => { app.sfx.click(); play(+b.dataset.i); }); }
+app.step = dt => { if (!G || G.over || G.pause) return; if (G.phase === 'rival') { G.rt -= dt; if (G.rt <= 0) rivalPlay(); } else if (G.phase === 'me') { G.tLeft -= dt; const b = ui.querySelector('.bg-time b'); if (b) b.style.width = Math.max(0, G.tLeft / 11 * 100) + '%'; if (G.tLeft <= 0) { G.mine = null; resolve(); } } };
+/* 배경: 옻칠 궁궐 — 붉은 기둥 · 휘장 · 바닥 돗자리 */
+app.draw = (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a1a12'); gr.addColorStop(.6, '#2a1c14'); gr.addColorStop(1, '#4a3420'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(226,178,74,.08)'; for (let y = h * .62; y < h; y += 14) g.fillRect(0, y, w, 2);
+  [.06, .94].forEach(f => { g.fillStyle = '#8a2a18'; g.fillRect(w * f - 22, 0, 44, h); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(w * f + 8, 0, 14, h); g.fillStyle = '#e2b24a'; g.fillRect(w * f - 26, h * .18, 52, 8); });
+  g.fillStyle = '#1e140e'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 26); for (let x = w; x >= 0; x -= 40) g.quadraticCurveTo(x - 20, 46, x - 40, 26); g.fill(); };
+app.onStart = o => newGame(o.mode || 'yu');
+app.attract = (g, w, h, t) => { app.draw(g, w, h); const k = Math.min(w, h) / 600; ['仁', '法', '道', '愛'].forEach((ch, i) => { const x = w * (.55 + .12 * i), y = h * .45 + Math.sin(t + i) * 12; g.fillStyle = 'rgba(232,213,144,.9)'; g.fillRect(x - 22 * k, y - 80 * k, 44 * k, 160 * k); g.fillStyle = '#1e140e'; g.font = `900 ${40 * k}px 'Noto Serif KR',serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); }); };
+/* ---------- 시범 ---------- */
+const best = () => { if (!G || !G.sit) return 0; let bi = 0, bs = -1; G.hand.forEach((c, i) => { const v = c.rebut ? (c.rebut === G.rv ? 99 : -1) : score(c, G.sit); if (v > bs) { bs = v; bi = i; } }); return bi; };
+app.onDemo = on => { if (on) { newGame(app.opts.mode || 'yu'); ev.hidden = true; G.pause = false; nextRound(); } };
+app.demo = [
+  {say: '왕이 나라의 <b>어려움</b>을 내놓아요. 가운데 카드의 꼬리표(필요한 것)를 봐요.', until: () => G && G.phase === 'me', wait: 1400},
+  {say: '상대가 먼저 주장을 냈어요. 꼬리표에 맞는 내 <b>죽간</b>을 골라요.', click: '.bg-hand [data-i="0"]', do: () => { const i = best(); if (i) { const c = G.hand.splice(i, 1)[0]; G.hand.unshift(c); render(); } }, wait: 2400},
+  {say: '맞을수록 <b>왕의 마음</b>(위의 줄)이 내 쪽으로 기울어요.', until: () => G && G.phase === 'me', wait: 900},
+  {say: '<b>반박</b> 죽간은 그 학파의 주장을 꺾어요. 시간 안에 내지 않으면 말문이 막혀요!', click: '.bg-hand [data-i="0"]', do: () => { const i = best(); if (i) { const c = G.hand.splice(i, 1)[0]; G.hand.unshift(c); render(); } }, wait: 2400}];
+window.__bg = {get G(){ return G; }, play, best, score, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#bgOk'); if (b) b.click(); }};   /* 점검용 */
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>유가</b>: 인 · 예 · 덕치 · 정명 · 효 · 민본(맹자).</li><li><b>법가</b>: 법불아귀 · 상과 벌 · 부국강병 · 수주대토(한비자).</li><li><b>도가</b>: 무위 · 소국과민 · 상선약수 · 지족(노자 · 장자).</li><li><b>묵가</b>: 겸애 · 비공 · 절용 · 상현 · 성 지키기.</li><li><b>반박</b>: 맹자 → 묵가, 한비자 → 유가, 노자 → 유가 · 법가, 묵자 → 유가.</li><li>결과: 진은 법가로 통일(기원전 221), 한 무제는 유학을 높임.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">사상을 카드와 점수로 줄였고, 네 학파가 한 왕 앞에서 겨룬 토론회는 꾸민 장면이에요. 실제 사상은 서로 섞이고 바뀌었어요. 인용은 뜻을 쉽게 풀었어요.</p>'); }
+</script>
+</body>
+</html>

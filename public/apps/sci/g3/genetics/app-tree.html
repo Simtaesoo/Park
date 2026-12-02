@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가계도 나무 오르기 · 점프 플랫포머</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pad{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:space-between;padding:0 10px;pointer-events:none}
+.pad div{display:flex;gap:8px}
+.pad button{pointer-events:auto;font-family:inherit;font-weight:900;font-size:20px;min-width:62px;min-height:56px;border-radius:16px;border:3px solid #2a2a12;background:#fffbe8;color:#2a2a12;box-shadow:0 4px 0 #2a2a12;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #2a2a12;background:#ffe27a}
+.pad button.jp{min-width:96px;font-size:16px}
+.pad button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.pad[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- 중3 [9과21-05] 사람의 유전 연구 방법과 가계도 분석 · ABO식 혈액형·적록 색맹 유전 — 6차시 사람의 유전(슬라이드 6차시: 미맹은 상염색체 열성, ABO는 대립유전자 A·B·O(A·B 우성, O 열성), 적록 색맹은 X 염색체 열성, X' = 색맹 유전자를 가진 X).
+     가계도 나무 오르기(2026-11-05): 점프 플랫포머 — 아이들이 즐기는 '발판을 골라 뛰어오르는' 플랫포머에서 원리만 얻음. 규칙 = 가계도 분석.
+     - 층마다 가상의 가계도 카드가 나온다. ?인 사람의 유전자형(또는 다음 아이의 확률)으로 가능한 가지에 착지하면 가지가 자라 다음 층으로, 불가능한 가지는 부러진다.
+     - 정답은 미리 정한 것이 아니라 가계도의 모든 사람에게 유전자형을 붙여 보아(전부 대입) 표현형과 멘델 유전이 맞는 경우만 모아 구한다 — 가능한 것이 둘이면 둘 다 정답.
+     - 미맹: T(미맹 아님) > t(미맹). ABO: AA·AO → A형, BB·BO → B형, AB → AB형, OO → O형. 적록 색맹: 여자 XX(정상)·XX'(정상, 보인자)·X'X'(색맹), 남자 XY(정상)·X'Y(색맹). 아들의 X는 어머니에게서만 온다.
+     모형 한계: 가상의 가계도이며 학생 본인·가족의 형질을 조사하지 않는다(개인 정보). 실제 미맹은 여러 대립유전자와 환경의 영향도 받고, 드문 혈액형(봄베이형 등)·돌연변이는 다루지 않는다. 확률은 아이 한 명마다 따로 계산하는 값이다. -->
+<script>
+const FH = 170, WW = 600, GRAV = 1600, JV = 780, RUN = 260;
+const TR = {
+  mt: {n: '미맹', gts: () => ['TT', 'Tt', 'tt'], ph: (g) => g === 'tt' ? '미맹' : '정상', aff: g => g === 'tt', leg: '칠한 사람 = 미맹(쓴맛을 못 느낌) · 빈 사람 = 미맹 아님'},
+  abo: {n: 'ABO식 혈액형', gts: () => ['AA', 'AO', 'BB', 'BO', 'AB', 'OO'], ph: g => g.includes('A') && g.includes('B') ? 'AB' : g.includes('A') ? 'A' : g.includes('B') ? 'B' : 'O', aff: () => false, leg: '안의 글자 = 혈액형(표현형)'},
+  cb: {n: '적록 색맹', gts: sx => sx === 'M' ? ['XY', "X'Y"] : ['XX', "XX'", "X'X'"], ph: g => (g === "X'Y" || g === "X'X'") ? '색맹' : '정상', aff: g => g === "X'Y" || g === "X'X'", leg: '칠한 사람 = 적록 색맹 · 빈 사람 = 정상'}};
+const al = (tr, g) => tr === 'cb' ? (g.endsWith('Y') ? [g.slice(0, -1), 'Y'] : g.startsWith("X'") ? ["X'", g.slice(2)] : ['X', g.slice(1)]) : g.split('');
+function join(tr, a, b){ if (tr === 'cb') { if (a === 'Y' || b === 'Y') return (a === 'Y' ? b : a) + 'Y'; return [a, b].sort((x, y) => x.length - y.length).join(''); } const O = tr === 'mt' ? 'Tt' : 'ABO'; return [a, b].sort((x, y) => O.indexOf(x) - O.indexOf(y)).join(''); }
+/* 아버지 f · 어머니 m 사이에서 성별 sx 인 아이의 유전자형 분포 */
+function kids(tr, f, m, sx){ const out = {}; let n = 0; al(tr, f).forEach(a => al(tr, m).forEach(b => { const g = join(tr, a, b); if (tr === 'cb' && (g.endsWith('Y') ? 'M' : 'F') !== sx) return; out[g] = (out[g] || 0) + 1; n++; })); for (const k in out) out[k] /= n; return out; }
+const app = AppKit({
+  id: 'tree', title: '가계도 나무 오르기', unit: '중3 · 06 생식과 유전 · 6차시', back: '../../index.html#g3', sim: 'sim.html#human', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#4a8a3a', shirt: '#fff4c8', skin: '#a8683e', hair: '#1a1210', hairStyle: 'curly', hat: 'straw', face: 'happy'}, symbols: ['🌳', '□', '○', 'Tt', 'AO', "XX'"],
+    say: ['가족 나무 정원사 도윤이에요!\n이 나무는 가계도로 자라요.', '층마다 가계도 카드의 ? 사람 —\n가능한 유전자형 가지로 점프!', '틀린 가지는 뚝 부러져요.\n완두처럼 교배 실험을 못 하니, 가계도로 추리!']},
+  modes: [{key: 'mt', icon: '👅', name: '미맹 가계도', desc: 'T(미맹 아님) > t(미맹)'}, {key: 'abo', icon: '🩸', name: 'ABO식 혈액형', desc: '대립유전자 A · B · O'}, {key: 'cb', icon: '🎨', name: '적록 색맹', desc: "X 염색체 · X'"}, {key: 'mix', icon: '🌳', name: '세 가지 섞어서', desc: '층마다 형질이 바뀌어요'}],
+  lead: '가계도 카드에서 <b>?인 사람의 유전자형</b>(또는 다음 아이가 그 형질일 <b>확률</b>)을 추리해, 가능한 답이 적힌 <b>가지로 점프</b>해요. 맞으면 가지가 자라 다음 층, 틀리면 가지가 부러지고 ♥가 줄어요. 8층 꼭대기까지!',
+  howto: ['◀ ▶ 또는 ← → 로 걷고, 점프 단추·스페이스로 뛰어요. 가지를 눌러도 그쪽으로 가서 뛰어요.', '가능한 답이 둘이면 어느 쪽도 정답이에요. 가계도만으로 하나로 정할 수 없을 때가 있어요.', '열성 형질(미맹 tt·O형 OO·색맹)인 부모나 자녀가 있으면 그 사람과 주고받은 유전자를 따져요.'],
+  recap: '사람은 한 세대가 길고 자손 수가 적으며 교배 실험을 할 수 없어서 <b>가계도 조사</b>·쌍둥이 연구·집단 조사·유전자 분석으로 유전을 연구해요. <b>미맹</b>은 상염색체 유전으로 미맹 아님(T)이 미맹(t)에 대해 우성 — 미맹 아닌 부모 사이에서 미맹 자녀가 나오면 부모는 모두 Tt예요. <b>ABO식 혈액형</b>은 대립유전자 A·B·O로 정해지고 A와 B는 O에 대해 우성(AA·AO → A형, BB·BO → B형, AB → AB형, OO → O형). <b>적록 색맹</b>은 X 염색체에 있는 열성 유전자로, 남자(XY)는 X\'가 하나만 있어도 색맹이라 여자보다 많고, 아들의 X는 어머니에게서 와요.',
+  startLabel: '나무 오르기', options: []
+});
+const {S, sfx, toast} = app;
+const DO = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => DO[f] = Person.img(Person.svg({outfit: 'overall', color: '#4a8a3a', shirt: '#fff4c8', skin: '#a8683e', hair: '#1a1210', hairStyle: 'curly', hat: 'straw', face: f, pose: f === 'wow' ? 'cheer' : f === 'worry' ? 'stand' : 'point', size: 160})));
+const NFL = 8;
+let phase = 'idle', mode = 'mt', cur = 0, Q = null, plats = [], pl = {x: 300, y: 0, vx: 0, vy: 0, on: true, dir: 1}, key = {l: 0, r: 0}, goal = null, hearts = 3, miss = 0, score = 0, auto = false, aw = 0, say = null, face = 'happy', camY = 0, tF = 0, leaves = [], VW = null, done = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+/* ---------- 가계도 만들기 · 전부 대입해 가능한 유전자형 구하기 ---------- */
+function makePed(tr){ const three = Math.random() < .45, P = [];
+  const found = sx => { const gs = TR[tr].gts(sx); if (tr === 'mt') return pick(['TT', 'Tt', 'Tt', 'tt']); if (tr === 'abo') return pick(['AA', 'AO', 'AO', 'BB', 'BO', 'BO', 'AB', 'OO', 'OO']); return sx === 'M' ? pick(['XY', 'XY', "X'Y"]) : pick(['XX', "XX'", "XX'", "X'X'"]); };
+  const child = (f, m) => { const sx = Math.random() < .5 ? 'M' : 'F', d = kids(tr, P[f].g, P[m].g, sx); let r = Math.random(), g = Object.keys(d)[0]; for (const k in d) { r -= d[k]; if (r <= 0) { g = k; break; } } return {sx, g, f, m}; };
+  P.push({sx: 'M', g: found('M')}, {sx: 'F', g: found('F')});
+  if (three) { P.push(child(0, 1)); const sp = P[2].sx === 'M' ? 'F' : 'M'; P.push({sx: sp, g: found(sp)}); const fa = P[2].sx === 'M' ? 2 : 3, mo = 5 - fa; const k = 2 + (Math.random() < .5 ? 1 : 0); for (let i = 0; i < k; i++) P.push(child(fa, mo)); P.three = true; P.pa = [fa, mo]; }
+  else { const k = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < k; i++) P.push(child(0, 1)); P.pa = [0, 1]; }
+  P.forEach(p => p.ph = TR[tr].ph(p.g)); return P; }
+function solve(tr, P){ const poss = P.map(() => new Set()), cand = P.map(p => TR[tr].gts(p.sx).filter(g => TR[tr].ph(g) === p.ph)), A = [];
+  (function rec(i){ if (i === P.length) { P.forEach((p, k) => poss[k].add(A[k])); return; } for (const g of cand[i]) { const p = P[i]; if (p.f !== undefined && !(kids(tr, A[p.f], A[p.m], p.sx)[g] > 0)) continue; A[i] = g; rec(i + 1); } })(0); return poss.map(s => [...s]); }
+const FR = ['0', '1/4', '1/2', '3/4', '1'];
+function newQ(){ const tr = mode === 'mix' ? ['mt', 'abo', 'cb'][cur % 3] : mode; let P, poss, tgt, tries = 0;
+  for (;;) { P = makePed(tr); poss = solve(tr, P); tries++; const w = P.map((p, i) => { const all = TR[tr].gts(p.sx).filter(g => TR[tr].ph(g) === p.ph).length; return poss[i].length < all ? 4 : 1; }); /* 가계도로 좁혀지는 사람을 더 자주 묻는다 */
+    let s = w.reduce((a, b) => a + b, 0) * Math.random(); tgt = 0; for (; tgt < w.length - 1; tgt++) { s -= w[tgt]; if (s <= 0) break; } if (w[tgt] > 1 || tries > 6) break; }
+  const [fa, mo] = P.pa, det = poss[fa].length === 1 && poss[mo].length === 1;
+  if (det && (cur % 3 === 2) && cur > 0) { /* 확률 층: 부모의 유전자형이 정해질 때만 */
+    const sx = tr === 'cb' ? pick(['M', 'F']) : 'M', d = kids(tr, poss[fa][0], poss[mo][0], sx), want = tr === 'mt' ? '미맹' : tr === 'cb' ? '색맹' : pick(['A', 'B', 'AB', 'O']); let pr = 0; for (const g in d) if (TR[tr].ph(g) === want) pr += d[g];
+    const ans = FR[Math.round(pr * 4)], opts = [ans]; while (opts.length < 4) { const o = pick(FR); if (!opts.includes(o)) opts.push(o); } opts.sort((a, b) => FR.indexOf(a) - FR.indexOf(b));
+    const who = tr === 'cb' ? (sx === 'M' ? '다음 아들' : '다음 딸') : '다음 아이', what = tr === 'abo' ? `${want}형` : want;
+    return {tr, P, tgt: -1, kind: 'prob', opts, ok: [ans], q: `${fa + 1}번·${mo + 1}번 부부의 ${who}가 ${what}일 확률은?`, why: `${fa + 1}번 ${poss[fa][0]} × ${mo + 1}번 ${poss[mo][0]} → ${who}가 ${what}일 확률 ${ans}`}; }
+  const p = P[tgt], all = TR[tr].gts(p.sx); let opts = all.slice(); if (tr === 'abo') { opts = poss[tgt].slice(); const rest = all.filter(g => !opts.includes(g)).sort(() => Math.random() - .5); while (opts.length < 4) opts.push(rest.shift()); opts.sort((a, b) => all.indexOf(a) - all.indexOf(b)); }
+  return {tr, P, tgt, kind: 'gt', opts, ok: poss[tgt], q: `${tgt + 1}번(?)의 유전자형으로 가능한 것은?`, why: reason(tr, P, tgt, poss)}; }
+function reason(tr, P, i, poss){ const p = P[i], ok = poss[i].join(' 또는 '), phn = tr === 'abo' ? p.ph + '형' : p.ph === '정상' ? (tr === 'mt' ? '미맹 아님' : '정상') : p.ph, all = TR[tr].gts(p.sx).filter(g => TR[tr].ph(g) === p.ph);
+  if (tr === 'cb' && p.sx === 'M') return `남자는 X가 하나뿐 → ${phn}이면 ${ok}. (X는 어머니에게서 받아요)`;
+  if (all.length === 1) return `${phn}은(는) ${ok}뿐이에요.`;
+  if (poss[i].length === all.length) return `${phn} → ${ok}. 이 가계도만으로는 하나로 정할 수 없어요.`;
+  const rec = tr === 'mt' ? 'tt' : tr === 'abo' ? 'OO' : null, rel = P.map((q, k) => ({q, k})).filter(({q, k}) => q.f === i || q.m === i || p.f === k || p.m === k);
+  if (tr === 'cb') { const son = rel.find(({q}) => q.sx === 'M' && q.ph === '색맹' && q.m === i), dad = rel.find(({q, k}) => p.f === k && q.ph === '색맹'), dau = rel.find(({q}) => q.sx === 'F' && q.f === i);
+    if (son) return `색맹 아들(${son.k + 1}번)의 X'는 어머니에게서 왔어요 → ${p.ph === '정상' ? '정상이므로 보인자' : ''} ${ok}.`; if (dad) return `색맹 아버지(${dad.k + 1}번)는 딸에게 X'를 줘요 → ${ok}.`; return `가계도의 부모·자녀와 맞춰 보면 ${ok}.`; }
+  const r = rel.find(({q}) => poss[q.k] && poss[q.k].length === 1 && poss[q.k][0] === rec) || rel.find(({k}) => poss[k].length === 1 && poss[k][0] === rec);
+  if (r) return `${r.k + 1}번이 ${rec}(${tr === 'mt' ? '미맹' : 'O형'}) — ${r.q.f === i || r.q.m === i ? '자녀에게' : '부모에게서'} ${rec[0]}를 주고받았으니 ${ok}.`;
+  return `${phn}이고 부모·자녀의 혈액형과 맞춰 보면 ${ok}.`; }
+/* ---------- 층 · 가지 ---------- */
+function layFloor(k){ const n = Q.opts.length, slot = WW / n, pw = Math.min(150, slot - 46); Q.opts.forEach((o, i) => plats.push({fl: k, x: slot * (i + .5), w: pw, lab: o, ok: Q.ok.includes(o), st: 'live', fall: 0, vy: 0})); }
+function nextQ(){ Q = newQ(); layFloor(cur + 1); tF = 0; app.panel('이번 층 형질', `<p><b>${TR[Q.tr].n}</b><br>${Q.tr === 'mt' ? 'T(미맹 아님) &gt; t(미맹), 상염색체' : Q.tr === 'abo' ? 'A·B &gt; O, A와 B는 함께 나타남(AB형)' : "X 염색체 열성 · X' = 색맹 유전자 · 남자는 X 하나"}</p>`); }
+app.onStart = () => { mode = app.opts.mode || 'mt'; phase = 'play'; cur = 0; hearts = 3; miss = 0; score = 0; plats = []; done = []; leaves = []; goal = null; key = {l: 0, r: 0}; pl = {x: 300, y: 0, vx: 0, vy: 0, on: true, dir: 1}; camY = 0; aw = 0;
+  app.panel('읽는 법', '<p>□ 남자 · ○ 여자 · 가로줄 = 부부 · 아래로 내린 줄 = 자녀<br>? = 이번에 추리할 사람</p>'); pad.hidden = false; nextQ(); app.setLevel(0, NFL); talk('카드의 ? 사람을 추리해요. 가능한 답이 적힌 가지 아래에서 점프!', 'focus', 3.5); };
+function land(p){ if (p.fl <= cur || p.st !== 'live') return true; /* 이미 지나온 층은 그냥 발판 */
+  if (p.ok) { cur = p.fl; const pts = 100 + Math.max(0, Math.round(60 - tF * 3)); score += pts; app.addScore(pts); sfx.win(); done.push({fl: cur, lab: p.lab, x: p.x}); plats = plats.filter(q => q.fl !== cur || q === p); p.st = 'grown'; p.grow = 0;
+    for (let i = 0; i < 14; i++) leaves.push({x: p.x + (Math.random() - .5) * 120, y: p.fl * FH + 10, vx: (Math.random() - .5) * 160, vy: 120 + Math.random() * 180, life: 1.4, c: pick(['#6ac04a', '#9ad85a', '#ffd23f'])});
+    talk(`정답! ${Q.why}`, 'wow', 4.2); app.setLevel(Math.min(cur, NFL - 1), NFL); if (cur >= NFL) { phase = 'top'; pad.hidden = true; setTimeout(finish, auto ? 600 : 2200); } else nextQ(); return true; }
+  p.st = 'broke'; p.vy = 0; miss++; hearts--; sfx.bad(); talk(`뚝! ${p.lab}은(는) 이 가계도와 맞지 않아요. 부모·자녀와 주고받은 유전자를 다시 따져 봐요.`, 'worry', 3.5);
+  if (hearts <= 0) { phase = 'over'; pad.hidden = true; setTimeout(() => finish(true), auto ? 600 : 1800); } return false; }
+function finish(fell){ phase = 'over'; pad.hidden = true; app.finish({stars: fell ? 1 : miss === 0 ? 3 : miss <= 1 ? 2 : 1, title: fell ? '가지가 다 부러졌어요 🍂' : '꼭대기 도착! 🌳', summary: `${cur}층 · 점수 ${score} · 부러진 가지 ${miss}개<br>과학 한 줄: 사람은 교배 실험을 할 수 없어 가계도로 유전을 연구해요. 열성 형질(미맹 tt · O형 OO · 색맹)인 가족이 있으면 그 사람과 주고받은 유전자를 따져 유전자형을 좁힐 수 있어요. 색맹 아들의 X'는 어머니에게서 와요.`, best: `${cur}층 · ${score}점`, bestValue: cur * 1000 + score}); }
+/* ---------- 조작 ---------- */
+const pad = app.el('div', {class: 'pad', hidden: ''}); pad.innerHTML = '<div><button type="button" data-a="l" aria-label="왼쪽">◀</button><button type="button" data-a="r" aria-label="오른쪽">▶</button></div><div><button type="button" class="jp" data-a="j">⤒ 점프</button></div>'; app.stage.appendChild(pad);
+pad.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.stopPropagation(); goal = null; if (b.dataset.a === 'j') jump(); else key[b.dataset.a] = 1; b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (b.dataset.a !== 'j') key[b.dataset.a] = 0; b.classList.remove('on'); })); });
+const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'}; addEventListener('keydown', e => { if (phase !== 'play') return; if (KM[e.code]) { e.preventDefault(); goal = null; key[KM[e.code]] = 1; } if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat) { e.preventDefault(); goal = null; jump(); } }); addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = 0; });
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play' || !VW) return; const r = app.stage.getBoundingClientRect(), wx = (e.clientX - r.left - VW.x0) / VW.s, wy = VW.camY + (VW.y0 + VW.h - (e.clientY - r.top)) / VW.s; const p = plats.find(q => q.st === 'live' && q.fl === cur + 1 && Math.abs(wx - q.x) < q.w / 2 + 20 && Math.abs(wy - q.fl * FH) < 60); if (p) { goal = p; sfx.click(); } });
+function jump(){ if (phase === 'play' && pl.on) { pl.vy = JV; pl.on = false; sfx.click(); } }
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } leaves.forEach(l => { l.x += l.vx * dt; l.y += l.vy * dt; l.vy -= 400 * dt; l.life -= dt; }); leaves = leaves.filter(l => l.life > 0); plats.forEach(p => { if (p.st === 'broke') { p.vy -= GRAV * dt; p.fall += p.vy * dt; } if (p.st === 'grown') p.grow = Math.min(1, p.grow + dt * 2); }); plats = plats.filter(p => p.fall > -900);
+  if (phase !== 'play' && phase !== 'top') return; tF += dt;
+  if (auto && phase === 'play' && !goal && (aw += dt) > 1.1) { aw = 0; const c = plats.filter(p => p.fl === cur + 1 && p.st === 'live' && p.ok); if (c.length) goal = c.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; }
+  for (let k = 0; k < 2; k++) { const h = dt / 2; let mv = key.r - key.l; if (goal) { if (goal.st !== 'live') goal = null; else { const dx = goal.x - pl.x; mv = Math.abs(dx) > 10 ? Math.sign(dx) : 0; if (pl.on && Math.abs(dx) < goal.w * .3) { jump(); } } }
+    pl.vx = mv * RUN; if (mv) pl.dir = mv; pl.x = Math.max(16, Math.min(WW - 16, pl.x + pl.vx * h)); const py = pl.y; pl.vy -= GRAV * h; pl.y += pl.vy * h; pl.on = false;
+    if (pl.y <= cur * FH && py >= cur * FH - 1 && pl.vy <= 0) { pl.y = cur * FH; pl.vy = 0; pl.on = true; } /* 지나온 층은 온 너비 가지 */
+    if (pl.vy < 0) for (const p of plats) { if (p.st === 'broke' || p.fl <= cur) continue; const top = p.fl * FH; if (py >= top - 1 && pl.y <= top && Math.abs(pl.x - p.x) <= p.w / 2 + 8) { if (land(p)) { pl.y = top; pl.vy = 0; pl.on = true; if (p.st === 'grown') goal = null; } break; } }
+    if (pl.y < cur * FH - 400) { pl.y = cur * FH; pl.vy = 0; } }
+  const tc = cur * FH - 60; camY += (tc - camY) * Math.min(1, dt * 3); };
+app.onDemo = on => { auto = on; aw = 0; goal = null; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function branch(g, x0, x1, y, s, tm, live){ const th = 15 * s; const gr = g.createLinearGradient(0, y - th, 0, y + th); gr.addColorStop(0, '#a8784a'); gr.addColorStop(.5, '#7a4e2a'); gr.addColorStop(1, '#4a2e18'); g.fillStyle = gr; rr(g, x0, y - th * .2, x1 - x0, th, th * .5); g.fill(); g.strokeStyle = '#2a1a0c'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = 'rgba(255,230,190,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 + th, y + th * .05); g.lineTo(x1 - th, y + th * .05); g.stroke();
+  const n = Math.max(2, Math.floor((x1 - x0) / (34 * s))); for (let i = 0; i <= n; i++) { const lx = x0 + (x1 - x0) * i / n, ly = y - th * .25, sw = Math.sin(tm * 2 + lx * .05) * .2; g.save(); g.translate(lx, ly); g.rotate(-.6 + sw + (i % 2) * 1.2); g.fillStyle = i % 3 ? '#5aa83a' : '#7ac84a'; g.beginPath(); g.ellipse(0, -9 * s, 5.5 * s, 11 * s, 0, 0, 7); g.fill(); g.strokeStyle = '#2a5a1a'; g.lineWidth = 1.2; g.stroke(); g.restore(); } }
+function person(g, p, i, x, y, sz, tgt, tr){ g.lineWidth = tgt ? 3 : 2; g.strokeStyle = '#2a1a0c'; g.fillStyle = TR[tr].aff(p.g) ? '#5a3a6a' : '#fffdf4'; if (p.sx === 'M') { g.fillRect(x - sz / 2, y - sz / 2, sz, sz); g.strokeRect(x - sz / 2, y - sz / 2, sz, sz); } else { g.beginPath(); g.arc(x, y, sz / 2, 0, 7); g.fill(); g.stroke(); }
+  if (tr === 'abo') { g.fillStyle = '#b02a3a'; g.font = `900 ${sz * .42}px sans-serif`; g.textAlign = 'center'; g.fillText(p.ph, x, y + sz * .15); }
+  g.fillStyle = '#4a3a2a'; g.font = `800 ${Math.max(10, sz * .3)}px sans-serif`; g.textAlign = 'center'; g.fillText(i + 1, x, y - sz / 2 - 4);
+  if (tgt) { g.strokeStyle = '#ff8a1a'; g.lineWidth = 3; g.setLineDash([5, 4]); g.beginPath(); g.arc(x, y, sz * .82, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff6a00'; g.font = `900 ${sz * .5}px sans-serif`; g.fillText('?', x + sz * .78, y + sz * .7); } }
+function card(g, x, y, w, h, tm){ const tr = Q.tr, P = Q.P; g.save(); g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, x + 4, y + 6, w, h, 16); g.fill(); g.fillStyle = '#fff8e4'; rr(g, x, y, w, h, 16); g.fill(); g.strokeStyle = '#6a4a22'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#6a4a22'; rr(g, x, y, w, 28, [16, 16, 0, 0]); g.fill(); g.fillStyle = '#fff4d0'; g.font = '900 13.5px sans-serif'; g.textAlign = 'left'; g.fillText(`${cur + 1}층 · ${TR[tr].n} 가계도`, x + 12, y + 19); g.textAlign = 'right'; g.fillText('♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(3 - Math.max(0, hearts)), x + w - 12, y + 19);
+  const top = y + 40, bot = y + h - 64, sz = Math.min(34, w / 9, (bot - top) / (P.three ? 4.4 : 3)), rows = P.three ? 3 : 2, rh = (bot - top) / rows, ry = k => top + rh * (k + .5), pos = [];
+  const row = (ids, k, cx, span) => ids.forEach((id, j) => pos[id] = [cx + (j - (ids.length - 1) / 2) * span, ry(k)]);
+  if (P.three) { const [fa, mo] = P.pa, kidsI = P.map((p, i) => i).filter(i => i > 3); row([0, 1], 0, x + w * .32, sz * 2.4); const c2 = 2, sp = 3; pos[c2] = [x + w * .32, ry(1)]; pos[sp] = [x + w * .32 + sz * 2.4, ry(1)]; row(kidsI, 2, x + w * .32 + sz * 1.2, sz * 2); }
+  else { row([0, 1], 0, x + w / 2, sz * 2.6); row(P.map((p, i) => i).filter(i => i > 1), 1, x + w / 2, sz * 2.2); }
+  g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; const fam = (a, b, ch) => { const [ax, ay] = pos[a], [bx] = pos[b], mx = (ax + bx) / 2; g.beginPath(); g.moveTo(ax + sz / 2, ay); g.lineTo(bx - sz / 2, ay); g.moveTo(mx, ay); const cy = ay + rh * .5; g.lineTo(mx, cy); const xs = ch.map(c => pos[c][0]); g.moveTo(Math.min(mx, ...xs), cy); g.lineTo(Math.max(mx, ...xs), cy); ch.forEach(c => { g.moveTo(pos[c][0], cy); g.lineTo(pos[c][0], pos[c][1] - sz / 2 - 13); }); g.stroke(); };
+  fam(0, 1, P.map((p, i) => i).filter(i => P[i].f === 0)); if (P.three) { const [fa, mo] = P.pa; const L = Math.min(fa, mo) === 2 ? [2, 3] : [2, 3]; fam(L[0], L[1], P.map((p, i) => i).filter(i => P[i].f === fa)); }
+  P.forEach((p, i) => person(g, p, i, pos[i][0], pos[i][1], sz, i === Q.tgt, tr));
+  if (Q.kind === 'prob') { const [fa, mo] = P.pa, [ax, ay] = pos[fa], [bx] = pos[mo]; g.fillStyle = '#ff6a00'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText('다음 아이 ?', (ax + bx) / 2, ay + rh * .5 + 16 + (P.three ? -2 : 0)); }
+  g.textAlign = 'left'; g.fillStyle = '#6a5a4a'; g.font = '700 11.5px sans-serif'; g.fillText('□ 남자  ○ 여자 · ' + TR[tr].leg, x + 12, y + h - 46); g.fillStyle = '#2a1a0c'; g.font = '900 14.5px sans-serif'; wrap(g, Q.q + (Q.kind === 'gt' ? ' — 가지로 점프!' : ''), w - 24).slice(0, 2).forEach((l, k) => g.fillText(l, x + 12, y + h - 26 + k * 18));
+  g.restore(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 700;
+  const sky = g.createLinearGradient(0, 0, 0, H), hh = Math.min(1, camY / (NFL * FH)); sky.addColorStop(0, `hsl(${200 - hh * 20},70%,${78 - hh * 10}%)`); sky.addColorStop(1, `hsl(${100 + hh * 40},45%,${82 - hh * 8}%)`); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const cardH = narrow ? Math.min(Q && Q.P.three ? 300 : 250, H * .4) : Math.min(360, H - 120), cardW = narrow ? W - 20 : Math.min(420, W * .36), gx = narrow ? 0 : cardW + 30, gw = W - gx - (narrow ? 0 : 16), y0 = narrow ? 66 + cardH + 6 : 62, gh = H - y0 - (narrow ? 72 : 76), s = Math.min(gw / WW, gh / (FH * 3.6)), x0 = gx + (gw - WW * s) / 2; VW = {x0, y0, h: gh, s, camY};
+  const sy = wy => y0 + gh - (wy - camY) * s, sx = wx => x0 + wx * s;
+  g.save(); g.beginPath(); g.rect(x0 - 6, y0, WW * s + 12, gh); g.clip();
+  /* 먼 언덕·구름 */ g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 4; i++) { const cx = x0 + ((i * 190 + tm * 8) % (WW * s + 120)) - 60, cy = y0 + 30 + i * 37 - (camY * s * .1) % 60; g.beginPath(); g.ellipse(cx, cy, 34, 12, 0, 0, 7); g.ellipse(cx + 22, cy - 6, 22, 12, 0, 0, 7); g.fill(); }
+  /* 줄기 */ const tg = g.createLinearGradient(sx(WW / 2 - 50), 0, sx(WW / 2 + 50), 0); tg.addColorStop(0, '#5a3a1e'); tg.addColorStop(.4, '#8a5a32'); tg.addColorStop(1, '#3a2412'); g.fillStyle = tg; g.fillRect(sx(WW / 2 - 46), y0, 92 * s, gh); g.strokeStyle = 'rgba(30,15,5,.4)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const yy = ((i * 97 - camY * s) % gh + gh) % gh + y0; g.beginPath(); g.moveTo(sx(WW / 2 - 30 + i * 9), yy); g.quadraticCurveTo(sx(WW / 2 - 20 + i * 9), yy + 30, sx(WW / 2 - 30 + i * 9), yy + 60); g.stroke(); }
+  /* 지나온 층: 온 너비 가지 */ for (let k = 0; k <= cur; k++) { const y = sy(k * FH); if (y < y0 - 40 || y > y0 + gh + 40) continue; if (k === 0) { g.fillStyle = '#6aa83a'; g.fillRect(x0 - 6, y, WW * s + 12, gh); g.fillStyle = '#4a8a2a'; for (let i = 0; i < 30; i++) g.fillRect(x0 + i * WW * s / 30, y - 4, 3, 6); continue; } branch(g, sx(6), sx(WW - 6), y, s, tm, false); const d = done.find(q => q.fl === k); if (d) { g.fillStyle = 'rgba(255,248,220,.85)'; g.font = `800 ${12 * s + 2}px sans-serif`; g.textAlign = 'center'; g.fillText('✓ ' + d.lab, sx(d.x), y + 30 * s); } }
+  /* 고를 가지 */ plats.forEach(p => { if (p.fl <= cur && p.st !== 'broke') return; const y = sy(p.fl * FH) - p.fall * s, x = sx(p.x), w = p.w * s; g.save(); if (p.st === 'broke') { g.translate(x, y); g.rotate(-p.fall * .002 * (p.x > WW / 2 ? -1 : 1)); g.globalAlpha = Math.max(0, 1 + p.fall / 600); g.translate(-x, -y); }
+    branch(g, x - w / 2, x + w / 2, y, s, tm, true); g.font = `900 ${Math.max(15, 21 * s)}px sans-serif`; const tw = g.measureText(p.lab).width + 22, ty = y + 22 * s; g.fillStyle = '#fff4c8'; rr(g, x - tw / 2, ty, tw, 30 * s + 6, 8); g.fill(); g.strokeStyle = '#6a4a22'; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = '#6a4a22'; g.beginPath(); g.moveTo(x - tw / 4, y + 4); g.lineTo(x - tw / 4, ty); g.moveTo(x + tw / 4, y + 4); g.lineTo(x + tw / 4, ty); g.stroke(); g.fillStyle = '#2a1a0c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.lab, x, ty + (30 * s + 6) / 2 + 1); g.textBaseline = 'alphabetic';
+    if (goal === p) { g.strokeStyle = '#ff8a1a'; g.lineWidth = 3; g.setLineDash([6, 5]); g.strokeRect(x - w / 2 - 6, y - 26 * s, w + 12, 40 * s); g.setLineDash([]); }
+    if (p.st === 'broke') { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 6, y - 10); g.lineTo(x + 4, y); g.lineTo(x - 4, y + 8); g.stroke(); } g.restore(); });
+  leaves.forEach(l => { g.globalAlpha = Math.min(1, l.life); g.fillStyle = l.c; g.beginPath(); g.ellipse(sx(l.x), sy(l.y), 5, 9, l.life * 4, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  /* 정원사 */ const im = DO[face], ph = 92 * s, pw = ph / 1.31, px = sx(pl.x), py = sy(pl.y); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(px, sy(pl.on ? pl.y : Math.max(cur * FH, 0)), pw * .4, 5, 0, 0, 7); g.fill(); if (im.complete) { g.save(); g.translate(px, py); g.scale(pl.dir < 0 ? -1 : 1, 1); const sq = pl.on ? 1 : 1 + Math.min(.08, Math.abs(pl.vy) / 9000); g.scale(1 / sq, sq); g.drawImage(im, -pw / 2, -ph, pw, ph); g.restore(); }
+  g.restore();
+  /* 높이 막대 */ if (!narrow) { const bx = x0 + WW * s + 4, bh = gh - 20; g.fillStyle = 'rgba(0,0,0,.15)'; rr(g, Math.min(bx, W - 14), y0 + 10, 8, bh, 4); g.fill(); g.fillStyle = '#4a8a2a'; rr(g, Math.min(bx, W - 14), y0 + 10 + bh * (1 - cur / NFL), 8, bh * cur / NFL, 4); g.fill(); }
+  card(g, 10, narrow ? 66 : 70, cardW, cardH, tm);
+  if (say) { const fs = narrow ? 12.5 : 14, bw = narrow ? W - 20 : cardW; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 22).slice(0, 4), bh = 12 + ls.length * fs * 1.45, bx = 10, by = narrow ? H - 72 - bh - 6 : (narrow ? 0 : 70 + cardH + 14); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = face === 'worry' ? 'rgba(255,236,230,.97)' : 'rgba(255,255,248,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = face === 'wow' ? '#4a8a2a' : face === 'worry' ? '#c0503a' : '#6a4a22'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1a0c'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9ad0f0'); sky.addColorStop(1, '#d8eec0'); g.fillStyle = sky; g.fillRect(0, 0, W, H); const s = Math.min(W / WW, H / 600); g.fillStyle = '#6a4224'; g.fillRect(W / 2 - 40 * s, 0, 80 * s, H); for (let k = 0; k < 5; k++) { const y = H - 40 - k * 120 * s; branch(g, W / 2 - (k % 2 ? 260 : 60) * s, W / 2 + (k % 2 ? 60 : 260) * s, y, s, tm, true); } const k = Math.floor(tm * 1.2) % 5, f = (tm * 1.2) % 1, y = H - 40 - (k + Math.sin(f * Math.PI) * .9) * 120 * s, im = DO.happy; if (im.complete) g.drawImage(im, W / 2 + (k % 2 ? -100 : 100) * s - 30 * s, y - 90 * s, 69 * s, 90 * s); };
+app.demo = [
+  {say: '가계도 카드의 <b>? 사람</b>을 추리해요 — 열성 형질인 가족과 주고받은 유전자가 열쇠!', wait: 3800},
+  {say: '가능한 답이 적힌 <b>가지 아래로 걸어가 점프</b>(가지를 눌러도 돼요). 맞으면 가지가 자라요!', wait: 4500}];
+</script>
+</body>
+</html>

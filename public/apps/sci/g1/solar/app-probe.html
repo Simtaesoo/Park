@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>태양계 탐사 원정대 · 태양계 천체와 행성의 분류</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 8px}
+.bar button{font-family:inherit;font-weight:900;font-size:17px;min-width:84px;min-height:58px;padding:2px 14px;border-radius:16px;border:3px solid #0c1530;background:#eef2ff;color:#0c1530;box-shadow:0 4px 0 #0c1530;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.bar button.on{transform:translateY(3px);box-shadow:0 1px 0 #0c1530;background:#ffd23f}
+.bar button.big{min-width:150px;background:#ff8a4a}
+.bar[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:10px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:900;font-size:15px;min-height:54px;padding:4px 14px;border-radius:14px;border:3px solid #0c1530;background:#eef2ff;color:#0c1530;box-shadow:0 3px 0 #0c1530;cursor:pointer}
+.bar button:focus-visible,.ch button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 중1 [9과07-01] 태양계 천체와 행성의 분류 — 1차시. 슬라이드 1차시 내용만:
+     태양계 천체: 태양(스스로 빛을 내는 유일한 천체)·행성 8개·왜소행성(명왕성 — 둥글지만 행성이 아님, 2006년)·소행성(주로 화성과 목성 사이)·위성·혜성(얼음과 먼지, 태양에 가까워지면 태양 반대쪽으로 꼬리).
+     행성 자료(반지름·질량 지구 = 1, 위성 수): 수성 0.38·0.06·0, 금성 0.95·0.82·0, 지구 1·1·1, 화성 0.53·0.11·2, 목성 11.2·318·많다, 토성 9.45·95·많다, 천왕성 4.0·14.5·많다, 해왕성 3.9·17.1·많다.
+     지구형 행성: 작다, 암석과 금속, 단단한 표면, 고리 없음, 위성 없거나 적음 / 목성형 행성: 크다, 수소·헬륨 같은 가벼운 기체, 단단한 표면 없음, 고리 있음, 위성 많음.
+     해설대로 천체를 개괄적으로만 다루고 자세한 특징·평균 밀도는 다루지 않는다.
+     태양계 탐사 원정대(2026-11-06): 착륙선 조종 아케이드와 항해 탐사 게임에서 원리만 얻음(베끼지 않음). 규칙 = 천체의 분류.
+     - 천체에 도착하면 자료 카드를 보고 분류 → 맞는 탐사선 발사. 지구형 행성 = 착륙선(단단한 표면에 내림), 목성형 행성 = 대기 탐사구(기체 속으로 내려가며 수소·헬륨 측정, 단단한 땅 없음).
+     - 소행성대(화성과 목성 사이)는 바위를 피해 지나가고, 혜성은 꼬리 방향을, 명왕성은 분류를 묻는다.
+     모형 한계: 행성 사이 거리·크기는 화면에 맞게 줄였다. 착륙선의 떨어지는 빠르기와 엔진 힘은 놀이를 위한 값이며 천체마다 실제 중력 값을 쓰지 않았다. 소행성대의 바위는 실제보다 훨씬 촘촘하게 그렸다(실제로는 서로 아주 멀리 떨어져 있다). -->
+<script>
+const STOPS = [
+  {k: 'venus', n: '금성', d: {r: .95, m: .82, moon: 0, ring: '없음'}, cls: 'ter', act: 'land', col: ['#f4d8a0', '#c8a060'], note: '두꺼운 이산화 탄소 대기, 가장 뜨거운 행성', thick: true},
+  {k: 'mars', n: '화성', d: {r: .53, m: .11, moon: 2, ring: '없음'}, cls: 'ter', act: 'land', col: ['#e8885a', '#a84a2a'], note: '붉은 흙(산화 철), 극관'},
+  {k: 'comet', n: '혜성', cls: 'comet', act: 'tail'},
+  {k: 'belt', n: '소행성대', cls: 'ast', act: 'dodge'},
+  {k: 'jupiter', n: '목성', d: {r: 11.2, m: 318, moon: '많다', ring: '있음(희미함)'}, cls: 'jov', act: 'probe', col: ['#f0d8b0', '#c8885a'], note: '가장 큰 행성, 대적점'},
+  {k: 'neptune', n: '해왕성', d: {r: 3.9, m: 17.1, moon: '많다', ring: '있음(희미함)'}, cls: 'jov', act: 'probe', col: ['#7ab0f8', '#2a4ab8'], note: '가장 먼 행성, 푸른색'},
+  {k: 'pluto', n: '명왕성', cls: 'dwarf', act: 'pluto'}];
+const CLS = {ter: '지구형 행성', jov: '목성형 행성', dwarf: '왜소행성'};
+const ASK = {q: '목성에 착륙선을 내려 땅을 밟을 수 있을까?', o: ['있다 — 가장 커서 땅도 넓다', '없다 — 주로 기체로 되어 단단한 표면이 없다', '있다 — 표면이 얼음이라서'], a: 1, ex: '목성형 행성은 수소·헬륨 같은 가벼운 기체가 주성분이라 단단한 표면이 없어요. 그래서 대기 속으로 내려가는 탐사구를 보내요.'};
+const app = AppKit({
+  id: 'probe', title: '태양계 탐사 원정대', unit: '중1 · 07 태양계 · 1차시', back: '../../index.html#g1', sim: 'sim.html#planets', theme: 'pit', immersive: true,
+  intro: {person: {outfit: 'space', color: '#f4f4f8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'bun', hat: 'space', face: 'happy', prop: 'tablet'}, say: ['태양계 탐사 원정대 대장이에요!', '천체를 분류해야 알맞은 탐사선을 보낼 수 있어요 — 착륙선일까, 대기 탐사구일까?'], symbols: ['🚀', '🪐', '☄', '🌑', '🔭', '⭐']},
+  modes: [{key: 'std', icon: '🚀', name: '태양계 원정', desc: '금성부터 명왕성까지 7곳'}, {key: 'quick', icon: '🪐', name: '행성만 빠르게', desc: '금성·화성·목성·해왕성'}],
+  lead: '천체에 도착하면 <b>자료 카드</b>(반지름·질량·위성·고리)를 보고 분류해요. <b>지구형 행성</b>은 단단한 표면이 있어 <b>착륙선</b>, <b>목성형 행성</b>은 주로 기체라 <b>대기 탐사구</b>! 소행성대는 바위를 피하고, 혜성·명왕성도 만나요.',
+  howto: ['도착하면 아래 단추로 천체를 분류해요(틀리면 탐사선이 쓸모없어요).', '착륙선: 🔥 엔진(스페이스)을 누르고 있으면 느려져요 — 착륙판에 살살!', '대기 탐사구: ◀ ▶로 수소·헬륨 측정 구름을 모아요. 소행성대: ◀ ▶로 바위 피하기.'],
+  recap: '태양계에는 스스로 빛을 내는 <b>태양</b>, 태양 둘레를 도는 <b>행성 8개</b>, 둥글지만 행성이 아닌 <b>왜소행성</b>(명왕성), 주로 화성과 목성 사이의 <b>소행성</b>, 행성 둘레를 도는 <b>위성</b>, 얼음과 먼지로 된 <b>혜성</b>(태양에 가까워지면 태양 반대쪽으로 꼬리)이 있어요. 행성은 크기와 질량이 작고 단단한 표면이 있으며 고리가 없고 위성이 적은 <b>지구형 행성</b>(수성·금성·지구·화성)과, 크고 주로 기체로 되어 단단한 표면이 없으며 고리와 위성이 많은 <b>목성형 행성</b>(목성·토성·천왕성·해왕성)으로 나눌 수 있어요.',
+  startLabel: '발사!', options: []
+});
+const {S, sfx, toast} = app;
+const CAP = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => CAP[f] = Person.img(Person.svg({outfit: 'space', color: '#f4f4f8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'bun', hat: 'space', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: f === 'focus' ? 'tablet' : 'none', size: 130})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', plan = [], si = 0, cur = null, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, pred = 0, okCls = 0, nCls = 0, okAct = 0, nAct = 0, key = {l: 0, r: 0, t: 0}, act = null, fly = 0, choiceUI = null, stars = [];
+for (let i = 0; i < 160; i++) stars.push({x: Math.random(), y: Math.random(), s: Math.random()});
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function next(){ si++; if (si >= plan.length) return finish(); cur = STOPS[plan[si]]; app.setLevel(si, plan.length); phase = 'fly'; fly = 0; bar.hidden = true; talk(`다음 목적지: ${cur.n}!`, 'focus', 2.2); }
+function arrive(){ const c = cur; if (c.act === 'land' || c.act === 'probe') { phase = 'classify'; choose(`${c.n}에 도착! 자료 카드를 보고 분류해요.`, ['지구형 행성', '목성형 행성', '왜소행성'], i => { nCls++; const pick = ['ter', 'jov', 'dwarf'][i], ok = pick === c.cls; if (ok) { okCls++; score += 60; app.addScore(60); sfx.ok(); talk(`맞아요, ${CLS[c.cls]}! ${c.cls === 'ter' ? '단단한 표면이 있으니 착륙선 발사!' : '단단한 표면이 없으니 대기 탐사구 투하!'}`, 'wow', 3.5); }
+      else { sfx.bad(); talk(pick === 'ter' ? `착륙선이 ${c.n}의 짙은 기체 속으로 끝없이 가라앉아요 — 단단한 표면이 없어요! ${CLS[c.cls]}이에요(반지름 ${c.d.r}, 질량 ${c.d.m}, 고리 ${c.d.ring}).` : pick === 'jov' ? `대기 탐사구가 단단한 땅에 '쿵!' — ${c.n}은 작고 표면이 단단한 ${CLS[c.cls]}이에요.` : `왜소행성은 행성보다 작은 천체예요. ${c.n}은 ${CLS[c.cls]}!`, 'worry', 5); }
+      setTimeout(() => startAct(c.act), auto ? 50 : (ok ? 1800 : 4200)); }); }
+  else if (c.act === 'tail') { phase = 'classify'; choose('☄ 혜성 발견! 태양에 가까워진 혜성의 꼬리는 어느 쪽으로 뻗을까?', ['태양 쪽으로', '태양 반대쪽으로', '혜성이 가는 뒤쪽으로만'], i => { nCls++; if (i === 1) { okCls++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${i === 1 ? '정답!' : '땡!'} 혜성은 얼음과 먼지로 되어 있어요. 태양에 가까워지면 꼬리가 생기고, 꼬리는 태양 반대쪽으로 뻗어요.`, i === 1 ? 'wow' : 'worry', 5); setTimeout(next, auto ? 50 : 4000); }); }
+  else if (c.act === 'pluto') { phase = 'classify'; choose('🌑 명왕성 도착! 둥글지만 매우 작고, 궤도 주변에 비슷한 천체가 많아요. 무엇으로 분류할까?', ['지구형 행성', '목성형 행성', '왜소행성'], i => { nCls++; if (i === 2) { okCls++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${i === 2 ? '정답!' : '땡!'} 명왕성은 2006년부터 왜소행성 — 행성보다 작고 둥글지만 행성이 아닌 천체예요. 새 자료가 나오면 분류도 바뀔 수 있어요.`, i === 2 ? 'wow' : 'worry', 5.5); setTimeout(next, auto ? 50 : 4200); }); }
+  else if (c.act === 'dodge') { talk('☄ 소행성대 — 주로 화성과 목성 사이에 작은 암석 천체가 많아요. ◀ ▶로 피해요!', 'focus', 4); startAct('dodge'); } }
+function choose(q, opts, cb){ talk(q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; cb(+b.dataset.i); }); }
+function startAct(k){ nAct++; phase = 'act'; key = {l: 0, r: 0, t: 0}; bar.hidden = false; setBar(k);
+  if (k === 'land') { act = {k, y: 100, v: 0, fuel: 100, thick: !!cur.thick}; talk('🔥 엔진을 누르고 있으면 느려져요. 착륙판에 4 m/s보다 느리게!', 'focus', 4); }
+  if (k === 'probe') { act = {k, x: 0, depth: 0, got: 0, need: 6, items: [], t: 0}; for (let i = 0; i < 14; i++) act.items.push({x: (Math.random() - .5) * 1.6, d: 8 + i * 9, kind: i % 3 === 2 ? 'storm' : (i % 2 ? 'He' : 'H₂'), got: false}); talk('◀ ▶로 수소(H₂)·헬륨(He) 측정 구름을 모아요. 소용돌이 폭풍은 피해요!', 'focus', 4); }
+  if (k === 'dodge') { act = {k, x: 0, t: 0, hits: 0, rocks: []}; for (let i = 0; i < 40; i++) act.rocks.push({x: (Math.random() - .5) * 1.8, y: -1 - i * .45, r: .05 + Math.random() * .06, rot: Math.random() * 6}); } }
+function endAct(ok, msg){ phase = 'actdone'; bar.hidden = true; if (ok) { okAct++; score += 100; app.addScore(100); sfx.win(); app.confetti && app.confetti(30); } else sfx.bad(); talk(msg, ok ? 'wow' : 'worry', 4.5); setTimeout(next, auto ? 100 : 3800); }
+function finish(){ phase = 'over'; bar.hidden = true; const st = okCls === nCls && okAct >= nAct - 1 ? 3 : okCls >= nCls - 2 ? 2 : 1;
+  app.finish({stars: st, title: '원정 완료! 🚀', summary: `분류 ${okCls}/${nCls} · 탐사 성공 ${okAct}/${nAct} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 지구형 행성은 작고 단단한 표면이 있으며 고리가 없고 위성이 적어요. 목성형 행성은 크고 주로 기체로 되어 단단한 표면이 없으며 고리와 위성이 많아요. 명왕성은 왜소행성, 소행성은 주로 화성과 목성 사이에 있어요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+const bar = app.el('div', {class: 'bar', hidden: ''}); app.stage.appendChild(bar);
+function setBar(k){ bar.innerHTML = k === 'land' ? '<button type="button" class="big" data-a="t">🔥 엔진 (누르고 있기)</button>' : '<button type="button" data-a="l" aria-label="왼쪽">◀</button><button type="button" data-a="r" aria-label="오른쪽">▶</button>';
+  bar.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.stopPropagation(); key[b.dataset.a] = 1; b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { key[b.dataset.a] = 0; b.classList.remove('on'); })); }); }
+const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 't', ArrowUp: 't'}; addEventListener('keydown', e => { if (phase !== 'act' || !KM[e.code]) return; e.preventDefault(); key[KM[e.code]] = 1; }); addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = 0; });
+app.onStart = o => { plan = o.mode === 'quick' ? [0, 1, 4, 5] : [0, 1, 2, 3, 4, 5, 6]; si = -1; score = 0; pred = 0; okCls = nCls = okAct = nAct = 0; cur = null; act = null; bar.hidden = true; if (choiceUI) { choiceUI.remove(); choiceUI = null; }
+  app.panel('지구형 행성', '<p>수성·금성·지구·화성 — 작다 · 암석과 금속 · 단단한 표면 · 고리 없음 · 위성 없거나 적음</p>'); app.panel('목성형 행성', '<p>목성·토성·천왕성·해왕성 — 크다 · 수소·헬륨 기체 · 단단한 표면 없음 · 고리 있음 · 위성 많음</p>');
+  phase = 'ask'; choose('🔮 ' + ASK.q, ASK.o, i => { const ok = i === ASK.a; if (ok) { pred = 1; score += 30; app.addScore(30); sfx.ok(); } else sfx.bad(); talk(`${ok ? '예측 성공!' : '땡!'} ${ASK.ex}`, ok ? 'wow' : 'worry', 5); phase = 'wait'; setTimeout(next, auto ? 50 : 4800); }); };
+/* ---------- 놀이 ---------- */
+function actStep(dt){ const a = act;
+  if (a.k === 'land') { const g = 6, th = key.t && a.fuel > 0 ? 14 : 0, drag = a.thick ? .25 * a.v : 0; a.v += (g - th - drag) * dt; if (th) a.fuel = Math.max(0, a.fuel - 14 * dt); a.y -= a.v * dt; if (a.y <= 0) { a.y = 0; const ok = a.v <= 4; endAct(ok, ok ? `착륙 성공! ${a.v.toFixed(1)} m/s — ${cur.n}의 단단한 암석 표면에 내렸어요. ${cur.note}.` : `쿵! ${a.v.toFixed(1)} m/s로 너무 세게 닿았어요. 엔진을 더 일찍!`); } }
+  if (a.k === 'probe') { a.t += dt; a.depth += 7 * dt; a.x = Math.max(-.9, Math.min(.9, a.x + (key.r - key.l) * 1.1 * dt)); a.items.forEach(it => { if (!it.got && Math.abs(it.d - a.depth) < 1.6 && Math.abs(it.x - a.x) < .17) { it.got = true; if (it.kind === 'storm') { a.got = Math.max(0, a.got - 1); sfx.bad(); toast('폭풍! 측정값을 잃었어요'); } else { a.got++; sfx.pop(); } } });
+    if (a.depth > 130) endAct(a.got >= a.need, `탐사구가 점점 짙어지는 기체 속으로 내려가다 압력이 너무 커져 신호가 끊겼어요 — 단단한 땅은 없었어요. 수소·헬륨 측정 ${a.got}개${a.got >= a.need ? ' — 성공!' : `(목표 ${a.need})`}`); }
+  if (a.k === 'dodge') { a.t += dt; a.x = Math.max(-.9, Math.min(.9, a.x + (key.r - key.l) * 1.3 * dt)); a.rocks.forEach(r => { r.y += .55 * dt; r.rot += dt; if (!r.hit && Math.abs(r.y - .7) < r.r + .05 && Math.abs(r.x - a.x) < r.r + .06) { r.hit = true; a.hits++; sfx.bad(); } }); if (a.t > 26) endAct(a.hits <= 2, `소행성대 통과! 부딪힘 ${a.hits}번. 소행성은 주로 화성과 목성 사이에 있는 작은 암석 천체예요.`); } }
+function autoStep(dt){ if (choiceUI && (aw += dt) > .7) { aw = 0; const c = cur, i = phase === 'ask' ? ASK.a : !c ? 0 : c.act === 'tail' ? 1 : c.act === 'pluto' ? 2 : c.cls === 'ter' ? 0 : 1; choiceUI.querySelector(`[data-i="${i}"]`).click(); return; }
+  if (phase !== 'act') return; const a = act;
+  if (a.k === 'land') { const stop = a.v * a.v / (2 * 6); key.t = a.y < stop + 6 && a.v > 2.5 ? 1 : 0; }
+  if (a.k === 'probe') { const nx = a.items.filter(it => !it.got && it.kind !== 'storm' && it.d > a.depth - 1).sort((p, q) => p.d - q.d)[0], st = a.items.find(it => it.kind === 'storm' && it.d > a.depth && it.d < a.depth + 6 && Math.abs(it.x - a.x) < .25); let tx = nx ? nx.x : 0; if (st && (!nx || Math.abs(nx.x - st.x) > .2)) tx = a.x + (a.x > st.x ? .5 : -.5); key.l = tx < a.x - .03 ? 1 : 0; key.r = tx > a.x + .03 ? 1 : 0; }
+  if (a.k === 'dodge') { const th = a.rocks.filter(r => r.y > .2 && r.y < .72 && Math.abs(r.x - a.x) < r.r + .14); if (th.length) { const r = th[0]; const go = a.x > r.x ? 1 : -1; key.r = go > 0 && a.x < .85 ? 1 : 0; key.l = go < 0 && a.x > -.85 ? 1 : 0; if (a.x > .84) { key.l = 1; key.r = 0; } if (a.x < -.84) { key.r = 1; key.l = 0; } } else { key.l = a.x > .1 ? 1 : 0; key.r = a.x < -.1 ? 1 : 0; } } }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'fly') { fly += dt / 2.2; if (fly >= 1) { fly = 1; phase = 'arrived'; arrive(); } } if (phase === 'act') actStep(dt); };
+app.onDemo = on => { auto = on; aw = 0; key = {l: 0, r: 0, t: 0}; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function planet(g, c, x, y, R){ if (c.k === 'pluto') c = Object.assign({col: ['#e8d8c8', '#9a8070']}, c); if (!c.col) return; const gr = g.createRadialGradient(x - R * .35, y - R * .35, R * .1, x, y, R); gr.addColorStop(0, c.col[0]); gr.addColorStop(1, c.col[1]); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+  if (c.k === 'jupiter' || c.k === 'neptune') { g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); g.fillStyle = c.k === 'jupiter' ? 'rgba(160,90,50,.35)' : 'rgba(30,50,140,.3)'; for (let i = -4; i <= 4; i++) g.fillRect(x - R, y + i * R * .22, R * 2, R * .09); if (c.k === 'jupiter') { g.fillStyle = '#c8603a'; g.beginPath(); g.ellipse(x + R * .3, y + R * .35, R * .2, R * .11, 0, 0, 7); g.fill(); } g.restore(); }
+  if (c.k === 'mars') { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y - R * .88, R * .35, R * .1, 0, 0, 7); g.fill(); } if (c.k === 'venus') { g.fillStyle = 'rgba(255,240,200,.35)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x + Math.sin(tt + i) * R * .2, y - R * .5 + i * R * .3, R * .8, R * .1, 0, 0, 7); g.fill(); } }
+  g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); const sh = g.createLinearGradient(x - R, y - R, x + R, y + R); sh.addColorStop(.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = sh; g.fillRect(x - R, y - R, R * 2, R * 2); g.restore(); }
+function ship(g, x, y, s, flame){ g.save(); g.translate(x, y); g.fillStyle = '#e8ecf4'; g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(s * .45, -s * .3, s * .35, s * .5); g.lineTo(-s * .35, s * .5); g.quadraticCurveTo(-s * .45, -s * .3, 0, -s); g.fill(); g.strokeStyle = '#2a3048'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#4ab0f8'; g.beginPath(); g.arc(0, -s * .3, s * .16, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#e84a4a'; g.beginPath(); g.moveTo(-s * .35, s * .2); g.lineTo(-s * .6, s * .6); g.lineTo(-s * .3, s * .5); g.fill(); g.beginPath(); g.moveTo(s * .35, s * .2); g.lineTo(s * .6, s * .6); g.lineTo(s * .3, s * .5); g.fill();
+  if (flame) { g.fillStyle = '#ffb020'; g.beginPath(); g.moveTo(-s * .2, s * .5); g.lineTo(0, s * (.9 + Math.random() * .4)); g.lineTo(s * .2, s * .5); g.fill(); } g.restore(); }
+function sky(g, W, H, k){ g.fillStyle = '#05081a'; g.fillRect(0, 0, W, H); stars.forEach(s => { g.fillStyle = `rgba(255,255,255,${.3 + s.s * .7})`; g.fillRect(((s.x * W - tt * 20 * k * s.s) % W + W) % W, s.y * H, 1.5, 1.5); }); }
+function card(g, W, H){ const c = cur; if (!c || !c.d || phase !== 'classify') return; const nar = W < 720, cw = nar ? W - 20 : 300, cx = nar ? 10 : W - cw - 20, cy = nar ? 140 : 80; g.fillStyle = 'rgba(240,244,255,.97)'; rr(g, cx, cy, cw, 150, 14); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#0c1530'; g.font = '900 16px sans-serif'; g.textAlign = 'left'; g.fillText(`🪪 자료 카드 · ${c.n}`, cx + 12, cy + 24);
+  [['반지름 (지구 = 1)', c.d.r], ['질량 (지구 = 1)', c.d.m], ['위성 수', c.d.moon], ['고리', c.d.ring]].forEach(([a, b], i) => { g.font = '700 13px sans-serif'; g.fillStyle = '#4a5068'; g.fillText(a, cx + 12, cy + 52 + i * 24); g.font = '900 15px sans-serif'; g.fillStyle = '#0c1530'; g.fillText(String(b), cx + cw * .62, cy + 52 + i * 24); }); }
+function label2(g, t, x, y, c){ g.font = '700 11px sans-serif'; g.textAlign = 'right'; g.fillStyle = c; g.fillText(t, x, y); }
+app.draw = (g, W, H) => { const nar = W < 720;
+  if (phase === 'act' || phase === 'actdone') { const a = act;
+    if (a.k === 'land') { const c = cur; g.fillStyle = c.k === 'venus' ? '#c89a5a' : '#5a2a1a'; g.fillRect(0, 0, W, H); const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, c.k === 'venus' ? '#e8c890' : '#c8885a'); sk.addColorStop(1, c.k === 'venus' ? '#f8e0b0' : '#f0b890'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+      /* 착륙 장면(2026-11-15, 지시 30): 먼 언덕 두 겹 · 크레이터 · 그림자 있는 바위 · 착륙 표지. 금성 = 노란 구름이 두껍게 덮인 어두운 주황 하늘과 평평한 용암 암반, 화성 = 붉은 먼지 하늘과 붉은 돌밭 */
+      const V = c.k === 'venus', gy = H - 90, top = nar ? 160 : 110, Y = y => gy - (y / 100) * (gy - top);
+      if (V) for (let i = 0; i < 6; i++) { const y = 20 + i * 26, o = (tt * (8 + i * 3)) % W; g.fillStyle = `rgba(250,225,150,${.28 - i * .03})`; for (let k = -1; k < 3; k++) { g.beginPath(); g.ellipse(o + k * W * .5, y, W * .32, 14, 0, 0, 7); g.fill(); } }   /* 두꺼운 구름(황산 구름) 띠 */
+      [[.8, V ? 'rgba(176,136,74,.55)' : 'rgba(200,122,82,.55)', 40, 140], [.9, V ? 'rgba(154,112,56,.8)' : 'rgba(180,97,60,.8)', 22, 90]].forEach(([f, col, amp, per]) => { const yb = top + (gy - top) * f; g.fillStyle = col; g.beginPath(); g.moveTo(0, gy); for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, yb - amp * (.5 + .5 * Math.sin(x / per + f * 9)) * (.6 + .4 * Math.sin(x / (per * .37)))); g.lineTo(W, gy); g.closePath(); g.fill(); });
+      const gg = g.createLinearGradient(0, gy - 20, 0, H); gg.addColorStop(0, V ? '#8a6a3a' : '#a84a2a'); gg.addColorStop(1, V ? '#5a4022' : '#6a2a16'); g.fillStyle = gg; g.beginPath(); g.moveTo(0, gy); for (let x = 0; x <= W; x += 20) g.lineTo(x, gy - 10 - Math.abs(Math.sin(x / 60)) * 18 * (Math.abs(x - W / 2) > 70 ? 1 : 0)); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+      if (V) { g.strokeStyle = 'rgba(40,25,10,.35)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const x = (i * 157) % W, y = gy + 14 + (i % 4) * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 60, y + 3); g.lineTo(x + 90, y - 2); g.stroke(); } }   /* 금성: 갈라진 평평한 암반 */
+      for (let i = 0; i < 4; i++) { const x = (i * 263 + 120) % W, y = gy + 26 + (i % 2) * 20, r = 18 + (i % 3) * 8; if (Math.abs(x - W / 2) < 80) continue; g.fillStyle = 'rgba(40,20,10,.35)'; g.beginPath(); g.ellipse(x, y, r, r * .32, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,220,180,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - 2, r, r * .32, 0, Math.PI, 0); g.stroke(); }   /* 크레이터 */
+      for (let i = 0; i < 9; i++) { const x = (i * 211 + 40) % W, y = gy + 12 + (i % 3) * 18, r = 5 + i % 4 * 3; if (Math.abs(x - W / 2) < 60) continue; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + r * .5, y + r * .5, r, r * .4, 0, 0, 7); g.fill(); const rg = g.createRadialGradient(x - r * .3, y - r * .4, 1, x, y, r); rg.addColorStop(0, V ? '#b8955a' : '#c8704a'); rg.addColorStop(1, V ? '#5a4022' : '#5a2a18'); g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, r, r * .7, 0, 0, 7); g.fill(); }   /* 바위 */
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.ellipse(W / 2, gy - 8, 56, 10, 0, 0, 7); g.stroke(); g.setLineDash([6, 6]); g.beginPath(); g.ellipse(W / 2, gy - 8, 36, 6, 0, 0, 7); g.stroke(); g.setLineDash([]); [-62, 62].forEach(dx => { g.strokeStyle = '#ddd'; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 + dx, gy - 8); g.lineTo(W / 2 + dx, gy - 34); g.stroke(); g.fillStyle = '#ff6a3a'; g.beginPath(); g.moveTo(W / 2 + dx, gy - 34); g.lineTo(W / 2 + dx + 14, gy - 29); g.lineTo(W / 2 + dx, gy - 24); g.fill(); });   /* 착륙 표지 */
+      label2(g, V ? '금성 표면 — 두꺼운 구름 아래(모식)' : '화성 표면 — 붉은 흙과 돌(모식)', W - 12, gy + 70, '#fff');
+      ship(g, W / 2, Y(a.y) - 36, 34, key.t && a.fuel > 0); const px = nar ? 10 : 16, py = nar ? H - 150 : 70 + 70; g.fillStyle = 'rgba(10,15,40,.82)'; rr(g, px, nar ? 120 : py, 220, 70, 10); g.fill(); g.fillStyle = '#fff'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`높이 ${a.y.toFixed(0)} · 빠르기 ${a.v.toFixed(1)} m/s`, px + 10, (nar ? 120 : py) + 24); g.fillStyle = a.v > 4 ? '#ff8a7a' : '#9ff0a0'; g.fillText(a.v > 4 ? '너무 빨라요!' : '좋아요', px + 10, (nar ? 120 : py) + 46); g.fillStyle = '#ffd23f'; g.fillRect(px + 110, (nar ? 120 : py) + 36, a.fuel, 10); g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.fillText('연료', px + 110, (nar ? 120 : py) + 60); }
+    if (a.k === 'probe') { const c = cur, dk = Math.min(1, a.depth / 130); const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, Mascot2(c.col[0], dk * .5)); bg.addColorStop(1, Mascot2(c.col[1], dk * .7)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 12; i++) { const y = ((i * 90 - a.depth * 12) % (H + 90) + H + 90) % (H + 90) - 45; g.fillStyle = `rgba(255,255,255,${.08 + (i % 3) * .04})`; g.fillRect(0, y, W, 26); }
+      const X = x => W / 2 + x * Math.min(W * .45, 340), Y = d => H * .35 + (d - a.depth) * 12; a.items.forEach(it => { if (it.got) return; const y = Y(it.d); if (y < -40 || y > H + 40) return; if (it.kind === 'storm') { g.save(); g.translate(X(it.x), y); g.rotate(tt * 3); g.strokeStyle = '#7a2a1a'; g.lineWidth = 4; g.beginPath(); for (let k = 0; k < 30; k++) { const r = k * 1.2, an = k * .5; g.lineTo(Math.cos(an) * r, Math.sin(an) * r * .6); } g.stroke(); g.restore(); } else { g.fillStyle = it.kind === 'He' ? 'rgba(255,220,120,.9)' : 'rgba(180,230,255,.9)'; [0, 14, -14].forEach((d, k) => { g.beginPath(); g.arc(X(it.x) + d, y + (k ? 4 : 0), 14, 0, 7); g.fill(); }); g.fillStyle = '#2a2a48'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(it.kind, X(it.x), y + 5); } });
+      const px = X(a.x), py = H * .35; g.fillStyle = '#c8ccd8'; g.beginPath(); g.arc(px, py, 14, 0, 7); g.fill(); g.strokeStyle = '#2a3048'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ff6a4a'; g.beginPath(); g.arc(px, py - 26, 20, Math.PI, 0); g.fill(); g.strokeStyle = '#6a3a2a'; g.beginPath(); g.moveTo(px - 18, py - 26); g.lineTo(px - 8, py - 10); g.moveTo(px + 18, py - 26); g.lineTo(px + 8, py - 10); g.stroke();
+      g.fillStyle = 'rgba(10,15,40,.82)'; rr(g, 10, nar ? 120 : 140, nar ? W - 20 : 330, 54, 10); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`${c.n} 대기 깊이 ${Math.round(a.depth * 40)} km · 측정 ${a.got}/${a.need}`, 20, (nar ? 120 : 140) + 22); g.fillStyle = '#c8d8f0'; g.font = '700 11px sans-serif'; g.fillText(nar ? '아래로 갈수록 기체가 짙어져요(단단한 땅 없음)' : '아래로 갈수록 기체가 짙어져요 — 단단한 땅은 없어요', 20, (nar ? 120 : 140) + 42); }
+    if (a.k === 'dodge') { sky(g, W, H, 3); const X = x => W / 2 + x * Math.min(W * .45, 360), Y = y => y * H; a.rocks.forEach(r => { const y = Y(r.y); if (y < -40 || y > H + 40) return; g.save(); g.translate(X(r.x), y); g.rotate(r.rot); const R = r.r * Math.min(W, 700); g.fillStyle = '#7a6a5a'; g.beginPath(); for (let k = 0; k < 8; k++) { const an = k / 8 * 6.28, rr2 = R * (.75 + .25 * Math.sin(k * 2.3 + r.r * 50)); g.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(R * .2, R * .1, R * .25, 0, 7); g.fill(); g.restore(); }); ship(g, X(a.x), Y(.7), 22, true); g.fillStyle = 'rgba(10,15,40,.82)'; rr(g, 10, nar ? 120 : 140, 230, 40, 10); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`소행성대 통과까지 ${Math.max(0, Math.ceil(26 - a.t))}초 · 부딪힘 ${a.hits}`, 20, (nar ? 120 : 140) + 25); } }
+  else { sky(g, W, H, phase === 'fly' ? 6 : 1); /* 태양계 지도 띠 */ const order = STOPS.map((s, i) => i), my = nar ? H - 120 : H - 110; g.fillStyle = '#ffe27a'; Draw.glow(g, 40, my, 60, '255,200,80', .7); g.beginPath(); g.arc(30, my, 22, 0, 7); g.fill();
+    const ps = plan.map((p, i) => ({p, x: 80 + (i + 1) * (W - 120) / (plan.length + .5)})); g.strokeStyle = 'rgba(255,255,255,.25)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(50, my); g.lineTo(W - 20, my); g.stroke(); g.setLineDash([]); ps.forEach(({p, x}, i) => { const c = STOPS[p]; if (c.col || c.k === 'pluto') planet(g, c, x, my, c.k === 'jupiter' ? 16 : c.k === 'neptune' ? 12 : 8); else { g.fillStyle = '#aaa'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(c.k === 'comet' ? '☄' : '··•·', x, my + 5); } g.fillStyle = i === si ? '#ffd23f' : 'rgba(255,255,255,.7)'; g.font = `800 ${nar ? 9 : 11}px sans-serif`; g.textAlign = 'center'; g.fillText(c.n, x, my + 30); });
+    if (cur) { const i = si, x0 = i > 0 ? ps[i - 1].x : 50, x1 = ps[i].x, sxp = x0 + (x1 - x0) * fly; ship(g, sxp, my - 26, 12, phase === 'fly');
+      const R = Math.min(W, H) * (cur.k === 'jupiter' ? .3 : cur.k === 'neptune' ? .22 : .14) * Math.min(1, fly * 1.2), bx = nar ? W / 2 : W * .38, by = nar ? H * .42 : H * .45; if (cur.col || cur.k === 'pluto') planet(g, cur, bx, by, R);
+      if (cur.k === 'comet') { const cxp = bx, cyp = by; g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(cxp, cyp, 10, 0, 7); g.fill(); if (phase !== 'classify') { const gr = g.createLinearGradient(cxp, cyp, cxp + 260, cyp - 60); gr.addColorStop(0, 'rgba(200,230,255,.8)'); gr.addColorStop(1, 'rgba(200,230,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(cxp, cyp - 8); g.lineTo(cxp + 260, cyp - 90); g.lineTo(cxp + 260, cyp - 20); g.lineTo(cxp, cyp + 8); g.fill(); g.fillStyle = '#ffe27a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText('← 태양 쪽', cxp - 120, cyp + 40); } }
+      if (cur.k === 'belt') { for (let k = 0; k < 40; k++) { g.fillStyle = '#8a7a6a'; g.beginPath(); g.arc((k * 97 + tt * 30) % W, by + Math.sin(k) * 60, 2 + k % 4, 0, 7); g.fill(); } } }
+    card(g, W, H); }
+  if (say) { const fs = nar ? 12 : 13.5, bw = nar ? W - 16 : Math.min(W - 360, 640), bx = nar ? 8 : 16, by = nar ? 52 : 60; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 64).slice(0, 4), bh = Math.max(52, 12 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(240,244,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#0c1530'; g.lineWidth = 2; g.stroke(); const fi = CAP[face]; if (fi.complete) g.drawImage(fi, bx + 3, by + 2, 46, Math.min(58, bh - 4)); g.fillStyle = '#0c1530'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 54, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+function Mascot2(c, t){ const h = c.replace('#', ''), v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return '#' + v.map(x => Math.round(x * (1 - t)).toString(16).padStart(2, '0')).join(''); }
+app.attract = (g, W, H, tm) => { tt = tm; sky(g, W, H, 1); const x = W * (W > 900 ? .72 : .5); planet(g, STOPS[4], x, H * .45, Math.min(W, H) * .2); planet(g, STOPS[1], x - Math.min(W, H) * .32, H * .7, 18); ship(g, x + Math.cos(tm) * 160, H * .45 + Math.sin(tm) * 60, 16, true); };
+app.demo = [
+  {say: '천체에 도착하면 <b>자료 카드</b>를 보고 분류해요. 지구형이면 <b>착륙선</b>, 목성형이면 <b>대기 탐사구</b>!', wait: 6000},
+  {say: '착륙선은 <b>🔥 엔진</b>을 누르고 있으면 느려져요. 착륙판에 살살 내려요!', wait: 6000}];
+</script>
+</body>
+</html>

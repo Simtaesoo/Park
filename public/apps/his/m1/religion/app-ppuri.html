@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 같은 뿌리 짝 치기</title>
+<meta name="description" content="장안 국자감의 밤, 여러 나라 유학생이 탁자에 놓이는 카드에서 '같은 뿌리'(같은 한자 낱말 · 율령 · 유학 · 불교 · 도성 · 한자 응용)를 먼저 찾아 짝을 치는 실시간 겨루기. 나라마다 따로 지킨 고유 문화와 근거 없는 소문 카드도 가려낸다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.pp-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.pp-ui > *{pointer-events:auto}
+.pp-say{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:min(560px,calc(100% - 150px));pointer-events:none!important;background:#f2e6c4;color:#141a36;border:2px solid #141a36;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.4);opacity:0;transition:opacity .25s;text-align:center}
+.pp-say.on{opacity:1}.pp-say.bad{background:#ffd8cc}.pp-say.good{background:#dcefd0}
+.pp-hint{position:absolute;right:10px;bottom:10px;min-width:92px;min-height:52px;border-radius:10px;border:2px solid #e2c060;background:linear-gradient(#1e2650,#141a36);color:#f2e6c4;font:700 14px var(--f-body);box-shadow:0 3px 0 #8a6a1a;padding:4px 10px}
+.pp-hint b{display:block;font:700 18px var(--f-display);color:#e2c060}
+.pp-hint:disabled{opacity:.45}
+.pp-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,8,20,.66);z-index:6;padding:14px}
+.pp-ev[hidden]{display:none}
+.pp-ev .c{max-width:580px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#141a36;border:3px solid #141a36;border-radius:8px;padding:16px 18px;background:linear-gradient(#f6ecd0,#e6d6a8);box-shadow:0 0 0 4px #e2c060,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.pp-ev .art svg{width:110px;height:auto}
+.pp-ev h3{margin:0 0 6px;font:700 21px var(--f-display);color:#8a2a1a;letter-spacing:1px}
+.pp-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.pp-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:6px;background:#1e2650;color:#e2c060;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #8a6a1a}
+@media (max-width:640px){.pp-ev .c{grid-template-columns:1fr}.pp-ev .art{display:none}.pp-say{max-width:calc(100% - 120px);font-size:13px;left:10px;transform:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+.side .note-list li{font-size:13.5px;line-height:1.5;margin:3px 0}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 같은 뿌리 짝 치기 (역사① 3단원 2차시 · 동아시아 문화: 한자 · 율령 · 불교 · 유교) — 실시간 짝 찾기 겨루기 =====================
+   착안(원리만): 카드가 쌓이는 탁자에서 같은 그림을 먼저 찾아 치는 반응 놀이(스피드 짝 찾기)의 '먼저 본 사람이 임자'인 긴장감 + 넘치면 지는 압박.
+   계획표의 '한자 비석 탁본(문지르기)'은 바로 앞 2-6 간다라 조각가(문질러 깎기)와 조작이 겹쳐 '짝 치기(두 장 누르기)'로 바꿨다(지시 12).
+   역사 지식이 곧 규칙(지시 14):
+   · 1막 같은 글자, 다른 소리 — 國家 · 文化 · 大學 · 歷史 · 學生 · 世界를 한국어 · 일본어 · 베트남어 · 중국어로 읽은 카드. 소리는 달라도 뿌리(한자)가 같다.
+   · 2막 함께 나눈 것 — 동아시아 문화권의 공통 요소: 율령(당 · 신라 520 · 일본 701 다이호 율령 · 발해 3성 6부), 유학 교육(국자감 · 고구려 태학 372 · 신라 국학 682 · 일본 대학료 · 발해 주자감 · 하노이 문묘 1070),
+     불교(대안탑 652 · 불국사 · 석굴암 · 도다이지 대불 752 · 발해 이불병좌상), 도성(장안 · 헤이조쿄 710 · 발해 상경성 · 신라 경주), 한자를 제 말에 맞추기(이두 · 향찰 · 가나 9세기 무렵 · 쯔놈).
+   · 3막 같고도 다른 — 따로 지킨 것(신라 골품제 · 일본 신도 · 발해 온돌)은 짝이 없다 → 한 번 눌러 '지킨 것'으로. 근거 없는 소문 카드(담징이 호류지 금당 벽화를 그렸다? · 도다이지 대불전은 처음 그대로?)는 누르면 벌.
+   모형의 한계: 1막의 소리는 오늘날의 읽기이고, 그때 사람들의 말소리는 지금과 달랐다. 베트남에서 學校를 'học hiệu'로 읽었지만 지금은 주로 다른 낱말을 쓰는 것처럼, 같은 한자 낱말을 나라마다 다르게 쓰기도 한다.
+     하노이 문묘(1070)는 당보다 뒤의 일이다. '동아시아 문화권'이라는 말은 공통점을 잘 보여 주지만, 나라마다 받아들인 때 · 방식이 달랐다는 점을 가릴 수 있다. */
+const D = Draw;
+const ME = {hat: 'none', hairStyle: 'bun', coat: 'po', robe: '#e8dcc0', trim: '#3f7a4a', sash: '#3f7a4a', face: 'smile'};
+const DOCTOR = {hat: 'futou', coat: 'yuanling', robe: '#5a3a2a', trim: '#e8dcc0', sash: '#2a2420', beard: 'long', hair: '#d8d0c0', face: 'smile', prop: 'scroll'};
+const RIVALS = [{n: '일본 유학생', look: {hat: 'futou', coat: 'yuanling', robe: '#6a4a9a', trim: '#e8dcc0', sash: '#2a2420', face: 'focus'}, react: 4.2, acc: .88},
+  {n: '발해 유학생', look: {hat: 'jeolpung', hatColor: '#2a3a6a', coat: 'caftan', robe: '#2a5a8a', trim: '#e8c070', sash: '#3a2a1e', face: 'focus'}, react: 3.8, acc: .88},
+  {n: '당 국자감 학생', look: {hat: 'futou', coat: 'yuanling', robe: '#a8322a', trim: '#f0e2c0', sash: '#2a2420', face: 'wink'}, react: 3.4, acc: .9}];
+const LANG = {ko: {n: '한국어', col: '#3f7a4a'}, ja: {n: '일본어', col: '#6a4a9a'}, vi: {n: '베트남어', col: '#c0782a'}, zh: {n: '중국어', col: '#a8322a'}};
+const NAT = {tang: {n: '당', seal: '唐', col: '#a8322a'}, silla: {n: '신라', seal: '羅', col: '#3f7a4a'}, gogu: {n: '고구려', seal: '麗', col: '#7a4a2a'}, japan: {n: '일본', seal: '日', col: '#6a4a9a'}, balhae: {n: '발해', seal: '渤', col: '#2a5a8a'}, viet: {n: '베트남', seal: '越', col: '#c0782a'}};
+const WORDS = [{h: '國家', r: {ko: '국가', ja: 'こっか', vi: 'quốc gia', zh: 'guójiā'}, k: {ja: '콧카', vi: '꾸옥 자', zh: '궈자'}}, {h: '文化', r: {ko: '문화', ja: 'ぶんか', vi: 'văn hóa', zh: 'wénhuà'}, k: {ja: '분카', vi: '반 화', zh: '원화'}},
+  {h: '大學', r: {ko: '대학', ja: 'だいがく', vi: 'đại học', zh: 'dàxué'}, k: {ja: '다이가쿠', vi: '다이 혹', zh: '다쉐'}}, {h: '歷史', r: {ko: '역사', ja: 'れきし', vi: 'lịch sử', zh: 'lìshǐ'}, k: {ja: '레키시', vi: '릭 스', zh: '리스'}},
+  {h: '學生', r: {ko: '학생', ja: 'がくせい', vi: 'học sinh', zh: 'xuéshēng'}, k: {ja: '가쿠세이', vi: '혹 신', zh: '쉐성'}}, {h: '世界', r: {ko: '세계', ja: 'せかい', vi: 'thế giới', zh: 'shìjiè'}, k: {ja: '세카이', vi: '테 저이', zh: '스제'}}];
+const sub = (w, l) => l === 'ko' ? '우리말 소리' : `[${w.k[l]}]쯤으로 읽어요`;
+const ROOT = {law: {h: '律令', n: '율령'}, ru: {h: '儒', n: '유학 교육'}, bul: {h: '佛', n: '불교'}, du: {h: '都', n: '도성 설계'}, han: {h: '字', n: '한자를 제 말에'}};
+const POOL = {
+  law: [['tang', '율령', '3성 6부 · 균전제'], ['silla', '율령 반포', '520 법흥왕'], ['japan', '다이호 율령', '701'], ['balhae', '3성 6부', '당 제도를 본떠 고침']],
+  ru: [['tang', '국자감', '유학을 가르치는 학교'], ['gogu', '태학', '372'], ['silla', '국학', '682'], ['japan', '대학료', '관리를 기르는 학교'], ['balhae', '주자감', '귀족 자제 교육'], ['viet', '문묘 · 국자감', '하노이 1070 · 1076']],
+  bul: [['tang', '대안탑', '652 현장의 경전'], ['silla', '불국사 · 석굴암', '8세기'], ['japan', '도다이지 대불', '752 개안식'], ['balhae', '이불병좌상', '상경성 절터']],
+  du: [['tang', '장안', '바둑판 길 · 주작대로'], ['japan', '헤이조쿄', '710 · 주작문'], ['balhae', '상경성', '바둑판 길 · 주작대로'], ['silla', '경주(금성)', '장안의 영향']],
+  han: [['tang', '한자 · 서예', '왕희지 「난정서」'], ['silla', '이두 · 향찰', '뜻 · 소리를 빌려 우리말'], ['japan', '가나', '한자를 줄여 만듦'], ['viet', '쯔놈', '제 말을 적는 글자']]};
+const OWN = [['silla', '골품제', '당 제도 속에서도 지킴', '신라는 당의 제도를 받아들이면서도 <b>골품제</b>를 지켰어요'], ['japan', '신도', '고유 신앙 — 불교와 함께', '일본은 고유 신앙 <b>신도</b>와 불교를 함께 믿었어요'], ['balhae', '온돌', '고구려를 이은 생활', '발해는 <b>고구려</b>의 온돌 · 굴식 돌방무덤을 이었어요']];
+const RUMOR = [['gogu', '담징이 금당 벽화를?', '널리 알려진 이야기', '『일본서기』에는 담징이 610년 종이 · 먹 만드는 법을 전했다고만 있어요 — <b>금당 벽화를 그렸다는 기록은 없어요</b>'],
+  ['japan', '대불전은 처음 그대로?', '나라 도다이지', '지금의 대불전은 불탄 뒤 <b>1709년 무렵 다시 지은 것</b>으로, 처음보다 작아요']];
+const ACTS = [{n: '1막 · 같은 글자, 다른 소리', gap: 2.6, words: 5}, {n: '2막 · 함께 나눈 것', gap: 2.4, roots: 5}, {n: '3막 · 같고도 다른', gap: 2.2, roots: 5, own: 3, rumor: 2}];
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-ppuri', theme: 'gamji', immersive: true, dark: true, back: '../index.html#u3',
+  title: '같은 뿌리 짝 치기', unit: '역사① 3단원 2차시 · 동아시아 문화: 한자 · 율령 · 불교 · 유교',
+  lead: '장안 국자감의 밤 — 여러 나라 유학생이 탁자 위 카드에서 <b>같은 뿌리</b>를 먼저 찾아 짝을 칩니다. 두 장을 차례로 누르세요. 상대보다 먼저, 탁자가 넘치기 전에!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['나는 장안 국자감에 온 신라 유학생.', '말은 달라도 같은 한자, 같은 제도, 같은 불교 · 유학을 나눠 쓰지.', '같은 뿌리를 먼저 찾는 사람이 이긴다 — 그런데 소문은 조심!'],
+    symbols: ['漢字', '律令', '儒', '佛', '都', '國家', '文化', '향찰']},
+  modes: [{key: 'duel', name: '국자감 겨루기', desc: '세 막 · 세 상대(일본 · 발해 · 당)', icon: '🏮'}, {key: 'solo', name: '끝없는 견당선', desc: '혼자 · 갈수록 빨리 · 등잔이 다 꺼지면 끝', icon: '⛵'}],
+  howto: ['탁자에 카드가 하나씩 놓여요. <b>같은 뿌리</b>인 두 장을 차례로 누르면 짝! (1막: 같은 한자 낱말의 여러 나라 소리 · 2막: 율령 · 유학 · 불교 · 도성 · 한자 응용)', '뿌리가 다른 두 장을 누르면 붓을 놓쳐 잠깐 쉬고 1점을 잃어요.', '3막: <b>따로 지킨 것</b>(골품제 · 신도 · 온돌)은 짝이 없어요 — 한 번 눌러 챙겨요. <b>소문</b> 카드는 누르지 말고 근거를 따져요.', '탁자(8자리)가 가득한데 카드가 또 오면 <b>등잔</b>이 하나 꺼져요. 막마다 상대보다 짝을 더 많이!'],
+  recap: '<b>동아시아 문화권</b>: 당과 이웃 나라들은 <b>한자</b>를 함께 썼고, 당의 <b>율령</b>(신라 520 · 일본 701 다이호 율령 · 발해 3성 6부), <b>유학</b> 교육(고구려 태학 · 신라 국학 · 일본 대학료 · 발해 주자감, 뒤에 하노이 문묘), <b>불교</b>(대안탑 · 불국사 · 석굴암 · 도다이지 대불)를 나눴다. 일본 헤이조쿄 · 발해 상경성은 장안처럼 바둑판 모양으로 도성을 설계했다.<br><b>받아들여 바꾸기</b>: 신라는 한자의 뜻과 소리를 빌려 우리말을 적었고(이두 · 향찰), 일본은 한자를 줄여 가나를, 베트남은 쯔놈을 만들었다. 같은 한자 낱말도 나라마다 소리가 다르다.<br><b>따로 지킨 것</b>: 신라는 당 제도를 받아들이면서도 골품제를 지켰고, 일본은 신도와 불교를 함께 믿었다.<br><b>사료 비판</b>: 담징이 호류지 금당 벽화를 그렸다는 이야기는 『일본서기』에 없다 — 널리 알려진 이야기도 근거를 따진다.',
+  startLabel: '국자감 탁자에 앉다'
+});
+/* ---------- 상태 ---------- */
+let G = null, cid = 0;
+const ui = app.el('div', {class: 'pp-ui'}); app.stage.appendChild(ui);
+const say = app.el('div', {class: 'pp-say'}); ui.appendChild(say);
+const hintB = app.el('button', {class: 'pp-hint', type: 'button'}); ui.appendChild(hintB);
+const ev = app.el('div', {class: 'pp-ev', hidden: ''}); ui.appendChild(ev);
+[ev, hintB].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+let sayT = 0;
+function tell(m, k){ say.innerHTML = m; say.className = 'pp-say on ' + (k || ''); sayT = 3.4; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 140}, o))); pimgC.set(key, im); } return im; }
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function deckFor(i){ const A = ACTS[i], out = [];
+  if (A.words) shuffle(WORDS.slice()).slice(0, A.words).forEach(w => Object.keys(LANG).forEach(l => out.push({kind: 'pair', root: w.h, lang: l, t: w.r[l], s: sub(w, l), col: LANG[l].col})));
+  else { shuffle(Object.keys(POOL)).slice(0, A.roots).forEach(r => shuffle(POOL[r].slice()).slice(0, 4).forEach(([n, t, s]) => out.push({kind: 'pair', root: r, nat: n, t, s, col: NAT[n].col})));
+    shuffle(OWN.slice()).slice(0, A.own || 0).forEach(([n, t, s, x]) => out.push({kind: 'own', nat: n, t, s, x, col: NAT[n].col}));
+    shuffle(RUMOR.slice()).slice(0, A.rumor || 0).forEach(([n, t, s, x]) => out.push({kind: 'rumor', nat: n, t, s, x, col: NAT[n].col})); }
+  shuffle(out); /* 처음 몇 장 안에 짝이 하나는 생기게 */ if (out.length > 4) { const a = out.findIndex(c => c.kind === 'pair'), b = out.findIndex((c, j) => j !== a && c.kind === 'pair' && c.root === out[a].root); if (b > 3) [out[1], out[b]] = [out[b], out[1]]; }
+  return out.map(c => Object.assign(c, {id: ++cid})); }
+function soloCard(){ const r = Math.random(); if (r < .12) { const [n, t, s, x] = OWN[Math.floor(Math.random() * OWN.length)]; return {kind: 'own', nat: n, t, s, x, col: NAT[n].col, id: ++cid}; }
+  if (r < .2) { const [n, t, s, x] = RUMOR[Math.floor(Math.random() * RUMOR.length)]; return {kind: 'rumor', nat: n, t, s, x, col: NAT[n].col, id: ++cid}; }
+  const ks = Object.keys(POOL), rt = ks[Math.floor(Math.random() * ks.length)], [n, t, s] = POOL[rt][Math.floor(Math.random() * POOL[rt].length)]; return {kind: 'pair', root: rt, nat: n, t, s, col: NAT[n].col, id: ++cid}; }
+function newGame(mode){ G = {mode, act: 0, wins: 0, log: [], book: [], over: false, pause: true, hints: 1}; if (mode === 'solo') startSolo(); else startAct(0); }
+function resetTable(){ Object.assign(G, {table: new Array(8).fill(null), fly: [], fx: [], sel: null, freeze: 0, rFreeze: 0, me: 0, riv: 0, lamps: 3, next: 1.2, aiW: 0, aiT: 0, combo: [], t: 0, hiT: 0, hiP: null, endT: 0}); }
+function startAct(i){ G.act = i; G.A = ACTS[i]; G.R = RIVALS[i]; resetTable(); G.deck = deckFor(i); buildSide(); renderHint();
+  const intro = [`<p>국자감 박사가 탁자에 카드를 놓는다. 같은 한자 낱말을 <b>여러 나라 말로 읽은 소리</b>예요 — 소리는 달라도 뿌리는 같은 한자!</p><p>상대: <b>${G.R.n}</b>. 같은 낱말 두 장을 먼저 찾아 눌러요.</p>`,
+    `<p>이번엔 <b>제도 · 학문 · 종교 · 도시</b>. 나라는 달라도 같은 뿌리를 나눴다 — 율령, 유학 교육, 불교, 도성 설계, 한자를 제 말에 맞추기.</p><p>상대: <b>${G.R.n}</b>. 예: 신라 국학 + 당 국자감 = 유학 교육.</p>`,
+    `<p>받아들인 것만 있는 게 아니다. <b>따로 지킨 것</b>(짝이 없음)은 한 번 눌러 챙기고, <b>근거 없는 소문</b>은 누르지 말아요 — 저절로 사라지면 근거를 따진 거예요.</p><p>상대: <b>${G.R.n}</b>. 가장 빠른 손!</p>`][i];
+  card(G.A.n, intro, DOCTOR); }
+function startSolo(){ G.A = {n: '끝없는 견당선', gap: 2.6}; G.R = null; resetTable(); G.deck = null; buildSide(); renderHint(); card('끝없는 견당선', '<p>배가 들어올 때마다 카드가 놓인다 — 점점 빨리. 짝을 치고, 지킨 것은 챙기고, 소문은 거르세요.</p><p>등잔 셋이 다 꺼지면 끝.</p>', DOCTOR); }
+function card(t, html, look, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}</div><button type="button" class="ok" id="ppOk">계속</button></div>`;
+  const ok = ev.querySelector('#ppOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+/* ---------- 짝 ---------- */
+const onTable = () => G.table.filter(Boolean);
+function pairs(){ const cs = onTable().filter(c => c.kind === 'pair'), out = []; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) if (cs[i].root === cs[j].root) out.push([cs[i], cs[j]]); return out; }
+const rootName = c => c.lang ? c.root : `${ROOT[c.root].h} ${ROOT[c.root].n}`;
+function take(cs, who){ cs.forEach(c => { G.table[c.slot] = null; G.fly.push({c, who, t: 0}); }); if (G.sel && cs.includes(G.sel)) G.sel = null; }
+function tapCard(c){ if (!G || G.pause || G.over || !c) return; if (G.freeze > 0) { tell('붓을 놓쳤어요 — 잠깐만!', 'bad'); return; }
+  if (c.kind === 'own') { take([c], 'me'); G.me += 1; app.sfx.pop(); tell(`따로 지킨 것 — ${c.x}`, 'good'); G.book.push(`지킨 것: ${NAT[c.nat].n} ${c.t}`); fxAt(c, '+1 지킨 것', '#cfe8c0'); G.sel = null; return; }
+  if (c.kind === 'rumor') { take([c], 'out'); G.freeze = 1.6; G.me = Math.max(0, G.me - 1); app.sfx.bad(); tell(`소문이에요! ${c.x}`, 'bad'); G.book.push(`소문 걸림: ${c.t}`); return; }
+  if (!G.sel) { G.sel = c; app.sfx.click(); return; } if (G.sel === c) { G.sel = null; return; }
+  const a = G.sel; G.sel = null;
+  if (a.root === c.root) { take([a, c], 'me'); G.me += 2; app.sfx.ok(); const tag = rootName(c); fxAt(c, a.lang ? `${c.root}!` : `${ROOT[c.root].h} ${ROOT[c.root].n}`, '#ffe08a');
+    G.book.push(a.lang ? `${c.root}: ${a.t} = ${c.t}` : `${ROOT[c.root].n}: ${NAT[a.nat].n} ${a.t} · ${NAT[c.nat].n} ${c.t}`); renderBook();
+    G.combo = G.combo.filter(t => G.t - t < 7).concat([G.t]); if (G.combo.length >= 3) { G.combo = []; G.hints++; renderHint(); tell('세 번 연달아! 먹물 힌트 +1', 'good'); } }
+  else { G.freeze = 1.8; G.me = Math.max(0, G.me - 1); app.sfx.bad(); G.combo = []; tell(a.lang || c.lang ? `‘${a.t}’(${LANG[a.lang].n})와 ‘${c.t}’(${LANG[c.lang].n})는 다른 낱말이에요` : `${NAT[a.nat].n} ${a.t}은(는) ${ROOT[a.root].n}, ${NAT[c.nat].n} ${c.t}은(는) ${ROOT[c.root].n} — 뿌리가 달라요`, 'bad'); } }
+function fxAt(c, txt, col){ const p = slotXY(c.slot); G.fx.push({x: p[0] + p[2] / 2, y: p[1], txt, col, t: 0, life: 1.4}); }
+hintB.onclick = () => { if (!G || G.pause || G.hints <= 0) return; const ps = pairs(); if (!ps.length) { tell('지금은 짝이 없어요 — 다음 카드를 기다려요'); return; } G.hints--; G.hiP = ps[0]; G.hiT = 2.5; app.sfx.drip(); renderHint(); };
+function renderHint(){ hintB.innerHTML = `<b>먹물 ${G ? G.hints : 0}</b>짝 보기`; hintB.disabled = !G || G.hints <= 0; }
+/* ---------- 흐름 ---------- */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'pp-say';
+  G.fly.forEach(f => f.t += dt); G.fly = G.fly.filter(f => f.t < .7); G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); onTable().forEach(c => c.age = (c.age || 0) + dt * (G.pause ? 0 : 1));
+  if (G.pause) return; G.t += dt; G.freeze = Math.max(0, G.freeze - dt); G.rFreeze = Math.max(0, G.rFreeze - dt); if (G.hiT > 0 && (G.hiT -= dt) <= 0) G.hiP = null;
+  /* 카드 오기 */ const gap = G.mode === 'solo' ? Math.max(1, 2.6 - G.t / 50) : G.A.gap;
+  if ((G.next -= dt) <= 0) { const c = G.deck ? G.deck.shift() : soloCard(); if (c) { G.next = gap; const s = G.table.indexOf(null);
+      if (s < 0) { G.lamps--; app.sfx.bad(); tell('탁자가 가득 — 카드가 떨어져 <b>등잔 하나가 꺼졌어요</b>', 'bad'); G.fly.push({c: Object.assign(c, {slot: 0}), who: 'out', t: 0}); if (G.lamps <= 0) return endAct(); }
+      else { c.slot = s; c.age = 0; G.table[s] = c; app.sfx.tick(); } } }
+  /* 지킨 것 · 소문: 오래 두면 사라짐 */ onTable().forEach(c => { if ((c.kind === 'own' || c.kind === 'rumor') && c.age > 8) { take([c], 'out'); if (c.kind === 'rumor') { G.me += 1; tell(`근거를 따졌어요 +1 — ${c.x}`, 'good'); G.book.push(`근거를 따짐: ${c.t}`); renderBook(); } } });
+  /* 상대 */ if (G.R) { const ps = pairs().filter(p => !p.includes(G.sel)); const own = onTable().find(c => c.kind === 'own' && c.age > G.R.react * 1.2);
+    if ((ps.length || own) && G.rFreeze <= 0) { if (!G.aiT) G.aiT = G.R.react * (.75 + Math.random() * .5); G.aiW += dt;
+      if (G.aiW >= G.aiT) { G.aiW = 0; G.aiT = 0; if (own && (!ps.length || Math.random() < .4)) { take([own], 'riv'); G.riv += 1; }
+        else if (Math.random() < G.R.acc) { const p = ps[Math.floor(Math.random() * ps.length)]; take(p, 'riv'); G.riv += 2; app.sfx.whoosh(); G.fx.push({x: 0, y: 0, rv: 1, txt: '탁!', t: 0, life: .9}); }
+        else { G.rFreeze = 2; G.fx.push({x: 0, y: 0, rv: 1, txt: '앗, 틀렸다!', t: 0, life: 1.2}); } } }
+    else { G.aiW = 0; G.aiT = 0; } }
+  /* 막 끝 */ if (G.deck && !G.deck.length && !pairs().length && !onTable().some(c => c.kind !== 'pair')) { G.endT += dt; if (G.endT > 1.2) endAct(); } };
+function endAct(){ G.pause = true; const ps = onTable().filter(c => c.kind === 'pair').length;
+  if (G.mode === 'solo') { G.over = true; const n = G.me, stars = n >= 60 ? 3 : n >= 36 ? 2 : n >= 16 ? 1 : 0, prev = app.store.get('m1-ppuri:best-solo', 0); if (n > prev) app.store.set('m1-ppuri:best-solo', n);
+    return setTimeout(() => app.finish({stars, best: `견당선 ${n}점`, bestValue: n, title: stars >= 3 ? '국자감의 이름난 학생' : stars >= 2 ? '눈이 밝은 유학생' : '등잔이 꺼졌다', summary: `${Math.round(G.t)}초 동안 ${n}점(최고 ${Math.max(prev, n)}점).<br>한자 · 율령 · 유학 · 불교를 함께 나누면서도, 나라마다 받아들인 것을 제 말 · 제 풍습에 맞춰 바꾸거나 지켰어요.`}), 700); }
+  const win = G.me > G.riv && G.lamps > 0; if (win) G.wins++; G.log.push({n: G.A.n, me: G.me, riv: G.riv, win, lamps: G.lamps});
+  const msg = `<p>나 ${G.me} : ${G.riv} ${G.R.n}${G.lamps <= 0 ? ' — 등잔이 모두 꺼졌어요' : ''}</p>${win ? '<p>박사: “눈이 밝구나. 같은 뿌리를 알아보는 것이 배움의 시작이지.”</p>' : '<p>박사: “소리 · 모양은 달라도 뿌리를 보아라.”</p>'}${G.act < 2 ? `<p>먹물 힌트 +1을 받았어요.</p>` : ''}`;
+  if (win) { app.sfx.win(); app.confetti(50); } else app.sfx.bad();
+  card(win ? `${G.A.n} — 이겼다!` : `${G.A.n} — 졌다`, msg, win ? ME : G.R.look, () => { if (G.act < 2) { G.hints++; startAct(G.act + 1); } else finishGame(); }); }
+function finishGame(){ G.over = true; const stars = G.wins, prev = app.store.get('m1-ppuri:best-duel', 0), tot = G.log.reduce((a, l) => a + l.me, 0); if (tot > prev) app.store.set('m1-ppuri:best-duel', tot);
+  setTimeout(() => app.finish({stars, best: `${G.wins}승 · ${tot}점`, bestValue: G.wins * 1000 + tot, title: stars >= 3 ? '국자감 으뜸 유학생' : stars >= 2 ? '같은 뿌리를 보는 눈' : stars >= 1 ? '한 판은 이겼다' : '다음엔 뿌리를 보자',
+    summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.win ? '승' : '패'} ${l.me}:${l.riv}`).join(' · ')}<br>내가 친 짝: ${G.book.filter(b => !b.startsWith('소문')).slice(-6).join(' / ') || '없음'}<br>동아시아 사람들은 말이 달라도 한자로 글을 주고받으며(필담) 율령 · 유학 · 불교를 나눴고, 저마다 바꾸고 지킨 것도 있었어요.`}), 500); }
+/* ---------- 화면 글 ---------- */
+let bookBox = null;
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>같은 한자, 다른 소리</b>: 國家 = 국가 · こっか · quốc gia · guójiā.</li><li><b>율령</b>: 당 → 신라(520) · 일본 다이호 율령(701) · 발해 3성 6부.</li><li><b>유학 교육</b>: 국자감 · 태학(372) · 국학(682) · 대학료 · 주자감 · 하노이 문묘(1070).</li><li><b>불교</b>: 대안탑 · 불국사 · 석굴암 · 도다이지 대불(752) · 이불병좌상.</li><li><b>도성</b>: 장안 → 헤이조쿄(710) · 상경성 · 경주.</li><li><b>한자를 제 말에</b>: 이두 · 향찰 · 가나 · 쯔놈.</li><li><b>따로 지킨 것</b>: 골품제 · 신도 · 온돌 — 짝이 없다.</li><li><b>소문</b>: 근거(사료)가 없는 이야기는 거른다.</li></ul>');
+  bookBox = app.panel('내 공책 — 친 짝', '<ul class="note-list" style="padding-left:18px;margin:0"><li>아직 없어요</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">1막의 소리는 <b>오늘날</b> 읽는 소리예요(그때의 말소리는 달랐어요). 베트남은 學校를 옛날엔 ‘học hiệu’라 읽었지만 지금은 주로 다른 낱말을 써요 — 같은 한자 낱말을 나라마다 다르게 쓰기도 해요. 하노이 문묘(1070)는 당보다 뒤의 일이에요. 나라마다 받아들인 때와 방식이 달랐다는 점은 카드 한 장에 다 담지 못했어요.</p>'); }
+function renderBook(){ if (!bookBox) return; bookBox.innerHTML = `<ul class="note-list" style="padding-left:18px;margin:0">${G.book.slice(-12).reverse().map(b => `<li>${b}</li>`).join('') || '<li>아직 없어요</li>'}</ul>`; }
+/* ---------- 배치 · 그리기 ---------- */
+let LY = null;
+function layout(w, h){ const por = h > w * 1.05, top = por ? 112 : 150, bot = por ? 78 : 92, side = por ? 12 : Math.max(110, (w - 960) / 2), cols = por ? 2 : 4, rows = por ? 4 : 2, gp = por ? 10 : 14;
+  const tw = w - side * 2, th = h - top - bot, cw = (tw - gp * (cols + 1)) / cols, ch = Math.min((th - gp * (rows + 1)) / rows, cw * .7);
+  LY = {por, top, bot, side, cols, rows, gp, cw, ch, tw, th: ch * rows + gp * (rows + 1)}; LY.ty = top + (th - LY.th) / 2; }
+function slotXY(i){ const c = i % LY.cols, r = Math.floor(i / LY.cols); return [LY.side + LY.gp + c * (LY.cw + LY.gp), LY.ty + LY.gp + r * (LY.ch + LY.gp), LY.cw, LY.ch]; }
+function fitText(g, t, max, size, weight, font){ let s = size; do { g.font = `${weight} ${s}px ${font}`; if (g.measureText(t).width <= max) break; s -= 1; } while (s > 10); return s; }
+function drawCard(g, c, x, y, w, h, o){ o = o || {}; g.save(); if (o.a != null) g.globalAlpha = o.a;
+  g.fillStyle = 'rgba(0,0,0,.4)'; D.rr(g, x + 3, y + 5, w, h, 8); g.fill();
+  const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, c.kind === 'rumor' ? '#3a3040' : '#26347a'); gr.addColorStop(1, c.kind === 'rumor' ? '#221a28' : '#141c48'); g.fillStyle = gr; D.rr(g, x, y, w, h, 8); g.fill();
+  g.strokeStyle = o.sel ? '#fff4c0' : '#e2c060'; g.lineWidth = o.sel ? 4 : 2; g.stroke(); g.strokeStyle = 'rgba(226,192,96,.45)'; g.lineWidth = 1; D.rr(g, x + 5, y + 5, w - 10, h - 10, 5); g.stroke();
+  /* 쪽빛 종이 결 */ g.strokeStyle = 'rgba(255,255,255,.04)'; for (let k = y + 12; k < y + h - 6; k += 7) { g.beginPath(); g.moveTo(x + 8, k); g.lineTo(x + w - 8, k + 2); g.stroke(); }
+  /* 나라 · 말 표시: 붉은 인장 또는 띠 */ const sz = Math.min(26, h * .26); if (c.lang) { g.fillStyle = c.col; D.rr(g, x + 8, y + 8, Math.min(w * .42, 74), sz * .78, 4); g.fill(); D.text(g, LANG[c.lang].n, x + 8 + Math.min(w * .42, 74) / 2, y + 8 + sz * .4, {size: Math.max(11, sz * .48), weight: 700, color: '#f2e6c4'}); }
+  else { g.fillStyle = c.col; g.fillRect(x + 9, y + 9, sz, sz); g.strokeStyle = '#f2e6c4'; g.lineWidth = 1.2; g.strokeRect(x + 11, y + 11, sz - 4, sz - 4); D.text(g, NAT[c.nat].seal, x + 9 + sz / 2, y + 9 + sz / 2 + 1, {size: sz * .62, weight: 900, color: '#f2e6c4', display: false}); D.text(g, NAT[c.nat].n, x + 14 + sz, y + 9 + sz / 2, {size: Math.max(11, sz * .5), weight: 700, color: '#e8d8a8', align: 'left'}); }
+  if (c.kind === 'own') { D.text(g, '지킨 것', x + w - 10, y + 9 + sz / 2, {size: Math.max(10.5, sz * .42), weight: 700, color: '#9ad0a8', align: 'right'}); }
+  if (c.kind === 'rumor') { D.text(g, '소문?', x + w - 10, y + 9 + sz / 2, {size: Math.max(10.5, sz * .46), weight: 900, color: '#ffb59a', align: 'right'}); }
+  /* 글: 금빛 */ const ts = fitText(g, c.t, w - 18, Math.min(30, h * .3), 700, "'Gowun Batang','Noto Serif KR',serif"); D.text(g, c.t, x + w / 2, y + h * .56, {size: ts, weight: 700, color: c.kind === 'rumor' ? '#e8c8b0' : '#f0d070'}); g.font = '';
+  const ss = fitText(g, c.s, w - 16, Math.max(10.5, Math.min(14, h * .14)), 400, "'IBM Plex Sans KR',sans-serif"); D.text(g, c.s, x + w / 2, y + h - Math.max(12, h * .14), {size: ss, color: '#c8c0a8'});
+  if (o.root) { g.fillStyle = 'rgba(20,26,72,.82)'; D.rr(g, x, y, w, h, 8); g.fill(); D.text(g, c.lang ? c.root : ROOT[c.root].h, x + w / 2, y + h * .5, {size: h * .42, weight: 700, color: '#ffe08a', stroke: '#6a4a10', strokeW: 3}); }
+  if (c.kind !== 'pair' && c.age > 5 && !o.root) { const f = Math.min(1, (c.age - 5) / 3); g.fillStyle = `rgba(10,12,30,${f * .5})`; D.rr(g, x, y, w, h, 8); g.fill(); }
+  g.restore(); }
+const lampXY = i => LY.por ? [LY.side + 30 + i * 30, LY.top - 16] : [LY.side - 52, LY.ty + 40 + i * 62];
+function lamp(g, x, y, on, t){ g.fillStyle = '#6a4a20'; g.beginPath(); g.ellipse(x, y + 10, 14, 5, 0, 0, 7); g.fill(); g.fillStyle = '#a8782a'; g.beginPath(); g.moveTo(x - 12, y + 8); g.quadraticCurveTo(x, y + 20, x + 12, y + 8); g.closePath(); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 1.5; g.stroke();
+  if (on) { D.glow(g, x, y - 4, 36, '255,200,90', .45); const fl = Math.sin(t * 13 + x) * 1.5; g.fillStyle = '#ffd86a'; g.beginPath(); g.moveTo(x, y - 16 + fl); g.quadraticCurveTo(x + 7, y - 2, x, y + 5); g.quadraticCurveTo(x - 7, y - 2, x, y - 16 + fl); g.fill(); g.fillStyle = '#fff6d0'; g.beginPath(); g.ellipse(x, y, 2.2, 4, 0, 0, 7); g.fill(); }
+  else { g.strokeStyle = 'rgba(200,200,200,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 2); g.quadraticCurveTo(x + 6, y - 8, x, y - 16); g.stroke(); } }
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000;
+  /* 방: 옻칠 마루 · 서가 · 등불 */ const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1a1426'); bg.addColorStop(.4, '#24182a'); bg.addColorStop(1, '#100c14'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(90,50,30,.35)'; for (let x = 0; x < w; x += 60) g.fillRect(x, LY.top - 30, 3, h); g.fillStyle = '#2a1c20'; g.fillRect(0, 0, w, LY.por ? 86 : 118);
+  for (let k = 0; k < Math.ceil(w / 90); k++) { const x = k * 90 + 10; g.fillStyle = '#3a2620'; g.fillRect(x, 8, 76, LY.por ? 64 : 96); for (let j = 0; j < (LY.por ? 2 : 3); j++) for (let q = 0; q < 6; q++) { g.fillStyle = ['#c8b080', '#a89060', '#e0d0a0'][(k + j + q) % 3]; g.fillRect(x + 5 + q * 12, 14 + j * 30, 9, 22); g.fillStyle = '#7a2a1a'; g.fillRect(x + 5 + q * 12, 20 + j * 30, 9, 3); } }
+  D.glow(g, w * .5, 20, Math.max(w, 400) * .6, '226,170,90', .14);
+  /* 상대 */ if (G.R) { const im = pimg('r' + G.act, G.R.look), fh = LY.por ? 96 : 140, fw = fh * 200 / 262, rx = w / 2, ry = LY.por ? 6 : 6; g.drawImage(im, rx - fw / 2, ry, fw, fh);
+    const sz = LY.por ? 13 : 15; g.fillStyle = 'rgba(20,16,30,.88)'; D.rr(g, rx + fw / 2 + 6, ry + 18, LY.por ? 120 : 150, LY.por ? 44 : 52, 6); g.fill(); g.strokeStyle = '#e2c060'; g.lineWidth = 1.5; g.stroke();
+    D.text(g, G.R.n, rx + fw / 2 + 14, ry + 34, {size: sz, weight: 700, color: '#f2e6c4', align: 'left'}); D.text(g, `짝 ${G.riv}`, rx + fw / 2 + 14, ry + (LY.por ? 52 : 56), {size: sz + 3, weight: 900, color: '#ffb59a', align: 'left', display: true});
+    if (G.rFreeze > 0) D.text(g, '…', rx - fw / 2 - 12, ry + 40, {size: 26, weight: 900, color: '#ffb59a'}); }
+  else { D.text(g, `${Math.floor(G.t)}초 · 점수 ${G.me}`, w / 2, LY.por ? 50 : 60, {size: 22, weight: 900, color: '#e2c060', display: true}); }
+  /* 탁자 */ g.fillStyle = '#2a0e0a'; D.rr(g, LY.side - 8, LY.ty - 8, LY.tw + 16, LY.th + 16, 14); g.fill(); const tg = g.createLinearGradient(0, LY.ty, 0, LY.ty + LY.th); tg.addColorStop(0, '#5a1a12'); tg.addColorStop(1, '#3a100a'); g.fillStyle = tg; D.rr(g, LY.side, LY.ty, LY.tw, LY.th, 10); g.fill(); g.strokeStyle = '#c8a040'; g.lineWidth = 2; g.stroke();
+  for (let i = 0; i < 8; i++) { const [x, y, cw, ch] = slotXY(i); g.strokeStyle = 'rgba(226,192,96,.22)'; g.setLineDash([5, 5]); D.rr(g, x, y, cw, ch, 8); g.stroke(); g.setLineDash([]); }
+  for (let i = 0; i < 3; i++) { const [lx, ly] = lampXY(i); lamp(g, lx, ly, i < G.lamps, t); }
+  /* 카드 */ G.table.forEach((c, i) => { if (!c) return; let [x, y, cw, ch] = slotXY(i); const k = Math.min(1, (c.age || 0) / .25), sel = c === G.sel, hi = G.hiP && G.hiP.includes(c);
+    y -= (1 - k) * 60; if (sel) y -= 6; if (hi) D.glow(g, x + cw / 2, y + ch / 2, cw * .8, '255,230,140', .5 + .2 * Math.sin(t * 8)); drawCard(g, c, x, y, cw, ch, {sel: sel || hi, a: k}); });
+  G.fly.forEach(f => { const [x, y, cw, ch] = slotXY(f.c.slot), e = D.ease(Math.min(1, f.t / .7)); const tx = f.who === 'me' ? w / 2 - cw / 2 : f.who === 'riv' ? w / 2 - cw / 2 : x + (f.c.slot % 2 ? 80 : -80), ty = f.who === 'me' ? h + 20 : f.who === 'riv' ? -ch : y + 140;
+    drawCard(g, f.c, D.lerp(x, tx, e), D.lerp(y, ty, e), cw * (1 - e * .4), ch * (1 - e * .4), {root: f.who !== 'out', a: 1 - e * .6}); });
+  if (G.freeze > 0) { g.fillStyle = `rgba(120,30,20,${Math.min(.25, G.freeze * .2)})`; g.fillRect(0, 0, w, h); }
+  /* 나 */ { const im = pimg('me', ME), fh = LY.por ? 66 : 84, fw = fh * 200 / 262, mx = LY.por ? 14 : LY.side - 8, my = h - fh - 4; g.drawImage(im, mx, my, fw, fh); D.text(g, `나 · 짝 ${G.me}`, mx + fw + 8, h - (LY.por ? 40 : 46), {size: LY.por ? 16 : 19, weight: 900, color: '#9be3b5', align: 'left', display: true});
+    if (G.freeze > 0) D.text(g, '붓을 놓쳤다', mx + fw + 8, h - (LY.por ? 20 : 22), {size: 13, weight: 700, color: '#ffb59a', align: 'left'}); else if (G.sel) D.text(g, '한 장 더 누르세요', mx + fw + 8, h - (LY.por ? 20 : 22), {size: 13, weight: 700, color: '#f2e6c4', align: 'left'}); }
+  D.text(g, G.A.n, w / 2, LY.ty - (LY.por ? 14 : 18), {size: LY.por ? 14 : 17, weight: 700, color: '#e2c060', display: false});
+  for (const f of G.fx) { const a = 1 - f.t / f.life; g.globalAlpha = a; if (f.rv) D.text(g, f.txt, w / 2 - (LY.por ? 90 : 120), (LY.por ? 50 : 70) - f.t * 20, {size: 24, weight: 900, color: '#ffb59a', stroke: '#141a36', strokeW: 4, display: true}); else D.text(g, f.txt, f.x, f.y - f.t * 40, {size: 20, weight: 900, color: f.col, stroke: '#141a36', strokeW: 4}); g.globalAlpha = 1; } };
+/* ---------- 누르기 ---------- */
+function cardAt(x, y){ if (!LY) return null; for (let i = 0; i < 8; i++) { const c = G.table[i]; if (!c) continue; const [cx, cy, cw, ch] = slotXY(i); if (x >= cx && x <= cx + cw && y >= cy - 8 && y <= cy + ch) return c; } return null; }
+app.pointer({down(x, y){ if (!G) return; tapCard(cardAt(x, y)); }});
+addEventListener('keydown', e => { if (!G || G.pause) return; const n = +e.key; if (n >= 1 && n <= 8) tapCard(G.table[n - 1]); });
+app.onStart = o => newGame(o.mode || 'duel');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('duel'); ev.hidden = true; G.pause = false; G.R = Object.assign({}, RIVALS[0], {react: 1.6}); app._ag = 1; }
+  if (G.deck && G.deck.length < 2) G.deck = G.deck.concat(deckFor(0)); app.step(1 / 60); G.pause = false; G.lamps = 3; app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+let DM = {};
+const cXY = c => { const [x, y, cw, ch] = slotXY(c.slot); return [x + cw / 2, y + ch / 2]; };
+app.onDemo = on => { if (on) { app._ag = 0; newGame('duel'); ev.hidden = true; G.pause = false; G.R = Object.assign({}, RIVALS[0], {react: 99});
+    const w = WORDS[0], mk = (l, s) => Object.assign({kind: 'pair', root: w.h, lang: l, t: w.r[l], s: sub(w, l), col: LANG[l].col, id: ++cid, slot: s, age: 1});
+    const w2 = WORDS[1], mk2 = (l, s) => Object.assign({kind: 'pair', root: w2.h, lang: l, t: w2.r[l], s: sub(w2, l), col: LANG[l].col, id: ++cid, slot: s, age: 1});
+    DM.a = mk('ko', 0); DM.b = mk2('ja', 1); DM.c = mk('vi', 2); DM.d = mk2('zh', 5); [DM.a, DM.b, DM.c, DM.d].forEach(c => G.table[c.slot] = c); G.deck = []; G.next = 99; } };
+app.demo = [
+  {say: '탁자에 카드가 놓여요. 1막은 같은 한자 낱말을 <b>여러 나라 말로 읽은 소리</b>예요.', wait: 2600},
+  {say: '‘국가’(한국어)와 ‘quốc gia’(베트남어) — 소리가 닮았죠? 둘 다 <b>國家</b>예요. 한 장 누르고…', tap: () => cXY(DM.a), wait: 700},
+  {say: '…같은 뿌리인 다른 한 장을 누르면 <b>짝</b>!', tap: () => cXY(DM.c), wait: 1600},
+  {say: 'ぶんか(일본어) · wénhuà(중국어)도 <b>文化</b>로 짝. 뿌리가 다른 두 장을 누르면 붓을 놓쳐 잠깐 쉬어요.', tap: () => cXY(DM.b), wait: 500},
+  {say: 'ぶんか(일본어) · wénhuà(중국어)도 <b>文化</b>로 짝. 뿌리가 다른 두 장을 누르면 붓을 놓쳐 잠깐 쉬어요.', tap: () => cXY(DM.d), wait: 1600},
+  {say: '2막은 율령 · 유학 · 불교 · 도성 · 한자 응용, 3막은 <b>따로 지킨 것</b>과 <b>소문</b>까지! 탁자가 넘치면 등잔이 꺼져요.', wait: 3200}];
+window.__pp = {get G(){ return G; }, tapCard, pairs, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#ppOk'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

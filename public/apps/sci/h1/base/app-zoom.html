@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>규모 다이버 · 자연의 규모</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:16px;min-height:64px;flex:0 1 170px;padding:4px 8px;border-radius:16px;border:3px solid #061022;color:#061022;background:#bfe6ff;box-shadow:0 5px 0 #061022;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb .snap{background:#ffd23f}
+.tb button[aria-pressed="true"]{transform:translateY(3px);box-shadow:0 2px 0 #061022;background:#fff}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #ff7ab0;outline-offset:2px}
+.tb[hidden]{display:none!important}
+.ch{position:absolute;left:0;right:0;bottom:90px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #061022;background:#fff;color:#061022;box-shadow:0 3px 0 #061022;cursor:pointer;max-width:440px}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-01-01] 자연의 시간·공간 규모, 미시 세계와 거시 세계, 길이를 재는 현대적 방법 — 과학의 기초 1차시 게임.
+     규모 다이버(2026-11-07): 연속 확대·축소로 장면을 오가는 줌 탐험과 사진 찍기 임무에서 원리만 얻음(베끼지 않음).
+     과학 규칙: 화면 폭을 10의 거듭제곱(m)으로 나타내고, 대상이 화면에 알맞게 찰 때 찍는다. 사진마다 앞 사진 대상과 몇 자릿수(10ⁿ배) 차이인지 보인다.
+     값(대략값, 슬라이드 1차시 표): 수소 원자 약 10⁻¹⁰ m, DNA 폭 약 2 × 10⁻⁹ m, 바이러스 약 10⁻⁷ m, 적혈구 약 8 × 10⁻⁶ m, 머리카락 굵기 약 10⁻⁴ m, 개미 약 5 × 10⁻³ m,
+     사람 약 1.7 m, 초고층 빌딩 약 5 × 10² m, 에베레스트산 높이 약 8.8 × 10³ m, 지구 지름 약 1.3 × 10⁷ m, 태양 지름 약 1.4 × 10⁹ m, 해왕성 궤도 지름 약 9 × 10¹² m, 우리은하 지름 약 10²¹ m.
+     오늘의 사건: 원자(10⁻¹⁰ m) → 사과(10⁻¹ m)는 10⁹배 → 사과를 10⁹배 하면 약 10⁸ m(지구 지름의 약 8배).
+     모형 한계: 값은 자릿수를 보이기 위한 대략값이고, 대상들을 한가운데 겹쳐 그린 것은 크기 비교를 위한 연출이다(실제로 한자리에 있지 않음). 그림의 색·모양은 단순화했다. -->
+<script>
+const OBJ = [
+  {k: 'atom', n: '수소 원자', s: 1e-10, tool: '주사 터널링 현미경'}, {k: 'dna', n: 'DNA 폭', s: 2e-9, tool: '전자 현미경'}, {k: 'virus', n: '바이러스', s: 1e-7, tool: '전자 현미경'},
+  {k: 'rbc', n: '적혈구', s: 8e-6, tool: '광학 현미경'}, {k: 'hair', n: '머리카락 굵기', s: 1e-4, tool: '광학 현미경'}, {k: 'ant', n: '개미', s: 5e-3, tool: '자·돋보기'},
+  {k: 'man', n: '사람', s: 1.7, tool: '줄자'}, {k: 'tower', n: '초고층 빌딩', s: 5e2, tool: '레이저 거리 측정기'}, {k: 'mount', n: '에베레스트산 높이', s: 8.8e3, tool: '위성 측량(GPS)'},
+  {k: 'earth', n: '지구 지름', s: 1.3e7, tool: '인공위성·레이저'}, {k: 'sun', n: '태양 지름', s: 1.4e9, tool: '망원경 관측'}, {k: 'sys', n: '해왕성 궤도 지름', s: 9e12, tool: '레이더·탐사선'}, {k: 'gal', n: '우리은하 지름', s: 1e21, tool: '망원경·연주 시차 등'}];
+const ORD = ['man', 'rbc', 'earth', 'atom', 'tower', 'virus', 'sun', 'gal'];
+const QS = [{q: '🔧 원자 한 개를 보려면 어떤 도구를 쓸까?', o: ['주사 터널링 현미경', '천체 망원경', '줄자'], a: 0, ex: '바늘 끝과 원자 사이의 아주 작은 전류로 원자를 봐요. 측정 기술이 발전하며 볼 수 있는 세계가 넓어졌어요.'},
+  {q: '🧲 아주 작은 세계(원자·분자)와 아주 큰 세계(행성·은하)에서 주로 작용하는 힘을 바르게 짝지은 것은?', o: ['미시 — 전기력, 거시 — 중력', '미시 — 중력, 거시 — 전기력', '둘 다 마찰력'], a: 0, ex: '원자·분자 사이에는 전기력이, 천체 사이에는 중력이 현상을 주로 결정해요.'},
+  {q: '🍎 오늘의 사건: 원자(약 10⁻¹⁰ m)를 사과(약 10⁻¹ m) 크기로 키우는 비율로 사과를 키우면 약 몇 m가 될까?', o: ['약 10⁸ m — 지구 지름보다 커요', '약 10² m — 운동장 정도', '약 10⁴ m — 우리 동네 정도'], a: 0, ex: '원자 → 사과는 10⁹배. 사과 10⁻¹ m × 10⁹ = 10⁸ m, 지구 지름(약 1.3 × 10⁷ m)의 약 8배예요!'}];
+const app = AppKit({
+  id: 'zoom', title: '규모 다이버', unit: '고1 · 통합과학1 · 01 과학의 기초 · 1차시', back: '../../index.html#hi1', sim: 'sim.html#scale', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'lab', color: '#ffffff', shirt: '#2f6fd0', skin: '#f0c8a0', hair: '#e8e0d0', hairStyle: 'bob', eyes: 'goggles', face: 'happy', prop: 'camera'}, say: ['규모 다이버 탐사대에 온 걸 환영해요!', '우리 잠수경은 원자부터 은하까지 10배씩 확대·축소할 수 있어요.', '주문받은 대상이 화면에 꽉 찰 때 📸 찍어 와요!'], symbols: ['10⁻¹⁰', '10⁰', '10⁷', '10²¹', '📸', '🔭']},
+  modes: [{key: 'std', icon: '📸', name: '사진 주문 8건', desc: '원자 ↔ 은하 + 퀴즈'}, {key: 'rush', icon: '⏱', name: '90초 러시', desc: '무작위 주문 연속'}],
+  lead: '<b>[🔍 확대]</b>·<b>[🔭 축소]</b>를 누르고 있으면 화면 폭이 10배씩 바뀌어요(마우스 휠·↑↓ 키도 돼요). 주문받은 대상이 화면에 <b>알맞게 찰 때</b>(초록 띠) <b>[📸 찍기]</b>! 사진마다 앞 대상과 <b>몇 배</b> 차이인지 알려 줘요.',
+  howto: ['누르고 있을수록 빨라지고, 떼면 서서히 멈춰요.', '왼쪽 눈금 = 화면 폭(10의 거듭제곱 m). 한 칸 = 10배.', '대상이 화면 폭의 35~95 %일 때 찍으면 성공!', '그림은 크기 비교를 위해 한가운데 겹쳐 그렸어요(모형 한계).'],
+  recap: '자연은 <b>10⁻¹⁰ m(원자)</b>부터 <b>10²¹ m(은하)</b>까지 넓은 <b>규모</b>에 걸쳐 있어요. 10배 차이를 <b>한 자릿수</b>라 하고, 10의 거듭제곱과 <b>로그 눈금</b>으로 한 줄에 나타내요. <b>미시 세계</b>는 전기력, <b>거시 세계</b>는 중력이 주로 작용하고, 현미경·망원경·레이저 같은 <b>측정 기술</b> 덕분에 경험의 범위가 넓어졌어요.',
+  startLabel: '잠수 시작', options: []
+});
+const {S, sfx, toast} = app;
+const GUIDE = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => GUIDE[f] = Person.img(Person.svg({outfit: 'lab', color: '#ffffff', shirt: '#2f6fd0', skin: '#f0c8a0', hair: '#e8e0d0', hairStyle: 'bob', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'camera', size: 130})));
+const MAN = Person.img(Person.svg({outfit: 'tee', color: '#2f9a5a', shirt: '#2f9a5a', skin: '#c8885a', hair: '#1a1210', hairStyle: 'short', face: 'smile', pose: 'wave', size: 200}));
+let phase = 'idle', mode = 'std', mi = -1, tgt = null, prev = null, z = 0.3, zv = 0, hold = 0, auto = false, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, left = 0, rush = 0, flash = 0, card = null, quizAt = {3: 0, 7: 1};
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+const ob = k => OBJ.find(o => o.k === k);
+function sup(n){ const m = {'-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹'}; return String(n).split('').map(c => m[c]).join(''); }
+function sci(v){ const e = Math.floor(Math.log10(v) + 1e-9), m = v / Math.pow(10, e); return (Math.abs(m - 1) < .05 ? '' : (Math.round(m * 10) / 10) + ' × ') + '10' + sup(e); }
+const frac = () => tgt ? tgt.s / Math.pow(10, z) : 0;
+/* ---------- 흐름 ---------- */
+function nextMis(){ mi++; if (mode === 'std' && mi >= ORD.length) return choose(QS[2], finish); if (mode === 'rush' && rush <= 0) return finish();
+  if (mode === 'std' && quizAt[mi] != null && !quizAt['d' + mi]) { quizAt['d' + mi] = 1; mi--; return choose(QS[quizAt[mi + 1]], nextMis); }
+  tgt = mode === 'std' ? ob(ORD[mi]) : (() => { let o; do o = OBJ[Math.floor(Math.random() * OBJ.length)]; while (prev && o.k === prev.k); return o; })(); left = 30; card = null; app.setLevel(mi, mode === 'std' ? ORD.length : mi + 1); phase = 'dive'; tb.hidden = false;
+  talk(`📸 주문: ${tgt.n} (약 ${sci(tgt.s)} m)이 화면에 꽉 차게 찍어 주세요!`, 'focus', 4); }
+function snap(){ if (phase !== 'dive') return; flash = .3; sfx.click && sfx.click(); const f = frac(); tot++;
+  if (f >= .35 && f <= .95) { ok++; const pts = 100 + Math.round(left * 4); score += pts; app.addScore(pts); sfx.win(); const d = prev ? Math.round(Math.log10(tgt.s / prev.s)) : null;
+    card = {o: tgt, d, prev, t: 0}; talk(`✅ 찰칵! ${tgt.n} 약 ${sci(tgt.s)} m${prev ? ` — 앞 사진(${prev.n})의 ${d >= 0 ? '10' + sup(d) + '배' : '1/10' + sup(-d)}` : ''}. 이 규모는 ${tgt.tool}(으)로 재요.`, 'wow', 4.5); prev = tgt; phase = 'card'; tb.hidden = true; zv = 0; hold = 0; setTimeout(nextMis, auto ? 700 : 3400); }
+  else { score -= 10; app.addScore(-10); sfx.bad(); talk(f < .35 ? `너무 작게 보여요(${Math.round(f * 100)} %) — 더 🔍 확대해요.` : `너무 커서 화면을 넘쳐요(${Math.round(f * 100)} %) — 🔭 축소해요.`, 'worry', 2.4); } }
+function finish(){ phase = 'over'; tb.hidden = true; const st = mode === 'rush' ? (ok >= 9 ? 3 : ok >= 5 ? 2 : 1) : (ok >= tot - 2 ? 3 : ok >= tot * .6 ? 2 : 1);
+  app.finish({stars: st, title: mode === 'rush' ? `러시 끝 — 사진 ${ok}장 📸` : '탐사 완료 📸', summary: `성공 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 원자(10⁻¹⁰ m)부터 은하(10²¹ m)까지 약 <b>31 자릿수</b>! 10배 차이를 한 자릿수라 하고, 10의 거듭제곱·로그 눈금으로 한 줄에 나타내요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ phase = 'q'; tb.hidden = true; hold = 0; zv = 0; talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+tb.innerHTML = '<button type="button" data-a="in" aria-pressed="false">🔍 확대<small>누르고 있기 · ↓</small></button><button type="button" class="snap" data-a="snap">📸 찍기<small>스페이스바</small></button><button type="button" data-a="out" aria-pressed="false">🔭 축소<small>누르고 있기 · ↑</small></button>';
+tb.querySelectorAll('[data-a="in"],[data-a="out"]').forEach(b => { const dir = b.dataset.a === 'in' ? -1 : 1; const on = e => { e.preventDefault(); hold = dir; b.setAttribute('aria-pressed', 'true'); }, off = () => { if (hold === dir) hold = 0; b.setAttribute('aria-pressed', 'false'); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
+tb.querySelector('.snap').addEventListener('pointerdown', e => { e.preventDefault(); snap(); });
+addEventListener('keydown', e => { if (phase !== 'dive') return; if (e.key === 'ArrowDown') { e.preventDefault(); hold = -1; } if (e.key === 'ArrowUp') { e.preventDefault(); hold = 1; } if (e.key === ' ') { e.preventDefault(); if (!e.repeat) snap(); } });
+addEventListener('keyup', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') hold = 0; });
+app.stage.addEventListener('wheel', e => { if (phase !== 'dive') return; e.preventDefault(); zv += Math.sign(e.deltaY) * .9; }, {passive: false});
+app.onStart = o => { mode = o.mode || 'std'; mi = -1; score = 0; ok = 0; tot = 0; prev = null; z = .3; zv = 0; rush = 90; quizAt = {3: 0, 7: 1}; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('규모 눈금', '<p>화면 폭이 <b>10배</b> 바뀔 때마다 눈금 한 칸.</p>' + OBJ.map(o => `<div style="font-size:12px">${o.n} · 약 ${sci(o.s)} m</div>`).join('')); phase = 'wait'; talk('잠수경 준비 완료!', 'happy', 2); setTimeout(nextMis, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(){ if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase !== 'dive') return; const want = Math.log10(tgt.s / .62), d = want - z; if (Math.abs(d) < .08 && Math.abs(zv) < .4) { hold = 0; snap(); } else hold = Math.abs(d) < .5 ? 0 : Math.sign(d); if (Math.abs(d) < .5) zv = d * 2.2; }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; flash = Math.max(0, flash - dt); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(); if (card) card.t += dt;
+  if (phase === 'dive') { if (hold) zv = Math.max(-4.5, Math.min(4.5, zv + hold * 5 * dt)); else zv *= Math.exp(-3.5 * dt); z = Math.max(-11, Math.min(21.8, z + zv * dt)); if (z <= -11 || z >= 21.8) zv = 0; left = Math.max(0, left - dt);
+    if (mode === 'rush') { rush -= dt; if (rush <= 0) { tb.hidden = true; return finish(); } } } };
+app.onDemo = on => { auto = on; if (!on) hold = 0; };
+/* ---------- 그리기: 대상 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function glow(g, x, y, r, c0, c1){ const gr = g.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+const DRAW = {
+  atom(g, x, y, R){ g.strokeStyle = 'rgba(150,200,255,.7)'; g.lineWidth = Math.max(1, R * .02); g.beginPath(); g.ellipse(x, y, R, R * .38, tt * .3, 0, 7); g.stroke(); const cl = g.createRadialGradient(x, y, 0, x, y, R); cl.addColorStop(0, 'rgba(120,180,255,.35)'); cl.addColorStop(1, 'rgba(120,180,255,0)'); g.fillStyle = cl; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); glow(g, x, y, Math.max(1.5, R * .06), '#ffd0c0', '#e04a3c'); const a = tt * 2.2; glow(g, x + Math.cos(a) * R * Math.cos(tt * .3) - Math.sin(a) * R * .38 * Math.sin(tt * .3), y + Math.cos(a) * R * Math.sin(tt * .3) + Math.sin(a) * R * .38 * Math.cos(tt * .3), Math.max(1.5, R * .045), '#d0f0ff', '#2f6fd0'); },
+  dna(g, x, y, R){ for (let i = -6; i <= 6; i++) { const yy = y + i * R * .32, a = i * .6 + tt, dx = Math.cos(a) * R * .5; g.strokeStyle = ['#ff5a6a', '#4a8cff', '#ffd23f', '#4adf8a'][(i + 12) % 4]; g.lineWidth = Math.max(1, R * .08); g.beginPath(); g.moveTo(x - dx, yy); g.lineTo(x + dx, yy); g.stroke(); glow(g, x - dx, yy, Math.max(1.5, R * .1), '#ffd0f0', '#c04a9a'); glow(g, x + dx, yy, Math.max(1.5, R * .1), '#d0e8ff', '#4a6ad0'); } },
+  virus(g, x, y, R){ for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + tt * .2; g.strokeStyle = '#c04a6a'; g.lineWidth = Math.max(1, R * .05); g.beginPath(); g.moveTo(x + Math.cos(a) * R * .7, y + Math.sin(a) * R * .7); g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); g.stroke(); glow(g, x + Math.cos(a) * R, y + Math.sin(a) * R, Math.max(1.5, R * .08), '#ffb0c0', '#a02040'); } glow(g, x, y, R * .72, '#ffc0d0', '#b03a5a'); },
+  rbc(g, x, y, R){ glow(g, x, y, R * .5, '#ff8a8a', '#a01020'); g.fillStyle = 'rgba(120,0,10,.35)'; g.beginPath(); g.ellipse(x, y, R * .25, R * .22, 0, 0, 7); g.fill(); g.strokeStyle = '#ffb0b0'; g.lineWidth = Math.max(1, R * .03); g.beginPath(); g.arc(x, y, R * .42, 3.6, 5); g.stroke(); },
+  hair(g, x, y, R){ const gr = g.createLinearGradient(x - R * .5, 0, x + R * .5, 0); gr.addColorStop(0, '#2a1a10'); gr.addColorStop(.4, '#8a5a3a'); gr.addColorStop(1, '#1a0a05'); g.fillStyle = gr; g.fillRect(x - R * .5, y - R * 3, R, R * 6); g.strokeStyle = 'rgba(255,220,180,.35)'; g.lineWidth = Math.max(1, R * .02); for (let i = -6; i < 6; i++) { g.beginPath(); g.moveTo(x - R * .5, y + i * R * .45); g.lineTo(x + R * .5, y + i * R * .45 - R * .25); g.stroke(); } },
+  ant(g, x, y, R){ g.strokeStyle = '#2a1208'; g.lineWidth = Math.max(1, R * .05); for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x + i * R * .2, y); g.lineTo(x + i * R * .35, y - R * .4); g.moveTo(x + i * R * .2, y); g.lineTo(x + i * R * .35, y + R * .4); g.stroke(); } glow(g, x - R * .6, y, R * .3, '#8a4a2a', '#2a1208'); glow(g, x - R * .05, y, R * .2, '#8a4a2a', '#2a1208'); glow(g, x + R * .4, y, R * .17, '#8a4a2a', '#2a1208'); g.beginPath(); g.moveTo(x + R * .5, y - R * .1); g.lineTo(x + R * .8, y - R * .4); g.moveTo(x + R * .5, y + R * .05); g.lineTo(x + R * .85, y - R * .15); g.stroke(); },
+  man(g, x, y, R){ if (MAN.complete) g.drawImage(MAN, x - R * .5, y - R, R, R * 2); },
+  tower(g, x, y, R){ const w = R * .3; const gr = g.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, '#5a7a9a'); gr.addColorStop(.5, '#c8e0f4'); gr.addColorStop(1, '#3a5068'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, y + R); g.lineTo(x - w * .7, y - R * .85); g.lineTo(x, y - R); g.lineTo(x + w * .7, y - R * .85); g.lineTo(x + w, y + R); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,240,180,.5)'; for (let i = 0; i < 18; i++) g.fillRect(x - w * .6, y + R - (i + 1) * R * .1, w * 1.2, Math.max(1, R * .02)); },
+  mount(g, x, y, R){ g.fillStyle = '#5a6a7a'; g.beginPath(); g.moveTo(x - R * 1.6, y + R * .5); g.lineTo(x - R * .2, y - R * .5); g.lineTo(x + R * .3, y - R * .1); g.lineTo(x + R * .6, y - R * .35); g.lineTo(x + R * 1.7, y + R * .5); g.closePath(); g.fill(); g.fillStyle = '#f4f8ff'; g.beginPath(); g.moveTo(x - R * .5, y - R * .2); g.lineTo(x - R * .2, y - R * .5); g.lineTo(x + R * .08, y - R * .25); g.closePath(); g.fill(); },
+  earth(g, x, y, R){ glow(g, x, y, R * .5, '#8ad0ff', '#1a4a9a'); g.fillStyle = 'rgba(80,170,90,.85)'; g.beginPath(); g.ellipse(x - R * .12, y - R * .1, R * .17, R * .22, .4, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + R * .2, y + R * .12, R * .12, R * .16, -.3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(x - R * .05, y + R * .28, R * .25, R * .05, 0, 0, 7); g.fill(); },
+  sun(g, x, y, R){ const c = g.createRadialGradient(x, y, R * .3, x, y, R * .8); c.addColorStop(0, 'rgba(255,200,80,.6)'); c.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, R * .8, 0, 7); g.fill(); glow(g, x, y, R * .5, '#fff6c0', '#ff9a1a'); },
+  sys(g, x, y, R){ g.strokeStyle = 'rgba(200,220,255,.35)'; g.lineWidth = 1; [.026, .05, .07, .1, .35, .64, 1.28, 2].forEach((r, i) => { const rr2 = R * .5 * r / 2; g.beginPath(); g.arc(x, y, rr2, 0, 7); g.stroke(); const a = tt * (1.2 / (i + 1)) + i; glow(g, x + Math.cos(a) * rr2, y + Math.sin(a) * rr2, Math.max(1.5, R * .008 * (i > 3 ? 2 : 1)), '#fff', ['#aaa', '#e8c080', '#4a8cff', '#e05a3a', '#e8b080', '#e8d090', '#8ad0e0', '#4a6ad0'][i]); }); glow(g, x, y, Math.max(2, R * .01), '#fff', '#ffb040'); },
+  gal(g, x, y, R){ for (let i = 0; i < 260; i++) { const arm = i % 2, rr2 = (i / 260) * R * .5, a = rr2 / R * 9 + arm * Math.PI + tt * .05; const px = x + Math.cos(a) * rr2 + Math.sin(i * 7.1) * R * .02, py = y + Math.sin(a) * rr2 * .55 + Math.cos(i * 3.3) * R * .02; g.fillStyle = `rgba(${200 + (i % 50)},${190 + (i % 60)},255,${.7 - i / 520})`; g.fillRect(px, py, 1.6, 1.6); } const c = g.createRadialGradient(x, y, 0, x, y, R * .12); c.addColorStop(0, 'rgba(255,240,200,.9)'); c.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, R * .12, 0, 7); g.fill(); }};
+app.draw = (g, W, H) => { const bg = g.createRadialGradient(W / 2, H * .45, 10, W / 2, H * .45, Math.max(W, H)); const deep = Math.max(0, Math.min(1, (z - 3) / 10)); bg.addColorStop(0, deep > .5 ? '#101838' : '#0e3a4a'); bg.addColorStop(1, '#03060f'); g.fillStyle = bg; g.fillRect(0, 0, W, H); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${.15 + (i % 4) * .08})`; g.fillRect((i * 137 + z * 40) % W, (i * 71 + z * 23) % H, 1.5, 1.5); }
+  if (phase === 'idle') return; const nar = W < 720, cx = W / 2 + (nar ? 0 : 20), cy = H * (nar ? .44 : .5), VW = Math.min(W - 70, nar ? W - 40 : 760);
+  /* 대상(가운데 겹쳐 그리기) */ OBJ.forEach(o => { const f = o.s / Math.pow(10, z), R = f * VW / 2; if (f < .015 || f > 6) return; const a = Math.min(1, (f - .015) / .05) * Math.min(1, (6 - f) / 3); g.globalAlpha = Math.max(0, a); DRAW[o.k](g, cx, cy, R); if (f > .03 && f < 1.4) { g.fillStyle = tgt && o.k === tgt.k ? '#ffd23f' : 'rgba(255,255,255,.75)'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(o.n, cx, cy + Math.min(R * (o.k === 'hair' ? 1.2 : 1.05), H * .3) + 16); } g.globalAlpha = 1; });
+  /* 뷰파인더 */ g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; const fw = VW / 2; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { g.beginPath(); g.moveTo(cx + sx * fw, cy + sy * (fw * .62) - sy * 24); g.lineTo(cx + sx * fw, cy + sy * fw * .62); g.lineTo(cx + sx * fw - sx * 24, cy + sy * fw * .62); g.stroke(); });
+  /* 성공 띠 (35~95 %) */ if (tgt && phase === 'dive') { const f = frac(), gw = Math.min(VW, 360), gx = cx - gw / 2, gy = cy + fw * .62 + 22; g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, gx, gy, gw, 12, 6); g.fill(); const L = v => gx + Math.max(0, Math.min(1, (Math.log10(v) + 2) / 2.5)) * gw; g.fillStyle = 'rgba(80,220,120,.7)'; g.fillRect(L(.35), gy, L(.95) - L(.35), 12); g.fillStyle = f >= .35 && f <= .95 ? '#4adf8a' : '#ff7ab0'; g.beginPath(); g.arc(L(Math.max(.01, Math.min(3, f))), gy + 6, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(`${tgt.n}: 화면 폭의 ${f < .01 ? '1 % 미만' : f > 3 ? '300 % 넘음' : Math.round(f * 100) + ' %'}`, cx, gy + 28); }
+  /* 왼쪽 로그 눈금 */ const lx = nar ? 14 : 26, ly0 = nar ? 140 : 110, ly1 = H - (nar ? 210 : 110), Y = e => ly1 - (e + 11) / 33 * (ly1 - ly0); g.strokeStyle = 'rgba(122,240,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly0); g.lineTo(lx, ly1); g.stroke(); g.font = '700 9px sans-serif'; g.textAlign = 'left'; for (let e = -10; e <= 21; e += nar ? 5 : 2) { g.fillStyle = 'rgba(122,240,255,.8)'; g.fillRect(lx - 4, Y(e), 8, 1.5); if (!nar) g.fillText('10' + sup(e), lx + 6, Y(e) + 3); } OBJ.forEach(o => { const e = Math.log10(o.s); g.fillStyle = tgt && o.k === tgt.k ? '#ffd23f' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(lx, Y(e), tgt && o.k === tgt.k ? 5 : 2.5, 0, 7); g.fill(); }); g.fillStyle = '#ff7ab0'; g.beginPath(); g.moveTo(lx + 2, Y(z)); g.lineTo(lx + 14, Y(z) - 7); g.lineTo(lx + 14, Y(z) + 7); g.closePath(); g.fill();
+  /* 계기 */ const pw = nar ? W - 16 : 300, px = nar ? 8 : W - pw - 10, py = nar ? H - 196 : 68; g.fillStyle = 'rgba(6,16,34,.88)'; rr(g, px, py, pw, 58, 10); g.fill(); g.strokeStyle = '#7af0ff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`화면 폭 ≈ ${sci(Math.pow(10, z))} m`, px + 10, py + 22); g.font = '800 12px sans-serif'; g.fillText(tgt ? `🎯 ${tgt.n} · 약 ${sci(tgt.s)} m` : '', px + 10, py + 44); g.textAlign = 'right'; g.fillText(mode === 'rush' ? `⏱ ${Math.ceil(rush)}초` : `보너스 ${Math.ceil(left)}`, px + pw - 10, py + 22);
+  if (card && card.prev && phase === 'card') { const s = Math.min(1, card.t * 3), w = Math.min(W - 20, 360) * s, x0 = cx - w / 2, y0 = cy - 50; g.globalAlpha = s; g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, x0, y0, w, 74, 12); g.fill(); g.fillStyle = '#061022'; g.textAlign = 'center'; g.font = '900 15px sans-serif'; g.fillText(`${card.prev.n} → ${card.o.n}`, cx, y0 + 28); g.font = '900 20px sans-serif'; g.fillStyle = card.d >= 0 ? '#2f6fd0' : '#c04a9a'; g.fillText(card.d >= 0 ? `× 10${sup(card.d)} (${card.d} 자릿수 큼)` : `× 1/10${sup(-card.d)} (${-card.d} 자릿수 작음)`, cx, y0 + 56); g.globalAlpha = 1; }
+  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash * 2})`; g.fillRect(0, 0, W, H); }
+  if (say) { const fs = nar ? 12 : 13.5, sw = nar ? W - 16 : Math.min(W * .52, 580), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(240,248,255,.97)'; rr(g, sx, sy, sw, sh2, 12); g.fill(); g.strokeStyle = '#061022'; g.lineWidth = 2; g.stroke(); const fi = GUIDE[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#061022'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#03060f'; g.fillRect(0, 0, W, H); const zz = 3 + Math.sin(tm * .25) * 10; OBJ.forEach(o => { const f = o.s / Math.pow(10, zz), R = f * W * .3; if (f < .015 || f > 6) return; g.globalAlpha = Math.min(1, (f - .015) / .05) * Math.min(1, (6 - f) / 3); DRAW[o.k](g, W * .62, H * .5, R); g.globalAlpha = 1; }); };
+app.demo = [
+  {say: '<b>🔍 확대</b>·<b>🔭 축소</b>를 누르고 있으면 화면 폭이 10배씩 바뀌어요. 왼쪽 눈금의 분홍 화살표가 지금 규모!', wait: 6000},
+  {say: '주문 대상이 <b>초록 띠</b>(화면 폭의 35~95 %)에 들면 <b>📸 찍기</b>! 사진 카드가 앞 대상과 몇 배 차이인지 알려 줘요.', wait: 6000}];
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>보석 세공 공방 · 굴절과 전반사</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.gb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 6px;pointer-events:none}
+.gb[hidden]{display:none!important}
+.gb > div{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(255,248,240,.95);border:2px solid #6a3a6a;border-radius:14px;padding:4px 8px;color:#2a0e2a}
+.gb b{font-size:11px}
+.gb .row{display:flex;gap:4px;align-items:center}
+.gb input[type=range]{width:min(260px,52vw);accent-color:#b84ab8}
+.gb button{font:inherit;font-weight:900;font-size:13px;min-height:40px;padding:2px 8px;border-radius:10px;border:2px solid #6a3a6a;background:#fff;color:#2a0e2a;cursor:pointer}
+.gb button[aria-pressed="true"]{background:#b84ab8;color:#fff}
+.gb button.go{background:#2fae6a;color:#fff;min-height:50px;font-size:15px}
+.gb button:disabled{opacity:.35}
+.gb button:focus-visible,.gb input:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리03-02] 굴절과 전반사 — 빛과 물질 2차시 게임 '보석 세공 공방'(2026-11-07).
+     착안: 공방 제작·주문 게임(손님 주문 → 만들기 → 평가)과 보석 연마 미니게임에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 2차시): 스넬 법칙 n₁sinθ₁ = n₂sinθ₂, 굴절률이 큰 매질에서 작은 매질로 갈 때 입사각이 임계각보다 크면 전반사. sinθc = n₂/n₁ (보석 → 공기: sinθc = 1/n).
+       보석 단면: 평평한 윗면(테이블) + V 모양 아랫면(파빌리온, 각도 α). 위에서 수직으로 들어온 빛을 광선 추적해 면에 닿을 때마다 입사각이 임계각보다 크면 전반사, 작으면 굴절해 빠져나감.
+       반짝임 = 윗면으로 되돌아 나온 광선의 비율. 다이아몬드(n = 2.42, θc ≈ 24.4°)는 임계각이 작아 전반사가 잘 일어나 반짝이고, 유리(n = 1.50, θc ≈ 41.8°)는 어렵다.
+       예: α = 41° 다이아몬드 → 첫 면 입사각 41° > 24.4° 전반사, 반대 면 입사각 180° − 3α = 57° > 24.4° 다시 전반사 → 위로 나옴. 두 번 전반사하려면 θc < α < (180° − θc) ÷ 3 — 유리는 41.8°~46.1° 로 아주 좁고 다이아몬드는 24.4°~51.9° 로 넓다.
+     값: 굴절률 유리 1.50, 수정 1.54, 큐빅 지르코니아 2.15, 다이아몬드 2.42(실제 값, 노란 빛 기준).
+     모형 한계: 단면 2차원 광선 추적이고, 경계면에서 일부가 반사되는 부분 반사·색 분산(무지갯빛 '불꽃')·윗면 둘레의 작은 면은 뺐다. 실제 브릴리언트 컷 아랫면 각도는 약 40.8°. -->
+<script>
+const MAT = {glass: {n: '유리', idx: 1.5, col: '#bfe8e0', cost: 1}, quartz: {n: '수정', idx: 1.54, col: '#e8dcff', cost: 2}, cz: {n: '큐빅', idx: 2.15, col: '#f4f4ff', cost: 3}, dia: {n: '다이아몬드', idx: 2.42, col: '#ffffff', cost: 6}};
+const ORDERS = [
+  {who: 0, n: '결혼 50주년 반지', mat: 'dia', need: .85, tip: '다이아몬드는 굴절률 2.42 — 임계각이 24.4° 로 작아요. 아랫면 각도를 맞춰 빛을 위로!'},
+  {who: 1, n: '학교 축제 브로치', mat: 'glass', need: .8, tip: '유리는 n = 1.50, 임계각 41.8°. 아랫면에 닿는 입사각이 41.8° 보다 커야 전반사해요.'},
+  {who: 2, n: '아이돌 무대 귀걸이', mat: 'cz', need: .8, tip: '큐빅 지르코니아(n = 2.15). 임계각을 계산해 봐요: sinθc = 1/2.15.'},
+  {who: 3, n: '수정 펜던트', mat: 'quartz', need: .8, tip: '수정(n = 1.54)은 유리와 비슷해요. 각도 범위가 좁으니 조심!'},
+  {who: 4, n: '"가장 싼 재료로 반짝임 80 % 이상"', mat: null, need: .8, tip: '재료도 직접 골라요. 값이 싸면서 80 %를 넘기려면 임계각이 충분히 작아야 해요.'}];
+const MODES = {std: {preview: true, time: 0}, calc: {preview: false, time: 0}, rush: {preview: true, time: 30}};
+const app = AppKit({
+  id: 'gem', title: '보석 세공 공방', unit: '고2 · 물리학 · 빛과 물질 · 2차시', back: '../../index.html', sim: 'sim.html#refract', theme: 'chalk', immersive: true, dark: true,
+  intro: {person: {outfit: 'apron', color: '#6a3a6a', shirt: '#fff4e8', skin: '#e8b48a', hair: '#2a1a12', hairStyle: 'long', eyes: 'goggles', face: 'happy', pose: 'wave', prop: 'magnifier'}, say: ['어서 와, 견습 세공사! 나는 보석 공방 주인 루비야.', '보석이 반짝이는 비밀은 전반사! 위에서 들어온 빛이 아랫면에서 빠져나가지 않고 튕겨서 다시 위로 나와야 해.', '아랫면 각도를 깎아서, 빛이 면에 임계각보다 크게 부딪히게 만들어 줘!'], symbols: ['n', 'θc', 'sinθc=1/n', '💎', '✨', '🔍']},
+  modes: [{key: 'std', icon: '💎', name: '공방 주문', desc: '광선 미리 보기'}, {key: 'calc', icon: '🧮', name: '계산 세공', desc: '미리 보기 없이 임계각으로'}, {key: 'rush', icon: '⏱', name: '축제 대목', desc: '주문마다 30초'}],
+  lead: '보석 안의 빛이 공기와의 경계에 <b>임계각보다 크게</b> 부딪히면 하나도 빠져나가지 못하고 <b>전반사</b>해요. sinθc = 1/n — 굴절률이 클수록 임계각이 작아 전반사가 쉬워요. 아랫면 각도를 깎아 위에서 들어온 빛이 <b>다시 위로 나오게</b>(반짝임) 만들어 손님 주문을 채워요!',
+  howto: ['아래 막대로 아랫면 각도 α 를 정해요(←→ 키).', '광선이 아랫면에 닿을 때 입사각 > 임계각이면 전반사(초록), 작으면 빠져나감(빨강).', '반짝임 % 가 주문 기준을 넘으면 [💎 완성]!', '마지막 주문은 재료도 고르고 값을 아껴요.'],
+  recap: '<b>굴절</b>: n₁sinθ₁ = n₂sinθ₂(스넬 법칙). <b>전반사</b>: 굴절률이 큰 곳에서 작은 곳으로 갈 때 입사각이 <b>임계각</b>보다 크면 빛이 모두 반사, <b>sinθc = n₂/n₁</b>. 다이아몬드(n = 2.42)는 임계각 약 24°로 작아 빛을 잘 가두어 반짝여요. 광섬유도 같은 원리(코어 굴절률 > 클래딩).',
+  startLabel: '공방 열기', options: []
+});
+const {S, sfx} = app;
+const RUBY = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => RUBY[f] = Person.img(Person.svg({outfit: 'apron', color: '#6a3a6a', shirt: '#fff4e8', skin: '#e8b48a', hair: '#2a1a12', hairStyle: 'long', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'magnifier', size: 120})));
+const CUST = [{outfit: 'trench', color: '#8a6a4a', skin: '#f0c8a0', hair: '#d8d8d8', hairStyle: 'bun', face: 'happy'}, {outfit: 'uniform', color: '#2a3a5a', skin: '#c98a5c', hair: '#141010', hairStyle: 'pony', face: 'happy'}, {outfit: 'tee', color: '#ff5ab4', skin: '#f4d8b8', hair: '#c0302a', hairStyle: 'spiky', face: 'wink', hat: 'beanie', hatColor: '#2a1650'}, {outfit: 'vest', color: '#2fae6a', skin: '#8a5a3a', hair: '#141010', hairStyle: 'curly', face: 'happy'}, {outfit: 'trench', color: '#2a2a3a', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'short', face: 'focus', hat: 'fedora', hatColor: '#1a1a1a', beard: 'mustache'}].map(o => Person.img(Person.svg(Object.assign({pose: 'stand', size: 120}, o))));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', oi = -1, O = null, mat = 'dia', alpha = 30, rays = [], bril = 0, left = 0, score = 0, made = 0, coins = 0, aw = 0, shine = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+const thc = () => Math.asin(1 / MAT[mat].idx) * 180 / Math.PI;
+/* ---------- 광선 추적 (보석 폭 2, 윗면 y=0, 꼭짓점 (0,−tanα)) ---------- */
+function trace(){ const a = alpha * Math.PI / 180, h = Math.tan(a), n = MAT[mat].idx, sc = 1 / n, segs = [[-1, 0, 0, -h], [0, -h, 1, 0], [1, 0, -1, 0]], out = []; let up = 0, N = 21;
+  for (let k = 0; k < N; k++) { let px = -.92 + 1.84 * k / (N - 1), py = 0, dx = 0, dy = -1; const path = [[px, 0.6], [px, py]], ev = []; let res = 'trap';
+    for (let b = 0; b < 8; b++) { let best = null; segs.forEach((s, si) => { const ex = s[2] - s[0], ey = s[3] - s[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return; const t = ((s[0] - px) * ey - (s[1] - py) * ex) / den, u = ((s[0] - px) * dy - (s[1] - py) * dx) / den; if (t > 1e-6 && u >= -1e-6 && u <= 1 + 1e-6 && (!best || t < best.t)) best = {t, si, ex, ey}; }); if (!best) break;
+      px += dx * best.t; py += dy * best.t; path.push([px, py]); let nx = best.ey, ny = -best.ex; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl; if (nx * dx + ny * dy > 0) { nx = -nx; ny = -ny; } const cosI = -(nx * dx + ny * dy), ang = Math.acos(Math.min(1, cosI)) * 180 / Math.PI;
+      if (Math.sin(ang * Math.PI / 180) > sc) { dx += 2 * cosI * nx; dy += 2 * cosI * ny; ev.push({x: px, y: py, tir: true, ang}); }
+      else { const sinT = n * Math.sin(ang * Math.PI / 180), cosT = Math.sqrt(1 - sinT * sinT), r = n; const ox = r * dx + (r * cosI - cosT) * nx, oy = r * dy + (r * cosI - cosT) * ny; ev.push({x: px, y: py, tir: false, ang}); path.push([px + ox * .6, py + oy * .6]); res = best.si === 2 ? 'top' : 'leak'; break; } }
+    if (res === 'top') up++; out.push({path, ev, res}); }
+  rays = out; bril = up / N; }
+/* ---------- 조작 ---------- */
+const gb = app.el('div', {class: 'gb', hidden: ''}); app.stage.appendChild(gb); gb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderGB(){ const free = !O.mat; gb.innerHTML = (free ? `<div><b>재료 (값)</b><div class="row">${Object.keys(MAT).map(k => `<button type="button" data-m="${k}" aria-pressed="${mat === k}">${MAT[k].n} ${'🪙'.repeat(MAT[k].cost > 3 ? 3 : MAT[k].cost)}${MAT[k].cost > 3 ? '+' : ''}</button>`).join('')}</div></div>` : '') + `<div><b>아랫면 각도 α = <span id="av">${alpha.toFixed(1)}</span>°</b><input type="range" id="al" min="20" max="65" step=".5" value="${alpha}" aria-label="아랫면 각도"></div><div style="justify-content:center"><button type="button" class="go" id="dn">💎 완성</button></div>`;
+  gb.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mat = b.dataset.m; sfx.click(); trace(); renderGB(); }); const al = gb.querySelector('#al'); al.oninput = () => { alpha = +al.value; gb.querySelector('#av').textContent = alpha.toFixed(1); trace(); }; gb.querySelector('#dn').onclick = done; }
+addEventListener('keydown', e => { if (phase !== 'cut') return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { alpha = Math.max(20, Math.min(65, alpha + (e.key === 'ArrowLeft' ? -.5 : .5))); trace(); const al = gb.querySelector('#al'); if (al) { al.value = alpha; gb.querySelector('#av').textContent = alpha.toFixed(1); } e.preventDefault(); } if (e.key === 'Enter') done(); });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; oi = -1; score = 0; made = 0; coins = 0;
+  app.panel('굴절 수첩', '<p>스넬 법칙 n₁sinθ₁ = n₂sinθ₂</p><p>임계각 sinθc = 1/n (보석 → 공기)</p>' + Object.values(MAT).map(m => `<p>${m.n} n = ${m.idx} → θc ≈ ${(Math.asin(1 / m.idx) * 180 / Math.PI).toFixed(1)}°</p>`).join('') + '<p>수직으로 들어온 빛이 아랫면에 닿는 입사각 = α</p>'); nextOrder(); };
+function nextOrder(){ oi++; if (oi >= ORDERS.length) return finish(); O = ORDERS[oi]; mat = O.mat || 'glass'; alpha = 20; trace(); left = P.time; phase = 'cut'; gb.hidden = false; renderGB(); app.setLevel(oi, ORDERS.length); talk(`🛎 주문: ${O.n} (${O.mat ? MAT[O.mat].n : '재료 자유'} · 반짝임 ${Math.round(O.need * 100)} % 이상) — ${O.tip}`, 'focus', 6.5); }
+function done(){ if (phase !== 'cut') return; trace(); const ok = bril >= O.need - 1e-9; phase = 'show'; gb.hidden = true; shine = 1;
+  if (ok) { made++; const save = O.mat ? 0 : (6 - MAT[mat].cost) * 15; const pts = 100 + Math.round((bril - O.need) * 200) + save + (P.time ? Math.round(left) * 2 : 0); score += pts; app.addScore(pts); coins += 10 - (O.mat ? 0 : MAT[mat].cost); sfx.win(); app.confetti && app.confetti(18); talk(`✨ 손님 대만족! 반짝임 ${Math.round(bril * 100)} %. ${MAT[mat].n} 임계각 ${thc().toFixed(1)}°, 아랫면 각도 ${alpha}° — 빛이 아랫면에서 전반사해 위로 나왔어요.${!O.mat ? ` (재료값 ${MAT[mat].cost})` : ''}`, 'wow', 6); }
+  else { sfx.bad(); talk(`😞 반짝임 ${Math.round(bril * 100)} % — 기준 ${Math.round(O.need * 100)} % 에 못 미쳐요. 빨간 광선은 입사각이 임계각(${thc().toFixed(1)}°)보다 작아 빠져나간 빛이에요.`, 'worry', 6); }
+  setTimeout(nextOrder, auto ? 1200 : 5200); }
+function finish(){ if (phase === 'over') return; phase = 'over'; gb.hidden = true; const st = made === ORDERS.length && score >= 650 ? 3 : made >= 3 ? 2 : 1;
+  app.finish({stars: st, title: made === ORDERS.length ? '명장 세공사 💎' : '공방 문 닫을 시간', summary: `완성 ${made}/${ORDERS.length} · 점수 ${score}<br>과학 한 줄: 굴절률이 큰 곳에서 작은 곳으로 갈 때 입사각이 <b>임계각</b>(sinθc = 1/n)보다 크면 <b>전반사</b>. 굴절률이 클수록 임계각이 작아 빛을 잘 가두어요 — 다이아몬드가 반짝이는 까닭!`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } shine = Math.max(0, shine - dt * .4); if (phase !== 'cut') return; if (auto) autoStep(dt);
+  if (P.time) { left -= dt; if (left <= 0) { talk('⏱ 시간 끝! 지금 상태로 내놓아요.', 'worry', 2); done(); } } };
+function autoStep(dt){ if ((aw += dt) < .4) return; aw = 0; let best = null; const mats = O.mat ? [O.mat] : Object.keys(MAT).sort((a, b) => MAT[a].cost - MAT[b].cost); for (const m of mats) { const keep = [mat, alpha]; mat = m; let bb = null; for (let a = 20; a <= 65; a += .5) { alpha = a; trace(); if (!bb || bril > bb[1]) bb = [a, bril]; } mat = keep[0]; alpha = keep[1]; if (bb[1] >= O.need) { best = [m, bb[0]]; break; } }
+  if (!best) best = [mats[mats.length - 1], 41]; if (mat !== best[0]) { mat = best[0]; trace(); renderGB(); return; } if (Math.abs(alpha - best[1]) > .25) { alpha += Math.sign(best[1] - alpha) * Math.min(3, Math.abs(best[1] - alpha)); trace(); const al = gb.querySelector('#al'); if (al) { al.value = alpha; gb.querySelector('#av').textContent = alpha.toFixed(1); } return; } done(); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({oi, phase, made, bril: +bril.toFixed(2), alpha, mat});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a1428'); bg.addColorStop(1, '#120810'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (!O) return;
+  /* 진열장·작업대 */ g.fillStyle = '#4a2a1a'; g.fillRect(0, H * .78, W, H * .22); g.fillStyle = '#6a3a22'; g.fillRect(0, H * .78, W, 8); for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,230,180,.08)'; g.beginPath(); g.arc((i + .5) * W / 6, 40, 60, 0, 7); g.fill(); }
+  if (!nar) { const ci = CUST[O.who]; if (ci.complete) g.drawImage(ci, 30, H * .78 - 190, 150, 180); g.fillStyle = '#fff8f0'; rr(g, 30, H * .78 - 240, 170, 44, 10); g.fill(); g.fillStyle = '#2a0e2a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; wrapT(g, O.n, 150).slice(0, 2).forEach((l, i) => g.fillText(l, 40, H * .78 - 222 + i * 15)); }
+  /* 보석 단면 */ const top = nar ? 190 : 120, bot = H * (nar ? .62 : .7), avail = bot - top, wpx = Math.min(nar ? W * .42 : W * .2, avail * .9 / Math.max(1, Math.tan(alpha * Math.PI / 180) + .6)), cx = W * (nar ? .5 : .52), cy = top + wpx * .6, X = x => cx + x * wpx, Y = y => cy - y * wpx, h = Math.tan(alpha * Math.PI / 180);
+  const gg = g.createLinearGradient(X(-1), Y(0), X(1), Y(-h)); gg.addColorStop(0, MAT[mat].col + 'cc'); gg.addColorStop(1, MAT[mat].col + '55'); g.fillStyle = gg; g.beginPath(); g.moveTo(X(-1), Y(0)); g.lineTo(X(0), Y(-h)); g.lineTo(X(1), Y(0)); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; [-.5, .5].forEach(x => { g.beginPath(); g.moveTo(X(x), Y(0)); g.lineTo(X(0), Y(-h)); g.stroke(); });
+  /* 각도 표시 */ g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(X(-1), Y(0), 30, 0, alpha * Math.PI / 180); g.stroke(); g.fillStyle = '#ffd23f'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText(`α ${alpha.toFixed(1)}°`, X(-1) + 34, Y(0) + 18);
+  /* 광선 */ if (P.preview || phase === 'show') rays.forEach(r => { g.strokeStyle = r.res === 'top' ? 'rgba(255,250,200,.85)' : r.res === 'leak' ? 'rgba(255,110,90,.75)' : 'rgba(200,200,255,.5)'; g.lineWidth = 1.6; g.beginPath(); r.path.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); r.ev.forEach(e => { g.fillStyle = e.tir ? '#5aff9a' : '#ff6a5a'; g.beginPath(); g.arc(X(e.x), Y(e.y), 3, 0, 7); g.fill(); }); });
+  else { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '800 13px sans-serif'; g.textAlign = 'center'; g.fillText('🧮 광선은 완성한 뒤에 보여요 — 임계각과 α 를 비교해요', cx, Y(-h) + 30); }
+  if (shine > 0 && bril > .5) { for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + tt, r = wpx * (1 + shine); g.strokeStyle = `rgba(255,255,220,${shine * .8})`; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * wpx * .3, Y(.1) + Math.sin(a) * wpx * .3); g.lineTo(cx + Math.cos(a) * r, Y(.1) + Math.sin(a) * r); g.stroke(); } }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(255,248,240,.95)'; rr(g, 8, 8, bw, nar ? 70 : 80, 12); g.fill(); g.strokeStyle = '#6a3a6a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a0e2a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left';
+  g.fillText(`💎 ${MAT[mat].n} n = ${MAT[mat].idx} · 임계각 ${thc().toFixed(1)}° · 완성 ${made} · 점수 ${score}${P.time && phase === 'cut' ? ` · ⏱ ${Math.ceil(left)}` : ''}`, 18, 28); const show = P.preview || phase === 'show'; g.fillText(`반짝임 ${show ? Math.round(bril * 100) + ' %' : '?'} / 기준 ${Math.round(O.need * 100)} %`, 18, 48); g.fillStyle = '#eee'; g.fillRect(18, 56, bw - 36, 10); if (show) { g.fillStyle = bril >= O.need ? '#2fae6a' : '#e2a020'; g.fillRect(18, 56, (bw - 36) * bril, 10); } g.fillStyle = '#c0302a'; g.fillRect(18 + (bw - 36) * O.need - 1, 52, 3, 18);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 84 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 5), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,240,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#6a3a6a'; g.lineWidth = 2; g.stroke(); const fi = RUBY[face] || RUBY.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a0e2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#120810'; g.fillRect(0, 0, W, H); const cx = W / 2, cy = H * .4, w = Math.min(W, H) * .25; g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(cx - w, cy); g.lineTo(cx, cy + w * .86); g.lineTo(cx + w, cy); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.stroke(); for (let k = 0; k < 10; k++) { const a = k / 10 * 7 + tm; g.strokeStyle = `rgba(255,255,220,${.3 + .3 * Math.sin(tm * 3 + k)})`; g.beginPath(); g.moveTo(cx, cy - 10); g.lineTo(cx + Math.cos(a) * w * 1.4, cy - 10 + Math.sin(a) * w * 1.4); g.stroke(); } };
+app.demo = [
+  {say: '막대로 <b>아랫면 각도 α</b>를 바꿔요. 위에서 수직으로 들어온 빛이 아랫면에 닿는 입사각 = α.', wait: 4000},
+  {say: '초록 점 = <b>전반사</b>(입사각 > 임계각), 빨간 점 = 빠져나감. 다이아몬드 임계각은 24.4° 뿐!', until: () => oi >= 1, wait: 600},
+  {say: '유리는 임계각 41.8° 라 훨씬 까다로워요. 이제 직접!', wait: 2500}];
+</script>
+</body>
+</html>

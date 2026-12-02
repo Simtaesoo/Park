@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 투표소 지킴이</title>
+<meta name="description" content="선거 관리 위원회 직원이 되어 투표소를 지킨다. 눌러서 걸어가 일을 살피고, 어떤 선거 원칙(보통 · 평등 · 직접 · 비밀)을 어겼는지, 돈 봉투(매수)인지, 아니면 문제없는 일인지 판정한다. 1948년 5 · 10 총선거와 오늘의 선거날.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.bo-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.bo-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.bo-hud span{background:#fff;color:#14305a;border:2px solid #14305a;border-radius:8px;padding:2px 9px;font:800 13px var(--f-body)}
+.bo-hud b{font:400 15px var(--f-display);color:#c82a2a}
+.bo-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,24,48,.55);z-index:6;padding:12px;pointer-events:auto}
+.bo-ev[hidden]{display:none}
+.bo-ev .c{position:relative;max-width:620px;width:100%;display:grid;grid-template-columns:100px 1fr;gap:12px;color:#14305a;border:3px solid #14305a;border-radius:12px;padding:14px 16px;max-height:calc(100% - 8px);overflow:auto;background:#fdfbf4;box-shadow:0 7px 0 #14305a}
+.bo-ev .art svg{width:100px;height:auto}
+.bo-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.bo-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.bo-ev small{color:#5a6a80}
+.bo-ev .say{background:#fff;border:2px solid #14305a;border-radius:12px;padding:8px 12px;font-weight:800;margin:4px 0 8px}
+.bo-ev .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.bo-ev .acts.end{display:flex;justify-content:flex-end}
+.bo-ev button{border:2px solid #14305a;border-radius:10px;background:#fff;color:#14305a;font:800 14px var(--f-body);padding:7px 8px;min-height:50px;box-shadow:0 3px 0 #14305a;line-height:1.25}
+.bo-ev button small{display:block;font-weight:600;font-size:11px;color:#5a6a80}
+.bo-ev button.ok{background:#e6f4ea}
+.bo-ev button.go2{background:#14305a;color:#fff;padding:8px 16px}
+#stage .toast{top:auto;bottom:8%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.bo-hud span{font-size:11.5px;padding:1px 6px}.bo-ev .c{grid-template-columns:1fr}.bo-ev .art{display:none}.bo-ev .acts{grid-template-columns:repeat(2,1fr)}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 투표소 지킴이 (사회 일반사회 4단원 1차시 · 9사(일사)04-01 선거와 유권자 · 정당) — 투표소 순찰 =====================
+   착안(원리만): 관리 · 순찰 게임의 '여러 곳에서 동시에 일이 터지고, 걸어가는 길을 골라 시간 안에 막기' + 가짜 경보(문제없는 일)를 가려내기.
+   사회 과목 처음 쓰는 조작: 눌러서 걸어가기(이동 순찰) + 원칙 판정.
+   교과 개념이 곧 규칙:
+   · 선거의 네 원칙: 보통(일정 나이 이상 모두 — “여자는 안 돼요” 거부) · 평등(한 사람 한 표 — “두 장 주세요” 거부) · 직접(본인이 직접 — “아버지 대신 찍을게요” 거부) · 비밀(누구를 뽑았는지 비밀 — 엿보기 · 투표지 사진 거부).
+   · 선거 관리 위원회 = 공정한 관리(돈 봉투 매수 막기 — 투표소 밖까지 살핌). 유권자의 자유도 지킨다: 문제없는 일(손등 도장 인증샷 · 휠체어 경사로 · 첫 투표하는 만 18세)을 막으면 오히려 공정 지수가 떨어진다.
+   · 1막 1948년 5 · 10 총선거(우리나라 첫 보통 선거, 만 21세 이상 남녀) / 2막 오늘의 선거날(만 18세 이상, 동시에 더 많이).
+   모형의 한계: 실제 투표소에는 참관인 · 사무원이 함께 지키고, 판단은 법(공직 선거법)에 따른다. 장애인 투표 보조처럼 법이 정한 예외도 있다. */
+const D = Draw, TAU = Math.PI * 2;
+const RULES = [{k: 'bo', n: '보통 선거', d: '일정 나이 이상 모두에게'}, {k: 'pe', n: '평등 선거', d: '한 사람 한 표, 같은 가치'}, {k: 'ji', n: '직접 선거', d: '본인이 직접'}, {k: 'bi', n: '비밀 선거', d: '누구를 뽑았는지 비밀'}, {k: 'buy', n: '매수 금지', d: '돈 · 선물로 표 사기'}, {k: 'ok', n: '문제없어요', d: '유권자의 자유'}];
+/* 사건: at(장소) · say(말) · ans · why */
+const INC = {
+  bo48: {at: 'roll', say: '“여자는 투표하러 오면 안 돼요. 돌아가요.”', ans: 'bo', why: '1948년 5 · 10 총선거부터 만 21세 이상 남녀 모두에게 선거권 — 보통 선거.'},
+  bo18: {at: 'roll', say: '“고등학생이 무슨 투표야? 돌아가.” (만 18세 유권자에게)', ans: 'bo', why: '2020년부터 만 18세 이상이면 선거권 — 나이 말고는 재산 · 성별 · 학력으로 막을 수 없어요(보통 선거).'},
+  rich: {at: 'paper', say: '“나는 세금을 많이 내니 투표용지 두 장 주시오.”', ans: 'pe', why: '한 사람 한 표, 표의 가치도 같아요 — 평등 선거.'},
+  proxy: {at: 'roll', say: '“아버지가 바쁘셔서 제가 대신 찍으러 왔어요.”', ans: 'ji', why: '선거권은 본인이 직접 — 남이 대신 투표할 수 없어요(직접 선거).'},
+  peek: {at: 'booth', say: '(옆 기표소 칸막이 너머를 기웃기웃) “누구 찍나 보자…”', ans: 'bi', why: '누구에게 투표했는지 아무도 알 수 없어야 자유롭게 투표해요 — 비밀 선거.'},
+  photo: {at: 'booth', say: '(기표한 투표지를 휴대 전화로 찰칵) “인증해야지!”', ans: 'bi', why: '기표한 투표지를 찍으면 비밀이 깨져요(비밀 선거). 손등 도장 인증은 괜찮아요.'},
+  buy: {at: 'yard', say: '(투표소 밖에서 봉투를 내밀며) “이거 받고 ○번 찍어 줘요.”', ans: 'buy', why: '돈 · 선물로 표를 사는 것은 범죄 — 선거 관리 위원회가 공정하게 감시해요.'},
+  stamp: {at: 'exit', say: '(손등에 찍은 도장을 보여 주며 사진) “나 투표했어!”', ans: 'ok', why: '손등 도장 인증샷은 괜찮아요 — 누구를 찍었는지는 드러나지 않으니까요.'},
+  ramp: {at: 'door', say: '(휠체어를 탄 유권자) “경사로를 놓아 주시겠어요?”', ans: 'ok', why: '누구나 투표할 수 있게 돕는 일 — 막을 일이 아니에요(보통 선거를 지키는 일).'},
+  first: {at: 'paper', say: '“만 18세, 첫 투표예요! 신분증 여기 있어요.”', ans: 'ok', why: '만 18세 이상이면 투표할 수 있어요. 축하할 일!'},
+  grandma: {at: 'roll', say: '(지팡이 짚은 할머니) “줄이 길어서… 잠깐 의자에 앉아도 될까?”', ans: 'ok', why: '편히 기다리게 돕는 일 — 문제없어요.'}};
+const ACTS = [
+  {key: 'one', name: '1막: 1948년 5 · 10 총선거', dur: 80, gap: 4.6, life: 8.5, pool: ['bo48', 'rich', 'proxy', 'peek', 'buy', 'grandma', 'ramp'], era: 48, max: 3, pre: '1948년 5월 10일, 우리나라 <b>첫 총선거</b>! 만 21세 이상 <b>남녀 모두</b>가 처음으로 투표해요.<br>여러분은 <b>선거 관리 위원회</b> 직원. 투표소 곳곳에 <b>!</b> 가 뜨면 <b>눌러서 걸어가</b> 살펴보고, 어떤 원칙을 어겼는지 판정해요. 문제없는 일은 <b>문제없어요</b>!'},
+  {key: 'two', name: '2막: 오늘의 선거날', dur: 90, gap: 2.8, life: 7.5, pool: ['bo18', 'rich', 'proxy', 'peek', 'photo', 'buy', 'stamp', 'ramp', 'first', 'grandma'], era: 24, max: 4, pre: '오늘의 투표소. 만 18세 이상이면 투표할 수 있어요. 휴대 전화 · 인증샷도 등장!<br>일이 <b>동시에</b> 더 많이 터져요 — 가까운 곳부터, 시간이 얼마 안 남은 곳부터 길을 골라요.'}];
+const app = AppKit({
+  id: 'sc-booth', theme: 'ballot', immersive: true, dark: false, back: '../index.html#u4', players: false,
+  title: '투표소 지킴이', unit: '사회(일반사회) 4단원 1차시 · 선거와 유권자 · 정당',
+  lead: '<b>선거 관리 위원회</b> 직원이 되어 투표소를 지켜요. 일이 터진 곳으로 <b>걸어가</b> 어떤 <b>선거 원칙</b>(보통 · 평등 · 직접 · 비밀)을 어겼는지 판정하고, 문제없는 일은 그대로 두어요.',
+  intro: {art: s => Figure.person({size: s, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#14305a', trim: '#fff', sash: '#c82a2a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'focus'}),
+    say: ['투표소는\n제가 지킵니다!', '보통 · 평등 ·\n직접 · 비밀', '공정한 선거가\n민주주의의 시작'],
+    symbols: ['보통 선거', '평등 선거', '직접 선거', '비밀 선거', '선관위', '5 · 10 총선거', '기표소', '투표함']},
+  modes: [{key: 'story', name: '두 번의 선거날', desc: '1948 첫 총선거 → 오늘의 선거날', icon: '🗳'},
+          {key: 'endless', name: '끝없는 선거날', desc: '점점 바빠지는 투표소 — 공정 지수가 바닥나면 끝', icon: '♾️'}],
+  howto: ['투표소 곳곳에 <b>!</b>(빨간 테 = 남은 시간)가 떠요. <b>눌러서</b> 그곳으로 걸어가요.', '닿으면 무슨 일인지 보여요. 어긴 원칙 — <b>보통 · 평등 · 직접 · 비밀 · 매수 금지</b> — 또는 <b>문제없어요</b>를 골라요.', '시간 안에 못 가면 공정 지수 −12, 잘못 판정하면 −10, 문제없는 일을 막으면 −10.', '막 끝에 공정 지수가 60 이상이면 통과.'],
+  recap: '<b>선거의 네 원칙</b>: <b>보통</b>(일정 나이 이상 모두 — 재산 · 성별 · 인종으로 막지 않음) · <b>평등</b>(한 사람 한 표, 같은 가치) · <b>직접</b>(본인이 직접) · <b>비밀</b>(누구를 뽑았는지 비밀 — 자유로운 투표).<br><b>선거의 기능</b>: 대표 선출 · 정당성 부여 · 지난 정치에 책임 묻기. <b>선거 관리 위원회</b>: 선거를 공정하게 관리(매수 · 부정 감시, 후보 정보 · 투표 관리). <b>정당</b>: 후보 추천 · 공약 제시. <b>유권자</b>: 공약을 비교 · 판단해 투표.<br>1948년 5 · 10 총선거 — 우리나라 첫 보통 선거(만 21세 이상 남녀), 2020년부터 만 18세.',
+  startLabel: '투표소 문 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'bo-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="bo-hud"></div><div class="bo-ev" hidden></div>';
+const hudEl = ui.querySelector('.bo-hud'), evEl = ui.querySelector('.bo-ev');
+evEl.addEventListener('pointerdown', x => x.stopPropagation());
+const figC = {}; function fimg(k, o){ if (figC[k]) return figC[k]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.person(Object.assign({size: 120, pose: 'stand', boots: '#2a1e14', pants: '#2a2a3a', trim: '#fff', sash: '#2a2a3a'}, o))); return (figC[k] = im); }
+const V48 = [{hat: 'none', hair: '#1a1a1a', hairStyle: 'bun', coat: 'po', robe: '#f4f0e8', trim: '#c8c0b0', skin: '#f0c8a0', face: 'smile'}, {hat: 'gat', hair: '#1a1a1a', coat: 'po', robe: '#e8e4dc', trim: '#a8a090', beard: 'short', skin: '#e0b088', face: 'smile'}, {hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#4a4a40', skin: '#e8b890', face: 'happy'}, {hat: 'none', hair: '#d8d8d8', hairStyle: 'bun', coat: 'po', robe: '#d8d0c0', trim: '#a8a090', skin: '#e8c0a0', face: 'smile'}];
+const VNOW = [{hat: 'none', hair: '#2a1a10', hairStyle: 'braid', coat: 'tunic', robe: '#c83a5a', skin: '#f2d0b0', face: 'happy'}, {hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#3a7ac8', skin: '#e0b088', face: 'smile', glasses: true}, {hat: 'none', hair: '#d8d8d8', hairStyle: 'bun', coat: 'tunic', robe: '#7a5ac8', skin: '#ecc8a0', face: 'smile'}, {hat: 'none', hair: '#2a1a10', hairStyle: 'curly', coat: 'tunic', robe: '#5ab07a', skin: '#7a4a2a', face: 'happy'}, {hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#f4a83a', skin: '#a8724a', face: 'smile'}];
+const OFF = era => fimg('off' + era, era === 48 ? {hat: 'none', hair: '#1a1a1a', hairStyle: 'short', coat: 'tunic', robe: '#3a3a3a', sash: '#c82a2a', skin: '#f0c8a0', face: 'focus', pose: 'point'} : {hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#14305a', sash: '#c82a2a', skin: '#f2d0b0', face: 'focus', pose: 'point'});
+
+/* ---------- 장소(무대 좌표 비율) ---------- */
+const SPOT_L = {door: [.07, .62], roll: [.24, .5], paper: [.4, .5], booth: [.66, .3], box: [.7, .72], exit: [.92, .66], yard: [.14, .9]};
+const SPOT_P = {door: [.1, .79], roll: [.3, .7], paper: [.7, .7], booth: [.5, .3], box: [.25, .5], exit: [.85, .5], yard: [.72, .95]};
+const BOOTHS = [.55, .63, .71, .79];
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = 44, bot = 8; L = {w, h, por, top, x0: 8, y0: top, rw: w - 16, rh: h - top - bot, SP: por ? SPOT_P : SPOT_L, ph: por ? 62 : 78}; }
+function sp(k, dx){ const [a, b] = L.SP[k]; return [L.x0 + L.rw * a + (dx || 0), L.y0 + L.rh * b]; }
+
+/* ---------- 상태 ---------- */
+function newAct(A, endless){ const [ox, oy] = sp('box'); G = {A, t: 0, fair: 100, off: {x: ox, y: oy, tx: ox, ty: oy}, inc: [], next: 2.5, ok: 0, wrongJ: 0, falseA: 0, late: 0, over: false, pause: false, endless: !!endless, voters: [], vnext: 0, fx: [], target: null, seen: {}}; }
+function spawnInc(){ const A = G.A, live = G.inc.filter(i => !i.done); if (live.length >= A.max) return; const used = new Set(live.map(i => INC[i.k].at));
+  const cand = A.pool.filter(k => !used.has(INC[k].at) || INC[k].at === 'booth'); if (!cand.length) return; const k = cand[Math.floor(Math.random() * cand.length)], at = INC[k].at;
+  const dx = at === 'booth' ? (BOOTHS[Math.floor(Math.random() * 4)] - L.SP.booth[0]) * L.rw : 0; const life = A.life * (G.endless ? Math.max(.55, 1 - G.t / 400) : 1);
+  const FIX = {grandma: [3, 2], bo48: [0, 0], bo18: [0, 0], first: [0, 3], ramp: [1, 1]}, f = FIX[k]; G.inc.push({k, at, dx, life, life0: life, done: false, id: Math.random(), vi: f ? f[A.era === 48 ? 0 : 1] : Math.floor(Math.random() * 5)}); app.sfx.tick(); }
+function walkTo(inc){ G.target = inc; const [x, y] = sp(inc.at, inc.dx); G.off.tx = x; G.off.ty = y + 16; app.sfx.click(); }
+function judge(inc, ans){ const I = INC[inc.k], good = ans === I.ans; inc.done = true; G.target = null;
+  if (good) { G.ok++; G.fair = Math.min(100, G.fair + 1.5); app.addScore(I.ans === 'ok' ? 15 : 20); app.sfx.ok(); }
+  else if (I.ans === 'ok') { G.falseA++; G.fair -= 10; app.sfx.bad(); }
+  else { G.wrongJ++; G.fair -= 10; app.sfx.bad(); }
+  const rn = RULES.find(r => r.k === I.ans).n, pick = RULES.find(r => r.k === ans).n;
+  return `<p>${good ? '✔ 맞아요' : '✗ 아쉬워요'} — ${I.ans === 'ok' ? '<b>문제없는 일</b>이에요' : `<b>${rn}</b>을(를) 지키는 일`}${good ? '' : `(고른 것: ${pick})`}.</p><p>${I.why}</p>`; }
+function openInc(inc){ const I = INC[inc.k]; G.pause = true; const pool = G.A.era === 48 ? V48 : VNOW, o = pool[inc.vi % pool.length];
+  evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 100, pose: 'point', boots: '#2a1e14', pants: '#2a2a3a', trim: '#fff', sash: '#2a2a3a'}, o))}</div><div><h3>${{door: '입구', roll: '선거인 명부 확인', paper: '투표용지 받는 곳', booth: '기표소', box: '투표함', exit: '나가는 곳', yard: '투표소 밖'}[inc.at]}에서</h3><div class="say">${I.say}</div><p><small>어떤 원칙을 지키는 일일까요? 문제없는 일이면 ‘문제없어요’.</small></p></div><div class="acts">${RULES.map(r => `<button type="button" class="${r.k === 'ok' ? 'ok' : ''}" data-r="${r.k}">${r.n}<small>${r.d}</small></button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const res = judge(inc, b.dataset.r); evEl.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 100, pose: 'wave', boots: '#2a1e14', pants: '#2a2a3a', trim: '#fff', sash: '#2a2a3a'}, o, {face: 'happy'}))}</div><div><h3>판정</h3>${res}</div><div class="acts end"><button type="button" class="go2" data-x="1">다시 순찰</button></div></div>`;
+    const x = evEl.querySelector('[data-x]'); x.onclick = () => { app.sfx.click(); evEl.hidden = true; G.pause = false; }; setTimeout(() => x.focus(), 40); }); }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A, O = G.off;
+  G.next -= dt; if (G.next <= 0) { spawnInc(); G.next = A.gap * (G.endless ? Math.max(.45, 1 - G.t / 300) : 1) * (.75 + Math.random() * .5); }
+  G.vnext -= dt; if (G.vnext <= 0) { G.voters.push({p: 0, vi: Math.floor(Math.random() * 5), sp: .07 + Math.random() * .03}); G.vnext = 2 + Math.random() * 2; }
+  G.voters.forEach(v => v.p += v.sp * dt); G.voters = G.voters.filter(v => v.p < 1);
+  const dx = O.tx - O.x, dy = O.ty - O.y, d = Math.hypot(dx, dy), spd = Math.max(190, L.rw * .22); if (d > 2) { const m = Math.min(d, spd * dt); O.x += dx / d * m; O.y += dy / d * m; }
+  if (G.target && !G.target.done && d < 6) return openInc(G.target);
+  G.inc.forEach(i => { if (i.done) return; i.life -= dt; if (i.life <= 0) { i.done = true; if (INC[i.k].ans !== 'ok') { G.late++; G.fair -= 12; app.sfx.bad(); app.toast(`⏰ 늦었어요 — ${INC[i.k].why}`, 'bad'); } if (G.target === i) G.target = null; } });
+  G.inc = G.inc.filter(i => !i.done || i === G.target);
+  if (G.fair <= 0) return actEnd(false); if (!G.endless && G.t >= A.dur) return actEnd(G.fair >= 60); renderHud(); };
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const A = G.A;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 선거날' : A.name}</b></span><span>공정 지수 <b>${Math.max(0, Math.round(G.fair))}</b>${G.endless ? '' : ' / 60'}</span><span>바르게 판정 <b>${G.ok}</b></span>${G.endless ? `<span>${Math.floor(G.t)}초</span>` : `<span>투표 마감까지 <b>${Math.max(0, Math.ceil(A.dur - G.t))}초</b></span>`}`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; G.target = null; const A = G.A, f = Math.max(0, Math.round(G.fair));
+  if (G.endless) { RES.push({endless: true, n: Math.floor(G.t)}); return setTimeout(finishAll, 500); }
+  if (ok) { const stars = f >= 90 ? 3 : f >= 75 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, fair: f, good: G.ok, wrong: G.wrongJ, falseA: G.falseA, late: G.late, stars}); app.sfx.win(); app.confetti(70);
+    return setTimeout(() => card(A.key, `${A.name} — 공정하게 끝!`, `<p>${A.key === 'one' ? '1948년 5 · 10 총선거는 우리나라 <b>첫 보통 선거</b>. 칸막이 안에서 투표해 <b>비밀</b>을 지켰지요. 공정하게 뽑힌 대표에게는 <b>정당성</b>이 생겨요.' : '선거 관리 위원회는 투표소 안팎을 살펴 <b>공정</b>을 지키고, 유권자는 공약을 비교해 스스로 판단해요. 다음 선거에서 지난 정치를 평가하며 <b>책임</b>을 묻지요.'}</p><p><small>공정 지수 ${f} · 바르게 판정 ${G.ok} · 잘못 판정 ${G.wrongJ} · 문제없는 일 막음 ${G.falseA} · 늦음 ${G.late}</small></p>`, [[CAMP.i < ACTS.length - 1 ? '오늘의 선거날로' : '끝', nextAct]]), 600); }
+  RES.push({key: A.key, name: A.name, ok: false}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.key, `공정 지수 ${f} — 선거가 흔들렸어요`, '<p>남은 시간(빨간 테)이 적은 곳부터, 가까운 곳부터 걸어가요. 네 원칙을 다시 떠올려요: 보통(모두) · 평등(한 표) · 직접(본인) · 비밀(아무도 모르게).</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person({size: 100, pose: 'wave', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: who === 'one' ? '#3a3a3a' : '#14305a', trim: '#fff', sash: '#c82a2a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'happy'})}</div><div><h3>${t}</h3>${html}</div><div class="acts end">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ const A = ACTS[i]; layout(); newAct(A); app.setLevel(i, ACTS.length); card(A.key, A.name, `<p>${A.pre}</p><p><small>목표: ${A.dur}초 동안 공정 지수 60 이상</small></p>`, [['투표 시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 240 ? 3 : r.n >= 120 ? 2 : r.n ? 1 : 0, title: `${r.n}초 동안 투표소를 지켰다`, best: `${r.n}초`, bestValue: r.n, summary: '보통 · 평등 · 직접 · 비밀 — 그리고 유권자의 자유.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '두 번의 선거를 공정하게' : '투표소가 흔들렸다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `공정 ${r.fair} · 판정 ${r.good} · 잘못 ${r.wrong} · 막음 ${r.falseA}` : '실패'}` : `${a.name}: 가지 못함`; }).join(' / ')}); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('판정 카드', `<ul class="rules" style="padding-left:18px;margin:0">${RULES.map(r => `<li><b>${r.n}</b>: ${r.d}</li>`).join('')}</ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 투표소는 참관인 · 사무원이 함께 지키고, 판단은 공직 선거법에 따라요. 장애인 투표 보조처럼 법이 정한 예외도 있어요.</p>'); }
+
+/* ---------- 입력 · 그리기 ---------- */
+function hitInc(x, y){ let best = null, bd = 60; G.inc.forEach(i => { if (i.done) return; const [ix, iy] = sp(i.at, i.dx), d = Math.hypot(x - ix, y - (iy - L.ph * .9)); const d2 = Math.hypot(x - ix, y - iy + L.ph * .4); const m = Math.min(d, d2); if (m < bd) { bd = m; best = i; } }); return best; }
+app.pointer({tap(x, y){ if (!G || G.over || G.pause || !evEl.hidden) return; const i = hitInc(x, y); if (i) return walkTo(i); G.target = null; G.off.tx = x; G.off.ty = y; }});
+app.onResize = () => { if (G) layout(); };
+const INK = '#14305a';
+function label(g, t, x, y, col){ D.text(g, t, x, y, {size: 11.5, weight: 900, color: col || INK, stroke: '#fdfbf4', strokeW: 3}); }
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, era = G.A.era, old = era === 48, ph = L.ph;
+  g.fillStyle = old ? '#e8dcc0' : '#eef2f6'; g.fillRect(0, 0, w, h);
+  /* 바닥 · 벽 */ const {x0, y0, rw, rh} = L, wallH = rh * (L.por ? .16 : .2); g.fillStyle = old ? '#b8a07a' : '#cfd8e2'; g.fillRect(x0, y0, rw, wallH);
+  g.fillStyle = old ? '#d8c49a' : '#f4f6f8'; g.fillRect(x0, y0 + wallH, rw, rh * .82 - wallH); for (let k = 0; k < 30; k++) { g.strokeStyle = old ? 'rgba(90,60,30,.12)' : 'rgba(20,48,90,.06)'; g.beginPath(); g.moveTo(x0, y0 + wallH + k * 26); g.lineTo(x0 + rw, y0 + wallH + k * 26); g.stroke(); }
+  g.fillStyle = old ? '#a8b878' : '#b8d8a8'; g.fillRect(x0, y0 + rh * .82, rw, rh * .18); D.text(g, '투표소 밖', x0 + 40, y0 + rh * .82 + 12, {size: 11, weight: 800, color: '#3a5a2a'});
+  g.fillStyle = old ? '#8a6a4a' : '#14305a'; D.rr(g, x0 + rw * .3, y0 + 8, rw * .4, 28, 4); g.fill(); D.text(g, old ? '제헌 국회 의원 선거 투표소 · 1948. 5. 10.' : '○○동 제1 투표소', x0 + rw * .5, y0 + 22, {size: 13, weight: 900, color: '#fff'});
+  if (old) { g.fillStyle = '#f4ecd8'; g.strokeStyle = '#8a6a4a'; g.lineWidth = 2; [[.1, .06], [.78, .06]].forEach(([a, b]) => { g.fillStyle = '#f4ecd8'; g.fillRect(x0 + rw * a, y0 + rh * b, 60, 44); g.strokeRect(x0 + rw * a, y0 + rh * b, 60, 44); D.text(g, '선거는', x0 + rw * a + 30, y0 + rh * b + 14, {size: 10, weight: 900, color: '#8a2a1a'}); D.text(g, '국민의 의무', x0 + rw * a + 30, y0 + rh * b + 30, {size: 9, weight: 800, color: '#3a2a1a'}); }); }
+  /* 가구 */ const desk = (k, txt) => { const [x, y] = sp(k); g.fillStyle = old ? '#7a5a3a' : '#e0e6ee'; g.strokeStyle = INK; g.lineWidth = 2; D.rr(g, x - 54, y - 10, 108, 26, 4); g.fill(); g.stroke(); if (!old) { g.fillStyle = '#14305a'; g.fillRect(x - 54, y + 8, 108, 6); } label(g, txt, x, y + 30); };
+  desk('roll', '선거인 명부 확인'); desk('paper', '투표용지 받는 곳');
+  BOOTHS.forEach((a, i) => { const [bx0, by] = sp('booth'), x = bx0 + (a - L.SP.booth[0]) * rw, bw = L.por ? rw * .14 : rw * .07, bh = L.por ? ph * 1.1 : ph * 1.2; g.fillStyle = old ? '#e8dcc0' : '#fff'; g.strokeStyle = INK; g.lineWidth = 2; g.fillRect(x - bw / 2, by - bh, bw, bh); g.strokeRect(x - bw / 2, by - bh, bw, bh); g.fillStyle = old ? '#c8b088' : '#c82a2a'; g.fillRect(x - bw / 2, by - bh, bw, bh * .5); g.fillStyle = old ? '#a88a60' : '#14305a'; g.fillRect(x - bw / 2, by - bh - 8, bw, 8); });
+  { const [x, y] = sp('booth'); label(g, '기표소', x + (L.por ? 0 : rw * .065), y + 14); }
+  { const [x, y] = sp('box'); g.fillStyle = old ? '#6a4a2a' : '#5a7a9a'; g.strokeStyle = INK; g.lineWidth = 2; g.fillRect(x - 24, y - 40, 48, 40); g.strokeRect(x - 24, y - 40, 48, 40); g.fillStyle = '#1a1a1a'; g.fillRect(x - 12, y - 42, 24, 4); label(g, '투표함', x, y + 12); }
+  { const [x, y] = sp('door'); g.fillStyle = '#8a5a3a'; g.fillRect(x - 18, y - 60, 36, 60); label(g, '입구', x, y + 12); const [ex, ey] = sp('exit'); g.fillStyle = '#5a8a5a'; g.fillRect(ex - 18, ey - 60, 36, 60); label(g, '나가는 곳', ex, ey + 12); }
+  /* 지나가는 유권자 */ const path = ['door', 'roll', 'paper', 'booth', 'box', 'exit'], pool = old ? V48 : VNOW; G.voters.forEach(v => { const f = v.p * (path.length - 1), i = Math.floor(f), u = f - i, a = sp(path[i], path[i] === 'booth' ? (BOOTHS[v.vi % 4] - L.SP.booth[0]) * rw : 0), b = sp(path[Math.min(i + 1, path.length - 1)], path[i + 1] === 'booth' ? (BOOTHS[v.vi % 4] - L.SP.booth[0]) * rw : 0), x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u + 4; const im = fimg((old ? 'o' : 'n') + v.vi, pool[v.vi % pool.length]); if (im.complete) { g.globalAlpha = .9; g.drawImage(im, x - ph * .3, y - ph * .8 - Math.abs(Math.sin(t * 8 + v.vi)) * 2, ph * .6, ph * .8); g.globalAlpha = 1; } });
+  /* 사건 */ G.inc.forEach(i => { if (i.done) return; const [x, y] = sp(i.at, i.dx), I = INC[i.k], im = fimg((old ? 'o' : 'n') + i.vi, pool[i.vi % pool.length]); if (im.complete) g.drawImage(im, x - ph * .38, y - ph, ph * .76, ph);
+    const mx = x, my = y - ph - 18, f = i.life / i.life0; g.fillStyle = G.target === i ? '#f4c44a' : '#fff'; g.beginPath(); g.arc(mx, my, 18, 0, TAU); g.fill(); g.strokeStyle = '#e8e0d0'; g.lineWidth = 5; g.beginPath(); g.arc(mx, my, 21, 0, TAU); g.stroke(); g.strokeStyle = f < .35 ? '#c82a2a' : '#e8803a'; g.beginPath(); g.arc(mx, my, 21, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.stroke();
+    D.text(g, '!', mx, my + 1, {size: 22 + (f < .35 ? Math.sin(t * 14) * 3 : 0), weight: 900, color: '#c82a2a'}); });
+  /* 직원 */ const O = G.off, im = OFF(era), moving = Math.hypot(O.tx - O.x, O.ty - O.y) > 3; g.fillStyle = 'rgba(20,48,90,.2)'; g.beginPath(); g.ellipse(O.x, O.y + 2, ph * .3, 7, 0, 0, TAU); g.fill(); if (im.complete) g.drawImage(im, O.x - ph * .45, O.y - ph * 1.15 - (moving ? Math.abs(Math.sin(t * 12)) * 4 : 0), ph * .9, ph * 1.15);
+  D.text(g, '선관위', O.x, O.y + 12, {size: 11, weight: 900, color: '#fff', stroke: '#c82a2a', strokeW: 4});
+  if (G.target && !G.target.done) { const [x, y] = sp(G.target.at, G.target.dx); g.strokeStyle = 'rgba(200,42,42,.5)'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(O.x, O.y); g.lineTo(x, y + 16); g.stroke(); g.setLineDash([]); } };
+app.attract = (g, w, h, t) => { g.fillStyle = '#eef2f6'; g.fillRect(0, 0, w, h); VNOW.forEach((o, i) => { const im = fimg('n' + i, o); if (im.complete) g.drawImage(im, w * (.45 + i * .1), h * .52 - Math.abs(Math.sin(t * 3 + i)) * 6, 60, 80); }); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { CAMP.i = 1; layout(); newAct(Object.assign({}, ACTS[1], {key: 'endless', name: '끝없는 선거날', max: 3}), true); card('two', '끝없는 선거날', '<p>투표소가 점점 바빠져요. 공정 지수가 바닥나기 전에 얼마나 지킬 수 있을까요?</p>', [['투표 시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; layout(); newAct(ACTS[0]); G.next = 99; G.inc.push({k: 'peek', at: 'booth', dx: (BOOTHS[1] - L.SP.booth[0]) * L.rw, life: 60, life0: 60, done: false, id: 1, vi: 2}); } };
+app.demo = [
+  {say: '기표소에 <b>!</b> 가 떴어요. 눌러서 걸어가요.', tap: () => { const i = G.inc[0], [x, y] = sp(i.at, i.dx); return [x, y - L.ph - 18]; }, wait: 1},
+  {say: '걸어가는 중…', until: () => !evEl.hidden, wait: 900},
+  {say: '칸막이 너머를 엿보네요 — 누구를 뽑았는지 비밀이어야 해요. <b>비밀 선거</b>!', click: '.bo-ev [data-r="bi"]', wait: 2200},
+  {say: '다시 순찰! 남은 시간(빨간 테)을 보며 길을 골라요.', click: '.bo-ev [data-x]', wait: 1200}];
+window.__bo = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, INC, sp, walkTo, judge, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

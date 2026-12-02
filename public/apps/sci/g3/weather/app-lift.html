@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기권 엘리베이터 · 운행 관리</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.pax{position:absolute;z-index:3;display:flex;flex-direction:column;gap:8px;right:12px;top:70px;width:min(360px,34%)}
+.pax .hd{font-weight:900;font-size:13px;color:#e8f0ff;letter-spacing:.02em}
+.pax button{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;text-align:left;font-family:inherit;font-size:13px;line-height:1.35;padding:6px 10px 8px 6px;border-radius:14px;border:3px solid #10204a;background:#f4f8ff;color:#10204a;box-shadow:0 3px 0 #10204a;cursor:pointer;position:relative;min-height:64px}
+.pax button img{width:52px;height:68px;object-fit:contain;align-self:end}
+.pax button b{display:block;font-size:12px;color:#3a5aa8}
+.pax button i{position:absolute;left:66px;right:10px;bottom:4px;height:4px;border-radius:2px;background:#d0d8ea;overflow:hidden}
+.pax button i s{display:block;height:100%;background:#4ac07a}
+.pax button.bad{background:#ffd8d0}
+.pax button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.pax .em{font-size:12.5px;color:#c8d4f0;padding:6px 2px}
+.ud{position:absolute;z-index:3;display:flex;flex-direction:column;gap:8px}
+.ud button{font-family:inherit;font-weight:900;font-size:20px;width:62px;height:56px;border-radius:16px;border:3px solid #10204a;background:#fffbe8;color:#10204a;box-shadow:0 4px 0 #10204a;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.ud button.on{transform:translateY(3px);box-shadow:0 1px 0 #10204a;background:#ffe27a}
+.pax[hidden],.ud[hidden]{display:none!important}
+@media (max-width:700px){.pax{left:8px;right:80px;top:auto;bottom:8px;width:auto;gap:5px}.pax .hd{display:none}.pax button{min-height:54px;font-size:11.5px;grid-template-columns:40px 1fr;padding:4px 8px 7px 4px}.pax button img{width:40px;height:52px}.pax button i{left:52px}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과14-01] 기권의 층상 구조를 높이에 따른 기온 분포와 관련지어 설명 — 1차시 기권의 층상 구조(슬라이드 1차시: 관측 예 0 km 15 ℃ · 10 km −50 ℃ · 30 km 약 −39 ℃ · 50 km 약 −3 ℃ · 80 km 약 −90 ℃ · 100 km 약 50 ℃, 경계 약 11·50·80 km, 대류권에 공기의 약 75 %).
+     기권 엘리베이터(2026-11-05): 엘리베이터 운행 관리(타임 매니지먼트) — 아이들이 즐기는 '손님을 원하는 층에 내려 주는' 경영 게임에서 원리만 얻음. 규칙 = 층마다의 특징.
+     - 대류권(0~약 11 km): 높이 올라갈수록 기온 ↓, 대류 ○, 수증기 있어 구름·비 같은 기상 현상 ○. 성층권(~약 50 km): 기온 ↑(오존층이 자외선 흡수), 대류 ×, 안정.
+     - 중간권(~약 80 km): 기온 ↓, 대류 ○ 이지만 수증기가 거의 없어 기상 현상 ×, 유성. 열권(약 80 km~): 기온 ↑, 공기 매우 희박, 낮과 밤의 기온 차 큼, 오로라, 인공위성.
+     모형 한계: 하늘까지 닿는 엘리베이터는 상상 장치다. 높이는 0~120 km만 그렸고(열권은 약 1000 km까지), 경계 높이와 기온은 위도·계절에 따라 달라지는 대략적인 값(슬라이드 관측 예)이다. -->
+<script>
+const TOP = 120, LY = [{k: 'tro', n: '대류권', a: 0, b: 11, c: '#8ec8f0', d: '높이 올라갈수록 기온이 낮아지고 대류가 일어나며 구름·비가 생겨요'}, {k: 'str', n: '성층권', a: 11, b: 50, c: '#5a94d8', d: '오존층이 있고 올라갈수록 기온이 높아지며 대류가 없는 안정한 층이에요'}, {k: 'mes', n: '중간권', a: 50, b: 80, c: '#2a4a98', d: '올라갈수록 기온이 낮아지고 대류는 있지만 수증기가 없어 기상 현상이 없어요'}, {k: 'the', n: '열권', a: 80, b: TOP, c: '#0e1638', d: '공기가 매우 희박하고 올라갈수록 기온이 높아지며 오로라가 나타나요'}];
+const TP = [[0, 15], [11, -56], [20, -55], [30, -39], [50, -3], [80, -90], [100, 50], [120, 120]];   /* 슬라이드 관측 예 + 경계 근처 보간 */
+const temp = z => { for (let i = 1; i < TP.length; i++) if (z <= TP[i][0]) { const [a, ta] = TP[i - 1], [b, tb] = TP[i]; return ta + (tb - ta) * (z - a) / (b - a); } return 120; };
+const layerAt = z => LY.find(l => z >= l.a && z < l.b) || LY[3];
+/* 손님: 층 · 인물 · 실마리(1단계 현상, 2단계 기온·대류 성질) */
+const GU = [
+  {L: 'tro', role: '기상 캐스터', p: {outfit: 'trench', color: '#4a6aa8', skin: '#f2c49b', hair: '#3a2210', hairStyle: 'bob', prop: 'clipboard'}, c1: ['비구름이 생기는 층에서 오늘 비 소식을 전해요.', '눈·비 같은 기상 현상이 일어나는 층으로 가 주세요.'], c2: ['올라갈수록 기온이 낮아지고, 수증기가 있어 대류로 구름이 생기는 층이요.', '전체 공기의 약 75 %가 모여 있는 맨 아래층이요.']},
+  {L: 'tro', role: '산악 구조대', p: {outfit: 'vest', color: '#ff8a1a', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', hat: 'hardhat', hatColor: '#ff4a2a'}, c1: ['높은 산꼭대기(약 8 km) 구조 훈련이요 — 위로 갈수록 추워지는 층!', '적란운이 솟는 층에서 낙뢰를 조심해야 해요.'], c2: ['지표가 데운 공기가 위로 올라가는 대류가 활발한 층이요.', '높이 1 km마다 기온이 약 6 ℃씩 낮아지는 층이요.']},
+  {L: 'str', role: '오존 연구원', p: {outfit: 'lab', shirt: '#9ae0c0', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'pony', eyes: 'glasses', prop: 'flask'}, c1: ['오존층의 오존 농도를 재러 가요.', '해로운 자외선을 흡수하는 오존이 많은 층이요.'], c2: ['올라갈수록 기온이 높아지는 층 — 오존이 자외선을 흡수해서예요.', '위가 따뜻하고 아래가 차가워 대류가 없는 안정한 층이요.']},
+  {L: 'str', role: '장거리 조종사', p: {outfit: 'uniform', color: '#1a2a5a', shirt: '#ffffff', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'short', hat: 'cap', hatColor: '#1a2a5a', tie: '#c8a03a'}, c1: ['구름 위 흔들림 없는 공기층을 시험 비행해요(대류권 바로 위).', '기상 현상이 없어 비행기 항로로 쓰이는 층이에요.'], c2: ['대류가 일어나지 않아 공기가 안정한 층이요.', '약 11 km부터 50 km까지, 기온이 다시 올라가는 층이요.']},
+  {L: 'mes', role: '유성 관측가', p: {outfit: 'tee', color: '#6a3aa8', skin: '#e8b48a', hair: '#2a1a10', hairStyle: 'curly', prop: 'camera'}, c1: ['유성(별똥별)이 타며 빛나는 층으로 가요.', '우주에서 들어온 작은 돌이 공기와 부딪혀 빛나는 걸 찍을 거예요.'], c2: ['대류는 있지만 수증기가 거의 없어 구름·비가 없는 층이요.', '기권에서 가장 추운 곳(약 −90 ℃)이 이 층의 위쪽 끝이에요.']},
+  {L: 'mes', role: '대기 물리학자', p: {outfit: 'lab', shirt: '#ffd8a0', skin: '#5a3a24', hair: '#0a0808', hairStyle: 'short', beard: 'mustache', eyes: 'glasses', prop: 'tablet'}, c1: ['약 50~80 km, 기온이 다시 내려가는 층의 바람을 재요.', '유성이 많이 나타나는 층을 연구해요.'], c2: ['올라갈수록 기온이 낮아져 대류가 일어나지만 기상 현상은 없는 층이요.', '성층권 위, 열권 아래 층이요 — 기온이 내려가요.']},
+  {L: 'the', role: '오로라 사진가', p: {outfit: 'trench', color: '#2a7a6a', skin: '#f2c49b', hair: '#e8c070', hairStyle: 'long', hat: 'beanie', hatColor: '#c03a5a', prop: 'camera'}, c1: ['오로라를 찍으러 가요!', '태양에서 온 입자가 공기와 만나 빛나는 오로라 층이요.'], c2: ['공기가 매우 희박하고 낮과 밤의 기온 차가 아주 큰 층이요.', '약 80 km 위, 올라갈수록 기온이 크게 높아지는 맨 위층이요.']},
+  {L: 'the', role: '우주인', p: {outfit: 'space', color: '#f4f4f4', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'short', hat: 'space'}, c1: ['국제 우주 정거장으로 가요 — 인공위성이 도는 층!', '인공위성을 고치러 가요.'], c2: ['공기가 매우 희박하고 태양 에너지를 직접 받아 기온이 높아지는 층이요.', '기권의 맨 위층, 약 1000 km까지 이어지는 층이요.']}];
+const SHIFTS = [{n: '1교대 · 손님 4명', k: 4, tier: 1, gap: 4.5}, {n: '2교대 · 손님 6명', k: 6, tier: 1.5, gap: 4}, {n: '3교대 · 손님 6명(기온·대류 실마리)', k: 6, tier: 2, gap: 3.6}];
+const app = AppKit({
+  id: 'lift', title: '기권 엘리베이터', unit: '중3 · 02 날씨와 기후변화 · 1차시', back: '../../index.html#g3', sim: 'sim.html#layer', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#a83a3a', shirt: '#ffffff', skin: '#e8b48a', hair: '#2a1a10', hairStyle: 'bun', hat: 'cap', hatColor: '#a83a3a', face: 'happy'}, symbols: ['🛗', '☁', 'O₃', '☄', '🌌', '℃'],
+    say: ['기권 엘리베이터 운행원 하람이에요!\n지표에서 120 km까지 운행해요.', '손님의 말을 듣고 내릴 층을 맞혀요 —\n대류권·성층권·중간권·열권!', '오른쪽 기온 그래프를 봐요.\n기온이 꺾이는 곳이 층의 경계예요.']},
+  modes: [{key: 'day', icon: '🛗', name: '안내판 켜고', desc: '층 이름이 보여요'}, {key: 'pro', icon: '🌡', name: '기온 그래프만', desc: '층 이름 없이 높이·기온으로'}],
+  lead: '지표 로비에서 손님을 태우고(최대 3명), 손님이 말하는 실마리로 <b>내릴 층</b>을 찾아 그 높이에서 멈춘 뒤 손님 카드를 눌러 내려 줘요. 틀린 층에서 내리게 하면 손님이 화나요. 높이에 따라 <b>기온이 낮아지다 높아지기를 되풀이</b>하는 것을 그래프로 확인!',
+  howto: ['▲ ▼(↑ ↓ 키)로 엘리베이터를 움직이거나, 승강로의 높이를 누르면 그곳으로 가요.', '멈춘 뒤(속도 0) 손님 카드를 누르면 내려요. 지표(0 km)에 멈추면 기다리는 손님이 타요.', '손님의 기다림 막대가 다 줄면 떠나요. 빨리 정확하게!'],
+  recap: '기권은 높이에 따른 <b>기온 변화</b>로 네 층으로 나눠요. <b>대류권</b>(0~약 11 km): 올라갈수록 기온 ↓, 대류 ○, 구름·비 같은 기상 현상 ○, 공기의 약 75 %. <b>성층권</b>(~약 50 km): 오존층이 자외선을 흡수해 기온 ↑, 대류 ×, 안정. <b>중간권</b>(~약 80 km): 기온 ↓, 대류 ○ 이지만 수증기가 거의 없어 기상 현상 ×, 유성. <b>열권</b>(약 80 km~): 기온 ↑, 공기가 매우 희박, 낮과 밤의 기온 차가 크고 오로라가 나타나요.',
+  startLabel: '운행 시작', options: []
+});
+const {S, sfx, toast} = app;
+const HA = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => HA[f] = Person.img(Person.svg({outfit: 'uniform', color: '#a83a3a', shirt: '#ffffff', skin: '#e8b48a', hair: '#2a1a10', hairStyle: 'bun', hat: 'cap', hatColor: '#a83a3a', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 160})));
+GU.forEach(g => { g.img = {}; ['smile', 'happy', 'worry'].forEach(f => g.img[f] = Person.img(Person.svg(Object.assign({face: f, pose: f === 'happy' ? 'wave' : 'stand', size: 140}, g.p)))); });
+let phase = 'idle', pro = false, si = 0, z = 0, v = 0, tgt = null, key = {u: 0, d: 0}, lobby = [], ride = [], spawnT = 0, spawned = 0, served = 0, gone = 0, miss = 0, score = 0, auto = false, aw = 0, say = null, face = 'happy', fx = [], t = 0, V = null, met = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const pax = app.el('div', {class: 'pax', hidden: ''}); app.stage.appendChild(pax); pax.addEventListener('pointerdown', e => e.stopPropagation());
+const ud = app.el('div', {class: 'ud', hidden: ''}); ud.innerHTML = '<button type="button" data-a="u" aria-label="위로">▲</button><button type="button" data-a="d" aria-label="아래로">▼</button>'; app.stage.appendChild(ud);
+ud.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.stopPropagation(); tgt = null; key[b.dataset.a] = 1; b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { key[b.dataset.a] = 0; b.classList.remove('on'); })); });
+addEventListener('keydown', e => { if (phase !== 'run') return; const a = {ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd'}[e.code]; if (a) { e.preventDefault(); tgt = null; key[a] = 1; } const n = {Digit1: 0, Digit2: 1, Digit3: 2}[e.code]; if (n !== undefined && ride[n]) drop(ride[n]); }); addEventListener('keyup', e => { const a = {ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd'}[e.code]; if (a) key[a] = 0; });
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'run' || !V) return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x < V.sx - 20 || x > V.gx + V.gw + 10 || y < V.top - 10 || y > V.bot + 10) return; tgt = Math.max(0, Math.min(TOP, (V.bot - y) / (V.bot - V.top) * TOP)); sfx.click(); });
+function newGuest(){ const sh = SHIFTS[si], used = lobby.concat(ride).map(g => g.G); let G = pick(GU.filter(g => !used.includes(g))); if (spawned < 4 && si === 0) G = GU[[0, 2, 4, 6][spawned] + (Math.random() < .5 ? 1 : 0)]; const tier = sh.tier === 1.5 ? (Math.random() < .5 ? 1 : 2) : sh.tier; return {G, clue: pick(tier === 1 ? G.c1 : G.c2), pat: 1, rate: 1 / (pro ? 75 : 85), id: Math.random()}; }
+function shift(){ const sh = SHIFTS[si]; phase = 'run'; spawned = 0; served = 0; gone = 0; spawnT = 1; lobby = []; ride = []; tgt = null; app.setLevel(si, SHIFTS.length); talk(`${sh.n} — 지표 로비(0 km)에 손님이 와요. 태우고 알맞은 층으로!`, 'focus', 3.4); render(); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; si = 0; score = 0; miss = 0; z = 0; v = 0; pax.hidden = false; ud.hidden = false; app.panel('네 층', '<p>대류권 0~약 11 km · 성층권 ~약 50 km · 중간권 ~약 80 km · 열권 약 80 km~</p>'); app.panel('층을 나누는 기준', '<p>높이에 따른 <b>기온 변화</b> — 낮아짐 ↔ 높아짐이 바뀌는 곳이 경계</p>'); shift(); };
+function render(){ pax.innerHTML = `<div class="hd">탄 손님 ${ride.length}/3 — 멈춘 뒤 카드를 누르면 내려요</div>` + (ride.length ? ride.map((g, i) => `<button type="button" data-i="${i}"><img src="${g.G.img[g.pat < .35 ? 'worry' : 'smile'].src}" alt=""><span><b>${i + 1}. ${g.G.role}</b>“${g.clue}”</span><i><s style="width:${g.pat * 100}%"></s></i></button>`).join('') : `<div class="em">${lobby.length ? '지표(0 km)로 내려가 손님을 태워요.' : '손님을 기다리는 중…'}</div>`);
+  pax.querySelectorAll('button').forEach(b => b.onclick = () => drop(ride[+b.dataset.i])); }
+function drop(g){ if (!g || phase !== 'run') return; if (Math.abs(v) > 1.5) { talk('움직이는 중에는 내릴 수 없어요 — 먼저 멈춰요!', 'worry', 2); sfx.bad(); return; } const L = layerAt(z);
+  if (L.k === g.G.L) { ride = ride.filter(x => x !== g); served++; const p = 100 + Math.round(g.pat * 60); score += p; app.addScore(p); sfx.win(); fx.push({z, s: `${L.n} 도착! +${p}`, life: 1.6, c: '#9affb0'}); talk(`${g.G.role}: 고마워요! ${L.n} — ${L.d}.`, 'wow', 3.6); }
+  else { miss++; g.pat = Math.max(0, g.pat - .2); score = Math.max(0, score - 20); sfx.bad(); talk(`${g.G.role}: 여긴 ${pro ? `${z.toFixed(0)} km` : L.n}이잖아요! 여기는 ${L.d}. 제가 갈 층은 달라요.`, 'worry', 3.8); }
+  render(); endCheck(); }
+function endCheck(){ const sh = SHIFTS[si]; if (spawned >= sh.k && !lobby.length && !ride.length && phase === 'run') { phase = 'pause'; sfx.ok(); app.confetti && app.confetti(40); talk(`${sh.n} 끝! 손님 ${served}명을 바르게 내려 줬어요.`, 'wow', 3); setTimeout(() => { si++; if (si >= SHIFTS.length) return finish(); shift(); }, auto ? 600 : 2600); } }
+function finish(){ phase = 'over'; pax.hidden = true; ud.hidden = true; app.finish({stars: miss + gone <= 1 ? 3 : miss + gone <= 4 ? 2 : 1, title: '운행 끝! 🛗', summary: `점수 ${score} · 틀린 층 ${miss}번 · 떠난 손님 ${gone}명<br>과학 한 줄: 기권은 높이에 따른 기온 변화로 대류권(기온 ↓, 대류·기상 현상) · 성층권(기온 ↑, 오존층, 안정) · 중간권(기온 ↓, 기상 현상 없음, 유성) · 열권(기온 ↑, 희박, 오로라)으로 나눠요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } fx.forEach(f => f.life -= dt); fx = fx.filter(f => f.life > 0);
+  if (Math.random() < dt * .5) met.push({z: 58 + Math.random() * 20, x: Math.random(), life: .6}); met.forEach(m => m.life -= dt); met = met.filter(m => m.life > 0);
+  if (phase !== 'run') return; const sh = SHIFTS[si];
+  if (spawned < sh.k && (spawnT -= dt) <= 0 && lobby.length < 4) { lobby.push(newGuest()); spawned++; spawnT = sh.gap + Math.random() * 2; }
+  /* 자동(시범·점검) */ if (auto) { const g = ride[0]; if (g) { const L = LY.find(l => l.k === g.G.L); tgt = (L.a + Math.min(L.b, 110)) / 2; if (Math.abs(z - tgt) < 3 && Math.abs(v) < 1 && (aw += dt) > .5) { aw = 0; drop(g); } } else tgt = 0; }
+  let acc; if (tgt !== null && !key.u && !key.d) { const e = tgt - z; acc = Math.max(-90, Math.min(90, e * 6 - v * 3.2)); if (Math.abs(e) < .3 && Math.abs(v) < .8) { z = tgt; v = 0; acc = 0; } } else acc = (key.u - key.d) * 70 - (key.u || key.d ? 0 : v * 4);
+  v = Math.max(-45, Math.min(45, v + acc * dt)); z += v * dt; if (z <= 0) { z = 0; if (v < 0) v = 0; } if (z >= TOP) { z = TOP; if (v > 0) v = 0; }
+  if (z < .6 && Math.abs(v) < 1.5 && lobby.length && ride.length < 3) { while (lobby.length && ride.length < 3) ride.push(lobby.shift()); sfx.pop(); talk(`손님이 탔어요! 카드의 말을 읽고 내릴 층을 정해요.`, 'focus', 2.4); render(); }
+  let ch = false; ride.concat(lobby).forEach(g => { const o = g.pat; g.pat -= g.rate * dt; if (Math.floor(o * 20) !== Math.floor(g.pat * 20)) ch = true; });
+  const lost = ride.concat(lobby).filter(g => g.pat <= 0); if (lost.length) { gone += lost.length; ride = ride.filter(g => g.pat > 0); lobby = lobby.filter(g => g.pat > 0); sfx.bad(); talk('기다리다 지친 손님이 떠났어요…', 'worry', 2.4); render(); endCheck(); } else if (ch) render(); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 700; g.fillStyle = '#060a1c'; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const top = narrow ? 120 : 92, bot = narrow ? H - Math.max(60, pax.offsetHeight) - 22 : H - 34, sx = narrow ? 10 : 24, sw = narrow ? W * .56 : Math.min(W * .36, 460), gx = sx + sw + (narrow ? 6 : 16), gw = narrow ? W - gx - 74 : Math.min(W * .2, W - gx - 400), Y = zz => bot - zz / TOP * (bot - top); V = {sx, top, bot, gx, gw};
+  /* 층 배경 */ LY.forEach((l, i) => { const gr = g.createLinearGradient(0, Y(l.b), 0, Y(l.a)); gr.addColorStop(0, i < 3 ? LY[i + 1].c : '#04081a'); gr.addColorStop(1, l.c); g.fillStyle = gr; g.fillRect(sx, Y(l.b), sw, Y(l.a) - Y(l.b)); });
+  /* 별 */ g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const x = sx + ((i * 97) % 1000) / 1000 * sw, zz = 70 + ((i * 53) % 50); g.globalAlpha = .3 + .5 * Math.abs(Math.sin(tm + i)) * Math.min(1, (zz - 70) / 30); g.fillRect(x, Y(zz), 1.6, 1.6); } g.globalAlpha = 1;
+  /* 오로라(열권) */ for (let k = 0; k < 3; k++) { g.strokeStyle = `rgba(${90 + k * 40},255,${160 - k * 30},.32)`; g.lineWidth = 7; g.beginPath(); for (let i = 0; i <= 30; i++) { const x = sx + sw * i / 30, zz = 98 + k * 5 + Math.sin(i * .5 + tm * 1.2 + k) * 3; i ? g.lineTo(x, Y(zz)) : g.moveTo(x, Y(zz)); } g.stroke(); }
+  /* 유성(중간권) */ met.forEach(m => { const x = sx + m.x * sw, y = Y(m.z), k = 1 - m.life / .6; g.strokeStyle = `rgba(255,240,200,${m.life * 1.4})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x + k * 40, y + k * 26); g.lineTo(x + k * 40 - 26, y + k * 26 - 16); g.stroke(); });
+  /* 오존층(성층권 20~30 km 근처) */ const og = g.createLinearGradient(0, Y(35), 0, Y(15)); og.addColorStop(0, 'rgba(140,255,200,0)'); og.addColorStop(.5, 'rgba(140,255,200,.28)'); og.addColorStop(1, 'rgba(140,255,200,0)'); g.fillStyle = og; g.fillRect(sx, Y(35), sw, Y(15) - Y(35));
+  /* 구름(대류권) */ g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 3; i++) { const x = sx + ((i * .37 + tm * .01) % 1) * sw, y = Y(3 + i * 2.2); g.beginPath(); g.ellipse(x, y, 22, 6, 0, 0, 7); g.ellipse(x + 12, y - 4, 12, 6, 0, 0, 7); g.fill(); }
+  /* 지표 */ g.fillStyle = '#3a7a3a'; g.fillRect(sx, bot, sw, 4); g.fillStyle = '#5a9a4a'; g.beginPath(); g.moveTo(sx + sw * .55, bot); g.lineTo(sx + sw * .66, Y(4)); g.lineTo(sx + sw * .74, bot); g.fill();
+  /* 경계선·층 이름 */ g.setLineDash([6, 5]); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; [11, 50, 80].forEach(b => { g.beginPath(); g.moveTo(sx, Y(b)); g.lineTo(gx + gw, Y(b)); g.stroke(); }); g.setLineDash([]);
+  g.font = `800 ${narrow ? 10.5 : 12}px sans-serif`; g.textAlign = 'left'; LY.forEach(l => { const ym = (Y(l.a) + Y(Math.min(l.b, TOP))) / 2; g.fillStyle = 'rgba(255,255,255,.9)'; if (!pro) g.fillText(l.n, sx + 6, l.k === 'tro' ? Y(l.b) + 13 : ym); });
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 ${narrow ? 9.5 : 11}px sans-serif`; [0, 11, 20, 30, 40, 50, 60, 70, 80, 100, 120].forEach(k => { g.textAlign = 'right'; g.fillText(k + (k === 120 ? ' km' : ''), sx + sw - 4, Y(k) - 2); }); if (!narrow) { g.textAlign = 'left'; g.fillText('↑ 열권은 약 1000 km까지', sx + 6, top - 6); }
+  /* 승강로·케이블 */ const cx = sx + sw * .3; g.strokeStyle = 'rgba(220,230,255,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 20, top); g.lineTo(cx - 20, bot); g.moveTo(cx + 20, top); g.lineTo(cx + 20, bot); g.stroke();
+  if (tgt !== null && !auto) { g.strokeStyle = '#ffd23f'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(sx, Y(tgt)); g.lineTo(sx + sw, Y(tgt)); g.stroke(); g.setLineDash([]); }
+  /* 엘리베이터 칸 */ const ch = narrow ? 46 : 58, cw = narrow ? 54 : 70, cy = Y(z); g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, cx - cw / 2 + 3, cy - ch + 4, cw, ch, 10); g.fill(); const cg = g.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0); cg.addColorStop(0, '#c8d4e8'); cg.addColorStop(.5, '#f4f8ff'); cg.addColorStop(1, '#98a8c8'); g.fillStyle = cg; rr(g, cx - cw / 2, cy - ch, cw, ch, 10); g.fill(); g.strokeStyle = '#10204a'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = 'rgba(160,210,255,.55)'; rr(g, cx - cw / 2 + 5, cy - ch + 10, cw - 10, ch - 16, 6); g.fill(); ride.forEach((p, i) => { const im = p.G.img.smile; if (im.complete) g.drawImage(im, cx - cw / 2 + 5 + i * (cw - 14) / 3, cy - ch + 12, (cw - 10) / 3 + 4, ch - 18); });
+  g.fillStyle = '#a83a3a'; rr(g, cx - 14, cy - ch - 8, 28, 9, 3); g.fill(); g.fillStyle = '#ffd23f'; g.font = '900 11px sans-serif'; g.textAlign = 'left'; const L = layerAt(z); g.fillText(`${z.toFixed(1)} km${pro ? '' : ' · ' + L.n}`, cx + cw / 2 + 8, cy - ch / 2); g.fillStyle = '#fff'; g.fillText(`${temp(z).toFixed(0)} ℃`, cx + cw / 2 + 8, cy - ch / 2 + 14);
+  /* 로비 손님 */ lobby.forEach((p, i) => { const im = p.G.img.smile, h = narrow ? 40 : 54; if (im.complete) g.drawImage(im, sx + sw * .5 + i * h * .62, bot - h, h * .76, h); g.fillStyle = p.pat < .35 ? '#ff6a4a' : '#4ac07a'; g.fillRect(sx + sw * .5 + i * h * .62 + 4, bot - h - 5, h * .62 * p.pat, 3); });
+  /* 기온 그래프 */ g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(gx, top, gw, bot - top); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; const X = T => gx + (Math.min(100, T) + 100) / 200 * gw; [-100, -50, 0, 50, 100].forEach(T => { g.beginPath(); g.moveTo(X(T), top); g.lineTo(X(T), bot); g.stroke(); }); g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 ${narrow ? 9 : 10.5}px sans-serif`; g.textAlign = 'center'; [-100, 0, 100].forEach(T => g.fillText(T, X(T), bot + (narrow ? 0 : 12) - (narrow ? 2 : 0))); if (!narrow) g.fillText('기온(℃)', gx + gw / 2, top - 6);
+  g.strokeStyle = '#ff9a4a'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k <= TOP; k += 1) { const x = X(temp(k)), y = Y(k); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(temp(z)), Y(z), 6, 0, 7); g.fill(); g.strokeStyle = '#10204a'; g.lineWidth = 2; g.stroke();
+  fx.forEach(f => { g.globalAlpha = Math.min(1, f.life); g.fillStyle = f.c; g.font = '900 15px sans-serif'; g.textAlign = 'left'; g.fillText(f.s, cx + cw / 2 + 8, Y(f.z) - ch - 10 - (1.6 - f.life) * 20); }); g.globalAlpha = 1;
+  /* 기다림 표시 */ g.fillStyle = '#e8f0ff'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`로비 대기 ${lobby.length}명 · 남은 손님 ${SHIFTS[si] ? SHIFTS[si].k - spawned : 0}명 · 틀린 층 ${miss}`, sx, top - (narrow ? 26 : 22));
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(520, W - 40), ms = narrow ? 0 : 54; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 22).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bx = narrow ? 10 : sx + ms, by = narrow ? 62 : H - bh - 12; g.globalAlpha = Math.min(1, say.life * 3); const im = HA[face]; if (ms && im.complete) g.drawImage(im, bx - ms - 2, by + bh - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#10204a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; }
+  ud.style.left = (narrow ? W - 70 : gx + gw + 14) + 'px'; ud.style.top = (narrow ? top + 4 : (top + bot) / 2 - 60) + 'px'; };
+app.attract = (g, W, H, tm) => { const gr = g.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, '#8ec8f0'); gr.addColorStop(.35, '#5a94d8'); gr.addColorStop(.65, '#2a4a98'); gr.addColorStop(1, '#04081a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); const z = (Math.sin(tm * .6) * .5 + .5) * .8, cx = W / 2, y = H - 20 - z * (H - 80); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 24, 0); g.lineTo(cx - 24, H); g.moveTo(cx + 24, 0); g.lineTo(cx + 24, H); g.stroke(); g.fillStyle = '#f4f8ff'; rr(g, cx - 40, y - 60, 80, 60, 10); g.fill(); g.strokeStyle = '#10204a'; g.stroke(); const im = HA.happy; if (im.complete) g.drawImage(im, cx - 22, y - 58, 44, 56); };
+app.demo = [
+  {say: '지표 로비에서 손님을 태우고, <b>손님의 말(실마리)</b>로 내릴 층을 정해요.', wait: 3800},
+  {say: '그 층 높이에서 <b>멈춘 뒤 카드를 누르면</b> 내려요. 오른쪽 기온 그래프의 <b>꺾이는 곳</b>이 층의 경계!', wait: 5000}];
+</script>
+</body>
+</html>

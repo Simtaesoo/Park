@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>과학 뉴스 편집국 · 서류 검토</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.nq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.nq button{font-family:inherit;font-weight:900;font-size:15px;min-height:58px;min-width:160px;padding:3px 14px;border-radius:14px;border:3px solid #2a1a0a;background:#fff;color:#2a1a0a;box-shadow:0 3px 0 #2a1a0a;cursor:pointer;line-height:1.2}
+.nq button small{display:block;font-size:10.5px;font-weight:700;opacity:.8}
+.nq .ok{background:#b8f0a0}.nq .ng{background:#ffb8a8}.nq .no{background:#ffb0a0!important}
+.nq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.nq[hidden]{display:none!important}
+@media (max-width:560px){.nq button{min-width:0;flex:1 1 40%;font-size:13px}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과23-01] 과학기술과 미래 사회 — 1차시(슬라이드 1차시: 미래 기술에 쓰인 과학 원리 찾기(전기 자동차 — 전동기·전지·운동 에너지, 자율 주행 — 반응 시간, 유전자 가위 — 유전, 신재생 에너지 — 빛·전기·에너지 전환, 인공지능 — 신경·자극과 반응 등), 좋은 점과 문제점을 균형 있게 평가, 과학기술 정보의 신뢰성 판단(출처·근거·과장·이해관계)).
+     과학 뉴스 편집국(2026-11-05): 서류 검토 — 아이들이 즐기는 '서류를 꼼꼼히 살펴 도장을 찍는' 게임에서 원리만 얻음. 규칙 = 과학 정보의 신뢰성 판단 기준.
+     - 기사의 출처·근거·표현을 눌러 살펴보고 '게재' 또는 '보류' 도장을 찍는다. 보류해야 할 기사: 출처가 불분명함, 근거 자료가 없음, '100 %·완벽·부작용 없음' 같은 과장, 파는 사람이 쓴 광고, 과학 원리에 어긋남(영구 기관 등), 좋은 점만 말하고 문제점을 숨김.
+     모형 한계: 기사는 모두 연습용으로 지어낸 것이다(실제 회사·기관 이름이 아님). 실제 판단은 여러 출처를 함께 비교해야 한다. -->
+<script>
+/* [기술, 개념, 제목, 출처, 근거, 표현, 정답(true=게재), 까닭] */
+const ART = [
+  ['전기 자동차', '전기와 자기(전동기)', '전기 자동차, 같은 거리를 달릴 때 필요한 에너지가 내연 기관차보다 적다', '국립 교통 연구소 보고서', '여러 차종의 에너지 효율 측정 자료 공개', '배터리 원료 채굴과 폐배터리 처리는 과제로 남아', true, '공식 연구 기관, 측정 자료, 문제점도 함께 밝힘'],
+  ['전기 자동차', '전기와 자기(전동기)', '물만 넣으면 영원히 달리는 자동차 개발!', '익명의 SNS 게시물', '"직접 타 봤다"는 후기뿐', '연료비 0원, 완벽한 꿈의 자동차', false, '에너지를 공급하지 않고 계속 달리는 것은 에너지 보존에 어긋나고, 출처·근거도 없음'],
+  ['자율 주행', '자극과 반응(반응 시간)', '자율 주행 차, 위험을 알아차리는 시간이 사람보다 짧아', '대학 연구팀 논문(학술지 게재)', '실험 차량 1000회 시험 결과', '눈·비 오는 날의 인식 오류는 더 연구가 필요', true, '논문·시험 자료가 있고 한계도 밝힘'],
+  ['자율 주행', '자극과 반응(반응 시간)', '우리 회사 자율 주행 차는 사고율 0 % — 지금 예약하세요', '자동차 판매 회사 광고', '회사 내부 자료(공개 안 함)', '절대 사고 나지 않는 완벽한 차', false, '파는 회사의 광고, 자료 비공개, 0 %·절대 같은 과장'],
+  ['유전자 가위', '생식과 유전', '유전자 가위로 특정 유전병 치료 임상 시험 시작', '보건 당국 발표', '임상 시험 계획과 안전성 심사 결과', '장기적인 안전성과 생명 윤리 논의가 함께 필요', true, '공식 발표·심사 자료, 윤리 문제도 다룸'],
+  ['유전자 가위', '생식과 유전', '유전자 가위면 키·성격·지능 모두 마음대로 바꿀 수 있다', '출처 없는 영상', '없음', '부작용은 전혀 없다', false, '과학적 근거 없음, 여러 유전자와 환경이 관여하는 형질을 마음대로 바꾼다는 과장, 부작용 없음 주장'],
+  ['태양광 발전', '빛·전기·에너지 전환', '학교 옥상 태양광 패널, 맑은 날 하루 약 1 kWh 발전', '시 교육청 에너지 보고서', '1년 동안의 발전량 측정 표', '흐린 날과 겨울에는 발전량이 줄어', true, '측정 자료와 발전량 변동(한계)을 함께 밝힘'],
+  ['태양광 발전', '빛·전기·에너지 전환', '밤에도 해 없이 똑같이 발전하는 기적의 패널', '패널 판매 블로그', '판매자 체험담', '설치만 하면 전기 요금 영원히 0원', false, '빛 에너지가 없으면 태양광 발전이 안 됨, 판매자 광고, 과장'],
+  ['인공지능', '자극과 반응(신경)', '인공지능, 의료 영상에서 일부 질병을 찾는 데 도움', '병원 연구팀 학술 발표', '전문의 판독과 비교한 정확도 자료', '최종 진단은 의사가 하며 개인 정보 보호가 과제', true, '비교 자료, 한계와 문제점(개인 정보)도 밝힘'],
+  ['인공지능', '자극과 반응(신경)', 'AI가 모든 일자리를 내일 당장 없앤다', '출처 불명 단체 대화방', '없음', '모든·당장 같은 표현', false, '근거 없이 극단적으로 과장, 출처 불분명'],
+  ['드론 배송', '운동과 에너지', '산간 마을 드론 배송 시범 사업 결과 발표', '지방 자치 단체 보고서', '배송 횟수·시간 기록', '바람이 센 날은 운항 중지, 소음 민원도', true, '기록 자료, 한계와 문제점 함께'],
+  ['스마트 농장', '식물과 에너지(광합성)', '빛·온도를 조절한 실내 농장, 상추 생산량 늘어', '농업 연구 기관', '조건별 재배 비교 실험', '전기 사용량이 많아 에너지 비용은 과제', true, '비교 실험, 문제점도 밝힘'],
+  ['미세 먼지 측정기', '기체·재해·재난', '이 측정기만 있으면 미세 먼지 걱정 끝 — 99.9 % 정확', '측정기 쇼핑몰 상세 페이지', '판매사 자체 시험(조건 공개 안 함)', '최저가 할인 중', false, '파는 곳의 광고, 시험 조건 비공개, 과장']];
+const DAYS = [{n: '1일차 · 수습 기자', k: 5, sec: 30}, {n: '2일차 · 마감 직전', k: 6, sec: 24}];
+const app = AppKit({
+  id: 'news', title: '과학 뉴스 편집국', unit: '중3 · 08 과학과 나의 미래 · 1차시', back: '../../index.html#g3', sim: 'sim.html#tech', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#5a5a6a', shirt: '#fff', skin: '#e8b48a', hair: '#2a1a10', hairStyle: 'bob', eyes: 'glasses', face: 'happy', prop: 'clipboard'}, symbols: ['📰', '🔍', '✅', '⛔', '⚡', '🧬'],
+    say: ['과학 신문 편집장 서하예요!\n미래 기술 기사가 쏟아져요.', '모든 기사가 믿을 만하진 않아요 —\n출처·근거·표현을 꼼꼼히!', '믿을 만한 기사는 어떤 과학 원리인지도\n함께 알려 줘요.']},
+  modes: [{key: 'std', icon: '📰', name: '이틀 근무', desc: '수습 → 마감 직전'}, {key: 'pro', icon: '🔍', name: '돋보기 없이', desc: '항목 확인 표시가 없어요'}],
+  lead: '편집국 책상에 미래 기술 기사가 올라와요. 기사의 <b>출처·근거·표현</b>을 눌러 살펴보고 <b>게재 ✅</b> 또는 <b>보류 ⛔</b> 도장을 찍어요. 게재한 기사는 그 기술에 쓰인 <b>중학교 과학 개념</b>도 맞혀요!',
+  howto: ['보류 신호: 출처 불분명·근거 없음·광고·"100 %, 완벽, 부작용 없음" 같은 과장·과학 원리에 어긋남·문제점을 숨김.', '믿을 만한 기사: 공식 기관·논문 같은 출처, 공개된 자료, 좋은 점과 문제점을 함께 말함.', '마감 시간 안에 처리하지 못하면 놓쳐요.'],
+  recap: '미래 기술에는 중학교 과학 원리가 숨어 있어요(전기 자동차 — 전동기·전지·운동 에너지, 자율 주행 — 반응 시간, 유전자 가위 — 유전, 태양광 — 빛과 에너지 전환, 인공지능 — 신경과 자극의 처리). 과학기술은 좋은 점과 문제점을 <b>균형 있게</b> 평가해야 하고, 과학 정보는 <b>출처</b>(공식 기관·논문)·<b>근거 자료</b>·<b>과장 여부</b>·<b>이해관계</b>(광고)·<b>과학 원리</b>에 맞는지로 신뢰성을 판단해요.',
+  startLabel: '출근하기', options: []
+});
+const {S, sfx, toast} = app;
+const ED = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => ED[f] = Person.img(Person.svg({outfit: 'vest', color: '#5a5a6a', shirt: '#fff', skin: '#e8b48a', hair: '#2a1a10', hairStyle: 'bob', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 160})));
+const CONCEPTS = ['전기와 자기(전동기)', '자극과 반응(반응 시간)', '생식과 유전', '빛·전기·에너지 전환', '자극과 반응(신경)', '운동과 에너지', '식물과 에너지(광합성)', '기체·재해·재난'];
+let phase = 'idle', di = 0, pro = false, deck = [], cur = null, seen = {}, tLeft = 0, n = 0, ok = 0, bad = 0, score = 0, stamp = null, auto = false, aw = 0, say = null, face = 'happy', t = 0, F = null, slide = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const nq = app.el('div', {class: 'nq', hidden: ''}); app.stage.appendChild(nq); nq.addEventListener('pointerdown', e => e.stopPropagation());
+function deal(){ const D = DAYS[di]; if (!deck.length) deck = ART.slice().sort(() => Math.random() - .5); cur = deck.pop(); seen = {}; tLeft = D.sec; stamp = null; slide = 1; phase = 'read'; nq.innerHTML = '<button type="button" class="ng">⛔ 보류<small>믿기 어려워요</small></button><button type="button" class="ok">✅ 게재<small>믿을 만해요</small></button>'; nq.hidden = false; nq.querySelector('.ok').onclick = () => judge(true); nq.querySelector('.ng').onclick = () => judge(false); }
+function day(){ const D = DAYS[di]; n = 0; app.setLevel(di, DAYS.length); talk(`${D.n} — 기사 ${D.k}건. 출처·근거·표현을 눌러 살펴봐요.`, 'focus', 3.4); deal(); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; di = 0; ok = 0; bad = 0; score = 0; deck = []; app.panel('신뢰성 기준', '<p>출처 · 근거 자료 · 과장 · 이해관계(광고) · 과학 원리 · 문제점도 말하나</p>'); day(); };
+const local = e => { const r = app.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'read' || !F) return; const [x, y] = local(e); F.rows.forEach(r => { if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { seen[r.k] = true; sfx.click(); } }); });
+function judge(pub){ if (phase !== 'read') return; const right = pub === cur[6]; stamp = pub ? 'pub' : 'hold'; sfx.pop(); const looked = Object.keys(seen).length;
+  if (!right) { bad++; sfx.bad(); talk(`${cur[6] ? '이 기사는 믿을 만했어요' : '이 기사는 보류해야 했어요'} — ${cur[7]}.`, 'worry', 4.6); return next(2800); }
+  ok++; const p = 60 + looked * 10; score += p; app.addScore(p); sfx.ok();
+  if (!cur[6]) { talk(`잘 걸러 냈어요! ${cur[7]}.`, 'wow', 3.6); return next(2400); }
+  phase = 'concept'; talk(`게재! 그럼 '${cur[0]}'에 쓰인 중학교 과학 개념은?`, 'focus', 30); const opts = [cur[1]].concat(CONCEPTS.filter(c => c !== cur[1]).sort(() => Math.random() - .5).slice(0, 2)).sort(() => Math.random() - .5); nq.innerHTML = opts.map(o => `<button type="button" data-o="${o}">${o}</button>`).join(''); nq.querySelectorAll('button').forEach(b => b.onclick = () => { if (phase !== 'concept') return; if (b.dataset.o === cur[1]) { score += 40; app.addScore(40); sfx.win(); talk(`맞아요 — ${cur[0]}에는 ${cur[1]}의 원리가 쓰여요.`, 'wow', 2.6); } else { bad++; sfx.bad(); b.classList.add('no'); talk(`${cur[0]}에는 ${cur[1]}의 원리가 쓰여요.`, 'worry', 3); } next(2000); }); }
+function next(ms){ phase = 'pause'; nq.hidden = true; setTimeout(() => { n++; if (n >= DAYS[di].k) { sfx.win(); app.confetti && app.confetti(40); di++; if (di >= DAYS.length) return finish(); talk('하루 끝! 다음 날 출근.', 'wow', 2); setTimeout(day, auto ? 100 : 2000); } else deal(); }, auto ? 100 : ms); }
+function finish(){ phase = 'over'; nq.hidden = true; app.finish({stars: bad === 0 ? 3 : bad <= 2 ? 2 : 1, title: '마감 완료! 📰', summary: `바른 판단 ${ok} · 틀림 ${bad} · 점수 ${score}<br>과학 한 줄: 미래 기술에는 우리가 배운 과학 원리가 융합되어 있고, 좋은 점과 문제점을 균형 있게 봐야 해요. 과학 정보는 출처·근거·과장·이해관계·과학 원리로 믿을 만한지 판단해요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); t += dt; slide = Math.max(0, slide - dt * 3); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'read') { tLeft -= dt; if (tLeft <= 0) { bad++; sfx.bad(); talk(`마감 시간 초과! (${cur[6] ? '게재' : '보류'}해야 했어요 — ${cur[7]})`, 'worry', 4); next(2600); } }
+  if (auto && (aw += dt) > .5) { aw = 0; if (phase === 'read') { if (Object.keys(seen).length < 3) { seen[['src', 'evi', 'exp'][Object.keys(seen).length]] = true; } else judge(cur[6]); } else if (phase === 'concept') { const b = [...nq.querySelectorAll('button')].find(x => x.dataset.o === cur[1]); b && b.click(); } } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720; const desk = g.createLinearGradient(0, 0, 0, H); desk.addColorStop(0, '#6a4a2e'); desk.addColorStop(1, '#4a321e'); g.fillStyle = desk; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.strokeStyle = 'rgba(255,220,170,.06)'; for (let i = 0; i < 24; i++) { g.beginPath(); g.moveTo(0, i * 36); g.bezierCurveTo(W * .3, i * 36 + 8, W * .7, i * 36 - 8, W, i * 36); g.stroke(); }
+  /* 소품: 커피·연필 */ if (!narrow) { g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(W - 90, H - 140, 30, 0, 7); g.fill(); g.fillStyle = '#5a3a1a'; g.beginPath(); g.arc(W - 90, H - 140, 22, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.save(); g.translate(80, H - 160); g.rotate(-.4); g.fillRect(0, 0, 120, 10); g.fillStyle = '#f0c8a0'; g.beginPath(); g.moveTo(120, 0); g.lineTo(136, 5); g.lineTo(120, 10); g.fill(); g.restore(); }
+  if (!cur) return; const pw = Math.min(W - 24, 620), ph = Math.min(H - (narrow ? 230 : 180), 470), px = (W - pw) / 2 + slide * 300, py = narrow ? 112 : 74; g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate(-.01 + slide * .1); g.translate(-(px + pw / 2), -(py + ph / 2));
+  g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, px + 6, py + 8, pw, ph, 6); g.fill(); g.fillStyle = '#fbf6ea'; rr(g, px, py, pw, ph, 6); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#2a1a0a'; g.font = `900 ${narrow ? 15 : 19}px serif`; g.textAlign = 'center'; g.fillText('과학 내일 신문', px + pw / 2, py + 30); g.fillRect(px + 20, py + 40, pw - 40, 2); g.font = '700 11px sans-serif'; g.fillText(`[${cur[0]}] · 연습용 기사`, px + pw / 2, py + 56);
+  g.font = `900 ${narrow ? 16 : 21}px sans-serif`; g.textAlign = 'left'; const tl = wrap(g, cur[2], pw - 40).slice(0, 3); tl.forEach((l, i) => g.fillText(l, px + 20, py + 88 + i * (narrow ? 22 : 27))); let yy = py + 96 + tl.length * (narrow ? 22 : 27);
+  F = {rows: []}; [['src', '출처', cur[3]], ['evi', '근거', cur[4]], ['exp', '표현·한계', cur[5]]].forEach(([k, lab, txt]) => { const h = narrow ? 56 : 62; g.fillStyle = seen[k] ? '#fff4c8' : '#f0ead8'; rr(g, px + 16, yy, pw - 32, h, 8); g.fill(); g.strokeStyle = seen[k] ? '#c8a03a' : '#c8bca0'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a5a2a'; g.font = '900 12px sans-serif'; g.fillText(`🔍 ${lab}${seen[k] || pro ? '' : ' (눌러 살펴보기)'}`, px + 28, yy + 18); g.fillStyle = '#2a1a0a'; g.font = `700 ${narrow ? 12.5 : 14}px sans-serif`; wrap(g, txt, pw - 70).slice(0, 2).forEach((l, i) => g.fillText(l, px + 28, yy + 38 + i * 17)); F.rows.push({k, x: px + 16, y: yy, w: pw - 32, h}); yy += h + 8; });
+  g.fillStyle = 'rgba(42,26,10,.12)'; for (let k = 0; yy + 10 + k * 14 < py + ph - 16; k++) { const cw2 = (pw - 52) / 2; g.fillRect(px + 20 + (k % 2 ? 0 : 0), yy + 10 + k * 14, cw2 - 6 - (k * 37 % 40), 5); g.fillRect(px + 32 + cw2, yy + 10 + k * 14, cw2 - 10 - (k * 53 % 50), 5); }   /* 본문 자리(신문 느낌) */
+  if (stamp) { g.save(); g.translate(px + pw - 120, py + 110); g.rotate(-.25); g.strokeStyle = stamp === 'pub' ? '#2a8a3a' : '#c02a2a'; g.fillStyle = g.strokeStyle; g.lineWidth = 5; rr(g, -80, -34, 160, 68, 10); g.stroke(); g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText(stamp === 'pub' ? '게재' : '보류', 0, 11); g.restore(); }
+  g.restore();
+  /* 마감 시계 */ if (phase === 'read') { const D = DAYS[di], k = Math.max(0, tLeft / D.sec); g.fillStyle = '#fff'; g.beginPath(); g.arc(W - 46, narrow ? 84 : 100, 24, 0, 7); g.fill(); g.fillStyle = k < .3 ? '#e04a3a' : '#3a8a4a'; g.beginPath(); g.moveTo(W - 46, narrow ? 84 : 100); g.arc(W - 46, narrow ? 84 : 100, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.fill(); }
+  g.fillStyle = '#fff'; g.font = '800 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`${(DAYS[di] || DAYS[1]).n} · 기사 ${Math.min(n + 1, (DAYS[di] || DAYS[1]).k)}/${(DAYS[di] || DAYS[1]).k} · 바른 판단 ${ok} · 틀림 ${bad}`, 12, narrow ? 104 : 64);
+  if (say) { const fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 620), ms = narrow ? 0 : 50; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - ms - 20).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bxx = (W - bw) / 2, byy = py + ph + 8; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw, bh, 12); g.fill(); const im = ED[face]; if (ms && im.complete) g.drawImage(im, bxx + 3, byy + bh - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = '#2a1a0a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + ms + 8, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#5a3e26'; g.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { g.save(); g.translate(W / 2 + (i - 1) * 60, H / 2 + Math.sin(tm + i) * 6); g.rotate((i - 1) * .12); g.fillStyle = '#fbf6ea'; rr(g, -90, -120, 180, 240, 6); g.fill(); g.fillStyle = '#2a1a0a'; g.font = '900 16px serif'; g.textAlign = 'center'; g.fillText('과학 내일 신문', 0, -90); g.restore(); } };
+app.demo = [
+  {say: '기사의 <b>출처·근거·표현</b> 칸을 눌러 살펴봐요.', wait: 3500},
+  {say: '믿을 만하면 <b>✅ 게재</b>, 근거 없음·광고·"100 % 완벽" 같은 과장이면 <b>⛔ 보류</b>!', wait: 4500}];
+</script>
+</body>
+</html>

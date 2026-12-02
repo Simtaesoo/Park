@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 통합적 관점 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u1">← 통합사회1 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>통합적 관점 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"lens": {"name": "네 관점", "q": "알맞은 관점으로 보내자.", "bins": [["시간적", ""], ["공간적", ""], ["사회적", ""], ["윤리적", ""]], "cards": [["역사적 배경", 0], ["시대적 맥락", 0], ["장소 · 지역", 1], ["공간적 상호 작용", 1], ["사회 구조", 2], ["제도", 2], ["도덕적 가치", 3], ["규범", 3]]}, "coffee": {"name": "커피 한 잔", "q": "어떤 관점의 내용일까?", "bins": [["시간적", ""], ["공간적", ""], ["사회적", ""], ["윤리적", ""]], "cards": [["에티오피아에서 시작", 0], ["예멘을 거쳐 전파", 0], ["적도 부근 고원 재배", 1], ["카페가 많은 도시", 1], ["공정 무역 인증", 2], ["다국적 기업 유통", 2], ["정당한 몫", 3], ["아동 노동 반대", 3]]}, "why": {"name": "통합적 관점", "q": "맞는 말일까?", "bins": [["맞다", ""], ["틀리다", ""]], "cards": [["네 측면을 함께 본다", 0], ["복잡한 현상에 필요", 0], ["모든 단원에 쓰인다", 0], ["한 관점만 고른다", 1], ["1단원에만 쓴다", 1], ["윤리는 뺀다", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

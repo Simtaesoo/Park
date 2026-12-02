@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 팔만대장경 판각</title>
+<meta name="description" content="경판에 글자를 거꾸로(좌우 뒤집어) 새기고 찍어 내는 따라 새기기 게임 — 몽골 침입기 강화도의 대장도감">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.cv-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.cv-ui > *{pointer-events:auto}
+.cv-card{position:absolute;inset:0;display:grid;place-items:center;background:rgba(42,26,14,.45);padding:14px}
+.cv-card .box{max-width:560px;width:100%;background:#fff4e0;color:#2a1a0e;border:3px solid #2a1a0e;border-radius:6px;box-shadow:0 8px 0 #2a1a0e;padding:16px 18px;max-height:calc(100% - 24px);overflow:auto}
+.cv-card h3{margin:0 0 6px;font:900 22px var(--f-display);letter-spacing:2px}
+.cv-card p{margin:0 0 8px;line-height:1.6;font-size:15px}
+.cv-card button{display:block;margin:8px auto 0;border:3px solid #2a1a0e;background:#a3221a;color:#fff4e0;font:900 17px var(--f-display);padding:8px 26px;box-shadow:0 4px 0 #2a1a0e;min-height:48px;letter-spacing:2px}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 팔만대장경 판각 (역사② 3단원 5차시 · 9역10-03) — 따라 새기기(정밀 그리기) =====================
+   착안(원리만): 따라 그리기 게임의 '선을 벗어나지 않는 긴장', 붓글씨 연습의 '획순'.
+   역사 지식이 곧 규칙:
+   · 몽골이 쳐들어오자 고려는 강화도로 도읍을 옮기고(1232), 부처의 힘으로 나라를 지키려는 바람을 담아 대장도감에서 대장경을 새겼다(1236~1251).
+   · 목판은 찍었을 때 바르게 나오도록 글자를 좌우로 뒤집어 새겼다 → 판 위의 안내 글자는 거꾸로다.
+   · 경판은 8만 장이 넘고(81,258판), 글자가 고르고 틀린 곳이 거의 없어 세계기록유산이 되었다. 지금은 합천 해인사 장경판전에 있다.
+   모형의 한계: 획의 모양은 게임을 위해 간추린 글자꼴이며, 실제 경판은 한 판에 수백 자를 새겼다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const CH = {
+  '一': [[[15, 50], [85, 50]]], '十': [[[15, 45], [85, 45]], [[50, 12], [50, 90]]], '大': [[[15, 38], [85, 38]], [[52, 12], [48, 50], [20, 88]], [[50, 48], [82, 88]]],
+  '人': [[[52, 12], [44, 55], [15, 88]], [[48, 48], [85, 88]]], '山': [[[50, 12], [50, 82]], [[18, 40], [18, 82], [82, 82]], [[82, 40], [82, 82]]],
+  '王': [[[20, 18], [80, 18]], [[25, 50], [75, 50]], [[50, 18], [50, 85]], [[12, 85], [88, 85]]], '天': [[[22, 20], [78, 20]], [[12, 46], [88, 46]], [[50, 22], [46, 52], [16, 90]], [[50, 50], [86, 90]]],   /* 삐침은 첫 가로획 아래에서 — 위로 솟으면 夫가 된다 */
+  '心': [[[30, 38], [38, 52]], [[15, 58], [22, 82], [70, 86], [80, 70]], [[50, 28], [56, 44]], [[74, 38], [86, 54]]], '工': [[[22, 18], [78, 18]], [[50, 18], [50, 82]], [[12, 82], [88, 82]]],
+  '土': [[[25, 42], [75, 42]], [[50, 12], [50, 82]], [[12, 82], [88, 82]]], '木': [[[12, 38], [88, 38]], [[50, 10], [50, 92]], [[48, 40], [16, 80]], [[52, 40], [84, 80]]], '日': [[[24, 12], [24, 88]], [[24, 12], [76, 12], [76, 88]], [[26, 50], [74, 50]], [[26, 86], [74, 86]]]
+};
+const PHRASES = [['大', '王', '天', '心'], ['山', '木', '土', '工'], ['一', '人', '十', '日'], ['天', '大', '山', '人']];
+const GUIDE = {hat: 'none', hairStyle: 'short', coat: 'po', robe: '#6a5a4a', trim: '#c79a62', sash: '#a3221a', face: 'happy', prop: 'scroll'};
+const app = AppKit({
+  id: 'm2-carve', theme: 'mokpan', immersive: true, dark: false, back: '../index.html#u3',
+  title: '팔만대장경 판각', unit: '역사② 3단원 5차시 · 몽골의 침입',
+  lead: '몽골과 싸우던 고려는 강화도에서 8만 장이 넘는 경판을 새겼습니다. 찍었을 때 바르게 나오도록 글자를 거꾸로 새겨 보세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 강화도 대장도감의 각수야. 글자를 새기는 사람이지.', '판에는 글자를 좌우로 뒤집어 새겨. 그래야 찍으면 바르게 나오거든!', '획순대로, 선을 벗어나지 않게 — 한 획 한 획 정성껏!'],
+    symbols: ['大', '藏', '經', '板', '刻', '佛', '心', '江']},
+  modes: [{key: 'dogam', name: '대장도감의 하루', desc: '경판 네 장을 새기고 찍어 낸다(판마다 네 글자)', icon: '📜'},
+          {key: 'one', name: '정성 한 판', desc: '시간 제한 없이 한 판을 완벽하게', icon: '🪵'}],
+  howto: ['빨간 점(획의 시작)에서 <b>누른 채</b> 흐린 선을 <b>따라 끌어</b> 새겨요. 획순은 숫자대로.', '판 위의 글자는 <b>좌우가 뒤집힌</b> 모양이에요 — 찍으면 바르게 나와요.', '선을 많이 벗어나면 그 획은 다시 새겨요. 정확할수록 판의 등급이 올라가요.', '한 판을 다 새기면 먹을 바르고 종이에 찍어 결과를 봐요.'],
+  recap: '<b>팔만대장경</b>: 몽골이 쳐들어오자 고려는 강화도로 도읍을 옮기고(1232), 부처의 힘으로 외적을 물리치려는 바람을 담아 대장도감을 두고 1236년부터 1251년까지 대장경을 새겼다. 경판은 <b>8만 장이 넘고</b>(81,258판), 글자가 고르고 틀린 곳이 거의 없어 <b>세계기록유산</b>이 되었으며, 지금은 합천 <b>해인사 장경판전</b>(세계유산)에 보관되어 있다. 목판은 찍었을 때 바르게 나오도록 글자를 좌우로 뒤집어 새겼다.<br><small>모형의 한계: 획의 모양은 게임을 위해 간추린 글자꼴이며, 실제 경판에는 한 면에 수백 자가 새겨져 있습니다.</small>',
+  startLabel: '판각을 시작하자'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'cv-ui'}); app.stage.appendChild(ui);
+let card = null;
+
+/* ---------- 상태 ---------- */
+let G = null;
+function newGame(mode){ G = {mode, bi: 0, blocks: mode === 'dogam' ? 4 : 1, t: 0, limit: 300, scores: [], total: 0, over: false, fx: [], texts: [], phase: 'carve'}; buildSide(); startBlock(); }
+function startBlock(){ const chars = PHRASES[(G.bi + (G.mode === 'one' ? 0 : 0)) % PHRASES.length]; G.chars = chars; G.ci = 0; G.si = 0; G.carved = chars.map(c => CH[c].map(() => null)); G.path = null; G.phase = 'carve'; G.ink = 0; G.inkMap = null; }
+function cur(){ return CH[G.chars[G.ci]][G.si]; }
+/* ---------- 좌표: 판은 2×2 칸, 칸마다 100×100, 글자는 좌우 뒤집힘 ---------- */
+let L = {};
+function layout(w, h){ const por = h > w * 1.05, size = Math.min((por ? w - 30 : h - 150) / 2, (por ? (h - 260) / 2 : (w - 340) / 2)), bw = size * 2 + 40; L = {size, x0: (w - bw) / 2 + 20, y0: por ? 120 : 84, bw, por}; }
+const cellXY = i => [L.x0 + (1 - i % 2) * L.size, L.y0 + Math.floor(i / 2) * L.size];   /* 판 전체도 좌우가 뒤집혀 첫 글자가 오른쪽에 온다 */
+/* 판 위 위치: 글자 i 의 (u,v)를 좌우 뒤집어 */ const toScr = (i, u, v) => { const [cx, cy] = cellXY(i); return [cx + (100 - u) / 100 * L.size, cy + v / 100 * L.size]; };
+function strokePts(i, st){ /* 선을 촘촘히 */ const out = []; for (let k = 1; k < st.length; k++) { const [a, b] = [st[k - 1], st[k]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let j = 0; j <= n; j++) out.push(toScr(i, D.lerp(a[0], b[0], j / n), D.lerp(a[1], b[1], j / n))); } return out; }
+/* ---------- 새기기 ---------- */
+app.pointer({down(x, y){ if (!G || G.over || card || G.phase !== 'carve') { if (G && G.phase === 'print') G.rub = [x, y]; return; } const st = cur(), [sx, sy] = toScr(G.ci, ...st[0]); if (Math.hypot(sx - x, sy - y) > L.size * .14) { G.texts.push({x, y, s: '빨간 점에서 시작!', c: '#a3221a', t: 0, life: 1}); app.sfx.bad(); return; } G.path = [[x, y]]; },
+  move(x, y, held){ if (!G) return; if (G.phase === 'print' && held) { rub(x, y); return; } if (!G.path || !held) return; G.path.push([x, y]); if (Math.random() < .5) G.fx.push({k: 'chip', x, y, vx: (Math.random() - .5) * 120, vy: -Math.random() * 120, t: 0, life: .6}); if (Math.random() < .15) app.sfx.tick(); },
+  up(){ if (!G || !G.path) return; finishStroke(); }});
+function finishStroke(){ const path = G.path; G.path = null; const ref = strokePts(G.ci, cur()), tol = L.size * .06;
+  /* 얼마나 벗어났나: 내가 그은 점 → 기준선까지 평균 거리 / 기준선 점이 얼마나 덮였나 */ const dist = (p, arr) => Math.min(...arr.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])));
+  const dev = path.reduce((s, p) => s + dist(p, ref), 0) / path.length, cover = ref.filter(q => dist(q, path) < tol * 1.6).length / ref.length;
+  const sc = Math.round(D.clamp(100 - dev / tol * 30, 0, 100) * D.clamp(cover * 1.1, 0, 1));
+  if (cover < .7 || sc < 35) { app.sfx.bad(); G.texts.push({x: path[path.length - 1][0], y: path[path.length - 1][1], s: cover < .7 ? '끝까지 새겨요' : '선을 많이 벗어났어요 — 다시', c: '#a3221a', t: 0, life: 1.2}); return; }
+  G.carved[G.ci][G.si] = {path, sc}; app.sfx.ok(); G.texts.push({x: path[path.length - 1][0], y: path[path.length - 1][1], s: sc >= 85 ? '깔끔!' : sc >= 65 ? '좋아' : '조금 삐뚤', c: sc >= 85 ? '#3f6a4a' : '#5e4127', t: 0, life: .9});
+  G.si++; if (G.si >= CH[G.chars[G.ci]].length) { G.si = 0; G.ci++; if (G.ci >= 4) { G.phase = 'print'; G.inkMap = new Set(); app.toast('다 새겼다! 이제 판을 문질러 먹을 고루 바르세요', 'info'); } } }
+/* ---------- 찍기: 문질러 먹 바르기 ---------- */
+function rub(x, y){ const gx = Math.floor((x - L.x0) / (L.size / 6)), gy = Math.floor((y - L.y0) / (L.size / 6)); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const X = gx + dx, Y = gy + dy; if (X >= 0 && Y >= 0 && X < 12 && Y < 12) G.inkMap.add(X + ',' + Y); } if (Math.random() < .2) app.sfx.tick(); if (G.inkMap.size >= 110 && G.phase === 'print') printNow(); }   /* 먹솔은 3×3칸을 한 번에 */
+function printNow(){ G.phase = 'printed'; app.sfx.win(); const all = G.carved.flat(), avg = Math.round(all.reduce((s, c) => s + c.sc, 0) / all.length), ink = Math.min(1, G.inkMap.size / 144); G.blockScore = Math.round(avg * (.7 + .3 * ink)); G.scores.push(G.blockScore); G.total += G.blockScore;
+  setTimeout(() => { card = app.el('div', {class: 'cv-card'}); const grade = G.blockScore >= 85 ? '상(上) — 고르고 바른 글자' : G.blockScore >= 65 ? '중(中) — 읽기에 좋다' : '하(下) — 다시 새겨야 할 판';
+    card.innerHTML = `<div class="box"><h3>${G.bi + 1}번째 경판을 찍었다</h3><p>찍힌 글자: <b style="font-size:26px;letter-spacing:6px">${G.chars.join('')}</b> — 판에 거꾸로 새겼더니 종이에는 바르게!</p><p>판의 등급: <b>${grade}</b> (${G.blockScore}점)</p><p style="font-size:14px">${['대장경판은 글자 수가 5천만 자가 넘는데도 틀린 글자가 거의 없다.', '경판은 산벚나무 등을 바닷물에 담갔다가 말려 뒤틀림을 막았다고 전한다.', '판의 양 끝에 마구리를 대고 옻칠을 해 오래 보존했다.', '경판은 지금 해인사 장경판전에서 바람과 습기를 조절하며 보관된다.'][G.bi % 4]}</p><button type="button" id="cvNext">${G.bi + 1 >= G.blocks ? '마치기' : '다음 경판 ▶'}</button></div>`;
+    ui.appendChild(card); card.addEventListener('pointerdown', e => e.stopPropagation()); card.querySelector('#cvNext').onclick = () => { card.remove(); card = null; G.bi++; if (G.bi >= G.blocks) end(true); else startBlock(); }; }, 1600); }
+app.step = dt => { if (!G || G.over) return; if (!card && G.mode === 'dogam') { G.t += dt; if (G.t >= G.limit) return end(false); } for (const f of G.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; } G.fx = G.fx.filter(f => f.t < f.life); for (const f of G.texts) f.t += dt; G.texts = G.texts.filter(f => f.t < f.life); };
+function end(ok){ if (G.over) return; G.over = true; const avg = G.scores.length ? Math.round(G.total / G.scores.length) : 0, k = 'm2-carve:best-' + G.mode, prev = app.store.get(k, 0); if (avg > prev) app.store.set(k, avg);
+  setTimeout(() => app.finish({stars: !ok ? (G.scores.length >= 2 ? 1 : 0) : avg >= 85 ? 3 : avg >= 65 ? 2 : 1, title: ok ? `경판 ${G.scores.length}장을 새겼다` : '해가 저물었어요', summary: `평균 등급 점수 ${avg} · 새긴 경판 ${G.scores.length}/${G.blocks}.<br>고려 사람들은 15년 넘게 8만 장이 넘는 경판을 새겼다. 몽골의 침입이라는 위기 속에서 나라를 지키려는 바람을 담았다.`}), 400); }
+/* ---------- 그리기 ---------- */
+let grain = null;
+function grainPat(g){ if (grain) return grain; const c = document.createElement('canvas'); c.width = 400; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#d9ae74'; x.fillRect(0, 0, 400, 120); const R = D.rng(9);
+  for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(110,70,30,${.08 + R() * .14})`; x.lineWidth = .8 + R() * 1.6; x.beginPath(); const y = R() * 120; x.moveTo(0, y); for (let k = 0; k <= 400; k += 20) x.lineTo(k, y + Math.sin(k / 60 + i) * 3 + (R() - .5) * 2); x.stroke(); }
+  for (let i = 0; i < 4; i++) { x.strokeStyle = 'rgba(110,70,30,.25)'; x.beginPath(); x.ellipse(R() * 400, R() * 120, 18, 6, 0, 0, TAU); x.stroke(); } return grain = g.createPattern(c, 'repeat'); }
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000, {size, x0, y0} = L;
+  g.fillStyle = '#e2bd85'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(42,26,14,.06)'; for (let k = 0; k < h; k += 6) g.fillRect(0, k, w, 2);
+  /* 경판: 마구리 + 판 */ const bx = x0 - 20, by = y0 - 16, bw = size * 2 + 40, bh = size * 2 + 32;
+  g.fillStyle = '#4a2a14'; g.fillRect(bx - 24, by - 4, 24, bh + 8); g.fillRect(bx + bw, by - 4, 24, bh + 8); g.fillStyle = grainPat(g); g.fillRect(bx, by, bw, bh); g.strokeStyle = '#2a1a0e'; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh);
+  if (G.phase === 'printed') { g.fillStyle = 'rgba(20,12,6,.75)'; g.fillRect(bx, by, bw, bh); }
+  /* 칸(계선) */ g.strokeStyle = 'rgba(110,70,30,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 + size, y0); g.lineTo(x0 + size, y0 + size * 2); g.moveTo(x0, y0 + size); g.lineTo(x0 + size * 2, y0 + size); g.stroke();
+  for (let i = 0; i < 4; i++) { const ch = G.chars[i];
+    /* 흐린 안내(뒤집힌 글자) */ if (G.phase === 'carve') CH[ch].forEach((st, si) => { const done = G.carved[i][si], active = i === G.ci && si === G.si; if (done) return; const pts = strokePts(i, st); g.strokeStyle = active ? 'rgba(163,34,26,.55)' : 'rgba(110,70,30,.28)'; g.lineWidth = size * .07; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      if (active) { const [sx, sy] = pts[0]; g.fillStyle = '#a3221a'; g.beginPath(); g.arc(sx, sy, 8 + Math.sin(t * 5) * 2, 0, TAU); g.fill(); D.text(g, String(si + 1), sx, sy - 18, {size: 14, weight: 900, color: '#a3221a'}); const [ex, ey] = pts[pts.length - 1]; D.arrow(g, pts[pts.length - 4][0], pts[pts.length - 4][1], ex, ey, 'rgba(163,34,26,.7)', 3); } });
+    /* 새긴 홈: 어두운 골 + 밝은 모서리 */ G.carved[i].forEach(c => { if (!c) return; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = G.phase === 'printed' ? 'rgba(0,0,0,0)' : '#7a4a22'; g.lineWidth = size * .085; g.beginPath(); c.path.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.strokeStyle = 'rgba(40,20,8,.65)'; g.lineWidth = size * .05; g.stroke(); g.strokeStyle = 'rgba(255,230,180,.35)'; g.lineWidth = 2; g.save(); g.translate(-1.5, -1.5); g.stroke(); g.restore(); }); }
+  if (G.path) { g.strokeStyle = '#3a2210'; g.lineWidth = size * .06; g.lineCap = 'round'; g.beginPath(); G.path.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); const [px, py] = G.path[G.path.length - 1];
+    /* 조각칼 */ g.save(); g.translate(px, py); g.rotate(-.7); g.fillStyle = '#c9d2d8'; g.fillRect(-3, -28, 6, 22); g.fillStyle = '#7a4a22'; g.fillRect(-5, -70, 10, 44); g.strokeStyle = '#2a1a0e'; g.lineWidth = 1.5; g.strokeRect(-5, -70, 10, 44); g.restore(); }
+  /* 찍기 단계: 먹 바르기 */ if (G.phase === 'print') { G.inkMap.forEach(k => { const [gx, gy] = k.split(',').map(Number); g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(x0 + gx * size / 6, y0 + gy * size / 6, size / 6 + 1, size / 6 + 1); });
+    D.text(g, `판을 문질러 먹을 바르세요 ${Math.min(100, Math.round(G.inkMap.size / 110 * 100))}%`, w / 2, y0 + size * 2 + 44, {size: 16, weight: 900, color: '#2a1a0e'}); }
+  /* 찍힌 종이(바르게) */ if (G.phase === 'printed') { const px = L.por ? (w - size) / 2 : x0 + size * 2 + 50, py = L.por ? y0 + size * 2 + 24 : y0, ps = L.por ? Math.min(size * .5, (h - py - 40) / 2) : Math.min(size * .6, (w - px - 16) / 2); if (!L.por || true) { g.fillStyle = '#fbf3e2'; g.fillRect(px, py, ps * 2, ps * 2); g.strokeStyle = '#2a1a0e'; g.lineWidth = 2; g.strokeRect(px, py, ps * 2, ps * 2);
+      for (let i = 0; i < 4; i++) G.carved[i].forEach(c => { const [cx, cy] = cellXY(i); g.strokeStyle = '#1a120a'; g.lineWidth = ps * .07; g.lineCap = 'round'; g.beginPath(); c.path.forEach((p, k) => { const u = (p[0] - cx) / size, v = (p[1] - cy) / size, X = px + (i % 2) * ps + (1 - u) * ps, Y = py + Math.floor(i / 2) * ps + v * ps; k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); });
+      D.text(g, '찍힌 종이 — 바르게!', px + ps, py + ps * 2 + 16, {size: 14, weight: 900, color: '#a3221a'}); } }
+  /* 위 정보 */ D.text(g, `${G.bi + 1}/${G.blocks}번째 경판 · 새길 글자 ${G.chars.join(' ')}${G.mode === 'dogam' ? ` · 남은 시간 ${Math.max(0, Math.ceil(G.limit - G.t))}초` : ''}`, w / 2, L.por ? 30 : 34, {size: L.por ? 13 : 16, weight: 900, color: '#2a1a0e'});
+  if (G.phase === 'carve') D.text(g, `지금: '${G.chars[G.ci]}'의 ${G.si + 1}획 (판에는 거꾸로)`, w / 2, L.por ? 56 : 58, {size: 13, color: '#5e4127'});
+  /* 옆: 바른 글자 보기 */ if (!L.por && G.phase === 'carve') { const rx = x0 + size * 2 + 60, rs = Math.min(110, w - rx - 30); if (rs > 60) { g.fillStyle = '#fbf3e2'; g.fillRect(rx, y0, rs, rs); g.strokeStyle = '#2a1a0e'; g.strokeRect(rx, y0, rs, rs); CH[G.chars[G.ci]].forEach((st, si) => { g.strokeStyle = si < G.si ? '#1a120a' : si === G.si ? '#a3221a' : 'rgba(26,18,10,.25)'; g.lineWidth = rs * .07; g.lineCap = 'round'; g.beginPath(); st.forEach((p, k) => { const X = rx + p[0] / 100 * rs, Y = y0 + p[1] / 100 * rs; k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }); D.text(g, '찍히면 이렇게', rx + rs / 2, y0 + rs + 14, {size: 12, color: '#5e4127'}); } }
+  for (const f of G.fx) { g.fillStyle = '#c79a62'; g.globalAlpha = 1 - f.t / f.life; g.fillRect(f.x, f.y, 4, 2); } g.globalAlpha = 1;
+  for (const f of G.texts) { g.globalAlpha = Math.min(1, (1 - f.t / f.life) * 2); D.text(g, f.s, D.clamp(f.x, 80, w - 80), f.y - 24 - f.t * 30, {size: 16, weight: 900, color: f.c, stroke: '#fff4e0', strokeW: 4}); } g.globalAlpha = 1; };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>거꾸로 새기기</b>: 목판은 찍으면 좌우가 바뀌므로 글자 모양도, 글자의 줄 순서도 뒤집어 새겼다(첫 글자가 판의 오른쪽).</li><li><b>대장도감</b>: 강화도 천도(1232) 뒤 1236~1251년에 대장경을 새긴 곳.</li><li><b>81,258판</b>: 고르고 정확한 글자 — 세계기록유산.</li><li><b>해인사 장경판전</b>: 지금 경판을 보관하는 곳(세계유산).</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'dogam');
+app.attract = (g, w, h, t) => { const keep = G; if (!app._ag) { newGame('one'); app._ag = G; } G = app._ag; layout(w, h); const n = Math.floor(t * .8) % 12; G.ci = 0; G.si = 0; G.carved = G.chars.map((c, i) => CH[c].map((st, si) => (i * 4 + si) < n ? {path: strokePts(i, st), sc: 90} : null)); G.ci = Math.min(3, Math.floor(n / 3)); app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+const sp = k => () => { const st = cur(), pts = strokePts(G.ci, st); return [pts[0], pts[pts.length - 1]]; };
+app.demo = [
+  {say: '판 위의 흐린 글자는 <b>좌우가 뒤집힌</b> 모양이에요. 오른쪽은 찍었을 때의 모양!', wait: 2600},
+  {say: '<b>빨간 점</b>에서 누른 채 선을 따라 끌어 새겨요. 첫 획!', drag: sp(), ms: 1400, wait: 1200},
+  {say: '다음 획도 숫자 차례대로 — 꺾이는 획은 꺾어서!', do: () => setTimeout(() => { if (G.phase === 'carve') { G.path = strokePts(G.ci, cur()); finishStroke(); } }, 700), wait: 1800},
+  {say: '네 글자를 다 새기면 먹을 바르고 종이에 찍어요 — 그러면 바르게 나와요!', wait: 2600}
+];
+window.__cv = {get G(){ return G; }, strokePts, cur, finishStroke, printNow, CH};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세포막 튕겨 넣기 · 선택적 투과</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.mq{position:absolute;left:0;right:0;bottom:6px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.mq button{font-family:inherit;font-weight:900;font-size:13.5px;min-height:48px;padding:4px 12px;border-radius:12px;border:3px solid #1a2a1a;background:#f4fff0;color:#1a2a1a;box-shadow:0 3px 0 #1a2a1a;cursor:pointer}
+.mq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.mq[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- 통합과학1 [10통과1-03-05] 생명 시스템 유지에 물질 출입이 필요함 — 1차시(세포막을 통한 물질 이동). 해설: 세포막을 통한 선택적 투과를 통해 물질 출입이 일어남.
+     슬라이드 1차시 내용만: 세포막 = 인지질 2중층 + 막단백질, 선택적 투과성 — 작고 전하가 없는 분자(O₂, CO₂)는 인지질층을 직접, 크거나 전하를 띤 물질(포도당, 이온)은 막단백질을 통해.
+     확산 = 농도가 높은 쪽에서 낮은 쪽으로(에너지를 쓰지 않음), 폐포–혈액 예(CO₂는 혈액(높음) → 폐포로). 삼투는 슬라이드·시뮬레이션에서 다루고 이 게임은 확산과 선택적 투과에 집중.
+     세포막 튕겨 넣기(2026-11-06): 공을 쏘아 핀에 튕겨 목표에 넣는 슈팅 퍼즐에서 원리만 얻음(베끼지 않음). 규칙 = 선택적 투과와 확산의 방향.
+     - 위에서 쏜 분자가 핀에 튕기며 내려와 세포막의 한 칸에 닿는다. 그 칸이 그 분자가 지나는 길(인지질 2중층 / 포도당 통로 단백질 / 이온 통로 단백질)이면 세포 안으로, 아니면 튕겨 나온다.
+     - 확산 방향: 세포 안 농도가 이미 바깥과 같아진 물질(목표를 채운 물질)이나 안쪽 농도가 더 높은 CO₂는 들어오지 않는다. 큰 단백질은 어느 칸으로도 지나지 못한다.
+     모형 한계: 분자를 공처럼 쏘고 튕기는 것은 놀이를 위한 그림이다 — 실제 분자는 스스로 무작위로 움직이며(확산) 누가 조준하지 않는다. 물은 인지질층으로도 조금 지나지만 대부분 물 통로 단백질로 지나며, 여기서는 물을 인지질 칸과 통로 칸 모두로 지나게 했다. 칸의 크기·개수와 '목표 개수'는 단순화한 값이다. 에너지를 쓰는 물질 이동은 다루지 않는다. -->
+<script>
+const MOL = {
+  o2: {n: 'O₂', name: '산소', col: '#e8543a', r: 9, via: ['lip'], why: '작고 전하가 없어 인지질층을 바로 지나요'},
+  glu: {n: '포도당', name: '포도당', col: '#f0b030', r: 13, via: ['glu'], why: '크고 물을 좋아해 포도당 통로(운반) 단백질로만 지나요'},
+  na: {n: 'Na⁺', name: '나트륨 이온', col: '#9a6ae8', r: 8, via: ['ion'], why: '전하를 띠어 이온 통로 단백질로만 지나요'},
+  h2o: {n: 'H₂O', name: '물', col: '#3a9ae8', r: 8, via: ['lip', 'aq'], why: '물 통로 단백질로 주로 지나고 인지질층으로도 조금 지나요'},
+  co2: {n: 'CO₂', name: '이산화 탄소', col: '#6a6a7a', r: 10, via: ['lip'], why: '세포 안 농도가 더 높아 바깥에서 안으로 들어오지 않아요 — 오히려 밖으로 확산해요'},
+  big: {n: '단백질', name: '큰 단백질', col: '#5aa85a', r: 17, via: [], why: '너무 커서 세포막을 그대로 지나지 못해요'}};
+const SEG = {lip: ['인지질 2중층', '#f2d6a0'], glu: ['포도당 통로', '#f0b030'], ion: ['이온 통로', '#9a6ae8'], aq: ['물 통로', '#3a9ae8']};
+const LV = [
+  {n: '1판 · 숨 쉬는 세포', need: {o2: 3, glu: 2}, shots: 9, membrane: ['lip', 'lip', 'glu', 'lip', 'lip', 'glu', 'lip', 'lip'], queue: ['o2', 'glu', 'o2', 'big', 'glu', 'o2', 'co2', 'o2', 'glu', 'o2', 'glu']},
+  {n: '2판 · 신경 세포의 이온', need: {na: 2, glu: 2, h2o: 2}, shots: 14, membrane: ['lip', 'ion', 'lip', 'aq', 'glu', 'lip', 'ion', 'aq', 'lip'], queue: ['na', 'h2o', 'glu', 'co2', 'na', 'big', 'h2o', 'glu', 'o2', 'na', 'glu', 'h2o', 'na']},
+  {n: '3판 · 바쁜 근육 세포', need: {o2: 3, glu: 3, na: 1, h2o: 1}, shots: 16, membrane: ['ion', 'lip', 'glu', 'lip', 'aq', 'lip', 'glu', 'lip', 'ion'], queue: ['o2', 'glu', 'co2', 'na', 'o2', 'big', 'glu', 'h2o', 'o2', 'co2', 'glu', 'o2', 'glu', 'na', 'o2']}];
+const ASK = {q: '포도당은 세포막의 어디를 지나 세포 안으로 들어올까?', o: ['인지질 2중층 사이로 직접', '막단백질(통로)을 통해', '세포막을 지나지 못한다'], a: 1, ex: '작고 전하가 없는 O₂·CO₂는 인지질층을 바로 지나지만, 크거나 전하를 띤 포도당·이온은 막단백질을 통해 지나요 — 선택적 투과성!'};
+const app = AppKit({
+  id: 'membrane', title: '세포막 튕겨 넣기', unit: '고1 · 통합과학1 07 생명 시스템 · 1차시', back: '../../index.html#hi1', sim: 'sim.html#membrane', theme: 'botanic', immersive: true,
+  intro: {mascot: {shape: 'blob', color: '#7ad08a', face: 'happy', pose: 'wave'}, say: ['세포가 배고파요! 필요한 분자를 들여보내 줘요.', '분자마다 지나는 길이 달라요 — 세포막의 칸을 잘 겨냥해요.'], symbols: ['🎯', 'O₂', '포도당', 'Na⁺', 'H₂O', '🧱']},
+  modes: [{key: 'std', icon: '🎯', name: '세 세포', desc: '판마다 필요한 분자가 달라요'}, {key: 'free', icon: '🔁', name: '자유 연습', desc: '쏠 기회 무제한'}],
+  lead: '위에서 분자를 <b>끌어 조준해 쏘면</b> 핀에 튕기며 내려와 아래 <b>세포막의 한 칸</b>에 닿아요. <b>O₂</b>는 인지질 2중층, <b>포도당</b>은 포도당 통로, <b>이온</b>은 이온 통로, <b>물</b>은 물 통로(인지질층도 조금)로 지나요. 확산은 <b>농도가 높은 쪽 → 낮은 쪽</b>! 세포가 원하는 만큼 채워요.',
+  howto: ['화면을 누른 채 끌어 쏠 방향을 정하고 놓으면 발사(점선이 처음 경로).', '다음 분자는 왼쪽 위에 보여요. 필요 없는 분자(CO₂·큰 단백질)는 세포에 들어가지 않으니 버리듯 쏘면 돼요.', '목표를 채운 물질은 안팎 농도가 같아져 더 들어오지 않아요.'],
+  recap: '<b>세포막</b>은 인지질 2중층에 막단백질이 박혀 있는 구조로, 물질의 종류에 따라 통과를 고르는 <b>선택적 투과성</b>이 있어요. 작고 전하가 없는 <b>O₂·CO₂</b>는 인지질층을 직접 지나고, 크거나 전하를 띤 <b>포도당·이온</b>은 <b>막단백질</b>을 통해 지나요. <b>확산</b>은 분자가 스스로 운동하여 농도가 높은 쪽에서 낮은 쪽으로 이동하는 것으로, 에너지를 쓰지 않아요 — 그래서 세포 안에서 만들어진 CO₂는 밖으로, 바깥의 O₂는 안으로 이동해요.',
+  startLabel: '세포 돌보기', options: []
+});
+const {S, sfx, toast} = app;
+const CELL = {}; ['happy', 'wow', 'worry', 'smile'].forEach(f => CELL[f] = Person.img(Mascot.svg({shape: 'blob', color: '#7ad08a', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 110})));
+/* ---------- 상태 ---------- */
+let acc = 0, phase = 'idle', li = 0, L = null, got = {}, shotsLeft = 0, qi = 0, ball = null, aim = null, pegs = [], free = false, auto = false, aw = 0, say = null, face = 'happy', score = 0, pred = 0, cleared = 0, tt = 0, pops = [], wrongs = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const mq = app.el('div', {class: 'mq', hidden: ''}); app.stage.appendChild(mq); mq.addEventListener('pointerdown', e => e.stopPropagation());
+function geo(){ const W = S.w, H = S.h, nar = W < 720; return {nar, top: nar ? 120 : 100, my: H - (nar ? 150 : 128), lx: W * .04, rx: W * .96, sx: W / 2, sy: nar ? 132 : 112}; }
+function level(){ L = LV[li]; app.setLevel(li, LV.length); got = {}; Object.keys(L.need).forEach(k => got[k] = 0); shotsLeft = free ? 99 : L.shots; qi = 0; ball = null; makePegs(); phase = 'play'; talk(`${L.n} — 필요: ${Object.entries(L.need).map(([k, n]) => `${MOL[k].n} ${n}`).join(', ')}`, 'smile', 3.6); }
+function makePegs(){ const G = geo(); pegs = []; const rows = G.nar ? 5 : 6, cols = G.nar ? 6 : 9, y0 = G.top + 70, dy = (G.my - 50 - y0) / rows; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = G.lx + (G.rx - G.lx) * ((c + .5 + (r % 2) * .5) / (cols + .5)); pegs.push({x, y: y0 + r * dy, r: G.nar ? 6 : 8, hit: 0}); } }
+function cur(){ return L.queue[qi % L.queue.length]; }
+function fire(dx, dy){ if (phase !== 'play' || ball || shotsLeft <= 0) return; const G = geo(), len = Math.hypot(dx, dy) || 1, sp = G.nar ? 420 : 560; ball = {k: cur(), x: G.sx, y: G.sy, vx: dx / len * sp, vy: Math.max(60, dy / len * sp), t: 0}; qi++; if (!free) shotsLeft--; acc = 0; sfx.whoosh(); }
+function segAt(x){ const G = geo(), n = L.membrane.length, i = Math.floor((x - G.lx) / ((G.rx - G.lx) / n)); return Math.max(0, Math.min(n - 1, i)); }
+function hitMembrane(){ const k = ball.k, M = MOL[k], si = segAt(ball.x), seg = L.membrane[si], G = geo();
+  if (M.via.includes(seg) && k !== 'co2' && L.need[k] && got[k] < L.need[k]) { got[k]++; score += 30; app.addScore(30); sfx.ok(); pops.push({x: ball.x, y: G.my + 30, t: 0, s: `+${M.n}`}); talk(`${M.name} — ${SEG[seg][0]}을(를) 지나 들어왔어요! ${M.why}.`, 'wow', 2.6); ball = null; return checkDone(); }
+  if (M.via.includes(seg) && k !== 'co2') { talk(L.need[k] ? `${M.name}은(는) 이미 안팎 농도가 같아져 더 들어오지 않아요(확산 멈춤).` : `${M.name}은(는) 이 세포에 지금 필요하지 않아요.`, 'smile', 2.6); }
+  else { wrongs++; sfx.bad(); talk(k === 'co2' ? M.why : k === 'big' ? M.why : `${SEG[seg][0]}으로는 ${M.name}이(가) 지나지 못해요 — ${M.why}.`, 'worry', 3); }
+  ball.vy = -Math.abs(ball.vy) * .55; ball.vx *= .8; ball.y = G.my - M.r - 2; ball.bounced = (ball.bounced || 0) + 1; if (ball.bounced > 3) ball = null; }
+function stepBall(dt){ const G = geo(), b = ball, R = MOL[b.k].r; b.t += dt; b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.x < G.lx + R) { b.x = G.lx + R; b.vx = Math.abs(b.vx) * .8; } if (b.x > G.rx - R) { b.x = G.rx - R; b.vx = -Math.abs(b.vx) * .8; }
+  for (const p of pegs) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), m = R + p.r; if (d < m && d > 0) { const nx = dx / d, ny = dy / d; b.x = p.x + nx * m; b.y = p.y + ny * m; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.75 * vn * nx; b.vy -= 1.75 * vn * ny; } p.hit = .3; sfx.tick(); } }
+  if (b.y > G.my - R) hitMembrane(); else if (b.t > 7) ball = null; }
+function checkDone(){ if (Object.keys(L.need).every(k => got[k] >= L.need[k])) { phase = 'pause'; cleared++; const bonus = free ? 0 : shotsLeft * 20; score += 80 + bonus; app.addScore(80 + bonus); sfx.win(); app.confetti && app.confetti(40); talk(`세포가 원하는 물질을 다 채웠어요! 남은 기회 보너스 +${bonus}`, 'wow', 3); setTimeout(next, auto ? 200 : 2600); } }
+function next(){ li++; if (li >= LV.length) return finish(); level(); }
+function finish(){ phase = 'over'; mq.hidden = true; const stars = cleared >= 3 && wrongs <= 4 ? 3 : cleared >= 2 ? 2 : 1; app.finish({stars, title: cleared >= 3 ? '세포막 명사수! 🎯' : '조금 더 연습해 볼까요?', summary: `채운 세포 ${cleared}/3 · 막힌 길에 닿은 횟수 ${wrongs} · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 세포막은 선택적 투과성이 있어 O₂·CO₂는 인지질층을, 포도당·이온은 막단백질을 통해 지나요. 확산은 농도가 높은 쪽에서 낮은 쪽으로 일어나요.`, best: score + '점', bestValue: score}); }
+/* ---------- 조작 ---------- */
+app.pointer({down(x, y){ if (phase === 'play' && !ball) aim = {x, y}; }, move(x, y, d){ if (aim && d) { aim.x = x; aim.y = y; } }, up(){ if (!aim) return; const G = geo(); fire(aim.x - G.sx, aim.y - G.sy); aim = null; }});
+app.onStart = o => { free = o.mode === 'free'; li = 0; score = 0; pred = 0; cleared = 0; wrongs = 0; L = LV[0]; got = {}; makePegs();
+  app.panel('지나는 길', '<p>🟠 O₂·CO₂: 인지질 2중층<br>🟡 포도당: 포도당 통로 단백질<br>🟣 이온: 이온 통로 단백질<br>🔵 물: 물 통로(인지질층도 조금)<br>🟢 큰 단백질: 못 지남</p><p>확산: 농도가 높은 쪽 → 낮은 쪽</p>');
+  phase = 'ask'; mq.innerHTML = ASK.o.map((t2, i) => `<button type="button" data-i="${i}">${t2}</button>`).join(''); mq.hidden = false; mq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i === ASK.a) { pred = 1; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + ASK.ex, 'wow', 6); } else { sfx.bad(); talk('땡! ' + ASK.ex, 'worry', 6.5); } mq.hidden = true; level(); }); talk('먼저 예측해 보세요!', 'smile', 3); };
+/* ---------- 자동(시범·점검): 맞는 칸으로 가는 발사 방향을 모의로 찾는다 ---------- */
+function autoAim(){ const k = cur(), M = MOL[k], G = geo(), want = (L.need[k] && got[k] < L.need[k] && k !== 'co2') ? M.via : null; let bestA = null, alt = null;
+  for (let a = 10; a <= 170; a += 2) { const dx = Math.cos(a / 57.3), dy = Math.sin(a / 57.3), sp = G.nar ? 420 : 560; const b = {k, x: G.sx, y: G.sy, vx: dx * sp, vy: Math.max(60, dy * sp), t: 0}; let land = null; for (let s = 0; s < 800 && !land; s++) { const dt = .01; b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.x < G.lx + M.r) { b.x = G.lx + M.r; b.vx = Math.abs(b.vx) * .8; } if (b.x > G.rx - M.r) { b.x = G.rx - M.r; b.vx = -Math.abs(b.vx) * .8; } for (const p of pegs) { const ddx = b.x - p.x, ddy = b.y - p.y, d = Math.hypot(ddx, ddy), m = M.r + p.r; if (d < m && d > 0) { const nx = ddx / d, ny = ddy / d; b.x = p.x + nx * m; b.y = p.y + ny * m; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.75 * vn * nx; b.vy -= 1.75 * vn * ny; } } } if (b.y > G.my - M.r) land = L.membrane[segAt(b.x)]; }
+    if (land && want && want.includes(land)) { bestA = [dx, dy]; break; } if (land && !alt) alt = [dx, dy]; }
+  return bestA || alt || [0, 1]; }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } pegs.forEach(p => p.hit = Math.max(0, p.hit - dt)); pops = pops.filter(p => (p.t += dt) < 1);
+  if (auto && phase === 'ask' && (aw += dt) > .8) { aw = 0; mq.querySelector(`[data-i="${ASK.a}"]`).click(); return; }
+  if (phase !== 'play') return; if (ball) { acc += dt; while (acc >= .01 && ball) { acc -= .01; stepBall(.01); } }
+  else if (shotsLeft <= 0) { phase = 'pause'; talk('쏠 기회를 다 썼어요 — 다음 세포로!', 'worry', 2.6); setTimeout(next, auto ? 200 : 2400); }
+  else if (auto && (aw += dt) > .5) { aw = 0; const [dx, dy] = autoAim(); fire(dx, dy); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function mol(g, k, x, y, sc){ const M = MOL[k], r = M.r * (sc || 1); const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, M.col); gr.addColorStop(1, Mascot.mix(M.col, '#101010', .4)); g.fillStyle = gr; if (k === 'big') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 7, rr2 = r * (.8 + .2 * Math.sin(i * 3)); i ? g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2) : g.moveTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } g.closePath(); g.fill(); } else if (k === 'glu') { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .5; i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); } else { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${Math.max(8, r * .8)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === 'glu' ? 'G' : k === 'big' ? 'P' : M.n.replace('₂', '2'), x, y + 1); g.textBaseline = 'alphabetic'; }
+app.draw = (g, W, H) => { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#e8f6ff'); bg.addColorStop(.7, '#d8f0e8'); bg.addColorStop(1, '#bfe8c8'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle' || !L) return; const G = geo();
+  /* 조직액(2026-11-12 다시 그림): 먼 이웃 세포 윤곽·떠다니는 작은 분자 */ const tm = performance.now() / 1000; g.strokeStyle = 'rgba(120,170,150,.13)'; g.lineWidth = 4; [[.12, .3, 90], [.88, .42, 120], [.55, .12, 70]].forEach(([a, b, r]) => { g.beginPath(); g.ellipse(W * a, G.top + (G.my - G.top) * b, r, r * .7, a, 0, 7); g.stroke(); }); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(120,150,190,.18)'; g.beginPath(); g.arc((i * 137 + tm * 8) % W, G.top + 30 + (i * 53) % Math.max(40, G.my - G.top - 60) + Math.sin(tm + i) * 4, 2 + i % 3, 0, 7); g.fill(); }
+  g.fillStyle = '#5a7a9a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('세포 밖 (조직액)', G.lx, G.top + 52);
+  /* 핀 = 놀이 장치(반짝이는 범퍼) */ for (const p of pegs) { const r = p.r + (p.hit > 0 ? 2 : 0); if (p.hit > 0) { g.fillStyle = 'rgba(255,225,74,.35)'; g.beginPath(); g.arc(p.x, p.y, r * 2.2, 0, 7); g.fill(); } const pg = g.createRadialGradient(p.x - r * .35, p.y - r * .4, 1, p.x, p.y, r); pg.addColorStop(0, '#ffffff'); pg.addColorStop(.45, p.hit > 0 ? '#ffe14a' : '#a8b8cc'); pg.addColorStop(1, p.hit > 0 ? '#c89a10' : '#5a6a80'); g.fillStyle = pg; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,50,70,.5)'; g.lineWidth = 1; g.stroke(); }
+  /* 세포막: 칸마다 인지질 2중층 또는 막단백질 */ const n = L.membrane.length, sw = (G.rx - G.lx) / n; L.membrane.forEach((s2, i) => { const x0 = G.lx + i * sw; if (s2 === 'lip') { g.fillStyle = 'rgba(240,210,150,.25)'; g.fillRect(x0, G.my + 4, sw, 22); for (let k = 0; k < sw / 9; k++) { const x = x0 + 4 + k * 9; [G.my, G.my + 30].forEach((yy, j) => { const d = j ? -1 : 1, kink = (k + j) % 4 === 0 ? 2.5 : 0; g.strokeStyle = '#c89a50'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 1.5, yy + d * 4); g.lineTo(x - 1.5, yy + d * 14); g.moveTo(x + 1.5, yy + d * 4); g.lineTo(x + 1.5 + kink, yy + d * 9); g.lineTo(x + 1.5, yy + d * 14); g.stroke(); const hg = g.createRadialGradient(x - 1.5, yy - 1.5, .5, x, yy, 4.4); hg.addColorStop(0, '#fff3d8'); hg.addColorStop(1, '#d8963a'); g.fillStyle = hg; g.beginPath(); g.arc(x, yy, 4.2, 0, 7); g.fill(); }); } }
+    else { const c = SEG[s2][1], cx2 = x0 + sw / 2, hw = Math.min(sw * .42, 46); for (let k = 0; k < sw / 9; k++) { const x = x0 + 4 + k * 9; if (Math.abs(x - cx2) < hw + 4) continue; [G.my, G.my + 30].forEach(yy => { g.fillStyle = '#d8963a'; g.beginPath(); g.arc(x, yy, 4.2, 0, 7); g.fill(); }); } [-1, 1].forEach(sd => { const pg2 = g.createLinearGradient(cx2 + sd * hw, 0, cx2 + sd * 6, 0); pg2.addColorStop(0, Mascot.mix(c, '#000000', .3)); pg2.addColorStop(1, Mascot.mix(c, '#ffffff', .3)); g.fillStyle = pg2; g.beginPath(); g.moveTo(cx2 + sd * 6, G.my - 16); g.bezierCurveTo(cx2 + sd * hw * 1.1, G.my - 22, cx2 + sd * hw * 1.05, G.my + 2, cx2 + sd * hw * .85, G.my + 14); g.bezierCurveTo(cx2 + sd * hw * 1.05, G.my + 28, cx2 + sd * hw * 1.1, G.my + 52, cx2 + sd * 6, G.my + 46); g.closePath(); g.fill(); g.strokeStyle = Mascot.mix(c, '#000000', .45); g.lineWidth = 1.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.2; for (let q = 0; q < 3; q++) { g.beginPath(); g.moveTo(cx2 + sd * (hw * .3 + q * 6), G.my - 10); g.quadraticCurveTo(cx2 + sd * (hw * .5 + q * 6), G.my + 15, cx2 + sd * (hw * .3 + q * 6), G.my + 40); g.stroke(); } }); g.fillStyle = 'rgba(230,248,255,.9)'; rr(g, cx2 - 5, G.my - 14, 10, 58, 5); g.fill(); g.strokeStyle = 'rgba(40,80,120,.35)'; g.lineWidth = 1; g.stroke(); }
+    g.fillStyle = '#2a3a2a'; g.font = `800 ${G.nar ? 8.5 : 10}px sans-serif`; g.textAlign = 'center'; g.fillText(G.nar ? {lip: '인지질', glu: '포도당', ion: '이온', aq: '물'}[s2] : SEG[s2][0], x0 + sw / 2, G.my + 58); });
+  /* 세포 안: 세포질(미토콘드리아·소포체를 흐릿하게) */ g.fillStyle = 'rgba(122,208,138,.35)'; g.fillRect(0, G.my + 64, W, H - G.my - 64); g.save(); g.globalAlpha = .35; [[.78, 30], [.9, 50], [.62, 70]].forEach(([a, dy], i) => { const mx = W * a, my2 = G.my + 64 + dy; if (my2 > H - 10) return; g.fillStyle = '#e8946a'; g.beginPath(); g.ellipse(mx, my2, 26, 11, i * .4, 0, 7); g.fill(); g.strokeStyle = '#a8543a'; g.lineWidth = 1.2; g.beginPath(); for (let q = -18; q <= 18; q += 4) g.lineTo(mx + q, my2 + (q % 8 ? -5 : 5)); g.stroke(); }); g.strokeStyle = '#4a8a5a'; g.lineWidth = 2; for (let q = 0; q < 3; q++) { g.beginPath(); const yy = G.my + 80 + q * 10; if (yy > H - 6) break; g.moveTo(W * .36, yy); g.bezierCurveTo(W * .42, yy - 10, W * .46, yy + 10, W * .52, yy); g.stroke(); } g.restore(); const im = CELL[face]; if (im.complete) g.drawImage(im, 8, G.my + 66, G.nar ? 46 : 60, G.nar ? 46 : 60); g.fillStyle = '#1a3a1a'; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText('세포 안: ' + Object.entries(L.need).map(([k, nd]) => `${MOL[k].n} ${got[k]}/${nd}${got[k] >= nd ? '✓' : ''}`).join('  ·  '), G.nar ? 60 : 76, G.my + 92);
+  /* 발사대: 피펫 끝 */ const pg3 = g.createLinearGradient(G.sx - 16, 0, G.sx + 16, 0); pg3.addColorStop(0, 'rgba(200,225,245,.75)'); pg3.addColorStop(.5, 'rgba(255,255,255,.95)'); pg3.addColorStop(1, 'rgba(160,190,220,.75)'); g.fillStyle = pg3; g.beginPath(); g.moveTo(G.sx - 16, G.sy - 54); g.lineTo(G.sx + 16, G.sy - 54); g.lineTo(G.sx + 7, G.sy - 12); g.lineTo(G.sx - 7, G.sy - 12); g.closePath(); g.fill(); g.strokeStyle = '#6a86a4'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#e8473a'; rr(g, G.sx - 20, G.sy - 64, 40, 12, 5); g.fill(); if (!ball && phase === 'play') { mol(g, cur(), G.sx, G.sy, 1.2); if (aim) { const dx = aim.x - G.sx, dy = aim.y - G.sy, len = Math.hypot(dx, dy) || 1; g.setLineDash([5, 5]); g.strokeStyle = 'rgba(40,60,90,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(G.sx, G.sy); g.lineTo(G.sx + dx / len * 150, G.sy + Math.max(.4, dy / len) * 150); g.stroke(); g.setLineDash([]); } }
+  if (ball) mol(g, ball.k, ball.x, ball.y);
+  for (const p of pops) { g.globalAlpha = 1 - p.t; g.fillStyle = '#1a7a3a'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText(p.s, p.x, p.y - p.t * 30); g.globalAlpha = 1; }
+  /* 다음 분자·남은 기회 */ g.fillStyle = 'rgba(20,40,60,.8)'; rr(g, 10, G.nar ? 52 : 58, G.nar ? 150 : 200, 40, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`다음: ${MOL[L.queue[(qi + (ball ? 0 : 1)) % L.queue.length]].name} · 남은 ${free ? '∞' : shotsLeft}`, 20, (G.nar ? 52 : 58) + 25);
+  if (phase === 'ask') { const bw = Math.min(W - 24, 560), bx = (W - bw) / 2, by = H * .32; g.fillStyle = 'rgba(20,40,30,.95)'; rr(g, bx, by, bw, 90, 14); g.fill(); g.fillStyle = '#ffe14a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측', W / 2, by + 22); g.fillStyle = '#fff'; g.font = `900 ${G.nar ? 14 : 17}px sans-serif`; wrap(g, ASK.q, bw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, by + 52 + i * 22)); }
+  if (say) { const fs = G.nar ? 12 : 13.5, bw = G.nar ? W - 20 : Math.min(W - 260, 600), bx = G.nar ? 10 : 230, by = G.nar ? 98 : 58; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 24).slice(0, 3), bh = 12 + ls.length * fs * 1.45; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 10); g.fill(); g.strokeStyle = '#1a3a1a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#1a2a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 12, by + 4 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#e8f6ff'; g.fillRect(0, 0, W, H); Object.keys(MOL).forEach((k, i) => mol(g, k, W * (.15 + i * .14), H * .5 + Math.sin(tm * 2 + i) * H * .25, 1.6)); };
+app.demo = [
+  {say: '화면을 누른 채 <b>끌어서 조준</b>하고 놓으면 분자가 튕기며 내려가요.', wait: 4400},
+  {say: '아래 세포막 칸마다 지나는 분자가 달라요: O₂는 <b>인지질 2중층</b>, 포도당은 <b>포도당 통로</b>, 이온은 <b>이온 통로</b>!', wait: 5400}];
+</script>
+</body>
+</html>

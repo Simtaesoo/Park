@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>남극 기지의 긴 밤 · 열의 이동과 비열·잠열</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.hb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;padding:0 4px;pointer-events:none}
+.hb[hidden],.up[hidden]{display:none!important}
+.hb button{pointer-events:auto;font:inherit;font-weight:900;font-size:14px;min-height:54px;min-width:84px;padding:2px 10px;border-radius:12px;border:2px solid #ff9a4a;background:#1b2433;color:#ffe2c4;cursor:pointer}
+.hb button.sn{border-color:#9fd8ff;color:#d8f0ff}
+.hb button:disabled{opacity:.4}
+.hb button small{display:block;font-size:10px}
+.up{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(640px,94%);background:#eef6fb;border:3px solid #1b2433;border-radius:16px;padding:12px;color:#1b2433;max-height:88%;overflow:auto}
+.up h2{margin:0 0 4px;font-size:17px}.up p{margin:0 0 8px;font-weight:700;font-size:13px;line-height:1.45}
+.up .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up .g button{font:inherit;text-align:left;padding:10px;border-radius:12px;border:2px solid #1b2433;background:#fff;cursor:pointer;line-height:1.35;font-size:13px}
+.up .g button b{display:block;font-size:14.5px}
+.up .g button[aria-pressed="true"]{background:#ffe2a8;box-shadow:inset 0 0 0 3px #ff9a4a}
+.up .go{display:block;width:100%;margin-top:10px;font:inherit;font-weight:900;font-size:15px;padding:12px;border-radius:12px;border:none;background:#ff9a4a;color:#1b2433;cursor:pointer}
+.up .go:disabled{opacity:.45}
+.hb button:focus-visible,.up button:focus-visible,.cq2 button:focus-visible{outline:3px solid #2e8fe0;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#eef6fb;border:3px solid #1b2433;border-radius:16px;padding:12px;color:#1b2433;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1b2433;background:#fff;cursor:pointer}
+@media (max-width:520px){.up .g{grid-template-columns:1fr}.hb button{min-width:0;flex:1;font-size:12.5px;padding:2px 4px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학02-01] 열의 이동(전도·대류·복사)과 단열, [12역학02-02] 비열과 잠열 — 열과 에너지 1차시 게임 '남극 기지의 긴 밤'(2026-11-08).
+     착안: 기지를 꾸린 뒤 추위·자원을 관리하며 버티는 생존 경영 게임에서 원리만 얻음 — 인물·기지·장비는 모두 새로 그림.
+     과학 규칙(슬라이드 1차시): 기지에서 빠져나가는 열의 빠르기 = (전도 + 대류 + 복사 열 손실 계수) × (안 온도 − 밖 온도).
+       단열재는 전도를, 이중 출입문(바람막이 전실)은 찬 공기가 드나드는 대류를, 반사 커튼은 복사를 줄인다(각각 다른 길을 막음).
+       방 온도 변화: 열용량 C × ΔT = (난방 − 손실 − 눈 녹이기에 쓴 열) × 시간. 물 탱크는 비열이 큰 물(4200 J/kg·K) 2톤이라 열용량을 크게 늘려 온도가 천천히 변한다.
+       눈 녹이기: −20 ℃ 눈 60 kg → 0 ℃(얼음 비열 2100 J/kg·K) → 녹이기(융해열 3.3 × 10⁵ J/kg, 온도 0 ℃ 그대로) → 10 ℃ 물(4200 J/kg·K). 녹이는 데 드는 열이 대부분.
+       값: 처음 손실 계수 전도 120·대류 80·복사 40 W/K, 기지 열용량 6 × 10⁶ J/K, 난방기 0~16 kW, 눈 녹이는 솥 6 kW, 연료 170 kWh(어려움 150 kWh).
+     모형 한계: 기지를 온도가 고른 상자 하나로 보았고, 사람·기계가 내는 열, 바닥 아래 얼음으로 새는 열, 연료를 태울 때의 손실은 뺐다. 게임 시간은 실제의 720배(하루 24시간 = 2분). -->
+<script>
+const UPS = [
+  {k: 'ins', n: '벽 단열재 (스티로폼 판)', how: '고체 벽을 통한 <b>전도</b> 손실 70% 줄임', icon: '🧱'},
+  {k: 'door', n: '이중 출입문 (바람막이 전실)', how: '찬 공기가 드나드는 <b>대류</b> 손실 60% 줄임', icon: '🚪'},
+  {k: 'cur', n: '창문 반사 커튼 (알루미늄 막)', how: '창으로 빠져나가는 <b>복사</b> 손실 60% 줄임', icon: '🪟'},
+  {k: 'tank', n: '물 탱크 축열 (물 2톤)', how: '비열 큰 물이 <b>열용량</b>을 크게 늘려 온도가 천천히 변함', icon: '🛢'}];
+const QE = [
+  {t: '이중 출입문(바람막이 전실)이 주로 줄이는 열 이동 방식은?', o: [['대류 — 찬 공기와 따뜻한 공기가 드나드는 것', 1], ['복사', 0], ['전도만', 0]]},
+  {t: '눈을 녹이는 동안 솥의 온도가 0 ℃에서 한참 머문 까닭은?', o: [['받은 열이 상태 변화(융해)에 쓰여 온도가 일정했기 때문', 1], ['난로가 꺼졌기 때문', 0], ['눈의 비열이 0이기 때문', 0]]},
+  {t: '물 탱크를 두면 방 온도가 천천히 변하는 까닭은?', o: [['물의 비열이 커서 같은 열을 주고받아도 온도 변화가 작기 때문', 1], ['물이 열을 만들어 내기 때문', 0], ['물이 찬 공기를 막기 때문', 0]]}];
+const app = AppKit({
+  id: 'base', title: '남극 기지의 긴 밤', unit: '고3 · 역학과 에너지 · 열과 에너지 · 1차시', back: '../../index.html', sim: 'sim.html#heatq', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'trench', color: '#e2543a', skin: '#5a3a28', hair: '#0e0a08', hairStyle: 'curly', hat: 'beanie', hatColor: '#2e6fe0', face: 'happy', pose: 'wave', prop: 'clipboard'}, say: ['남극 세종 기지 근처 겨울 관측소에 온 걸 환영해! 나는 대장 한빛이야.', '해가 뜨지 않는 극야의 밤, 바깥은 영하 30 ℃. 열은 전도·대류·복사 세 길로 빠져나가.', '단열 장비를 골라 열이 새는 길을 막고, 난방과 눈 녹이기로 하루를 버텨 보자!'], symbols: ['Q=cmΔT', 'mL', '🧱', '🌬', '〰', '❄']},
+  modes: [{key: 'std', icon: '🏠', name: '겨울나기', desc: '장비 고르기 + 하루 + 질문'}, {key: 'hard', icon: '🌨', name: '블리자드 주간', desc: '더 춥고 연료 적게'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '개념 확인 3문제'}],
+  lead: '열은 <b>전도</b>(벽), <b>대류</b>(드나드는 공기), <b>복사</b>(창) 세 길로 빠져나가요. 예산으로 장비 3개를 골라 열이 새는 길을 막고, 극야의 하루(24시간)를 버티세요. 방 온도 18~24 ℃를 지키고, 마실 물을 위해 눈 3솥을 녹여요 — 눈은 <b>녹는 동안 0 ℃에서 머물러요</b>(잠열)!',
+  howto: ['장비 4개 중 3개를 고른 뒤 출발.', '▲▼로 난방기 세기(0~16 kW)를 바꿔요. 연료를 아껴요!', '❄ 눈 녹이기: 솥 하나(60 kg)를 녹이는 동안 난방 열 6 kW가 솥으로 가요.', '블리자드 예보가 뜨면 미리 대비!'],
+  recap: '<b>열의 이동과 단열</b>: 전도는 단열재로, 대류는 공기 흐름을 막아(이중문·틈 막기), 복사는 반사막으로 줄여요. <b>비열</b>: Q = cmΔT — 물의 비열(약 4200 J/kg·K)이 커서 물은 열을 저장하는 데 좋아요. <b>잠열</b>: 상태 변화 동안 받은 열은 입자 사이의 인력을 끊는 데 쓰여 온도가 일정 — 얼음 1 kg을 녹이는 데 약 3.3 × 10⁵ J(물 1 kg을 80 ℃ 가까이 데울 열).',
+  startLabel: '기지로 출발', options: []
+});
+const {sfx} = app;
+const CP = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => CP[f] = Person.img(Person.svg({outfit: 'trench', color: '#e2543a', skin: '#5a3a28', hair: '#0e0a08', hairStyle: 'curly', hat: 'beanie', hatColor: '#2e6fe0', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 120})));
+const TSC = 720, DAY = 24 * 3600;
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', pick = new Set(), Ti = 20, To = -25, heat = 8, fuel = 220, tim = 0, pot = null, pots = 0, comfy = 0, cold = 0, score = 0, cq = null, qOK = 0, hist = [], snow = [], loss = {c: 0, v: 0, r: 0}, warned = {};
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const coef = () => ({c: 120 * (pick.has('ins') ? .3 : 1), v: 80 * (pick.has('door') ? .4 : 1), r: 40 * (pick.has('cur') ? .4 : 1)}), CAP = () => 6e6 + (pick.has('tank') ? 2000 * 4200 : 0);
+const outT = h => { const base = mode === 'hard' ? -32 : -25, bz = mode === 'hard' ? [[3, 8], [13, 19]] : [[6, 10], [15, 18]]; let t = base; bz.forEach(([a, b]) => { if (h > a && h < b) t = base - (mode === 'hard' ? 20 : 18) * Math.min(1, (h - a), (b - h)); }); return t; };
+/* ---------- 단추 ---------- */
+const hb = app.el('div', {class: 'hb', hidden: ''}), up = app.el('div', {class: 'up', hidden: ''}); app.stage.append(hb, up); [hb, up].forEach(x => x.addEventListener('pointerdown', e => e.stopPropagation()));
+hb.innerHTML = '<button type="button" id="hd">▼ 난방<small>약하게</small></button><button type="button" id="hu">▲ 난방<small>세게</small></button><button type="button" class="sn" id="sn">❄ 눈 녹이기<small>60 kg 솥</small></button>';
+hb.querySelector('#hd').onclick = () => setHeat(heat - 4); hb.querySelector('#hu').onclick = () => setHeat(heat + 4); hb.querySelector('#sn').onclick = startPot;
+addEventListener('keydown', e => { if (phase !== 'run') return; if (e.key === 'ArrowUp') { e.preventDefault(); setHeat(heat + 4); } if (e.key === 'ArrowDown') { e.preventDefault(); setHeat(heat - 4); } if (e.key === ' ') { e.preventDefault(); startPot(); } });
+function setHeat(h){ heat = Math.max(0, Math.min(16, h)); sfx.click(); }
+function startPot(){ if (phase !== 'run' || pot || pots >= 3) return; if (heat < 6) { talk('솥에 6 kW를 보내려면 난방기를 6 kW 이상으로 켜야 해요!', 'worry', 3); return; } pot = {T: -20, q: 0, stage: '데우기(얼음)'}; sfx.bubble(); talk('❄ 눈 60 kg을 솥에! 온도 그래프를 보세요 — 0 ℃에서 어떻게 될까?', 'focus', 4); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; score = 0; qOK = 0; app.panel('기지 수첩', '<p>열 손실 = 계수 × (안 − 밖 온도)</p><p>🧱 전도 → 단열재<br>🌬 대류 → 이중문·틈 막기<br>〰 복사 → 반사막</p><p>Q = cmΔT (물 4200, 얼음 2100 J/kg·K)</p><p>Q = mL (융해열 3.3 × 10⁵ J/kg)</p>'); if (mode === 'quiz') return ask(QE, finish); build(); };
+function build(){ phase = 'build'; pick = new Set(); hb.hidden = true; up.hidden = false; app.setLevel(0, 3); const render = () => { up.innerHTML = `<h2>🧰 기지 장비 고르기 (3개)</h2><p>예산은 장비 3개분. 어떤 길로 새는 열을 막을지 골라요. 지금 열 손실 계수: 전도 ${coef().c.toFixed(0)} · 대류 ${coef().v.toFixed(0)} · 복사 ${coef().r.toFixed(0)} W/K</p><div class="g">${UPS.map(u => `<button type="button" data-k="${u.k}" aria-pressed="${pick.has(u.k)}"><b>${u.icon} ${u.n}</b>${u.how}</button>`).join('')}</div><button type="button" class="go" ${pick.size === 3 ? '' : 'disabled'}>❄ 극야의 하루 시작 (${pick.size}/3)</button>`;
+    up.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (pick.has(k)) pick.delete(k); else if (pick.size < 3) pick.add(k); sfx.click(); render(); }); up.querySelector('.go').onclick = () => { if (pick.size === 3) run(); }; }; render(); }
+function run(){ up.hidden = true; hb.hidden = false; phase = 'run'; Ti = 20; heat = 8; fuel = mode === 'hard' ? 150 : 170; tim = 0; pot = null; pots = 0; comfy = 0; cold = 0; hist = []; warned = {}; app.setLevel(1, 3); talk('🌙 극야의 하루 시작! 방 18~24 ℃를 지키고 눈 3솥을 녹여요. 블리자드 예보에 귀 기울이기!', 'focus', 5); sfx.whoosh(); }
+function dayEnd(){ phase = 'done'; hb.hidden = true; const cf = comfy / DAY * 100, pts = Math.round(cf * 3 + fuel * 1.5 + pots * 60 - cold / 60); score += Math.max(0, pts); app.addScore(Math.max(0, pts)); sfx.win(); app.confetti && app.confetti(14);
+  talk(`🌅 하루를 버텼어요! 쾌적 ${cf.toFixed(0)}% · 남은 연료 ${fuel.toFixed(0)} kWh · 물 ${pots}/3솥`, 'wow', 5); setTimeout(() => ask(QE, finish), auto ? 800 : 4500); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; hb.hidden = true; up.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; hb.hidden = true; const cf = comfy / DAY * 100, st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : cf >= 80 && pots >= 3 && fuel > 0 && qOK >= 2 ? 3 : cf >= 55 && pots >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '극야의 하루 끝 🌅', summary: `${mode === 'quiz' ? '' : `쾌적 ${cf.toFixed(0)}% · 연료 ${fuel.toFixed(0)} kWh 남음 · 물 ${pots}/3솥 · 장비 ${[...pick].map(k => UPS.find(u => u.k === k).icon).join('')} · `}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 열은 전도·대류·복사로 빠져나가고, 길마다 막는 방법이 달라요. 상태 변화 중에는 온도가 일정하고(잠열), 비열이 큰 물은 온도가 천천히 변해요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } snow.forEach(s => { s.y += dt * (40 + s.z * 60); s.x -= dt * (To < -35 ? 260 : 60) * s.z; }); snow = snow.filter(s => s.y < 1200 && s.x > -40); const n = To < -35 ? 6 : 2; for (let i = 0; i < n; i++) if (Math.random() < .6) snow.push({x: Math.random() * 1600 + 40, y: -10, z: .3 + Math.random() * .7});
+  if (phase !== 'run') return; if (auto) autoStep(); const sdt = dt * TSC, h = tim / 3600; To = outT(h); const k = coef(); loss = {c: k.c * (Ti - To), v: k.v * (Ti - To), r: k.r * (Ti - To)}; const L = loss.c + loss.v + loss.r;
+  const potW = pot ? 6000 : 0, P = fuel > 0 ? heat * 1000 : 0; fuel = Math.max(0, fuel - P * sdt / 3.6e6); if (fuel <= 0 && heat > 0 && !warned.fuel) { warned.fuel = 1; talk('⛽ 연료가 바닥났어요! 이제 난방이 꺼져요…', 'worry', 4); }
+  Ti += (P - potW * (P >= potW ? 1 : P / potW) - L) * sdt / CAP();
+  if (pot) { const q = (P >= potW ? potW : P) * sdt; pot.q += q; const m = 60, q1 = m * 2100 * 20, q2 = q1 + m * 3.3e5, q3 = q2 + m * 4200 * 10; pot.T = pot.q < q1 ? -20 + pot.q / (m * 2100) : pot.q < q2 ? 0 : Math.min(10, (pot.q - q2) / (m * 4200)); pot.stage = pot.q < q1 ? '얼음 데우기' : pot.q < q2 ? '녹는 중 (0 ℃ 그대로!)' : '물 데우기';
+    if (pot.q >= q3) { pots++; score += 60; app.addScore(60); sfx.ok(); talk(`💧 물 60 kg 완성 (${pots}/3)! 녹이는 데 든 열 ${(m * 3.3e5 / 1e6).toFixed(1)} MJ — 얼음·물 데우기에 든 ${((q1 + m * 4200 * 10) / 1e6).toFixed(1)} MJ보다 훨씬 커요.`, 'happy', 5); pot = null; } }
+  if (Ti >= 18 && Ti <= 24) comfy += sdt; if (Ti < 10) cold += sdt; tim += sdt; if (!hist.length || tim - hist[hist.length - 1][0] > 300) hist.push([tim, Ti, To, pot ? pot.T : null]);
+  const bz = mode === 'hard' ? [3, 13] : [6, 15]; bz.forEach(b => { if (h > b - 1.5 && !warned[b]) { warned[b] = 1; talk(`🌨 블리자드 예보! ${b}시쯤부터 바깥이 ${mode === 'hard' ? '영하 50' : '영하 40'} ℃ 아래로. 열 손실 = 계수 × 온도 차 — 난방을 미리!`, 'worry', 5); sfx.bad(); } });
+  if (Ti < 5 && !warned.frz) { warned.frz = 1; talk('🥶 방이 5 ℃ 아래! 수도관이 얼 수 있어요 — 난방 올려요!', 'worry', 4); } if (tim >= DAY) dayEnd(); };
+let aw = 0; function autoStep(){ if ((aw += 1) % 6) return; const k = coef(), need = (k.c + k.v + k.r) * (21 - To) + (pot ? 6000 : 0) + (21 - Ti) * CAP() / 3000; heat = Math.max(0, Math.min(16, Math.round(need / 4000) * 4)); if (!pot && pots < 3 && Ti > 19.5 && heat <= 12) { heat = Math.max(heat, 8); startPot(); } }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; if (q && phase === 'build') { pick = new Set(['ins', 'door', 'cur']); run(); } }; window.__st = () => ({phase, h: (tim / 3600).toFixed(1), Ti: Ti.toFixed(1), fuel: fuel.toFixed(0), pots, comfy: (comfy / DAY * 100).toFixed(0), qOK});
+setInterval(() => { if (auto) { if (phase === 'build') { pick = new Set(['ins', 'door', 'cur']); run(); } const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function skyB(g, W, H){ const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#050a1a'); s.addColorStop(1, '#1b2a44'); g.fillStyle = s; g.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(${i ? '120,255,190' : '160,120,255'},${.12 + .06 * Math.sin(tt + i)})`; g.lineWidth = 26 - i * 6; g.beginPath(); for (let x = 0; x <= W; x += 20) { const y = H * (.16 + i * .05) + Math.sin(x * .006 + tt * .5 + i) * 26; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  g.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { g.globalAlpha = .3 + (i % 5) / 8; g.fillRect((i * 173) % W, (i * 71) % (H * .5), 1.3, 1.3); } g.globalAlpha = 1; }
+function wavy(g, x0, y0, x1, y1, col, w){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L; for (let s = 0; s <= L; s += 3) { const o = Math.sin(s * .35 - tt * 8) * 4; const x = x0 + ux * s - uy * o, y = y0 + uy * s + ux * o; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+app.draw = (g, W, H) => { const nar = W < 720; skyB(g, W, H); const gy = H - (nar ? 250 : 110); g.fillStyle = '#e8f2fa'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#c8dcec'; for (let x = 0; x < W; x += 60) { g.beginPath(); g.ellipse(x + 30, gy + 4, 40, 8, 0, 0, Math.PI); g.fill(); }
+  snow.forEach(s => { g.fillStyle = `rgba(255,255,255,${.4 + s.z * .5})`; g.beginPath(); g.arc(s.x % (W + 40), s.y % H, 1 + s.z * 2, 0, 7); g.fill(); });
+  const bw = Math.min(W * (nar ? .9 : .52), 640), bh = Math.min(H * .42, 300), bx = nar ? (W - bw) / 2 : W * .06, by = gy - bh, warm = Math.max(0, Math.min(1, (Ti - 5) / 18));
+  g.fillStyle = '#5a6a7a'; g.fillRect(bx - 10, by - 18, bw + 20, 20); g.fillStyle = '#ff9a4a'; g.fillRect(bx - 10, by - 18, bw + 20, 5); const wallW = pick.has('ins') ? 18 : 8; g.fillStyle = '#8a9aa8'; g.fillRect(bx, by, bw, bh); if (pick.has('ins')) { g.fillStyle = '#f2f2e6'; g.fillRect(bx + 6, by + 6, bw - 12, bh - 12); g.fillStyle = 'rgba(200,200,180,.6)'; for (let i = 0; i < 40; i++) g.fillRect(bx + 8 + (i * 37) % (bw - 16), by + 8 + (i * 23) % (bh - 16), 2, 2); }
+  const ig = g.createLinearGradient(0, by, 0, by + bh); ig.addColorStop(0, `rgb(${60 + warm * 120},${60 + warm * 60},${70 + warm * 20})`); ig.addColorStop(1, `rgb(${40 + warm * 90},${40 + warm * 40},${50})`); g.fillStyle = ig; g.fillRect(bx + wallW, by + wallW, bw - wallW * 2, bh - wallW * 2);
+  const fx = bx + wallW, fy = by + bh - wallW; g.fillStyle = '#6a4a32'; g.fillRect(fx, fy - 10, bw - wallW * 2, 10);
+  const wx = bx + bw * .55, wy = by + bh * .22, ww = bw * .2, wh = bh * .3; g.fillStyle = '#0b1530'; g.fillRect(wx, wy, ww, wh); g.strokeStyle = '#d8e0e8'; g.lineWidth = 3; g.strokeRect(wx, wy, ww, wh); if (pick.has('cur')) { g.fillStyle = 'rgba(200,210,220,.9)'; g.fillRect(wx + 2, wy + 2, ww - 4, wh * .8); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(wx + 4 + i * (ww - 8) / 5, wy + 3); g.lineTo(wx + 4 + i * (ww - 8) / 5, wy + wh * .8); g.stroke(); } }
+  const dx = bx + bw - wallW - bw * .1, dw = bw * .09; g.fillStyle = '#4a3a2a'; g.fillRect(dx, fy - bh * .5, dw, bh * .5 - 10); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(dx + dw * .2, fy - bh * .25, 2.5, 0, 7); g.fill(); if (pick.has('door')) { g.fillStyle = '#7a8a98'; g.fillRect(bx + bw, fy - bh * .55, bw * .12, bh * .55); g.fillStyle = '#4a3a2a'; g.fillRect(bx + bw + bw * .1, fy - bh * .45, bw * .025, bh * .45); }
+  const sx = bx + wallW + bw * .1, sy = fy - 10; g.fillStyle = '#2a2a30'; Draw.rr(g, sx, sy - 50, 44, 50, 4); g.fill(); g.fillStyle = '#3a3a42'; g.fillRect(sx + 16, by + wallW, 10, sy - 50 - by - wallW); const fl = heat / 16; if (fl > 0 && fuel > 0) { Draw.glow(g, sx + 22, sy - 22, 30 + fl * 40, '255,150,60', .5); g.fillStyle = '#ff7a2a'; g.fillRect(sx + 8, sy - 30, 28, 16); g.fillStyle = '#ffd23f'; g.fillRect(sx + 12, sy - 28, 20 * fl, 10); }
+  g.fillStyle = '#ffe2c4'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(`난방 ${fuel > 0 ? heat : 0} kW`, sx + 22, sy - 56);
+  if (pot || pots) { const px = sx + 70, py = sy; g.fillStyle = '#9aa0a8'; Draw.rr(g, px, py - 34, 46, 34, 6); g.fill(); g.fillStyle = pot && pot.T < 0.01 && pot.q > 0 ? '#e8f6ff' : '#5fa8e8'; g.fillRect(px + 4, py - 30, 38, 10); if (pot) { for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(px + 10 + i * 12, py - 38); g.quadraticCurveTo(px + 6 + i * 12, py - 48, px + 12 + i * 12, py - 56 - Math.sin(tt * 3 + i) * 4); g.stroke(); } } g.fillStyle = '#ffe2c4'; g.fillText(`솥 ${pot ? pot.T.toFixed(1) + ' ℃' : '대기'}`, px + 23, py - 40 - (pot ? 18 : 0)); }
+  if (pick.has('tank')) { const tx = bx + bw * .35, tw = bw * .14; g.fillStyle = '#2e6fe0'; Draw.rr(g, tx, fy - bh * .45, tw, bh * .45 - 10, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(tx + 6, fy - bh * .42, 5, bh * .36); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.fillText('물 2톤', tx + tw / 2, fy - bh * .2); }
+  const ph = Math.min(bh * .5, 110); [[bx + bw * (nar ? .58 : .48), 'focus'], [bx + bw * .72, 'smile']].forEach(([x, f], i) => { const im = i ? null : CP[Ti < 12 ? 'worry' : Ti > 17 ? 'happy' : 'focus']; if (im && im.complete) g.drawImage(im, x - ph * .44, fy - 10 - ph, ph * .88, ph); });
+  if (phase === 'run') { const sc = 1 / 30, ax = (v, w) => Math.min(70, v * sc * w); g.globalAlpha = .9; for (let i = 0; i < 3; i++) Draw.arrow(g, bx - 4, by + bh * (.3 + i * .22), bx - 4 - ax(loss.c / 3, 1) - 8, by + bh * (.3 + i * .22), '#ff5a3a', 3); Draw.arrow(g, bx + bw / 2, by - 20, bx + bw / 2, by - 26 - ax(loss.c / 3, 1), '#ff5a3a', 3);
+    const vx = pick.has('door') ? bx + bw + bw * .12 : bx + bw; g.strokeStyle = '#9fd8ff'; g.lineWidth = 2.5; const vr = 8 + ax(loss.v, 1) * .4; g.beginPath(); g.arc(vx + vr + 4, fy - bh * .3, vr, -2.5, 2.2 + tt % 1); g.stroke(); Draw.arrow(g, vx + 2, fy - bh * .15, vx + 10 + ax(loss.v, 1), fy - bh * .1, '#9fd8ff', 3);
+    wavy(g, wx + ww / 2, wy, wx + ww / 2 + ax(loss.r, 1.5) * .3, wy - 18 - ax(loss.r, 1.5), '#ffd23f', 2.5); g.globalAlpha = 1;
+    if (!nar) { g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ff9a7a'; g.fillText(`🧱 전도 ${(loss.c / 1000).toFixed(1)} kW`, bx, gy + 22); g.fillStyle = '#9fd8ff'; g.fillText(`🌬 대류 ${(loss.v / 1000).toFixed(1)} kW`, bx + 140, gy + 22); g.fillStyle = '#ffd23f'; g.fillText(`〰 복사 ${(loss.r / 1000).toFixed(1)} kW`, bx + 280, gy + 22); } }
+  if (phase === 'run' || phase === 'done') graph(g, W, H, nar, bx, bw); hud(g, W, H, nar); };
+function graph(g, W, H, nar, bx, bw){ const gw = nar ? W - 20 : Math.min(W - bx - bw - 50, 420), gh = nar ? 120 : 170, gx = nar ? 10 : bx + bw + 30, gy2 = nar ? H - 236 : 110; if (gw < 160) return; g.fillStyle = 'rgba(238,246,251,.95)'; Draw.rr(g, gx, gy2, gw, gh, 10); g.fill(); g.fillStyle = '#1b2433'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('온도 기록 (빨강: 방 · 파랑: 밖 · 초록: 솥)', gx + 8, gy2 + 15);
+  const X = t => gx + 30 + (gw - 40) * t / DAY, Y = T => gy2 + gh - 14 - (T + 55) / 85 * (gh - 34); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 1; [-40, -20, 0, 20].forEach(T => { g.beginPath(); g.moveTo(gx + 30, Y(T)); g.lineTo(gx + gw - 10, Y(T)); g.stroke(); g.fillStyle = '#566'; g.font = '9px sans-serif'; g.fillText(T + '℃', gx + 4, Y(T) + 3); });
+  g.fillStyle = 'rgba(47,216,138,.18)'; g.fillRect(gx + 30, Y(24), gw - 40, Y(18) - Y(24)); [[1, '#e2543a'], [2, '#2e6fe0'], [3, '#2fa86a']].forEach(([k, c]) => { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); let st = false; hist.forEach(h => { if (h[k] == null) { st = false; return; } st ? g.lineTo(X(h[0]), Y(h[k])) : g.moveTo(X(h[0]), Y(h[k])); st = true; }); g.stroke(); }); }
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 440; g.fillStyle = 'rgba(238,246,251,.95)'; Draw.rr(g, 8, 8, bw, nar ? 58 : 62, 12); g.fill(); g.fillStyle = '#1b2433'; g.textAlign = 'left'; g.font = `900 ${nar ? 11.5 : 13}px sans-serif`;
+  if (phase === 'run' || phase === 'done') { const h = tim / 3600; g.fillText(`🌙 ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} · 방 ${Ti.toFixed(1)} ℃ · 밖 ${To.toFixed(0)} ℃ · 물 ${pots}/3`, 18, 28); g.font = `700 ${nar ? 10.5 : 12}px sans-serif`; g.fillText(`연료 ${fuel.toFixed(0)} kWh · 쾌적 ${(comfy / Math.max(1, tim) * 100).toFixed(0)}%${pot ? ' · 솥: ' + pot.stage : ''} · 점수 ${score}`, 18, nar ? 48 : 50); }
+  else g.fillText(phase === 'build' ? '🧰 장비 고르기' : `❓ 확인 질문 · 점수 ${score}`, 18, 34);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 470, 600), sx = nar ? 8 : 460, sy = nar ? 72 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(238,246,251,.97)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1b2433'; g.lineWidth = 2; g.stroke(); const fi = CP[face] || CP.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1b2433'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; skyB(g, W, H); g.fillStyle = '#e8f2fa'; g.fillRect(0, H * .72, W, H * .28); g.fillStyle = '#8a9aa8'; g.fillRect(W * .3, H * .5, W * .4, H * .22); g.fillStyle = '#ffb060'; g.fillRect(W * .45, H * .56, W * .08, H * .07); Draw.glow(g, W * .49, H * .6, 60, '255,170,80', .4); };
+app.demo = [
+  {say: '장비는 <b>열이 새는 길</b>마다 달라요: 단열재(전도)·이중문(대류)·반사 커튼(복사). 시범에서는 이 셋을 골라요.', do: () => { auto = false; if (phase === 'build') { pick = new Set(['ins', 'door', 'cur']); run(); } }, wait: 3200},
+  {say: '▲▼로 난방 세기. 빨강·파랑·노랑 화살표가 세 길로 새는 열이에요. 밖이 추울수록 커지죠!', do: () => { auto = true; }, wait: 3600},
+  {say: '❄ 눈 녹이기 — 오른쪽 그래프 초록 선이 <b>0 ℃에서 한참 평평</b>해요. 받은 열이 녹는 데 쓰이니까!', until: () => pots >= 1, wait: 1500},
+  {say: '이제 직접 하루를 버텨 봐요!', do: () => { auto = false; }, wait: 1200}];
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 인구 피라미드 시계</title>
+<meta name="description" content="벽돌로 쌓은 인구 피라미드가 10년마다 한 칸씩 위로 올라간다(나이 듦). 이름을 가린 피라미드를 보고 인도 · 일본 · 아랍 에미리트 · 대한민국을 알아맞힌 뒤, 10년마다 정책 카드(출산 · 육아 지원 · 이주 노동자 · 건강 · 일자리)를 골라 30년 뒤의 목표를 맞춘다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.py-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.py-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.py-hud span{background:rgba(250,248,240,.95);color:#1e2440;border:2px solid #1e2440;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.py-hud b{font:400 15px var(--f-display);color:#d0503a}.py-hud .ok b{color:#2a8a4a}.py-hud .bad b{color:#c8302a}
+.py-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,24,50,.5);z-index:6;padding:12px}
+.py-ev[hidden]{display:none}
+.py-ev .c{position:relative;max-width:680px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1e2440;border:3px solid #1e2440;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#faf8f0;box-shadow:0 7px 0 #d0503a}
+.py-ev .art svg{width:104px;height:auto}
+.py-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.py-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.py-ev small{color:#5a6080}
+.py-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.py-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.py-ev button{border:2px solid #1e2440;border-radius:10px;background:#faf8f0;color:#1e2440;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #1e2440;text-align:left}
+.py-ev button small{display:block;font-weight:600;font-size:12px;color:#5a6080;margin-top:2px}
+.py-ev button.go2{background:#d0503a;color:#fff;text-align:center}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.py-hud span{font-size:11px;padding:1px 6px}.py-ev .c{grid-template-columns:1fr}.py-ev .art{display:none}.py-ev .acts.grid{grid-template-columns:1fr}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 인구 피라미드 시계 (사회 지리 2단원 4차시 · 9사(지리)02-03 아시아의 인구 구조와 변화) — 벽돌 피라미드 + 10년마다 정책 카드 =====================
+   착안(원리만): 시간이 흐르는 경영 시뮬레이션의 '한 차례마다 카드를 고르고, 쌓인 결과가 다음 차례를 바꾼다' + 벽돌이 한 칸씩 올라가는 손맛.
+   사회(지리) 과목 처음 쓰는 장르: 차례제 인구 시뮬레이션(10년마다 정책 카드, 벽돌이 위로 밀려 올라가며 나이 듦).
+   교과 개념이 곧 규칙:
+   · 인구 피라미드 = 나이(10살 단위) × 성별 벽돌. 10년이 지나면 모든 줄이 한 칸 위로(나이 듦), 맨 위는 줄어든다(사망).
+   · 아기 벽돌 = 20~30대 여자 수 × 합계 출산율 — 대한민국 0.72 · 일본 1.20 · 중국 1.00 · 인도 2.0(2023, 세계은행). 인구가 줄지 않으려면 약 2.1명.
+   · 이주 노동자 카드 = 20~30대 남자 벽돌이 들어온다(아랍 에미리트의 불룩한 모양).
+   · 지표: 일할 나이 비율(대략 15~64살), 노인 비율(65살 이상), 총인구 — 젊은 인구는 일할 사람 · 시장, 늙어 가는 인구는 일손 부족 · 돌봄 · 복지 비용.
+   · 처음엔 이름을 가린 피라미드를 보고 어느 나라인지 맞힌다(모양 읽기).
+   숫자: 2023년 10살 단위 비율은 세계은행 세계 개발 지표(원자료 국제 연합 세계 인구 전망)를 어림한 값. 모형의 한계: 사망률 · 출산 나이 · 이주를 아주 단순하게 줄였다 — 실제 전망과 다르다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#1a1410', hairStyle: 'bun', coat: 'tunic', robe: '#2a4a8a', trim: '#fff', sash: '#d0503a', pants: '#2a2a3a', skin: '#e0b088', boots: '#2a1e14', face: 'happy', glasses: true}, o || {}));
+const AGES = ['0~9', '10~19', '20~29', '30~39', '40~49', '50~59', '60~69', '70+'];
+/* [남, 여] 비율(%) — 10살 단위 어림 */
+const POP = {
+  india: {n: '인도', tfr: 2.0, m: [8.6, 9.2, 9.0, 8.0, 6.4, 4.9, 3.3, 2.0], f: [7.9, 8.5, 8.5, 7.7, 6.2, 4.9, 3.5, 2.3]},
+  japan: {n: '일본', tfr: 1.2, m: [3.4, 4.3, 5.1, 5.5, 7.0, 6.8, 6.0, 9.7], f: [3.3, 4.1, 4.9, 5.3, 6.8, 6.8, 6.2, 13.5]},
+  uae: {n: '아랍 에미리트', tfr: 1.4, m: [5.2, 4.5, 15.0, 22.0, 12.0, 6.0, 1.8, .6], f: [5.0, 4.2, 5.5, 7.5, 4.0, 2.0, .8, .4]},
+  korea: {n: '대한민국', tfr: .72, m: [3.4, 4.6, 6.1, 6.4, 7.8, 8.4, 6.6, 4.5], f: [3.2, 4.3, 5.6, 6.0, 7.5, 8.3, 6.9, 6.9]}};
+const SCN = [
+  {key: 'india', guess: ['인도', '일본', '아랍 에미리트'], fact: '2023 인구 약 14억 4천만 명 — 세계 1위. 10~30대가 두꺼운 <b>젊은 나라</b>.', goal: {work: 60}, goalTxt: '30년 뒤 <b>일할 나이 60% 이상</b> + <b>교육 · 일자리 카드 2번 이상</b> — 젊은 인구를 성장의 힘으로', need: 'jobs'},
+  {key: 'japan', guess: ['인도', '일본', '아랍 에미리트'], fact: '65살 이상이 인구의 약 30% — 오래 살고 아이는 적게 낳는 <b>나이 든 나라</b>.', goal: {work: 55}, goalTxt: '30년 뒤 <b>일할 나이 55% 이상</b> 지키기(가만두면 52%대로 떨어져요)'},
+  {key: 'uae', guess: ['인도', '일본', '아랍 에미리트'], fact: '남부아시아 등에서 일하러 온 남자 노동자가 많아 20~30대 남자 쪽이 불룩 — <b>이주가 만든 모양</b>.', goal: {build: true}, goalTxt: '건설 붐! 30년 동안 <b>이주 노동자 카드</b>로 일손을 채우되, 성비 불균형도 살펴요'},
+  {key: 'korea', guess: ['인도', '대한민국', '아랍 에미리트'], fact: '합계 출산율 0.72명(2023) — 세계에서 가장 낮은 수준. 1980년엔 아래가 넓은 피라미드였어요.', goal: {work: 55, total: 90}, goalTxt: '30년 뒤 <b>일할 나이 55% 이상 · 총인구 90 이상</b>(지금 100) — 정책을 섞어 봐요'}];
+const CARDS = {
+  baby: {n: '👶 출산 · 육아 지원', d: '육아 휴직 · 돌봄 지원 — 출산율 +0.4'},
+  migrant: {n: '🧳 이주 노동자 받기', d: '20~30대 일손이 들어와요(남자가 많아요)'},
+  health: {n: '🏥 건강 · 의료', d: '오래 살아요 — 70살 이상 사망이 줄어요'},
+  jobs: {n: '🏫 교육 · 일자리', d: '젊은 인구가 일할 힘이 되게 — 성장의 바탕'},
+  none: {n: '⏸ 그대로 두기', d: '아무 정책도 펴지 않아요'}};
+const app = AppKit({
+  id: 'sg-pyramid', theme: 'census', immersive: true, dark: false, back: '../index.html#u2', players: false,
+  title: '인구 피라미드 시계', unit: '사회(지리) 2단원 4차시 · 아시아의 인구 구조와 변화',
+  lead: '벽돌로 쌓은 <b>인구 피라미드</b>! 10년이 흐를 때마다 모든 벽돌이 한 칸 위로 — <b>나이 듦</b>. 이름을 가린 피라미드를 읽어 나라를 맞히고, <b>정책 카드</b>로 30년 뒤를 바꿔 봐요.',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['아래가 넓으면\n젊은 나라', '위가 무거우면\n나이 든 나라', '20~30대 남자가 불룩?\n이주 노동!'],
+    symbols: ['인구 피라미드', '합계 출산율', '고령화', '이주', '일할 나이', '2.1명']},
+  modes: [{key: 'story', name: '네 나라', desc: '인도 → 일본 → 아랍 에미리트 → 대한민국', icon: '🧱'},
+          {key: 'korea', name: '대한민국 50년', desc: '2023 → 2073, 다섯 번 고르기', icon: '🇰🇷'}],
+  howto: ['처음엔 이름을 가린 피라미드 — <b>모양</b>을 보고 어느 나라인지 골라요.', '<b>10년마다</b> 정책 카드를 하나 골라요. 벽돌이 한 칸씩 위로 올라가고(나이 듦), 아래에 <b>아기 벽돌</b>이 떨어져요.', '아기 벽돌 수 = 20~30대 여자 × <b>합계 출산율</b>. 2.1명보다 적으면 점점 줄어요.', '30년 뒤 목표(위 표시)를 이루면 성공!'],
+  recap: '<b>합계 출산율(2023, 세계은행)</b>: 대한민국 0.72명(세계에서 가장 낮은 수준) · 중국 1.00 · 일본 1.20 · 인도 2.0 — 인구가 줄지 않으려면 약 2.1명.<br><b>인구 모양</b>: 인도 — 10~30대가 두꺼운 젊은 나라(2023 약 14억 4천만 명, 세계 1위, 일할 사람 · 시장이 많음), 일본 — 65살 이상 약 30%(일손 부족 · 돌봄 · 연금), 아랍 에미리트 — 남부아시아 등에서 온 20~30대 남자 노동자로 불룩. 아시아 나라들의 인구 구조는 크게 다르다.<br><b>우리나라</b>: 1980년 아래가 넓은 피라미드 → 2023년 가운데가 두껍고 아래가 좁은 모양. 체류 외국인 약 265만 명(2024, 인구의 약 5%).<br><b>인구 구조로 읽는 미래</b>: 젊은 인구 — 일자리 · 교육이 관건 / 늙어 가는 인구 — 일할 사람이 줄고 돌봄 · 복지 비용 / 이주 — 사람이 부족한 곳으로 일할 사람이 옮겨 간다. 인구가 많다고 언제나 가난한 것은 아니다.',
+  startLabel: '시계 돌리기'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'py-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="py-hud"></div>';
+const ev = app.el('div', {class: 'py-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.py-hud'); ev.addEventListener('pointerdown', x => x.stopPropagation());
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 인구 모형 ---------- */
+const SURV = [.995, .995, .99, .985, .97, .93, .8];
+function stats(P){ const tot = P.m.reduce((a, b) => a + b, 0) + P.f.reduce((a, b) => a + b, 0), row = i => P.m[i] + P.f[i];
+  const young = row(0) + row(1) * .5, old = row(6) * .5 + row(7), work = tot - young - old; return {tot, work: work / tot * 100, old: old / tot * 100, young: young / tot * 100, ratio: P.m.reduce((a, b) => a + b, 0) / P.f.reduce((a, b) => a + b, 0)}; }
+function decade(P, card){ const tfr = P.tfr + (card === 'baby' ? .4 : 0), d70 = card === 'health' ? .38 : .5;
+  const births = tfr * (P.f[2] + P.f[3]) * .5, nm = P.m.slice(), nf = P.f.slice();
+  for (let i = 7; i >= 1; i--) { if (i === 7) { nm[7] = P.m[7] * (1 - d70) + P.m[6] * SURV[6]; nf[7] = P.f[7] * (1 - d70 * .85) + P.f[6] * SURV[6]; } else { nm[i] = P.m[i - 1] * SURV[i - 1]; nf[i] = P.f[i - 1] * SURV[i - 1]; } }
+  nm[0] = births * .512; nf[0] = births * .488;
+  if (P.key === 'uae') { /* 계약이 끝난 노동자는 돌아간다 */ nm[4] *= .45; nm[5] *= .5; nf[4] *= .7; }
+  if (card === 'migrant') { nm[2] += 4; nm[3] += 5; nf[2] += 1.2; nf[3] += 1.2; }
+  P.m = nm; P.f = nf; if (card === 'baby') P.tfr = Math.min(2.4, P.tfr + .25); return births; }
+/* ---------- 판 ---------- */
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h, por: h > w * 1.05}; const top = 44 + 40, bot = 60; L.cx = w / 2; L.rh = Math.min(48, (h - top - bot) / 8); L.top = top + Math.max(0, (h - top - bot - L.rh * 8) / 2); L.k = Math.min((w / 2 - 70) / 24, 22); }
+function newGame(mode){ G = {mode, si: 0, guessOk: 0, wins: 0, pause: true, over: false, anim: 0, drops: [], log: []}; }
+function startScn(i){ const sc = G.mode === 'korea' ? Object.assign({}, SCN[3], {goal: {work: 50, total: 80}, goalTxt: '50년 뒤(2073) <b>일할 나이 50% 이상 · 총인구 80 이상</b>', years: 5}) : SCN[i]; const base = POP[sc.key]; G.si = i; G.sc = sc;
+  G.P = {key: sc.key, tfr: base.tfr, m: base.m.slice(), f: base.f.slice()}; G.year = 2023; G.dec = 0; G.decs = sc.years || 3; G.hidden = true; G.used = []; G.start = stats(G.P); G.ghost = {m: base.m.slice(), f: base.f.slice()}; G.jobs = 0; G.mig = 0;
+  if (G.mode !== 'korea') app.setLevel(i, SCN.length); renderHud();
+  card(ME({face: 'focus'}), '이 피라미드는 어느 나라?', '<p>이름을 가린 2023년 인구 피라미드예요. <b>모양</b>을 보고 골라요.</p><p><small>아래가 넓다 = 아이 · 젊은이가 많다 / 위가 무겁다 = 노인이 많다 / 한쪽만 불룩 = ?</small></p>', sc.guess.map(n => [n, () => { const ok = n === POP[sc.key].n; G.hidden = false; if (ok) { G.guessOk++; app.addScore(20); } app.sfx[ok ? 'ok' : 'bad'](); app.toast(ok ? `✔ ${n}!` : `✗ ${POP[sc.key].n}이에요`, ok ? 'good' : 'bad'); G.pause = true;
+    setTimeout(() => card(ME({face: 'happy'}), `${POP[sc.key].n} — 합계 출산율 ${POP[sc.key].tfr}명`, `<p>${sc.fact}</p><p>목표: ${sc.goalTxt}</p>`, [['10년 뒤로', pickCard]]), 900); }]), true); }
+function renderHud(){ if (!G || !G.P) return; const s = stats(G.P), sc = G.sc; hudEl.innerHTML = `<span><b>${G.hidden ? '???' : POP[sc.key].n}</b> ${G.year}년</span><span>출산율 <b>${G.P.tfr.toFixed(2)}</b></span><span class="${sc.goal.work && s.work >= sc.goal.work ? 'ok' : ''}">일할 나이 <b>${s.work.toFixed(1)}%</b></span><span>노인(65+) <b>${s.old.toFixed(1)}%</b></span><span class="${sc.goal.total && s.tot < sc.goal.total ? 'bad' : ''}">총인구 <b>${s.tot.toFixed(0)}</b></span>${sc.key === 'uae' ? `<span>남녀 비 <b>${s.ratio.toFixed(2)}</b></span>` : ''}`; }
+function pickCard(){ const keys = G.sc.key === 'india' ? ['jobs', 'baby', 'health', 'none'] : ['baby', 'migrant', 'health', 'none'];
+  card(ME({face: 'focus'}), `${G.year} → ${G.year + 10}: 어떤 정책을?`, `<p>${G.sc.goalTxt}</p>`, keys.map(k => [`${CARDS[k].n}<small>${CARDS[k].d}</small>`, () => run(k)]), true); }
+function run(k){ G.used.push(k); if (k === 'jobs') G.jobs++; if (k === 'migrant') G.mig++; G.prev = {m: G.P.m.slice(), f: G.P.f.slice()}; const births = decade(G.P, k); G.year += 10; G.dec++; G.anim = 0; G.pause = false; G.drops = []; const n = Math.min(10, Math.round(births / 2)); for (let i = 0; i < Math.max(1, n); i++) G.drops.push({side: i % 2, y: -1.2 - i * .25, x: Math.random()}); if (k === 'migrant') for (let i = 0; i < 6; i++) G.drops.push({side: 0, y: -1.2 - i * .3, x: Math.random(), mig: true, row: 2 + (i % 2)});
+  app.sfx.pop(); renderHud(); G.waitEnd = true; }
+app.step = dt => { if (!G || G.over || G.pause || !G.P) return; G.anim += dt; G.drops.forEach(d => d.y += dt * 4);
+  if (G.waitEnd && G.anim > 2.6) { G.waitEnd = false; G.pause = true; const s = stats(G.P); app.toast(`${G.year}년: 일할 나이 ${s.work.toFixed(1)}% · 노인 ${s.old.toFixed(1)}% · 총인구 ${s.tot.toFixed(0)}`, 'info'); setTimeout(() => G.dec >= G.decs ? judge() : pickCard(), 900); } };
+function judge(){ const s = stats(G.P), sc = G.sc, g = sc.goal; let ok = true, why = [];
+  if (g.work) { ok = ok && s.work >= g.work; why.push(`일할 나이 ${s.work.toFixed(1)}% (목표 ${g.work}%)`); } if (g.total) { ok = ok && s.tot >= g.total; why.push(`총인구 ${s.tot.toFixed(0)} (목표 ${g.total})`); }
+  if (sc.need === 'jobs') { ok = ok && G.jobs >= 2; why.push(`교육 · 일자리 카드 ${G.jobs}번`); } if (g.build) { ok = G.mig >= 2; why.push(`이주 노동자 카드 ${G.mig}번 · 남녀 비 ${s.ratio.toFixed(2)}`); }
+  if (ok) G.wins++; app.sfx[ok ? 'win' : 'bad'](); if (ok) app.confetti(40);
+  const lesson = {india: '젊은 인구는 일할 사람과 시장 — 일자리 · 교육이 관건이에요. 인구가 많다고 언제나 가난한 것은 아니에요.', japan: '오래 살고 아이를 적게 낳으면 일할 사람이 줄고 돌봄 · 연금 부담이 커져요. 한 가지 정책만으로는 어려워요.', uae: '이주 노동자는 일손을 채우지만 20~30대 남자 쪽만 불룩해져요 — 사람이 부족한 곳으로 일할 사람이 옮겨 가요.', korea: '출산율 0.72명이 이어지면 아래가 점점 좁아져요. 출산 · 육아 지원과 이주 · 건강 정책을 함께 고민해야 해요.'}[sc.key];
+  card(ME({face: ok ? 'happy' : 'worry', pose: ok ? 'cheer' : 'stand'}), ok ? `${POP[sc.key].n} — 목표 달성!` : `${POP[sc.key].n} — 아쉬워요`, `<p>${why.join(' · ')}</p><p>${lesson}</p><p><small>고른 정책: ${G.used.map(k => CARDS[k].n).join(' → ')}</small></p>`, [[G.mode === 'korea' || G.si >= SCN.length - 1 ? '마무리' : '다음 나라', () => G.mode === 'korea' || G.si >= SCN.length - 1 ? finishAll() : startScn(G.si + 1)]]); }
+function finishAll(){ G.over = true; const n = G.mode === 'korea' ? 1 : 4; app.finish({stars: G.wins >= n && G.guessOk >= n ? 3 : G.wins >= n - 1 ? 2 : G.wins ? 1 : 0, title: G.wins >= n - 1 ? '인구로 미래를 읽는 분석가' : '모양을 다시 읽어 봐요', best: G.wins * 100 + G.guessOk * 20, bestValue: G.wins, summary: `목표 달성 ${G.wins}/${n} · 피라미드 알아맞히기 ${G.guessOk}/${n}`}); }
+
+/* ---------- 그리기 ---------- */
+function pyramid(g, P, t, alpha, ghost){ const cx = L.cx, k = L.k, rh = L.rh;
+  for (let i = 0; i < 8; i++) { const y = L.top + (7 - i) * rh, rise = G && G.prev && G.anim < 1.2 && !ghost ? (1 - D.ease(Math.min(1, G.anim / 1.2))) * rh : 0;
+    [[P.m[i], -1, '#3a6ab8'], [P.f[i], 1, '#d0503a']].forEach(([v, s, col]) => { const w = v * k, n = Math.max(0, Math.round(v * 2)); if (ghost) { g.strokeStyle = 'rgba(30,36,64,.35)'; g.setLineDash([4, 4]); g.lineWidth = 2; g.strokeRect(s < 0 ? cx - 30 - w : cx + 30, y + 4, w, rh - 8); g.setLineDash([]); return; }
+      g.globalAlpha = alpha; const bw = w / Math.max(1, n); for (let b = 0; b < n; b++) { const bx = s < 0 ? cx - 30 - (b + 1) * bw : cx + 30 + b * bw; g.fillStyle = col; g.fillRect(bx + 1, y + 4 + rise, bw - 2, rh - 8); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(bx + 1, y + 4 + rise, bw - 2, 3); }
+      g.globalAlpha = 1; D.text(g, v.toFixed(1), s < 0 ? cx - 34 - w - 4 : cx + 34 + w, y + rh / 2, {size: 11, weight: 700, color: '#5a6080', align: s < 0 ? 'right' : 'left'}); });
+    if (!ghost) D.text(g, AGES[i], cx, y + rh / 2, {size: Math.max(10, rh * .3), weight: 800, color: '#1e2440'}); } }
+function board(g, w, h, t){ g.fillStyle = '#f2efe4'; g.fillRect(0, 0, w, h); if (!G || !G.P) return; g.strokeStyle = 'rgba(30,36,64,.08)'; for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  D.text(g, '남자', L.cx - 90, L.top - 14, {size: 14, weight: 800, color: '#3a6ab8'}); D.text(g, '여자', L.cx + 90, L.top - 14, {size: 14, weight: 800, color: '#d0503a'});
+  if (G.ghost && G.dec > 0) pyramid(g, {m: G.ghost.m, f: G.ghost.f}, t, 1, true); pyramid(g, G.P, t, 1, false);
+  /* 아기 벽돌은 아래에서 올라오고, 이주 벽돌은 옆에서 들어온다 */ G.drops.forEach(d => { if (d.y < 0) return; const q = D.ease(Math.min(1, d.y / 5)), fade = Math.max(0, 1 - (d.y - 6) / 2); if (fade <= 0) return; const row = d.mig ? d.row : 0, ty = L.top + (7 - row) * L.rh + 4;
+    let x, y; if (d.mig) { const tx = L.cx - 30 - 20 - d.x * 50; x = -20 + (tx + 20) * q; y = ty; } else { const tx = d.side ? L.cx + 34 + d.x * 50 : L.cx - 46 - d.x * 50; x = tx; y = ty + (1 - q) * 90; }
+    g.globalAlpha = fade; g.fillStyle = d.mig ? '#8a5ab0' : d.side ? '#d0503a' : '#3a6ab8'; g.fillRect(x, y, 12, L.rh - 8); D.text(g, d.mig ? '🧳' : '👶', x + 6, y - 8, {size: 13}); g.globalAlpha = 1; });
+  /* 목표 */ const s = stats(G.P); D.text(g, `${G.year}년${G.dec ? ` (점선 = 2023년)` : ''}`, L.cx, L.top + 8 * L.rh + 16, {size: 13, weight: 800, color: '#1e2440'}); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); board(g, w, h, performance.now() / 1000); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(w, h); g.fillStyle = '#f2efe4'; g.fillRect(0, 0, w, h); const keys = Object.keys(POP), P = POP[keys[Math.floor(t / 3) % 4]]; pyramid(g, P, t, 1, false); D.text(g, P.n, w / 2, L.top - 14, {size: 18, weight: 800, color: '#1e2440'}); };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); newGame(CAMP.mode);
+  app.panel('정책 카드', '<ul class="rules" style="padding-left:18px;margin:0">' + Object.values(CARDS).map(c => `<li><b>${c.n}</b> — ${c.d}</li>`).join('') + '</ul>');
+  app.panel('숫자와 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">2023년 10살 단위 비율은 세계은행 세계 개발 지표(원자료 국제 연합 세계 인구 전망)를 어림한 값이에요. 사망률 · 출산 나이 · 이주를 아주 단순하게 줄인 모형이라 실제 인구 전망과 달라요.</p>');
+  startScn(G.mode === 'korea' ? 3 : 0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story'}; layout(); newGame('story'); G.sc = SCN[1]; G.P = {key: 'japan', tfr: 1.2, m: POP.japan.m.slice(), f: POP.japan.f.slice()}; G.year = 2023; G.dec = 0; G.decs = 3; G.hidden = false; G.used = []; G.ghost = {m: POP.japan.m.slice(), f: POP.japan.f.slice()}; G.pause = false; renderHud(); } };
+app.demo = [
+  {say: '일본 2023년 — 위(노인)가 무겁고 아래가 좁아요. 합계 출산율 1.2명.', wait: 2400},
+  {say: '10년이 지나면 모든 벽돌이 <b>한 칸 위로</b>, 아래엔 <b>아기 벽돌</b>이 떨어져요.', do: () => run('none'), wait: 3200},
+  {say: '<b>출산 · 육아 지원</b>을 고르면 아기 벽돌이 늘어요. 점선은 처음 모양.', do: () => { G.pause = false; run('baby'); }, wait: 3200},
+  {say: '<b>이주 노동자</b>는 20~30대 남자 쪽을 불룩하게 해요.', do: () => { G.pause = false; run('migrant'); }, wait: 3000}];
+window.__py = {get G(){ return G; }, stats, POP, SCN, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>정전기 마술쇼 · 정전기 유도와 유전 분극</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.mb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.mb[hidden]{display:none!important}
+.mb button{font:inherit;font-weight:900;font-size:13px;min-height:50px;min-width:84px;padding:2px 8px;border-radius:12px;border:2px solid #e8c050;background:#2a1a4a;color:#ffeec0;cursor:pointer}
+.mb button[aria-pressed="true"]{background:#e8c050;color:#2a1a4a}
+.mb button.go{background:#e8c050;color:#2a1a4a;border-color:#fff;min-width:96px}
+.mb button small{display:block;font-size:10px}
+.mb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f6efff;border:3px solid #2a1a4a;border-radius:16px;padding:12px;color:#2a1a4a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #2a1a4a;background:#fff;cursor:pointer}
+@media (max-width:520px){.mb button{min-width:0;flex:1 1 30%;font-size:11.5px;padding:2px 3px}}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자01-02] 정전기 유도와 유전 분극 — 전기장과 전위 3차시 게임 '정전기 마술쇼'(2026-11-08).
+     착안: 정해진 순서로 동작을 이어 목표 상태를 만드는 레시피·순서 퍼즐 게임과 무대 마술에서 원리만 얻음 — 마술사·무대·기구 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 3차시): 도체(검전기·금속구)는 자유 전자가 이동해 대전체 가까운 쪽에 반대 전하, 먼 쪽에 같은 전하가 나타난다(정전기 유도). 대전체를 치우면 원래대로(총 전하량 보존).
+       대전체를 가까이 둔 채 접지(손대기)하면 사람 몸과 전자가 오가 금속박의 전하가 중화된다 → 손을 먼저 떼고 대전체를 치우면 대전체와 반대 부호로 대전.
+       붙어 있는 두 금속구에 대전체를 가까이 한 채 떼어 놓으면 두 구는 서로 반대 부호로 대전된다.
+       절연체(종이·물)는 유전 분극으로 가까운 표면에 반대 전하가 나타나 (+)·(−) 어느 대전체에도 끌린다. 물 분자는 원래 전하가 치우친 극성 분자라 전기장 방향으로 정렬한다.
+       대전체: 명주에 문지른 유리 막대(+), 털가죽에 문지른 플라스틱 막대(−).
+     모형 한계: 전하량은 '칸'으로 단순하게 셌고 공기 중으로 새는 전하는 없다고 했다. 금속박이 벌어지는 각도는 금속박 전하의 크기로만 정했다. -->
+<script>
+const TR = [
+  {n: '마술 1 · 손대지 않고 벌리기', tools: ['rp', 'rm', 'ro'], goal: s => Math.abs(leaf(s)) >= 2 && s.rod !== 0, tip: '검전기에 <b>손대지 않고</b> 금속박을 벌려요. 대전체를 가까이만!', why: '대전체를 가까이 하면 금속판엔 반대 전하, 금속박엔 같은 전하가 모여 금속박끼리 밀어내요(정전기 유도).'},
+  {n: '마술 2 · 사라지지 않는 벌어짐', tools: ['rp', 'rm', 'ro', 'gd'], goal: s => s.rod === 0 && !s.gnd && s.Q < 0, tip: '대전체를 치운 뒤에도 금속박이 벌어져 있게 — 검전기를 <b>(−)로</b> 대전시켜요. 손(접지)을 쓰세요. 순서가 중요!', why: '(+)막대 가까이 → 손대기(전자가 몸에서 들어옴) → 손 떼기 → 막대 치우기 = 검전기 (−) 대전.'},
+  {n: '마술 3 · 쌍둥이 구슬 나누기', tools: ['rp', 'rm', 'ro', 'sp'], spheres: true, goal: s => s.rod === 0 && s.sep && s.qa > 0 && s.qb < 0, tip: '붙어 있는 두 금속구 A·B 를 <b>A는 (+), B는 (−)</b>로 만들어요(대전체를 직접 대지 않기).', why: '(−)막대를 A 쪽에 가까이 → 전자가 B 로 밀려남 → 구를 떼고 → 막대 치우기 = A (+), B (−).'},
+  {n: '마술 4 · 춤추는 종이와 휘는 물줄기', tools: ['rp', 'rm', 'ro'], insul: true, goal: s => s.tried.p && s.tried.m, tip: '종이 조각과 가는 물줄기에 (+)막대와 (−)막대를 <b>둘 다</b> 가까이 해 봐요. 어느 쪽으로 끌릴까?', why: '유전 분극: 절연체 표면에 가까운 쪽 반대 전하가 나타나 (+)·(−) 어느 막대에도 끌려요. 물은 극성 분자가 정렬!'}];
+const TL = {rp: ['🟥 (+) 막대', '유리·명주'], rm: ['🟦 (−) 막대', '플라스틱·털'], ro: ['↩ 막대 치우기', ''], gd: ['✋ 손대기/떼기', '접지'], sp: ['↔ 구 떼기/붙이기', '']};
+const QE = [
+  {t: '(−)대전체를 도체 구에 가까이 할 때 도체 속에서 일어나는 일은?', o: [['자유 전자가 먼 쪽으로 밀려나 가까운 쪽은 (+), 먼 쪽은 (−)가 된다', 1], ['(+)전하가 대전체 쪽으로 이동한다', 0], ['아무 일도 일어나지 않는다', 0]]},
+  {t: '대전되지 않은 종이 조각이 (+)막대와 (−)막대에 모두 끌리는 까닭은?', o: [['유전 분극으로 가까운 표면에 반대 전하가 나타나기 때문', 1], ['종이에 자유 전자가 많아서', 0], ['종이가 원래 (−)로 대전되어 있어서', 0]]},
+  {t: '도체 내부가 정전기적 평형 상태일 때 내부의 전기장은?', o: [['0이다', 1], ['바깥보다 세다', 0], ['대전체 쪽을 향한다', 0]]}];
+const app = AppKit({
+  id: 'emagic', title: '정전기 마술쇼', unit: '고3 · 전자기와 양자 · 전기장과 전위 · 3차시', back: '../../index.html', sim: 'sim.html#induce', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'trench', color: '#1a1030', shirt: '#fff', skin: '#f2c49b', hair: '#3a2416', hairStyle: 'short', hat: 'fedora', hatColor: '#1a1030', tie: '#c8102e', face: 'happy', pose: 'wave'}, say: ['신사 숙녀 여러분, 정전기 마술쇼에 오신 걸 환영합니다! 저는 마술사 번개입니다.', '오늘의 마술 도구는 문지른 막대와 검전기, 금속 구슬. 손대지 않고 움직이고, 사라지지 않는 마법을 보여 드리죠.', '비밀은 자유 전자의 이동 — 순서를 틀리면 마술이 실패해요. 함께 무대에 올라 볼까요?'], symbols: ['+', '−', 'e⁻', '✋', '🎩', '✨']},
+  modes: [{key: 'std', icon: '🎩', name: '마술 공연', desc: '마술 4개 + 질문'}, {key: 'mini', icon: '🃏', name: '최소 동작', desc: '동작 수를 줄일수록 고득점'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '도체 속 <b>자유 전자</b>는 대전체에 밀리거나 끌려 움직여요(정전기 유도). 접지(손대기)를 쓰면 전자가 몸과 오가죠. 절연체는 전자가 멀리 못 가지만 분자 속 전하가 <b>치우쳐</b>(유전 분극) 역시 끌려와요. 도구를 <b>알맞은 순서</b>로 써서 마술을 완성하세요!',
+  howto: ['아래 도구 단추로 막대를 가까이 하거나 치우고, 손대기(접지)·구 떼기를 해요.', '무대 위 +/− 표시로 전하가 어디로 모였는지 봐요.', '목표 상태가 되었다 싶으면 🎩 공연! — 실패하면 ↺로 처음부터.', '동작 기록이 왼쪽 아래에 남아요.'],
+  recap: '<b>정전기 유도</b>: 대전체를 가까이 하면 도체의 자유 전자가 이동해 가까운 쪽은 반대 전하, 먼 쪽은 같은 전하. 대전체를 치우면 원상태. 접지를 이용하면 대전체와 반대 부호로 영구 대전. <b>유전 분극</b>: 절연체 속 원자·분자의 전하가 치우쳐 표면에 전하 → 대전체에 끌림. 활용: 피뢰침, 전기 집진기, 레이저 프린터, 정전 도장, 축전기의 유전체.',
+  startLabel: '막을 올려라', options: []
+});
+const {sfx} = app;
+const MG = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => MG[f] = Person.img(Person.svg({outfit: 'trench', color: '#1a1030', shirt: '#fff', skin: '#f2c49b', hair: '#3a2416', hairStyle: 'short', hat: 'fedora', hatColor: '#1a1030', tie: '#c8102e', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ti = -1, T = null, S = null, log = [], solved = 0, score = 0, cq = null, qOK = 0, aStep = 0, leafA = 0, rodX = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const fresh = () => ({rod: 0, gnd: false, Q: 0, sep: false, qa: 0, qb: 0, tried: {p: false, m: false}});
+/* 검전기: 총 전하 Q, 막대(±1, 0)가 가까우면 금속판 −2·rod, 금속박 +2·rod 가 더해짐 */
+const plate = s => -2 * s.rod + s.Q / 2, leaf = s => 2 * s.rod + s.Q / 2;
+function apply(k){ const s = S, pre = {...s}; if (k === 'rp' || k === 'rm') { if (s.rod) return '막대는 한 번에 하나만!'; s.rod = k === 'rp' ? 1 : -1; if (T.insul) s.tried[k === 'rp' ? 'p' : 'm'] = true; }
+  if (k === 'ro') { if (!s.rod) return '치울 막대가 없어요.'; s.rod = 0; }
+  if (k === 'gd') { s.gnd = !s.gnd; }
+  if (k === 'sp') { s.sep = !s.sep; if (!s.sep) { const t = s.qa + s.qb; s.qa = s.qb = t / 2; } }
+  /* 접지 중이면 금속박 전하가 0 이 되도록 전자가 오감 */ if (s.gnd && !T.spheres) s.Q = -4 * s.rod;
+  /* 두 구: 붙어 있을 때 막대가 A 쪽에 있으면 A 에 −2·rod, B 에 +2·rod (총합 보존) */ if (T.spheres) { if (!s.sep) { const t = s.qa + s.qb; s.qa = t / 2 - 2 * s.rod; s.qb = t / 2 + 2 * s.rod; if (!s.rod) { s.qa = s.qb = t / 2; } } }
+  return null; }
+/* 떼어 놓은 두 구는 막대를 치워도 그대로 — 위 규칙에서 sep 이면 바꾸지 않음 */
+/* ---------- 단추 ---------- */
+const mb = app.el('div', {class: 'mb', hidden: ''}); app.stage.appendChild(mb); mb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderMB(){ mb.innerHTML = T.tools.map(k => `<button type="button" data-k="${k}" ${k === 'gd' ? `aria-pressed="${S.gnd}"` : k === 'sp' ? `aria-pressed="${S.sep}"` : ''}>${TL[k][0]}${TL[k][1] ? `<small>${TL[k][1]}</small>` : ''}</button>`).join('') + '<button type="button" id="rs">↺ 처음부터</button><button type="button" class="go" id="show">🎩 공연!</button>';
+  mb.querySelectorAll('[data-k]').forEach(b => b.onclick = () => act(b.dataset.k)); mb.querySelector('#rs').onclick = () => { S = fresh(); log = []; sfx.click(); renderMB(); }; mb.querySelector('#show').onclick = perform; }
+function act(k){ if (phase !== 'run') return; const err = apply(k); if (err) { talk(err, 'worry', 2); sfx.bad(); return; } log.push(TL[k][0].replace(/^[^ ]+ /, '')); sfx.click(); renderMB();
+  if (T.insul && (k === 'rp' || k === 'rm')) talk(`${k === 'rp' ? '(+)' : '(−)'} 막대에도 종이와 물줄기가 끌려와요!`, 'wow', 2.6); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; ti = -1; solved = 0; score = 0; qOK = 0; app.panel('마술사의 비밀 노트', '<p>도체: <b>자유 전자</b>가 이동<br>가까운 쪽 = 반대 전하, 먼 쪽 = 같은 전하</p><p>접지(손) = 전자가 몸과 오가는 길</p><p>순서: 막대 가까이 → 손대기 → <b>손 먼저 떼고</b> → 막대 치우기</p><p>절연체: 유전 분극 → 어느 막대에도 끌림</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ ti++; if (ti >= TR.length) return ask(QE, finish); T = TR[ti]; S = fresh(); log = []; aStep = 0; phase = 'run'; mb.hidden = false; renderMB(); app.setLevel(ti, TR.length + 1); talk(`🎩 ${T.n} — ${T.tip}`, 'focus', 7); }
+function perform(){ if (phase !== 'run') return; if (T.goal(S)) { solved++; const pts = mode === 'mini' ? Math.max(40, 160 - log.length * 15) : 120; score += pts; app.addScore(pts); sfx.win(); app.confetti && app.confetti(20); phase = 'done'; mb.hidden = true; talk(`✨ 관객 기립 박수! ${T.why}`, 'wow', 7); setTimeout(next, auto ? 900 : 7000); }
+  else { sfx.bad(); score = Math.max(0, score - 15); talk(ti === 1 && S.rod === 0 && S.Q === 0 ? '앗, 금속박이 오므라들었어요! 손을 떼기 전에 막대를 치우면 전자가 다시 빠져나가요. ↺ 처음부터!' : '아직 마술이 완성되지 않았어요. 무대의 +/− 표시를 다시 보세요.', 'worry', 5); } }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; mb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; mb.hidden = true; const st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : solved >= 4 && qOK >= 2 ? 3 : solved >= 3 ? 2 : 1;
+  app.finish({stars: st, title: '공연 끝 🎩', summary: `${mode === 'quiz' ? '' : `성공한 마술 ${solved}/4 · `}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 도체에서는 자유 전자가 이동하는 정전기 유도, 절연체에서는 분자 속 전하가 치우치는 유전 분극 — 둘 다 대전체에 끌려요.`, best: score + '점', bestValue: score}); }
+const SEQ = [['rp'], ['rp', 'gd', 'gd', 'ro'], ['rm', 'sp', 'ro'], ['rp', 'ro', 'rm']];
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (S) { const want = T && !T.spheres && !T.insul ? Math.min(1, Math.abs(leaf(S)) / 4) : 0; leafA += (want - leafA) * Math.min(1, dt * 5); rodX += ((S.rod ? 1 : 0) - rodX) * Math.min(1, dt * 5); }
+  if (auto && phase === 'run' && tt % .5 < dt) { const sq = SEQ[ti]; if (aStep < sq.length) act(sq[aStep++]); else perform(); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ti, phase, solved, qOK, S: S && {rod: S.rod, Q: S.Q, qa: S.qa, qb: S.qb}});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function stageBg(g, W, H){ const b = g.createRadialGradient(W / 2, H * .45, 30, W / 2, H * .5, Math.max(W, H) * .7); b.addColorStop(0, '#4a2a7a'); b.addColorStop(1, '#120824'); g.fillStyle = b; g.fillRect(0, 0, W, H); g.fillStyle = '#e8c050'; for (let i = 0; i < 40; i++) { g.globalAlpha = .2 + .5 * Math.abs(Math.sin(tt + i)); g.font = `${8 + i % 4 * 3}px sans-serif`; g.fillText('✦', (i * 131) % W, (i * 71) % (H * .6)); } g.globalAlpha = 1; const fl = g.createLinearGradient(0, H * .8, 0, H); fl.addColorStop(0, '#4a2a16'); fl.addColorStop(1, '#2a1608'); g.fillStyle = fl; g.fillRect(0, H * .8, W, H * .2); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; for (let k = 1; k < 5; k++) { const y = H * .8 + H * .2 * (k / 5) ** 1.3; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.fillStyle = '#e8c050'; g.fillRect(0, H * .8, W, 4);
+  const sx = W * (W < 720 ? .5 : .42), sp = g.createLinearGradient(0, 0, 0, H * .8); sp.addColorStop(0, 'rgba(255,240,200,.16)'); sp.addColorStop(1, 'rgba(255,240,200,.04)'); g.fillStyle = sp; g.beginPath(); g.moveTo(sx - 30, 56); g.lineTo(sx + 30, 56); g.lineTo(sx + 190, H * .8); g.lineTo(sx - 190, H * .8); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,240,200,.12)'; g.beginPath(); g.ellipse(sx, H * .8 + 6, 190, 18, 0, 0, 7); g.fill();
+  const cw = Math.min(110, W * .1); [[0, 1], [W, -1]].forEach(([x0, d]) => { for (let k = 0; k < 5; k++) { const x = x0 + d * k * cw / 5, gr = g.createLinearGradient(x, 0, x + d * cw / 5, 0); gr.addColorStop(0, '#8a1a2a'); gr.addColorStop(.5, '#c8304a'); gr.addColorStop(1, '#6a1020'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, 50); g.lineTo(x + d * cw / 5, 50); g.quadraticCurveTo(x + d * cw / 5 * (1 + k * .1), H * .5, x + d * cw / 5 * (1.2 + k * .15), H * .8); g.lineTo(x, H * .8); g.closePath(); g.fill(); } });
+  for (let x = 0; x < W; x += 60) { const gr = g.createLinearGradient(0, 50, 0, 96); gr.addColorStop(0, '#a8203a'); gr.addColorStop(1, '#6a1020'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, 50); g.lineTo(x + 60, 50); g.lineTo(x + 60, 80); g.quadraticCurveTo(x + 30, 100, x, 80); g.closePath(); g.fill(); g.fillStyle = '#e8c050'; for (let k = 0; k < 6; k++) g.fillRect(x + 4 + k * 10, 86 + Math.sin((k + .5) / 6 * Math.PI) * 9, 2, 6); } }
+function signs(g, x, y, n, r){ const k = Math.min(6, Math.round(Math.abs(n))); for (let i = 0; i < k; i++) { const px = x + (i - (k - 1) / 2) * 15, py = y + (i % 2 ? 4 : -4) * (r > 30 ? 1 : 0); g.fillStyle = n > 0 ? '#ff5a4a' : '#5ab0ff'; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText(n > 0 ? '+' : '−', px, py + 4); } }
+function rodDraw(g, x, y, sgn, s){ g.save(); g.translate(x, y); g.rotate(-.5); g.fillStyle = sgn > 0 ? 'rgba(220,240,255,.85)' : '#2a2a30'; Draw.rr(g, -70 * s, -7 * s, 140 * s, 14 * s, 7 * s); g.fill(); g.strokeStyle = sgn > 0 ? '#9ad' : '#000'; g.lineWidth = 1.5; g.stroke(); for (let i = 0; i < 4; i++) { g.fillStyle = sgn > 0 ? '#ff5a4a' : '#5ab0ff'; g.font = `900 ${12 * s}px sans-serif`; g.textAlign = 'center'; g.fillText(sgn > 0 ? '+' : '−', -50 * s + i * 20 * s, 4 * s); } g.restore(); }
+app.draw = (g, W, H) => { const nar = W < 720; stageBg(g, W, H); if (!T || phase === 'quiz' || phase === 'idle') { hud(g, W, H, nar); return; } const cx = W * (nar ? .5 : .42), base = H * .8, sc = nar ? .8 : 1.15;
+  if (!T.spheres && !T.insul) { const jx = cx, jy = base - 20 * sc, pr = 46 * sc; g.fillStyle = '#2a1a5a'; g.beginPath(); g.moveTo(jx - 110 * sc, jy + 4); g.lineTo(jx + 110 * sc, jy + 4); g.lineTo(jx + 124 * sc, base); g.lineTo(jx - 124 * sc, base); g.closePath(); g.fill(); g.fillStyle = '#e8c050'; g.fillRect(jx - 124 * sc, base - 5, 248 * sc, 3); g.font = `${14 * sc}px sans-serif`; g.textAlign = 'center'; g.fillText('✦', jx, base - 10 * sc); g.fillStyle = '#5a3a1a'; g.fillRect(jx - 80 * sc, jy - 6, 160 * sc, 10); g.fillStyle = 'rgba(200,230,255,.16)'; g.beginPath(); g.moveTo(jx - 22 * sc, jy - 150 * sc); g.lineTo(jx - 22 * sc, jy - 136 * sc); g.quadraticCurveTo(jx - 70 * sc, jy - 130 * sc, jx - 70 * sc, jy - 90 * sc); g.lineTo(jx - 70 * sc, jy - 18 * sc); g.quadraticCurveTo(jx - 70 * sc, jy - 6, jx - 56 * sc, jy - 6); g.lineTo(jx + 56 * sc, jy - 6); g.quadraticCurveTo(jx + 70 * sc, jy - 6, jx + 70 * sc, jy - 18 * sc); g.lineTo(jx + 70 * sc, jy - 90 * sc); g.quadraticCurveTo(jx + 70 * sc, jy - 130 * sc, jx + 22 * sc, jy - 136 * sc); g.lineTo(jx + 22 * sc, jy - 150 * sc); g.closePath(); g.fill(); g.strokeStyle = 'rgba(200,230,255,.6)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(jx - 58 * sc, jy - 110 * sc, 8 * sc, 80 * sc); g.fillStyle = '#2a2a30'; Draw.rr(g, jx - 25 * sc, jy - 162 * sc, 50 * sc, 16 * sc, 4 * sc); g.fill(); g.fillStyle = '#ffeec0'; g.font = '600 9px sans-serif'; g.fillText('절연 마개', jx + 52 * sc, jy - 150 * sc);
+    g.fillStyle = '#c8a050'; g.fillRect(jx - 3, jy - 200 * sc, 6, 130 * sc); g.beginPath(); g.ellipse(jx, jy - 205 * sc, pr, 9 * sc, 0, 0, 7); g.fill(); g.strokeStyle = '#8a6a20'; g.stroke(); const ly = jy - 72 * sc, ang = .1 + leafA * .7; [-1, 1].forEach(k => { g.save(); g.translate(jx, ly); g.rotate(k * ang); g.fillStyle = '#ffd860'; g.beginPath(); g.moveTo(-3, 0); g.lineTo(3, 0); g.lineTo(2 + k * 2, 50 * sc); g.lineTo(-2 + k * 2, 50 * sc); g.fill(); g.restore(); });
+    signs(g, jx, jy - 212 * sc, plate(S), 22 * sc); signs(g, jx, ly + 40 * sc, leaf(S), 26 * sc);
+    if (S.gnd) { g.strokeStyle = '#f2c49b'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(jx - pr - 80, jy - 230 * sc); g.lineTo(jx - pr + 4, jy - 210 * sc); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#ffeec0'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('✋ 접지 중', jx - pr - 60, jy - 245 * sc); }
+    g.fillStyle = '#ffeec0'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText('검전기', jx, base + 22); }
+  if (T.spheres) { const ax = cx - (S.sep ? 70 : 42) * sc, bx = cx + (S.sep ? 70 : 42) * sc, y = base - 90 * sc, r = 40 * sc; [[ax, 'A', S.qa], [bx, 'B', S.qb]].forEach(([x, n, q]) => { g.fillStyle = '#6a5a3a'; g.fillRect(x - 3, y + r, 6, 80 * sc - r); const gr = g.createRadialGradient(x - r * .3, y - r * .3, 4, x, y, r); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(1, '#a88a3a'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); signs(g, x, y, q, r * .55); g.fillStyle = '#ffeec0'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(`${n} ${q > 0 ? '(+)' : q < 0 ? '(−)' : '중성'}`, x, y + r + 96 * sc); }); }
+  if (T.insul) { const px = cx - 70 * sc, wy = base - 200 * sc, pull = rodX; for (let i = 0; i < 9; i++) { const x0 = px - 60 + (i % 3) * 18, y0 = base - 6 - (i / 3 | 0) * 4, lift = pull * (i % 2 ? 40 : 55) * sc; g.fillStyle = '#fff'; g.save(); g.translate(x0 + pull * 20, y0 - lift); g.rotate(i + tt * pull * 3); g.fillRect(-5, -3, 10, 6); g.restore(); }
+    const fx = cx + 50 * sc; g.fillStyle = '#c8ccd2'; g.fillRect(fx - 12, wy - 20, 24, 18); g.strokeStyle = 'rgba(120,190,255,.85)'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, y = wy + u * (base - wy), x = fx - pull * 60 * sc * u * u; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.fillStyle = '#ffeec0'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText('종이 조각', px - 40, base + 22); g.fillText('가는 물줄기', fx, base + 22); }
+  if (rodX > .02) { const sgn = S.rod || 1, rx = T.spheres ? cx - (nar ? 160 : 200) * sc + (1 - rodX) * -100 : T.insul ? cx - 10 * sc : cx - 140 * sc + (1 - rodX) * -100, ry = T.spheres ? base - 140 * sc : T.insul ? base - 150 * sc : base - 260 * sc; rodDraw(g, rx, ry, S.rod || 1, sc); }
+  const lw = nar ? W - 20 : 240, lx = nar ? 10 : W - 256, ly = nar ? H * .8 - 220 : 90; g.fillStyle = 'rgba(246,239,255,.92)'; Draw.rr(g, lx, ly, lw, 30 + Math.min(6, log.length) * 18, 10); g.fill(); g.fillStyle = '#2a1a4a'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText(`📜 동작 기록 (${log.length})`, lx + 10, ly + 18); log.slice(-6).forEach((l, i) => { g.font = '700 11px sans-serif'; g.fillText(`${log.length - Math.min(6, log.length) + i + 1}. ${l}`, lx + 10, ly + 36 + i * 18); });
+  if (!nar) { const im = MG[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, 30, H * .8 - 160, 136, 156); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(246,239,255,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#2a1a4a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(T && phase !== 'quiz' ? `🎩 ${T.n} · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(246,239,255,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1a4a'; g.lineWidth = 2; g.stroke(); const fi = MG[face] || MG.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1a4a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; stageBg(g, W, H); rodDraw(g, W * .5 + Math.sin(tm) * 40, H * .45, 1, 1.4); };
+app.demo = [
+  {say: '🟥 (+)막대를 검전기 금속판에 가까이 — 금속판엔 (−), 금속박엔 (+)가 모여 금속박이 벌어져요.', do: () => { auto = false; act('rp'); }, wait: 3500},
+  {say: '막대를 치우면 전자가 제자리로 — 다시 오므라들어요. 총 전하는 그대로!', do: () => act('ro'), wait: 3000},
+  {say: '목표 상태를 만들고 🎩 공연! 이제 직접 해 봐요.', do: () => { S = fresh(); log = []; renderMB(); }, wait: 1500}];
+</script>
+</body>
+</html>

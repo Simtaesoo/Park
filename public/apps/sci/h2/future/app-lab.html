@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>야간 검사소 · 감염병의 진단과 추적</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.tb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.tb button{font:inherit;font-weight:900;font-size:15px;min-height:58px;flex:0 1 140px;min-width:0;padding:4px 6px;border-radius:14px;border:3px solid #0a1a1a;color:#0a1a1a;box-shadow:0 4px 0 #0a1a1a;cursor:pointer}
+.tb button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.tb .pos{background:#ff9a8a}.tb .neg{background:#9be7a0}.tb .inv{background:#d8d0c8}.tb .pcr{background:#9cd8ff}
+.tb button:disabled{opacity:.4}
+.tb button:focus-visible,.ch button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.tb[hidden]{display:none!important}
+@media (max-width:520px){.tb{flex-wrap:nowrap;gap:3px}.tb button{font-size:12px;padding:4px 1px}.tb button small{font-size:8px}}
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:4px 14px;border-radius:12px;border:3px solid #0a1a1a;background:#fff;color:#0a1a1a;box-shadow:0 3px 0 #0a1a1a;cursor:pointer;max-width:460px}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-03-03] 감염병의 진단과 추적(신속 항원 검사·PCR·역학 조사) — 과학과 미래 사회 5차시(탐구 활동: 감염병 진단) 게임.
+     야간 검사소(2026-11-07): 밀려드는 주문을 제한된 장비로 처리하는 시간 관리 게임과 지도 추적 퍼즐에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 5차시): 신속 항원 검사 — 바이러스 단백질(항원)이 키트의 항체와 결합하면 T선, C선은 검사가 제대로 됐다는 표시(C선이 없으면 무효).
+     빠르지만 바이러스 양이 적으면 놓칠 수 있다(위음성). PCR — 유전 물질을 한 주기마다 약 2배씩 증폭, 처음 양이 많을수록 적은 주기에 기준선을 넘는다(모의: 많음 13회, 적음 23회, 없음 검출 안 됨).
+     역학 조사 — 확진자의 이동 경로에서 공통 장소를 찾아 검사 안내·소독, 위치 자료는 개인 정보 보호와 함께 고민한다.
+     모형 한계: 검체·증상·결과는 지어낸 예시이고, 실제 판정은 의료진이 증상·검사·지침을 함께 보고 한다. 키트의 정확도와 PCR 시간은 게임용으로 줄였다. -->
+<script>
+const PLACES = ['도서관', '분식집', '체육관', '버스 정류장', '편의점', '노래방'];
+const TRACE = [{com: '분식집', logs: [['도서관', '분식집', '체육관'], ['분식집', '편의점', '버스 정류장'], ['노래방', '분식집', '도서관']]}, {com: '체육관', logs: [['체육관', '편의점', '도서관'], ['버스 정류장', '체육관', '노래방'], ['분식집', '체육관', '편의점']]}];
+const QS = [{q: '📱 역학 조사에 휴대전화 위치·카드 기록을 쓸 때 함께 지켜야 할 것은?', o: ['필요한 만큼만 쓰고, 개인 정보가 드러나지 않게 보호하며 기간이 지나면 지운다', '모든 사람의 기록을 공개한다', '개인 정보는 상관없다'], a: 0, ex: '추적은 전파 고리를 끊는 데 큰 도움이 되지만, 개인 정보 보호와 함께 고민해야 해요.'},
+  {q: '🧬 PCR이 아주 적은 양의 바이러스도 찾을 수 있는 까닭은?', o: ['유전 물질을 한 주기마다 약 2배씩 증폭하기 때문(10주기면 약 1000배)', '키트의 색이 진하기 때문', '항생제를 넣기 때문'], a: 0, ex: '1 → 2 → 4 → 8 … 10주기면 1024개. 처음 양이 많을수록 더 적은 주기에 기준선을 넘어요.'}];
+const app = AppKit({
+  id: 'nightlab', title: '야간 검사소', unit: '고1 · 통합과학2 · 06 과학과 미래 사회 · 5차시', back: '../../index.html#hi2', sim: 'sim.html#diag', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'lab', color: '#ffffff', shirt: '#2a8a7a', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'short', eyes: 'goggles', face: 'happy', pose: 'wave', prop: 'flask'}, say: ['야간 검사소에 온 걸 환영해요!', '오늘 밤 검체가 밀려와요. 키트의 C선과 T선을 읽고, 애매하면 PCR로 확인해요.', '확진자가 모이면 방문 기록에서 공통 장소를 찾아 전파 고리를 끊어요!'], symbols: ['🧪', 'C', 'T', '🧬', '×2', '🗺']},
+  modes: [{key: 'std', icon: '🧪', name: '야간 근무 2교대', desc: '검사 → 역학 조사'}, {key: 'rush', icon: '⚡', name: '검사 러시', desc: '검사만 60초'}],
+  lead: '검체 카드의 <b>키트</b>를 보고 골라요: <b>C선 + T선 = 양성</b>, <b>C선만 = 음성</b>, <b>C선 없음 = 무효</b>(다시 검사). <b>증상이 있는데 키트가 음성</b>이면 <b>[🧬 PCR]</b>로 보내 확인해요(장비 2대). 근무가 끝나면 확진자들의 <b>공통 방문 장소</b>를 지도에서 찾아요!',
+  howto: ['T선이 흐려도 보이면 양성이에요.', '바이러스 양이 적으면 키트가 놓칠 수 있어요 → 증상이 있으면 PCR!', 'PCR 그래프: 기준선을 넘는 주기가 작을수록 처음 양이 많아요.', '검체와 사람은 지어낸 예시예요(모형 한계).'],
+  recap: '<b>신속 항원 검사</b>는 항원(바이러스 단백질)이 키트의 항체와 결합하면 <b>T선</b>이 나타나요(<b>C선</b>은 검사가 제대로 됐다는 표시). 빠르지만 바이러스 양이 적으면 놓칠 수 있어요. <b>PCR</b>은 유전 물질을 주기마다 약 <b>2배</b>씩 증폭해 적은 양도 찾지만 시간과 장비가 필요해요. <b>역학 조사</b>는 동선·접촉자를 추적해 전파 고리를 끊어요 — <b>개인 정보 보호</b>와 함께.',
+  startLabel: '근무 시작', options: []
+});
+const {S, sfx, toast} = app;
+const LOOK = {outfit: 'lab', color: '#ffffff', shirt: '#2a8a7a', skin: '#5a3a28', hair: '#1a1210', hairStyle: 'short', eyes: 'goggles'};
+const TEC = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => TEC[f] = Person.img(Person.svg(Object.assign({}, LOOK, {face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'flask', size: 130}))));
+let phase = 'idle', mode = 'std', shift = -1, queue = [], cur = null, pcr = [], left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null, pos = 0, done = 0, tr = null, hot = [], nid = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+function mk(){ const r = Math.random(); const load = r < .3 ? 'high' : r < .5 ? 'low' : 'none', inv = Math.random() < .1, sym = load === 'low' ? Math.random() < .85 : load === 'high' ? Math.random() < .6 : Math.random() < .2; return {id: ++nid, load, inv, sym, t: 0}; }
+const answer = s => s.inv ? 'inv' : s.load === 'high' ? 'pos' : s.sym ? 'pcr' : 'neg';
+/* ---------- 흐름 ---------- */
+function nextShift(){ shift++; const N = mode === 'std' ? 2 : 1; if (shift >= N) return quiz(0); queue = []; for (let i = 0; i < 3; i++) queue.push(mk()); cur = queue.shift(); pcr = []; pos = 0; done = 0; left = mode === 'rush' ? 60 : 45; app.setLevel(shift * 2, N * 2); phase = 'lab'; tb.hidden = false; renderTB(); talk(`🧪 ${shift + 1}교대 검사 시작! 키트를 읽어 판정해요.`, 'focus', 3.5); }
+function decide(k){ if (phase !== 'lab' || !cur) return; if (k === 'pcr' && pcr.length >= 2) { sfx.bad(); return talk('PCR 장비 2대가 모두 돌아가는 중이에요. 잠시만!', 'worry', 2); } const a = answer(cur); tot++; done++;
+  if (k === a || (k === 'pcr' && cur.load === 'high' && !cur.inv)) { ok++; score += 20; app.addScore(20); sfx.ok(); if (k === 'pos') pos++; if (k === 'pcr') pcr.push({s: cur, t: 0}); }
+  else { sfx.bad(); const why = a === 'inv' ? 'C선이 없으면 검사가 제대로 안 된 거예요 → 무효(다시 검사).' : a === 'pos' ? 'T선이 보이면(흐려도) 양성이에요.' : a === 'pcr' ? '증상이 있는데 키트가 음성 — 바이러스 양이 적어 놓쳤을 수 있어요 → PCR로 확인!' : '증상도 없고 T선도 없어요 → 음성.'; talk('✖ ' + why, 'worry', 3); if (k === 'pcr' && pcr.length < 2) pcr.push({s: cur, t: 0}); }
+  cur = queue.shift() || mk(); while (queue.length < 2) queue.push(mk()); }
+function shiftEnd(){ phase = 'send'; tb.hidden = true; talk(`🌙 ${shift + 1}교대 검사 끝 — 검체 ${done}개 판정, 확진 ${pos}명. ${mode === 'std' ? '이제 확진자들의 방문 기록을 살펴봐요.' : ''}`, 'wow', 3.6); setTimeout(() => mode === 'std' ? startTrace() : nextShift(), auto ? 500 : 3600); }
+function startTrace(){ tr = TRACE[shift % TRACE.length]; phase = 'trace'; app.setLevel(shift * 2 + 1, 4); talk('🗺 역학 조사! 확진자 세 명의 방문 기록을 보고 공통 장소를 지도에서 눌러요.', 'focus', 5); }
+function tapPlace(n){ if (phase !== 'trace') return; tot++; if (n === tr.com) { ok++; score += 100; app.addScore(100); sfx.win(); app.confetti && app.confetti(18); talk(`✅ ${n}! 세 사람이 모두 다녀간 곳이에요. 방문자에게 검사를 안내하고 소독해요.`, 'wow', 4); phase = 'tdone'; setTimeout(nextShift, auto ? 500 : 3600); } else { sfx.bad(); talk(`${n}은(는) 세 사람 모두의 기록에 있지 않아요. 표를 다시 봐요.`, 'worry', 2.6); } }
+function quiz(i){ if (i >= QS.length) return finish(); phase = 'q'; tb.hidden = true; choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; tb.hidden = true; const st = ok >= tot * .9 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '야간 근무 끝 🧪', summary: `바른 판정 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 키트는 <b>C선 확인 후 T선</b>을 읽고, 증상이 있는데 음성이면 <b>PCR</b>(주기마다 2배 증폭)로 확인해요. 공통 장소를 찾아 <b>전파 고리</b>를 끊어요.`, best: score + '점', bestValue: score}); }
+function choose(q, cb){ talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); choiceUI = null; const k = +b.dataset.i === q.a; tot++; if (k) { ok++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${k ? '정답!' : '땡!'} ${q.ex}`, k ? 'wow' : 'worry', 5); setTimeout(cb, auto ? 300 : 4300); }); }
+/* ---------- 조작 ---------- */
+const tb = app.el('div', {class: 'tb', hidden: ''}); app.stage.appendChild(tb); tb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderTB(){ tb.innerHTML = '<button type="button" class="pos" data-k="pos">🔴 양성<small>C + T선 · 1</small></button><button type="button" class="neg" data-k="neg">🟢 음성<small>C선만 · 2</small></button><button type="button" class="inv" data-k="inv">⚪ 무효<small>C선 없음 · 3</small></button><button type="button" class="pcr" data-k="pcr">🧬 PCR<small>증상 있는데 음성 · 4</small></button>'; tb.querySelectorAll('button').forEach(b => b.onclick = () => decide(b.dataset.k)); }
+addEventListener('keydown', e => { const m = {'1': 'pos', '2': 'neg', '3': 'inv', '4': 'pcr'}[e.key]; if (m && phase === 'lab') decide(m); });
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'trace') return; const rc = app.stage.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top; const h = hot.find(h => Math.hypot(h.x - x, h.y - y) < h.r); if (h) tapPlace(h.n); });
+app.onStart = o => { mode = o.mode || 'std'; shift = -1; score = 0; ok = 0; tot = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('판정표', '<p>C선 + T선(흐려도) → <b>양성</b></p><p>C선만 → <b>음성</b> (단, 증상이 있으면 <b>PCR</b>로 확인)</p><p>C선 없음 → <b>무효</b>(다시 검사)</p><p>PCR: 기준선을 넘는 주기가 작을수록 처음 양이 많음</p>'); phase = 'wait'; talk('검사 장비 점검 끝!', 'happy', 2); setTimeout(nextShift, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .35) return; aw = 0; if (choiceUI) { choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); return; } if (phase === 'lab' && cur) { const a = answer(cur); if (a === 'pcr' && pcr.length >= 2) return; decide(a); } if (phase === 'trace') tapPlace(tr.com); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (cur) cur.t += dt; if (phase !== 'lab') return;
+  pcr.forEach(p => { p.t += dt * (auto ? 2 : 1); if (p.t >= 6 && !p.done) { p.done = true; if (p.s.load !== 'none') { pos++; score += 15; app.addScore(15); sfx.ok(); toast && toast(`🧬 PCR ${p.s.load === 'high' ? 13 : 23}주기에 검출 — 양성`); } else toast && toast('🧬 PCR 검출 안 됨 — 음성'); } }); pcr = pcr.filter(p => p.t < 8);
+  left -= dt; if (left <= 0) shiftEnd(); };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function kit(g, x, y, w, s){ const h = w * 2.2; g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, x + 4, y + 6, w, h, 12); g.fill(); g.fillStyle = '#f4f8fa'; rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = '#0a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#e8eef0'; rr(g, x + w * .25, y + h * .18, w * .5, h * .42, 6); g.fill(); g.strokeStyle = '#a8b4b8'; g.stroke(); g.fillStyle = '#0a1a1a'; g.font = `800 ${w * .14}px sans-serif`; g.textAlign = 'left'; g.fillText('C', x + w * .08, y + h * .28); g.fillText('T', x + w * .08, y + h * .48);
+  if (!s.inv) { g.fillStyle = '#c0182a'; g.fillRect(x + w * .28, y + h * .26, w * .44, 4); } if (s.load === 'high' && !s.inv) { g.fillStyle = s.id % 3 ? '#c0182a' : 'rgba(192,24,42,.35)'; g.fillRect(x + w * .28, y + h * .46, w * .44, 4); }
+  g.fillStyle = '#d8dee2'; g.beginPath(); g.arc(x + w / 2, y + h * .8, w * .13, 0, 7); g.fill(); g.strokeStyle = '#a8b4b8'; g.stroke(); }
+app.draw = (g, W, H) => { g.fillStyle = '#0a1e22'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(120,220,200,.07)'; for (let x = 0; x < W; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } if (phase === 'idle') return; const nar = W < 720;
+  if (phase === 'lab' || phase === 'send') { /* 작업대 */ g.fillStyle = '#c8d4d8'; g.fillRect(0, H * .62, W, H * .38); g.fillStyle = '#a8b4b8'; g.fillRect(0, H * .62, W, 6); /* 시험관 꽂이 */ for (let r = 0; r < 2; r++) { const ry = H * .7 + r * 60; g.fillStyle = '#5a6a70'; g.fillRect(W * .08, ry + 34, W * .84, 8); for (let i = 0; i < Math.floor(W * .84 / 34); i++) { const tx = W * .08 + 12 + i * 34; g.fillStyle = 'rgba(230,245,250,.9)'; rr(g, tx, ry, 14, 40, 6); g.fill(); g.strokeStyle = '#7a8a90'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = ['#ff7ab0', '#7af0d0', '#ffd23f'][(i + r) % 3]; g.fillRect(tx, ry - 6, 14, 8); g.fillStyle = 'rgba(255,150,150,.6)'; g.fillRect(tx + 2, ry + 26, 10, 12); } } if (cur) { const kw = nar ? 70 : 90, kx = nar ? 20 : W * .12, ky = nar ? 150 : 150; kit(g, kx, ky, kw, cur); const ix = kx + kw + 18, iw = nar ? W - ix - 10 : 260; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, ix, ky, iw, 96, 10); g.fill(); g.fillStyle = '#0a1a1a'; g.textAlign = 'left'; g.font = '900 14px sans-serif'; g.fillText(`검체 #${cur.id}`, ix + 10, ky + 24); g.font = '800 13px sans-serif'; g.fillText(cur.sym ? '🤒 증상 있음 (기침·열)' : '🙂 증상 없음', ix + 10, ky + 50); g.fillStyle = '#5a6a70'; g.font = '700 11px sans-serif'; g.fillText('키트의 C선·T선을 보고 판정해요.', ix + 10, ky + 76); }
+      queue.forEach((s, i) => { if (!nar) kit(g, W * .12 + 130 + 290 + i * 70, 170, 46, s); });
+      /* PCR 장비 */ const px = nar ? 10 : W * .62, py = nar ? H * .62 - 190 + 0 : 150, pw = nar ? W - 20 : W * .34, ph = 150; g.fillStyle = 'rgba(10,30,34,.92)'; rr(g, px, nar ? 330 : py, pw, ph, 12); g.fill(); g.strokeStyle = '#7af0d0'; g.lineWidth = 2; g.stroke(); const pyy = nar ? 330 : py; g.fillStyle = '#7af0d0'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🧬 PCR 장비 ${pcr.filter(p => !p.done).length}/2 사용 중`, px + 10, pyy + 18);
+      const gx = px + 30, gy = pyy + ph - 20, gw = pw - 44, gh = ph - 50; g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(gx, gy - gh); g.lineTo(gx, gy); g.lineTo(gx + gw, gy); g.stroke(); g.strokeStyle = '#ffd23f'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(gx, gy - gh * .5); g.lineTo(gx + gw, gy - gh * .5); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd23f'; g.font = '700 9px sans-serif'; g.fillText('기준선', gx + gw - 34, gy - gh * .5 - 3); g.fillStyle = '#cfe0e0'; g.fillText('주기 0 → 40', gx, gy + 12);
+      pcr.forEach((p, k) => { const ct = p.s.load === 'high' ? 13 : p.s.load === 'low' ? 23 : 99, cyc = Math.min(40, p.t / 6 * 40); g.strokeStyle = k ? '#ff7ab0' : '#7af0d0'; g.lineWidth = 2.5; g.beginPath(); for (let c = 0; c <= cyc; c += .5) { const v = ct > 40 ? .03 : 1 / (1 + Math.exp(-(c - ct) * .55)); const X = gx + c / 40 * gw, Y = gy - v * gh; c ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); if (p.done) { g.fillStyle = g.strokeStyle; g.font = '800 10px sans-serif'; g.fillText(ct > 40 ? `#${p.s.id} 검출 안 됨` : `#${p.s.id} ${ct}주기`, gx + 4 + k * 90, gy - gh - 4); } });
+      if (!nar || !say) { g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'right'; g.fillText(`⏱ ${Math.ceil(Math.max(0, left))}초 · 판정 ${done} · 확진 ${pos}`, W - 14, nar ? 130 : 130); } }
+  if (phase === 'trace' || phase === 'tdone') { /* 지도 */ const mx = nar ? 10 : 30, my = nar ? 130 : 150, mw = nar ? W - 20 : W * .55, mh = nar ? H * .42 : H - my - 60; g.fillStyle = '#e8f0e0'; rr(g, mx, my, mw, mh, 14); g.fill(); g.strokeStyle = '#a8b8a0'; g.lineWidth = 10; [[.1, .5, .9, .5], [.5, .1, .5, .9], [.1, .2, .9, .8]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(mx + a * mw, my + b * mh); g.lineTo(mx + c * mw, my + d * mh); g.stroke(); });
+      hot = []; const pp = [[.2, .25], [.5, .3], [.8, .25], [.25, .75], [.55, .7], [.82, .72]]; PLACES.forEach((n, i) => { const x = mx + pp[i][0] * mw, y = my + pp[i][1] * mh, r = nar ? 26 : 34; hot.push({n, x, y, r}); const hit = phase === 'tdone' && n === tr.com; g.fillStyle = hit ? '#ff7a5a' : '#ffffff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#0a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#0a1a1a'; g.font = `800 ${nar ? 10 : 12}px sans-serif`; g.textAlign = 'center'; g.fillText(['📚', '🍢', '🏀', '🚏', '🏪', '🎤'][i], x, y - 2); g.fillText(n, x, y + 16); });
+      const tx = nar ? 10 : mx + mw + 20, ty = nar ? my + mh + 10 : my, tw = nar ? W - 20 : W - tx - 16; g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, tx, ty, tw, nar ? 110 : 170, 12); g.fill(); g.fillStyle = '#0a1a1a'; g.textAlign = 'left'; g.font = '900 13px sans-serif'; g.fillText('📋 확진자 방문 기록(이름은 가림)', tx + 10, ty + 22); g.font = '800 12px sans-serif'; tr.logs.forEach((l, i) => g.fillText(`확진자 ${'ABC'[i]}: ${l.join(' → ')}`, tx + 10, ty + 48 + i * (nar ? 20 : 30))); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .5, 560), sx = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(236,252,248,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#0a1a1a'; g.lineWidth = 2; g.stroke(); const fi = TEC[face]; if (fi.complete) g.drawImage(fi, sx + 4, sy + 3, 52, 52); g.fillStyle = '#0a1a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0a1e22'; g.fillRect(0, 0, W, H); [0, 1, 2].forEach(i => kit(g, W * (.5 + i * .13), H * .3 + Math.sin(tm + i) * 8, 70, {id: i + 1, load: ['high', 'none', 'high'][i], inv: i === 1 && Math.sin(tm) > .5})); };
+app.demo = [
+  {say: '키트에서 <b>C선</b>부터 확인! C선 + T선 = 양성, C선만 = 음성, C선 없음 = 무효.', wait: 6000},
+  {say: '<b>증상이 있는데 키트가 음성</b>이면 🧬 PCR로! 그래프가 <b>기준선</b>을 넘는 주기가 작을수록 바이러스가 많아요. 근무 뒤엔 지도에서 공통 장소 찾기!', wait: 6000}];
+</script>
+</body>
+</html>

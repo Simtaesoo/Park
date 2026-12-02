@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구호품 투하 · 낙하 타이밍</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.dq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:center}
+.dq button{font-family:inherit;font-weight:900;font-size:18px;min-height:60px;min-width:220px;padding:3px 16px;border-radius:16px;border:3px solid #1a2a1a;background:#ffd27a;color:#1a2a1a;box-shadow:0 4px 0 #1a2a1a;cursor:pointer;line-height:1.2}
+.dq button small{display:block;font-size:11px;font-weight:700;opacity:.8}
+.dq button:disabled{opacity:.45}
+.dq button:active{transform:translateY(3px);box-shadow:0 1px 0 #1a2a1a}
+.dq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.dq[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- 중3 [9과20-02] 자유 낙하 운동 — 2차시(슬라이드 2차시: 정지 상태에서 떨어뜨리면 1초마다 속력이 9.8 m/s씩 일정하게 증가(속력 = 9.8 × t), 0.1초 간격 사진의 간격이 점점 넓어짐, 시간–속력 그래프 아래 넓이 = 이동 거리(1초에 4.9 m), 공기 저항이 없으면 질량과 관계없이 같은 운동).
+     구호품 투하(2026-11-05): 떨어뜨리기 타이밍 — 아이들이 즐기는 '알맞은 순간에 떨어뜨려 맞히는' 게임에서 원리만 얻음. 규칙 = 자유 낙하.
+     - 드론은 제자리에 떠 있어 상자는 수평 속력 없이 똑바로 떨어진다. 떨어지는 데 걸리는 시간은 높이로 정해지고(거리 = 4.9 × t², 그래프 넓이), 무거운 상자와 가벼운 상자가 같다(공기 저항 무시).
+     - 3판의 낙하산 상자는 공기 저항이 커서 곧 거의 일정한 속력으로 천천히 떨어진다(자유 낙하가 아님).
+     모형 한계: 상자의 공기 저항은 1·2판에서 무시했고, 낙하산은 단순한 모형(속력이 약 6 m/s에 가까워짐)이다. 뗏목은 일정한 속력으로 움직인다. -->
+<script>
+const RD = [{n: '1판 · 높이 20 m', h: 20, v: 3, chute: false, k: 4}, {n: '2판 · 높이 45 m', h: 45, v: 4, chute: false, k: 4}, {n: '3판 · 낙하산 상자도 섞여요 (높이 30 m)', h: 30, v: 3, chute: true, k: 5}];
+const app = AppKit({
+  id: 'drop', title: '구호품 투하', unit: '중3 · 04 운동과 에너지 · 2차시', back: '../../index.html#g3', sim: 'sim.html#fall', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#ff7a2a', shirt: '#fff', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2a6ab8', face: 'happy', prop: 'tablet'}, symbols: ['🚁', '📦', '⏱', '9.8', '🛶', '🪂'],
+    say: ['구조 드론 조종사 준이에요!\n바다 위 뗏목에 구호품을 보내요.', '상자는 떨어지는 동안 점점 빨라져요 —\n1초마다 9.8 m/s씩!', '뗏목은 계속 움직이니\n미리 놓아야 맞힐 수 있어요.']},
+  modes: [{key: 'std', icon: '📦', name: '세 판', desc: '20 m → 45 m → 낙하산'}, {key: 'pro', icon: '🧮', name: '계산 투하', desc: '물 위 눈금만 보고, 착지 예상 표시 없이'}],
+  lead: '드론은 제자리에 떠 있어요. 뗏목이 다가올 때 <b>📦 놓기</b>를 누르면 상자가 <b>자유 낙하</b>해요. 떨어지는 데 시간이 걸리니 <b>미리</b> 놓아야 해요! 무거운 상자와 가벼운 상자 — 어느 쪽이 먼저 닿을까요?',
+  howto: ['놓는 순간 상자의 속력은 0 → 1초마다 9.8 m/s씩 빨라져요. 0.2초마다 찍힌 점의 간격이 넓어지는 걸 봐요.', '떨어지는 시간은 높이로 정해져요: 20 m는 약 2초, 45 m는 약 3초(거리 = 4.9 × 시간²).', '뗏목 속력 × 떨어지는 시간 = 미리 놓을 거리. 물 위 눈금(m)을 이용!'],
+  recap: '<b>자유 낙하 운동</b>: 정지해 있던 물체가 중력만 받아 떨어지는 운동으로, 속력이 1초마다 약 <b>9.8 m/s</b>씩 일정하게 증가해요(속력 = 9.8 × 시간). 같은 시간 간격으로 찍으면 간격이 점점 넓어지고, 시간–속력 그래프 아래 넓이가 떨어진 거리예요(1초에 4.9 m, 2초에 19.6 m, 3초에 44.1 m). 공기 저항이 없으면 <b>질량과 관계없이</b> 같이 떨어져요. 낙하산처럼 공기 저항이 크면 천천히 떨어져요.',
+  startLabel: '드론 이륙', options: []
+});
+const {S, sfx, toast} = app;
+const PI = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => PI[f] = Person.img(Person.svg({outfit: 'vest', color: '#ff7a2a', shirt: '#fff', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'short', hat: 'cap', hatColor: '#2a6ab8', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 160})));
+const SPAN = 40;   /* 물 위 보이는 범위(m): 드론 아래가 0, 오른쪽으로 40 m */
+let phase = 'idle', ri = 0, pro = false, raft = 30, box = null, n = 0, hits = 0, near = 0, score = 0, log = [], auto = false, aw = 0, say = null, face = 'happy', t = 0, next = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const dq = app.el('div', {class: 'dq', hidden: ''}); dq.innerHTML = '<button type="button">📦 놓기<small>스페이스</small></button>'; app.stage.appendChild(dq); dq.addEventListener('pointerdown', e => e.stopPropagation()); dq.firstChild.onclick = drop;
+addEventListener('keydown', e => { if (e.code === 'Space' && phase === 'play') { e.preventDefault(); drop(); } });
+function newBox(){ const R = RD[ri]; const kinds = R.chute ? ['light', 'heavy', 'chute', 'chute'] : ['light', 'heavy']; next = kinds[Math.floor(Math.random() * kinds.length)]; raft = SPAN + 2 + Math.random() * 6; }
+function round(){ const R = RD[ri]; phase = 'play'; n = 0; box = null; newBox(); app.setLevel(ri, RD.length); dq.hidden = false; dq.firstChild.disabled = false; talk(`${R.n} — 뗏목 속력 ${R.v} m/s. ${R.chute ? '낙하산 상자는 공기 저항 때문에 천천히 떨어져요!' : `${R.h} m에서 떨어지는 데 약 ${Math.sqrt(2 * R.h / 9.8).toFixed(1)}초.`}`, 'focus', 4); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; ri = 0; hits = 0; near = 0; score = 0; log = []; app.panel('자유 낙하', '<p>속력 = 9.8 × 시간 (m/s)<br>거리 = 4.9 × 시간² (그래프 넓이)</p>'); app.panel('질량', '<p>공기 저항이 없으면 무거워도 가벼워도 같이 떨어져요</p>'); round(); };
+function drop(){ if (phase !== 'play' || box) return; box = {kind: next, y: 0, v: 0, t: 0, marks: [], mt: 0}; dq.firstChild.disabled = true; sfx.click(); }
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'play') return; const R = RD[ri]; raft -= R.v * dt;
+  if (auto && !box && (aw += dt) > .1) { aw = 0; const tf = next === 'chute' ? fallT(R.h, true) : Math.sqrt(2 * R.h / 9.8); if (raft <= R.v * tf + .15) drop(); }
+  if (box) { const b = box; b.t += dt; if (b.kind === 'chute') { const vt = 6, a = 9.8 * (1 - (b.v / vt) ** 2); b.v += a * dt; } else b.v += 9.8 * dt; b.y += b.v * dt; b.mt += dt; if (b.mt >= .2 - 1e-9) { b.mt -= .2; b.marks.push(b.y); }
+    if (b.y >= R.h) { const err = raft; land(err, b); } }
+  if (raft < -6 && !box) { n++; log.push({miss: true}); talk('뗏목이 지나가 버렸어요! 다음엔 더 미리 놓아요.', 'worry', 2.4); after(); } };
+function fallT(h, chute){ if (!chute) return Math.sqrt(2 * h / 9.8); let y = 0, v = 0, tt = 0; while (y < h) { v += 9.8 * (1 - (v / 6) ** 2) * .01; y += v * .01; tt += .01; } return tt; }
+function land(err, b){ const R = RD[ri]; n++; const a = Math.abs(err); let p = 0; if (a <= 1.2) { p = 150; hits++; sfx.win(); talk(`명중! ${b.t.toFixed(2)}초 동안 떨어졌고 마지막 속력 ${b.v.toFixed(1)} m/s${b.kind === 'chute' ? ' (공기 저항으로 느림)' : ` ≈ 9.8 × ${b.t.toFixed(1)}`}. ${b.kind === 'heavy' ? '무거운 상자도 같은 시간!' : b.kind === 'light' ? '가벼운 상자도 같은 시간!' : ''}`, 'wow', 3.6); }
+  else if (a <= 3) { p = 60; near++; sfx.ok(); talk(`아깝다 — ${a.toFixed(1)} m ${err > 0 ? '앞(너무 일찍)' : '뒤(너무 늦게)'}. 떨어지는 시간 ${b.t.toFixed(2)}초.`, 'focus', 3); }
+  else { sfx.bad(); talk(`${a.toFixed(1)} m ${err > 0 ? '앞에 떨어졌어요(너무 일찍).' : '뒤에 떨어졌어요(너무 늦게).'} 떨어지는 시간 ${b.t.toFixed(2)}초 × 뗏목 ${R.v} m/s = ${(b.t * R.v).toFixed(1)} m 앞에서 놓아야 해요.`, 'worry', 4); }
+  score += p; app.addScore(p); log.push({kind: b.kind, t: b.t, v: b.v, err}); b.done = true; b.err = err; after(); }
+function after(){ const R = RD[ri]; phase = 'wait'; setTimeout(() => { box = null; if (n >= R.k) { ri++; if (ri >= RD.length) return finish(); sfx.ok(); round(); } else { newBox(); phase = 'play'; dq.firstChild.disabled = false; } }, auto ? 200 : 2200); }
+function finish(){ phase = 'over'; dq.hidden = true; const tot = RD.reduce((s, r) => s + r.k, 0); app.finish({stars: hits >= tot - 2 ? 3 : hits + near >= tot - 3 ? 2 : 1, title: '투하 임무 끝! 📦', summary: `명중 ${hits} · 아깝게 ${near} / ${tot} · 점수 ${score}<br>과학 한 줄: 자유 낙하하는 물체는 속력이 1초마다 9.8 m/s씩 일정하게 빨라지고, 떨어지는 시간은 높이로 정해져요. 공기 저항이 없으면 질량과 관계없이 같이 떨어지고, 낙하산처럼 공기 저항이 크면 천천히 떨어져요.`, best: hits + '번 명중', bestValue: hits}); }
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function crate(g, x, y, s, kind){ g.save(); g.translate(x, y); if (kind === 'chute') { g.strokeStyle = '#555'; g.lineWidth = 1; g.fillStyle = '#ff5a5a'; g.beginPath(); g.arc(0, -s * 2.2, s * 1.6, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -s * 2.2, s * 1.6, Math.PI * 1.33, Math.PI * 1.66); g.lineTo(0, -s * 2.2); g.fill(); [-1.6, 0, 1.6].forEach(k => { g.beginPath(); g.moveTo(k * s, -s * 2.2); g.lineTo(0, -s * .5); g.stroke(); }); }
+  const c = kind === 'heavy' ? '#6a6a7a' : '#c8945a'; g.fillStyle = c; rr(g, -s * .6, -s * .6, s * 1.2, s * 1.2, 3); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(-s * .6, -s * .6); g.lineTo(s * .6, s * .6); g.moveTo(s * .6, -s * .6); g.lineTo(-s * .6, s * .6); g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${s * .5}px sans-serif`; g.textAlign = 'center'; g.fillText(kind === 'heavy' ? '10kg' : kind === 'light' ? '1kg' : '🪂', 0, s * .2); g.restore(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720, R = RD[ri] || RD[2]; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#7ac0f0'); sky.addColorStop(1, '#d8f0ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  for (let i = 0; i < 4; i++) { const cx = ((i * .27 + tm * .008) % 1.2) * W - 60, cy = 90 + i * 40; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(cx, cy, 46, 14, 0, 0, 7); g.ellipse(cx + 24, cy - 9, 28, 13, 0, 0, 7); g.fill(); }
+  const wl = H - (narrow ? 110 : 90), top = narrow ? 150 : 110, mpp = (wl - top) / Math.max(R.h, 20), dx = narrow ? 76 : 140, X = m => dx + m * (W - dx - 20) / SPAN, Y = m => top + m * mpp;
+  /* 바다 */ const sea = g.createLinearGradient(0, wl, 0, H); sea.addColorStop(0, '#3a8ad0'); sea.addColorStop(1, '#1a4a8a'); g.fillStyle = sea; g.fillRect(0, wl, W, H - wl); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); for (let x = 0; x <= W; x += 20) { const y = wl + 8 + i * 14 + Math.sin(x * .04 + tm * 2 + i) * 3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  /* 눈금 */ g.fillStyle = '#fff'; g.font = '800 10.5px sans-serif'; g.textAlign = 'center'; for (let m = 0; m <= SPAN; m += 5) { g.fillRect(X(m) - 1, wl - 4, 2, 10); g.fillText(m + ' m', X(m), wl + 20); }
+  /* 높이 자 */ g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.fillStyle = '#1a2a4a'; g.textAlign = 'right'; for (let m = 0; m <= R.h; m += (R.h > 30 ? 10 : 5)) { const y = wl - m * mpp; g.beginPath(); g.moveTo(dx - 34, y); g.lineTo(dx - 26, y); g.stroke(); g.fillText(m + ' m', dx - 36, y + 4); }
+  /* 드론 */ const dy = top - 6 + Math.sin(tm * 3) * 2; g.fillStyle = '#2a2a3a'; rr(g, X(0) - 26, dy - 10, 52, 14, 6); g.fill(); g.fillStyle = '#ff7a2a'; g.fillRect(X(0) - 8, dy - 14, 16, 6); g.strokeStyle = '#2a2a3a'; g.lineWidth = 3; [-1, 1].forEach(k => { g.beginPath(); g.moveTo(X(0) + k * 20, dy - 8); g.lineTo(X(0) + k * 34, dy - 16); g.stroke(); g.fillStyle = 'rgba(80,80,90,.5)'; g.beginPath(); g.ellipse(X(0) + k * 34, dy - 18, 16, 3 + Math.abs(Math.sin(tm * 40)) * 2, 0, 0, 7); g.fill(); });
+  if (!box && phase === 'play') crate(g, X(0), dy + 18, 16, next);
+  /* 예상 착지 안내(쉬운 모드) */ if (!pro && phase === 'play' && !box) { const tf = next === 'chute' ? fallT(R.h, true) : Math.sqrt(2 * R.h / 9.8), lead = R.v * tf; g.strokeStyle = 'rgba(255,230,80,.9)'; g.setLineDash([6, 5]); g.lineWidth = 2; g.beginPath(); g.moveTo(X(lead), wl - 30); g.lineTo(X(lead), wl); g.stroke(); g.setLineDash([]); g.fillStyle = '#7a5a00'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText(`뗏목이 여기 오면 놓기 (${lead.toFixed(1)} m)`, X(lead), wl - 36); }
+  /* 뗏목 */ const rx = X(raft); g.fillStyle = '#a8784a'; rr(g, rx - 40, wl - 10, 80, 14, 5); g.fill(); g.strokeStyle = '#4a2a10'; g.lineWidth = 2; g.stroke(); for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(rx + i * 11, wl - 10); g.lineTo(rx + i * 11, wl + 4); g.stroke(); } g.fillStyle = '#ff3a3a'; g.beginPath(); g.arc(rx, wl - 18, 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(rx, wl - 18, 5, 0, 7); g.fill(); const pi = PI.happy; if (pi.complete) g.drawImage(pi, rx + 12, wl - 62, 40, 52);
+  /* 떨어지는 상자 + 0.2초 간격 점 */ if (box) { box.marks.forEach((m, i) => { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(X(0), Y(m), 4, 0, 7); g.fill(); g.fillStyle = '#1a2a4a'; g.font = '700 9.5px sans-serif'; g.textAlign = 'left'; if (i % 2 === 1) g.fillText(`${((i + 1) * .2).toFixed(1)}초`, X(0) + 10, Y(m) + 3); }); crate(g, X(0), Y(Math.min(box.y, R.h)) - 16, 16, box.kind);
+    g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, X(0) + 70, Y(Math.min(box.y, R.h)) - 28, 150, 40, 8); g.fill(); g.fillStyle = '#1a2a4a'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText(`시간 ${box.t.toFixed(2)} s`, X(0) + 78, Y(Math.min(box.y, R.h)) - 12); g.fillText(`속력 ${box.v.toFixed(1)} m/s`, X(0) + 78, Y(Math.min(box.y, R.h)) + 4); }
+  /* 기록 */ const lx = narrow ? 10 : W - 270, ly = narrow ? 62 : 70; g.fillStyle = 'rgba(255,255,255,.9)'; rr(g, lx, ly, narrow ? W - 20 : 258, narrow ? 36 : 150, 12); g.fill(); g.fillStyle = '#1a2a4a'; g.font = '900 12.5px sans-serif'; g.textAlign = 'left'; g.fillText(`${R.n} · ${Math.min(n + 1, R.k)}/${R.k} · 명중 ${hits}`, lx + 10, ly + 22);
+  if (!narrow) log.slice(-5).forEach((l, i) => { g.font = '700 11.5px sans-serif'; g.fillStyle = l.miss ? '#c03a2a' : '#1a2a4a'; g.fillText(l.miss ? '· 놓치지 못함' : `· ${l.kind === 'heavy' ? '10 kg' : l.kind === 'light' ? '1 kg' : '낙하산'} ${l.t.toFixed(2)} s · ${l.v.toFixed(1)} m/s · 오차 ${Math.abs(l.err).toFixed(1)} m`, lx + 10, ly + 44 + i * 20); });
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 320, 560), ms = narrow ? 0 : 50; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - ms - 20).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bxx = narrow ? 10 : dx + 60, byy = narrow ? 104 : 64; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bxx, byy, bw, bh, 12); g.fill(); const im = PI[face]; if (ms && im.complete) g.drawImage(im, bxx + 3, byy + bh - ms * 1.31 + 4, ms, ms * 1.31); g.fillStyle = '#1a2a4a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bxx + ms + 8, byy + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#9ad0f0'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a8ad0'; g.fillRect(0, H * .8, W, H * .2); const k = (tm % 2) / 2; for (let i = 0; i < 8; i++) { const tt = i * .2; if (tt > k * 2) break; g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, H * .15 + 4.9 * tt * tt * (H * .6 / 19.6), 5, 0, 7); g.fill(); } crate(g, W / 2, H * .15 + 4.9 * (k * 2) ** 2 * (H * .6 / 19.6), 18, 'light'); };
+app.demo = [
+  {say: '드론은 제자리 — 상자는 <b>똑바로</b> 떨어져요. 뗏목이 오기 <b>전에</b> 놓아야 해요!', wait: 3800},
+  {say: '흰 점은 0.2초마다 상자의 위치 — 간격이 점점 넓어지죠? 속력이 <b>1초에 9.8 m/s</b>씩 빨라져서예요.', wait: 5000}];
+</script>
+</body>
+</html>

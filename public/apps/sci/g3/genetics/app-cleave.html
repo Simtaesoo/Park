@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>난할 커터 · 선 그어 자르기 퍼즐</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.cv{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:8px}
+.cv button{font-family:inherit;font-weight:900;font-size:14px;min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid #3a1a2a;background:#fff4f6;color:#3a1a2a;box-shadow:0 3px 0 #3a1a2a;cursor:pointer}
+.cv button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 중3 [9과21-03] 수정란으로부터 개체가 발생하는 과정을 모형으로 표현 — 4차시(성취기준 해설: 발생 과정은 수정란의 초기 발생에서 난할만 간단하게 다룬다).
+     난할 커터(2026-11-05): 선 그어 자르기 퍼즐 — 아이들이 즐기는 '손가락으로 그어 자르는' 퍼즐에서 원리만 얻음. 규칙 = 난할의 특징.
+     - 난할: 수정란의 초기 체세포 분열. 분열 사이에 세포가 자라는 시기가 거의 없어 분열할수록 세포 하나의 크기는 작아지고, 배아 전체의 크기는 수정란과 거의 같다.
+     - 세포 수는 1 → 2 → 4 → 8 → 16 …으로 늘어나고, 각 세포의 염색체 수는 수정란과 같다(사람 46개, 체세포 분열이므로).
+     모형 한계: 단면(2차원)으로 그린 모형이다. 실제 난할은 3차원으로 일어나며 세포 크기가 조금씩 다를 수 있고, 손으로 자르는 것은 놀이 장치다. 이후의 세포 분화·기관 형성은 다루지 않는다(해설). -->
+<script>
+const TARGETS = [2, 4, 8, 16];
+const app = AppKit({
+  id: 'cleave', title: '난할 커터', unit: '중3 · 06 생식과 유전 · 4차시', back: '../../index.html#g3', sim: 'sim.html#develop', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'lab', shirt: '#ffd8e0', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'bob', eyes: 'glasses', face: 'happy', prop: 'magnifier'}, symbols: ['🥚', '✂', '2', '4', '8', '16'],
+    say: ['발생 연구원 새온이에요!\n우리는 모두 수정란 하나에서 시작했어요.', '화면에 선을 그으면 세포가 둘로 나뉘어요.\n2 → 4 → 8 → 16세포까지!', '세포 하나는 점점 작아지지만 전체 크기는?\n고르게 나눠 봐요.']},
+  modes: [{key: 'lab', icon: '✂', name: '난할 네 단계', desc: '2 · 4 · 8 · 16세포'}, {key: 'pro', icon: '🎯', name: '정밀 모드', desc: '세포 크기가 더 고르게(±15 %)'}],
+  lead: '수정란 위에 손가락(마우스)으로 <b>선을 그어</b> 세포를 둘로 나눠요. 목표 세포 수(2 · 4 · 8 · 16)를 <b>고른 크기</b>로 만들면 다음 단계! 세포 수가 늘수록 <b>세포 하나의 크기</b>와 <b>전체 크기</b>가 어떻게 되는지 오른쪽 계기를 봐요.',
+  howto: ['세포를 가로질러 끝까지 선을 그으면, 그 선이 지나간 세포들이 모두 둘로 나뉘어요.', '세포들의 크기가 고르면(가장 작은 것이 평균의 75 % 이상) 성공. 너무 작은 조각이 생기면 ↺ 되돌리기.', '난할은 세포가 자라지 않고 분열만 해요 — 전체 크기는 그대로!'],
+  recap: '<b>난할</b>: 수정란의 초기 체세포 분열이에요. 분열과 분열 사이에 세포가 거의 자라지 않아서, 분열이 거듭될수록 세포 수는 1 → 2 → 4 → 8 …로 늘어나고 <b>세포 하나의 크기는 작아지며</b>, 배아 전체의 크기는 수정란과 거의 같아요. 각 세포의 염색체 수는 수정란과 같아요(사람 46개). 이렇게 세포 수를 늘린 뒤 여러 기관이 만들어지며 개체가 돼요(발생).',
+  startLabel: '현미경 켜기', options: []
+});
+const {S, sfx, toast} = app;
+const RS = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => RS[f] = Person.img(Person.svg({outfit: 'lab', shirt: '#ffd8e0', skin: '#f2c49b', hair: '#5a3a22', hairStyle: 'bob', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'magnifier', size: 160})));
+let phase = 'idle', cells = [], hist = [], si = 0, line = null, score = 0, cuts = 0, pro = false, auto = false, say = null, face = 'happy', aw = 0, V = {cx: 0, cy: 0, r: 100}, total0 = 1, t = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const area = p => Math.abs(p.reduce((s, [x, y], i) => { const [x2, y2] = p[(i + 1) % p.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
+const cent = p => { const a = p.reduce((s, q) => [s[0] + q[0], s[1] + q[1]], [0, 0]); return [a[0] / p.length, a[1] / p.length]; };
+/* 직선(선분 a-b가 세포를 완전히 가로지를 때만)으로 볼록 다각형을 둘로 자른다 — 좌표는 단위 원 기준 */
+function split(p, a, b){ const d = [b[0] - a[0], b[1] - a[1]], side = q => d[0] * (q[1] - a[1]) - d[1] * (q[0] - a[0]); const L = [], R = [], hits = [];
+  for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length], sq = side(q), sr = side(r); (sq >= 0 ? L : R).push(q); if ((sq >= 0) !== (sr >= 0)) { const k = sq / (sq - sr), m = [q[0] + (r[0] - q[0]) * k, q[1] + (r[1] - q[1]) * k]; L.push(m); R.push(m); hits.push(m); } }
+  if (hits.length !== 2 || L.length < 3 || R.length < 3) return null; const u = m => ((m[0] - a[0]) * d[0] + (m[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2); if (hits.some(m => u(m) < -.02 || u(m) > 1.02)) return null; const A0 = area(p); if (Math.min(area(L), area(R)) < A0 * .1) return null;   /* 모서리를 스치는 얇은 조각은 자르지 않음 */ return [L, R]; }
+app.onStart = () => { pro = app.opts.mode === 'pro'; phase = 'cut'; si = 0; score = 0; cuts = 0; t = 0; const c = []; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; c.push([Math.cos(a), Math.sin(a)]); } cells = [c]; hist = []; total0 = area(c); app.panel('난할', '<p>세포가 자라지 않고 분열만 → 세포 수 ↑, 세포 하나 크기 ↓, 전체 크기 그대로</p>'); app.panel('염색체 수', '<p>모든 세포가 수정란과 같아요(사람 46개).</p>'); talk('수정란이에요! 가운데를 가로질러 선을 그어 2세포로 나눠요.', 'focus', 3.5); app.setLevel(0, TARGETS.length); };
+function cut(a, b){ if (phase !== 'cut') return; const nc = []; let did = 0; cells.forEach(p => { const s = split(p, a, b); if (s) { nc.push(s[0], s[1]); did++; } else nc.push(p); }); if (!did) { talk('세포를 끝까지 가로질러 그어야 나뉘어요.', 'worry', 2); return; } hist.push(cells); cells = nc; cuts++; sfx.pop(); check(); }
+function check(){ const n = TARGETS[si], areas = cells.map(area), avg = areas.reduce((a, b) => a + b, 0) / areas.length, lim = pro ? .85 : .75, minR = Math.min(...areas) / avg;
+  if (cells.length > n) { talk(`세포가 ${cells.length}개 — 목표 ${n}개보다 많아요. ↺ 되돌려 다시!`, 'worry', 2.5); return; }
+  if (cells.length === n) { if (minR >= lim) { const p = Math.round(100 + minR * 100); score += p; app.addScore(p); sfx.win(); app.confetti && app.confetti(40); phase = 'pause'; talk(`${n}세포 완성! 세포 하나 크기 ≈ 수정란의 1/${n}, 전체 크기는 그대로(${(cells.reduce((s, p) => s + area(p), 0) / total0 * 100).toFixed(0)} %).`, 'wow', 3.5); setTimeout(next, auto ? 700 : 2600); } else talk(`${n}세포지만 크기가 고르지 않아요(가장 작은 세포가 평균의 ${Math.round(minR * 100)} %). ↺ 되돌려 고르게!`, 'worry', 3); } }
+function next(){ si++; if (si >= TARGETS.length) return finish(); phase = 'cut'; hist = []; app.setLevel(si, TARGETS.length); talk(`이제 ${TARGETS[si]}세포로! 지금 세포들을 모두 둘씩 나눠요.`, 'focus', 3); }
+function finish(){ phase = 'over'; app.finish({stars: cuts <= 9 ? 3 : cuts <= 14 ? 2 : 1, title: '16세포 배아 완성! 🥚', summary: `자른 횟수 ${cuts} · 점수 ${score}<br>과학 한 줄: 난할은 세포가 자라지 않고 분열만 하므로 세포 수가 늘수록 세포 하나는 작아지고, 전체 크기는 수정란과 거의 같아요. 각 세포의 염색체 수는 수정란과 같아요.`, best: cuts + '번 만에', bestValue: -cuts}); }
+const cv = app.el('div', {class: 'cv'}); cv.innerHTML = '<button type="button">↺ 되돌리기</button>'; app.stage.appendChild(cv); cv.addEventListener('pointerdown', e => e.stopPropagation()); cv.firstChild.onclick = () => { if (hist.length && phase === 'cut') { cells = hist.pop(); sfx.click(); } };
+const toU = (x, y) => [(x - V.cx) / V.r, (y - V.cy) / V.r];
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'cut') return; const r = app.stage.getBoundingClientRect(); line = {a: [e.clientX - r.left, e.clientY - r.top], b: [e.clientX - r.left, e.clientY - r.top]}; });
+addEventListener('pointermove', e => { if (!line) return; const r = app.stage.getBoundingClientRect(); line.b = [e.clientX - r.left, e.clientY - r.top]; });
+addEventListener('pointerup', () => { if (!line) return; const l = line; line = null; if (Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]) < 20) return; cut(toU(...l.a), toU(...l.b)); });
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto && phase === 'cut' && (aw += dt) > .6) { aw = 0; autoCut(); } };
+/* 자동(시범·점검): 세포 수에 맞춰 가운데를 지나는 선 — 2: 세로, 4: 가로, 8·16: 각 세포의 긴 축에 수직으로 하나씩 */
+function autoCut(){ const n = TARGETS[si]; if (cells.length === 1) return cut([0, -1.3], [0, 1.3]); if (cells.length === 2) return cut([-1.3, 0], [1.3, 0]); const p = cells.slice().sort((x, y) => area(y) - area(x))[0], c = cent(p); let best = null; for (let k = 0; k < 24; k++) { const an = k / 24 * Math.PI, nrm = [Math.cos(an), Math.sin(an)], L = Math.max(...p.map(q => Math.abs((q[0] - c[0]) * nrm[0] + (q[1] - c[1]) * nrm[1]))) + .03, a = [c[0] - nrm[0] * L, c[1] - nrm[1] * L], b = [c[0] + nrm[0] * L, c[1] + nrm[1] * L], sp = split(p, a, b); if (!sp) continue; const r = Math.min(area(sp[0]), area(sp[1])) / Math.max(area(sp[0]), area(sp[1])); if (!best || r > best.r) best = {r, a, b}; } if (best) cut(best.a, best.b); if (cells.length > n) { cells = hist.pop(); } }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; g.fillStyle = '#2a1e2a'; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  const r = Math.min(narrow ? W * .4 : W * .26, H * .32), cx = narrow ? W / 2 : W * .4, cy = narrow ? 80 + r + 20 : H / 2 + 10; V = {cx, cy, r};
+  /* 현미경 시야 */ g.fillStyle = '#f8f0e8'; g.beginPath(); g.arc(cx, cy, r * 1.35, 0, 7); g.fill(); const vg = g.createRadialGradient(cx, cy, r * 1.1, cx, cy, r * 1.35); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.beginPath(); g.arc(cx, cy, r * 1.35, 0, 7); g.fill();
+  /* 투명대(수정란을 둘러싼 막) */ g.strokeStyle = 'rgba(200,170,140,.7)'; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, r * 1.07, 0, 7); g.stroke();
+  cells.forEach((p, i) => { const c = cent(p), rad = r * Math.sqrt(area(p) / Math.PI), k = Math.min(rad * .3, 26), sh = Math.max(.3, 1 - k * 1.25 / rad), P = p.map(([x, y]) => [cx + (c[0] + (x - c[0]) * sh) * r, cy + (c[1] + (y - c[1]) * sh) * r]);
+    /* 할구는 둥근 공: 안쪽으로 줄인 다각형을 둥근 굵은 선으로 다시 부풀려 모서리를 둥글게 그린다 */
+    g.beginPath(); P.forEach((q, m) => m ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.lineJoin = 'round';
+    const gr = g.createRadialGradient(cx + c[0] * r - rad * .3, cy + c[1] * r - rad * .3, 2, cx + c[0] * r, cy + c[1] * r, rad * 1.1); gr.addColorStop(0, '#fff4ec'); gr.addColorStop(1, '#eebfa4');
+    g.strokeStyle = '#a8705a'; g.lineWidth = k * 2 + 3; g.stroke(); g.strokeStyle = gr; g.lineWidth = k * 2; g.stroke(); g.fillStyle = gr; g.fill(); g.lineJoin = 'miter';
+    const nr = Math.max(3, r * Math.sqrt(area(p) / Math.PI) * .22); g.fillStyle = 'rgba(120,60,110,.55)'; g.beginPath(); g.arc(cx + c[0] * r, cy + c[1] * r, nr, 0, 7); g.fill(); });
+  if (line) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(...line.a); g.lineTo(...line.b); g.stroke(); g.setLineDash([]); }
+  /* 계기: 세포 수·세포 하나 크기·전체 크기 막대 */ const n = cells.length, tot = cells.reduce((s, p) => s + area(p), 0), px = narrow ? 12 : W * .4 + r * 1.35 + 30, py = narrow ? cy + r * 1.35 + 14 : H * .2, pw = narrow ? W - 24 : Math.min(320, W - px - 16);
+  g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, px, py, pw, narrow ? 104 : 200, 14); g.fill(); g.fillStyle = '#3a1a2a'; g.textAlign = 'left'; g.font = `900 ${narrow ? 13 : 16}px sans-serif`; g.fillText(`목표 ${TARGETS[Math.min(si, 3)]}세포 · 지금 ${n}세포`, px + 12, py + 24);
+  const bar = (y, lab, v, c) => { g.font = `800 ${narrow ? 11 : 12.5}px sans-serif`; g.fillStyle = '#3a1a2a'; g.fillText(lab, px + 12, y); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(px + 12, y + 6, pw - 24, 12); g.fillStyle = c; g.fillRect(px + 12, y + 6, (pw - 24) * Math.min(1, v), 12); };
+  bar(py + (narrow ? 46 : 56), `세포 하나 평균 크기: 수정란의 1/${n}`, 1 / n, '#e8908a'); bar(py + (narrow ? 82 : 100), `배아 전체 크기: ${(tot / total0 * 100).toFixed(0)} %`, tot / total0, '#7ac8a0'); if (!narrow) { g.fillStyle = '#3a1a2a'; g.font = '700 12px sans-serif'; g.fillText(`세포마다 염색체 46개(사람) — 수정란과 같아요`, px + 12, py + 150); g.fillText(`자른 횟수 ${cuts} · 점수 ${score}`, px + 12, py + 172); }
+  if (say) { const im = RS[face], fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 440), ms = narrow ? 0 : 56; g.font = `700 ${fs}px sans-serif`; const ls = []; let ln = ''; [...say.t].forEach(ch => { if (g.measureText(ln + ch).width > bw - 22 && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); const bh = 10 + ls.length * fs * 1.45, bx = narrow ? 12 : (W - bw) / 2 + ms / 2, by = narrow ? 14 : H - bh - 80;
+    g.globalAlpha = Math.min(1, say.life * 3); if (ms && im.complete) g.drawImage(im, bx - ms - 4, by + bh - ms * 1.31 + 6, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#3a1a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#2a1e2a'; g.fillRect(0, 0, W, H); const n = 2 ** (Math.floor(tm % 5)), r = Math.min(W, H) * .25; g.fillStyle = '#f8f0e8'; g.beginPath(); g.arc(W / 2, H / 2, r * 1.2, 0, 7); g.fill(); const k = Math.ceil(Math.sqrt(n)); for (let i = 0; i < n; i++) { const x = W / 2 + ((i % k) - (k - 1) / 2) * r * 1.6 / k, y = H / 2 + (Math.floor(i / k) - (Math.ceil(n / k) - 1) / 2) * r * 1.6 / k; g.fillStyle = '#f0c8b0'; g.beginPath(); g.arc(x, y, r * .8 / k, 0, 7); g.fill(); g.strokeStyle = '#a8705a'; g.stroke(); } };
+app.onDemo = on => { auto = on; aw = 0; };
+app.demo = [
+  {say: '수정란을 가로질러 <b>선을 그으면</b> 둘로 나뉘어요(시범은 자동).', wait: 3500},
+  {say: '세포 수가 늘수록 <b>세포 하나는 작아지고</b>, 오른쪽 <b>전체 크기는 그대로</b>예요 — 난할!', wait: 4500}];
+</script>
+</body>
+</html>

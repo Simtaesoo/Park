@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>퍼넷 사각형 스피드 퀴즈 · 중3 생식과 유전</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/app.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 모형 한계: 퍼넷 사각형의 확률은 자녀 한 명 한 명이 그 형질을 가질 가능성이다. 실제 가족의 자녀 수는 적으므로 비가 꼭 그대로 나타나지는 않는다. -->
+<script>
+const app = AppKit({
+  id: 'punnett', title: '퍼넷 사각형 스피드 퀴즈', unit: '중3 · 06 생식과 유전', back: '../../index.html#g3', sim: 'sim.html',
+  lead: '부모의 유전자형을 보고 자손의 형질이 나타날 <b>확률</b>을 빠르게 맞혀 보세요. 답을 고르면 <b>퍼넷 사각형</b>이 채워지며 왜 그런지 보여 줘요.',
+  howto: ['문제를 읽고 보기에서 답을 고르세요. 빨리 맞힐수록 점수가 커요(최대 200점).', '틀리면 다른 보기를 다시 고를 수 있지만 점수가 줄어요.', '모둠 대결이면 한 문제씩 차례로 풀어요.', '생식세포에는 대립유전자가 하나씩만 들어가요(분리의 법칙).'],
+  options: [{key: 'players', label: '참여', choices: [['1', '혼자'], ['2', '2모둠'], ['3', '3모둠'], ['4', '4모둠']], def: '1'}],
+  recap: '<b>분리의 법칙</b>: 쌍을 이루는 대립유전자는 생식세포를 만들 때 하나씩 나뉘어 들어가요. 퍼넷 사각형에 부모의 생식세포를 가로·세로로 적고 칸을 채우면 자손의 유전자형 비를 알 수 있어요. 잡종(Rr)끼리 교배하면 RR : Rr : rr = 1 : 2 : 1, 표현형은 우성 : 열성 = 3 : 1이에요.',
+  startLabel: '퀴즈 시작'
+});
+const {S, sfx, toast} = app, D = Draw;
+// [문제, 아빠 생식세포들, 엄마 생식세포들, 보기, 정답 번호, 해설, 형질 판정(칸 → 색)]
+const Q = [
+  ['둥근 완두 잡종(Rr) × 둥근 완두 잡종(Rr) → 자손이 <b>주름진 완두</b>일 확률은?', ['R', 'r'], ['R', 'r'], ['1/4 (25 %)', '1/2 (50 %)', '3/4 (75 %)', '0 %'], 0, 'rr인 칸은 4칸 중 1칸이에요.', c => c.includes('R') ? '둥근' : '주름진'],
+  ['둥근 완두 순종(RR) × 주름진 완두(rr) → 자손이 <b>둥근 완두</b>일 확률은?', ['R', 'R'], ['r', 'r'], ['100 %', '75 %', '50 %', '0 %'], 0, '모든 칸이 Rr이라 모두 둥근 완두예요(우열의 원리).', c => c.includes('R') ? '둥근' : '주름진'],
+  ['둥근 완두 잡종(Rr) × 주름진 완두(rr) → 자손의 <b>둥근 : 주름진</b> 비는?', ['R', 'r'], ['r', 'r'], ['1 : 1', '3 : 1', '1 : 0', '1 : 3'], 0, '검정 교배: Rr 2칸, rr 2칸 → 1 : 1. 이렇게 숨은 유전자형을 알아내요.', c => c.includes('R') ? '둥근' : '주름진'],
+  ['보라색 꽃 잡종(Pp) × 흰색 꽃(pp) 완두 → 자손이 <b>보라색 꽃</b>일 확률은? (보라색이 우성)', ['P', 'p'], ['p', 'p'], ['1/2 (50 %)', '1/4 (25 %)', '3/4 (75 %)', '100 %'], 0, 'Pp 2칸, pp 2칸 → 보라색 꽃은 2/4 = 1/2.', c => c.includes('P') ? '보라' : '흰색'],
+  ['혈액형 AO인 아빠 × BO인 엄마 → 자녀가 <b>O형</b>일 확률은?', ['A', 'O'], ['B', 'O'], ['1/4', '1/2', '0', '3/4'], 0, 'AB, AO(A형), BO(B형), OO(O형) — O형은 4칸 중 1칸.', c => { const s = c.split('').sort().join(''); return s === 'OO' ? 'O형' : s === 'AB' ? 'AB형' : s.includes('A') ? 'A형' : 'B형'; }],
+  ['혈액형 AO인 아빠 × BO인 엄마 → 네 가지 혈액형(A, B, AB, O)이 나올 확률은 각각?', ['A', 'O'], ['B', 'O'], ['모두 1/4', 'A형만 1/2', 'AB형만 나온다', 'O형은 나올 수 없다'], 0, 'AB, AO, BO, OO가 한 칸씩 → 네 혈액형이 각각 1/4.', c => { const s = c.split('').sort().join(''); return s === 'OO' ? 'O형' : s === 'AB' ? 'AB형' : s.includes('A') ? 'A형' : 'B형'; }],
+  ['적록 색맹 보인자 엄마(XᴿXʳ) × 정상 아빠(XᴿY) → <b>아들</b>이 색맹일 확률은?', ['Xᴿ', 'Y'], ['Xᴿ', 'Xʳ'], ['1/2', '1/4', '0', '100 %'], 0, '아들 칸(XᴿY, XʳY) 2칸 중 XʳY 1칸 → 아들 중 1/2. 딸은 모두 정상 표현형이에요.', c => c.includes('Y') ? (c.includes('ʳ') ? '아들 색맹' : '아들 정상') : '딸 정상'],
+  ['적록 색맹 보인자 엄마(XᴿXʳ) × 정상 아빠(XᴿY) → 자녀 전체 중 <b>색맹</b>일 확률은?', ['Xᴿ', 'Y'], ['Xᴿ', 'Xʳ'], ['1/4', '1/2', '0', '3/4'], 0, '4칸 중 XʳY 1칸 → 1/4. (아들 중에서는 1/2)', c => c.includes('Y') ? (c.includes('ʳ') ? '아들 색맹' : '아들 정상') : '딸 정상']];
+let order, qi, t0, tries, showing, ui = {};
+const disp = (a, b) => a === 'Y' ? b + 'Y' : b === 'Y' ? a + 'Y' : [a, b].sort((p, q) => p.length === 2 && q.length === 2 ? (p < q ? 1 : -1) : (p < q ? -1 : 1)).join('');
+app.onStart = () => { order = Q.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 6); qi = -1; ui.q = app.panel('문제'); ui.a = app.panel('답 고르기'); app.startTimer(); next(); };
+function next(){ qi++; showing = null; if (qi >= order.length) { const sc = app.multi ? Math.max(...app.state.players.map(p => p.score)) : app.player.score; return app.finish({stars: sc >= 900 ? 3 : sc >= 600 ? 2 : 1, summary: `퍼넷 점수 <b>${app.player.score}</b>`, best: app.player.score + '점', bestValue: app.player.score}); }
+  app.setLevel(qi, order.length); const q = Q[order[qi]]; t0 = performance.now(); tries = 0; ui.q.innerHTML = `<p class="mission">${q[0]}</p>`;
+  app.quiz(ui.a, '정답을 고르세요', q[3], q[4], {explain: q[5], onWrong(){ tries++; app.addScore(-30); }, onRight(){ const dt = (performance.now() - t0) / 1000, pts = Math.max(40, Math.round(200 - dt * 8 - tries * 40)); app.addScore(pts); app.confetti(40); showing = {q, t: performance.now()};
+      const b = document.createElement('button'); b.className = 'big'; b.type = 'button'; b.style.cssText = 'width:100%;margin-top:10px'; b.textContent = '다음 문제 ▶'; b.onclick = () => { app.nextTurn(); next(); }; ui.a.appendChild(b); toast(`+${pts}점`, 'good'); }}); }
+app.draw = (g, W, H) => { if (qi == null || qi < 0 || qi >= (order || []).length) return; const q = Q[order[qi]], [dad, mom] = [q[1], q[2]], sz = Math.min(W * .5, H * .62) / 3, ox = W / 2 - sz * 1.5, oy = H * .16;
+  g.fillStyle = '#f7f3e8'; g.fillRect(0, 0, W, H); D.text(g, '퍼넷 사각형', W / 2, 26, {size: 18, weight: 700, color: '#2b2a26', display: true});
+  D.text(g, '♂ 아빠의 생식세포 →', ox + sz * 2, oy - 12, {size: 12, color: '#2f6fd0', weight: 700}); D.text(g, '♀ 엄마', ox - 6, oy + sz * 2, {size: 12, color: '#c0392b', weight: 700, align: 'right'});
+  dad.forEach((a, i) => { g.fillStyle = '#e3eefb'; g.fillRect(ox + sz * (i + 1), oy, sz - 4, sz - 4); D.text(g, a, ox + sz * (i + 1.5) - 2, oy + sz / 2, {size: 26, weight: 700, color: '#2f6fd0'}); });
+  mom.forEach((b, j) => { g.fillStyle = '#fbe6e3'; g.fillRect(ox, oy + sz * (j + 1), sz - 4, sz - 4); D.text(g, b, ox + sz / 2 - 2, oy + sz * (j + 1.5), {size: 26, weight: 700, color: '#c0392b'}); });
+  const cols = {}, pal = ['#9be3b5', '#f6d365', '#c7b3f2', '#8ecdf2']; const f = showing ? Math.min(1, (performance.now() - showing.t) / 900) : 0;
+  dad.forEach((a, i) => mom.forEach((b, j) => { const x = ox + sz * (i + 1), y = oy + sz * (j + 1), k = i * 2 + j, on = f * 4 > k; g.strokeStyle = '#bcb3a0'; g.lineWidth = 2; g.strokeRect(x, y, sz - 4, sz - 4);
+    if (on) { const c = disp(a, b), ph = q[6](c); if (!(ph in cols)) cols[ph] = pal[Object.keys(cols).length % 4]; g.fillStyle = cols[ph]; g.fillRect(x + 2, y + 2, sz - 8, sz - 8); D.text(g, c, x + sz / 2 - 2, y + sz * .42, {size: 22, weight: 700}); D.text(g, ph, x + sz / 2 - 2, y + sz * .72, {size: 13}); }
+    else D.text(g, '?', x + sz / 2 - 2, y + sz / 2, {size: 24, color: '#bcb3a0'}); }));
+  if (!showing) D.text(g, '답을 맞히면 칸이 채워져요', W / 2, oy + sz * 3 + 24, {size: 13, color: '#7a7466'}); else { const cnt = {}; dad.forEach(a => mom.forEach(b => { const p = q[6](a + b); cnt[p] = (cnt[p] || 0) + 1; })); D.text(g, Object.entries(cnt).map(([k, v]) => `${k} ${v}칸`).join(' · '), W / 2, oy + sz * 3 + 24, {size: 15, weight: 700, color: '#2b2a26'}); } };
+</script>
+</body>
+</html>

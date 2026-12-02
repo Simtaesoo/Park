@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>북극 개썰매 원정 · 힘의 합성</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;padding:0 4px;pointer-events:none;touch-action:none}
+.sb[hidden]{display:none!important}
+.sb button{pointer-events:auto;font:inherit;font-weight:900;font-size:14px;min-height:56px;min-width:84px;padding:2px 10px;border-radius:14px;border:3px solid #10324f;background:#f4fbff;color:#10324f;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 4px 0 #10324f}
+.sb button.on{background:#ffd23f;transform:translateY(2px);box-shadow:0 2px 0 #10324f}
+.sb button.br{background:#e2543a;color:#fff}
+.sb button small{display:block;font-size:10px;font-weight:700}
+.sb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f4fbff;border:3px solid #10324f;border-radius:16px;padding:12px;color:#10324f;font-weight:700;box-shadow:0 8px 0 rgba(16,50,79,.35)}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #10324f;background:#fff;cursor:pointer}
+@media (max-width:520px){.sb button{min-width:66px;font-size:12.5px;padding:2px 6px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학01-01] 힘의 합성과 운동 예측 — 평면 운동 1차시 게임 '북극 개썰매 원정'(2026-11-08).
+     착안: 위에서 내려다보는 썰매·보트 경주 게임(관문 통과·코너 앞 감속)에서 원리만 얻음 — 인물·개·코스·그림은 모두 새로 만듦.
+     과학 규칙(슬라이드 1차시): 왼쪽·오른쪽 개 팀의 줄은 썰매 앞에서 진행 방향과 각각 40°를(이누이트식 부채꼴 매기처럼 팀마다 줄이 따로) 이룬다. 두 장력을 벡터로 더한 합력에
+       운동 마찰력 f = μN(N = mg, 수평면이라 수직 항력 = 중력 크기, 방향은 속도 반대)을 더한 알짜힘으로 a = F/m 을 계산한다(2차원 평면, 1/120초 적분).
+       한쪽 팀이 더 세게 당기면 합력이 그쪽으로 기울어 썰매가 돈다. 두 장력이 같으면 합력은 두 줄의 가운데(평행사변형 대각선) 방향.
+       값: 썰매+사람 120 kg, g = 9.8 m/s², 힘껏 당김 300 N·느슨하게 20 N, 마찰 계수 눈 0.15·얼음 0.03·자갈 0.25(브레이크를 박으면 눈 0.5·얼음 0.08·자갈 0.5).
+       개는 초속 9 m(약 32 km/h)보다 빨리 달리지 못해 그 근처에서 줄이 느슨해진다(장력이 줄어듦).
+     모형 한계: 개 팀 하나를 줄 하나의 힘으로 보았다. 실제 썰매는 날이 옆으로 미끄러지지 않으려는 힘(옆 방향 마찰)도 받지만 여기서는 뺐고,
+       썰매 방향은 늘 속도 방향으로 맞춘다. 공기 저항과 눈 깊이는 넣지 않았다. 게임 시간은 실제보다 2.5배 빠르게 흐른다(값은 실제 단위). -->
+<script>
+const M = 120, G = 9.8, ANG = 40 * Math.PI / 180, TH = 300, TL = 20, VD = 9, TS = 2.5;
+const SURF = {snow: {mu: .15, br: .5, n: '눈'}, ice: {mu: .03, br: .08, n: '얼음'}, rock: {mu: .25, br: .5, n: '자갈'}};
+const LEGS = [
+  {n: '1구간 · 가문비 숲 눈길', par: 0, gates: [[88, 0], [176, -24], [240, -80], [256, -160], [208, -224], [120, -240], [48, -200]], patches: [],
+   tip: '두 팀을 모두 당기면(▲) 두 줄 가운데로 나가요. 한쪽만 당기면 그쪽으로 돌아요. 급한 굽이 앞에서는 속력을 줄이세요!'},
+  {n: '2구간 · 얼어붙은 호수', par: 0, gates: [[96, 8], [200, 48], [296, 32], [376, -24], [416, -104, 4], [376, -176], [288, -192]], patches: [{x: 240, y: 16, rx: 152, ry: 72, s: 'ice'}, {x: 400, y: -136, rx: 48, ry: 64, s: 'ice'}],
+   tip: '얼음은 마찰이 아주 작아요(μ 0.03). 잘 미끄러지지만 브레이크도 잘 안 들어요! 주황 관문은 초속 4 m 이하로 통과.'},
+  {n: '3구간 · 자갈 고개', par: 0, gates: [[80, -8], [152, -64], [168, -152], [112, -216, 4], [24, -240], [-56, -192], [-72, -104]], patches: [{x: 160, y: -108, rx: 27, ry: 56, s: 'rock'}, {x: 68, y: -232, rx: 32, ry: 21, s: 'rock'}, {x: -64, y: -148, rx: 24, ry: 24, s: 'rock'}],
+   tip: '자갈은 마찰이 커요(μ 0.25). 자갈 밭을 가로지를지, 돌아갈지 골라 보세요.'}];
+const QP = [
+  {t: '예측! 두 팀이 서로 <b>수직</b>인 방향으로 각각 300 N, 400 N으로 당긴다면 합력의 크기는?', o: [['500 N', 1], ['700 N', 0], ['100 N', 0]]},
+  {t: '예측! 썰매+사람 120 kg이 얼음(μ = 0.03) 위를 미끄러질 때 마찰력의 크기는? (g = 9.8 m/s²)', o: [['약 35 N (0.03 × 120 × 9.8)', 1], ['약 3.6 N', 0], ['약 1176 N', 0]]},
+  {t: '예측! 알짜힘이 앞쪽으로 240 N이고 질량이 120 kg이면 가속도는?', o: [['2 m/s²', 1], ['0.5 m/s²', 0], ['28800 m/s²', 0]]}];
+const QE = [
+  {t: '두 팀이 <b>같은 힘</b>으로 당길 때 썰매는 어느 쪽으로 가속될까?', o: [['두 줄의 가운데(평행사변형의 대각선) 방향', 1], ['더 앞에 있는 개 쪽', 0], ['두 줄 중 아무 쪽이나 번갈아', 0]]},
+  {t: '달리는 썰매에 작용하는 운동 마찰력의 방향은?', o: [['썰매가 움직이는 방향의 반대', 1], ['개가 당기는 방향', 0], ['언제나 아래쪽(땅속)', 0]]},
+  {t: '두 줄의 장력은 그대로 두고 두 줄 사이의 각을 더 벌리면 합력의 크기는?', o: [['작아진다', 1], ['커진다', 0], ['변하지 않는다', 0]]}];
+const app = AppKit({
+  id: 'sled', title: '북극 개썰매 원정', unit: '고3 · 역학과 에너지 · 평면 운동 · 1차시', back: '../../index.html', sim: 'sim.html#vector', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'trench', color: '#c43c2c', skin: '#8d5a3b', hair: '#1a1210', hairStyle: 'long', hat: 'beanie', hatColor: '#1f4e79', face: 'happy', pose: 'wave'}, say: ['안녕! 나는 썰매꾼 누리야. 이번 겨울 원정에 너를 초대할게.', '왼쪽 팀과 오른쪽 팀이 각자 줄로 썰매를 당겨. 두 장력을 벡터로 더한 합력이 썰매가 나아갈 방향을 정하지!', '눈·얼음·자갈은 마찰이 다 달라. 마찰력까지 더한 알짜힘으로 속력을 조절해 관문 21개를 통과하자!'], symbols: ['F⃗', 'μN', 'ΣF', '↗', '↖', 'a']},
+  modes: [{key: 'race', icon: '🛷', name: '원정 레이스', desc: '3구간 + 확인 질문'}, {key: 'predict', icon: '🧮', name: '예측하고 출발', desc: '구간마다 먼저 계산'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '개념 확인 3문제'}],
+  lead: '썰매를 끄는 두 개 팀의 줄은 진행 방향과 40°씩 벌어져 있어요. <b>두 장력을 벡터로 더한 합력</b>과 <b>마찰력(μN, 운동 반대 방향)</b>을 합친 알짜힘이 썰매를 가속해요. 한쪽 팀만 세게 당기면 합력이 그쪽으로 기울어 썰매가 돌아요. 관문을 차례로 지나 결승까지!',
+  howto: ['◀ 왼쪽 팀 / ▶ 오른쪽 팀을 누르고 있으면 그 팀이 힘껏(300 N) 당겨요. ▲는 두 팀 모두.', '키보드: ← → (또는 A D), ↑(W) 두 팀, ↓·Space 브레이크.', '왼쪽 아래 힘 그림에서 장력(파랑)·마찰력(빨강)·알짜힘(노랑)을 보세요.', '주황 관문은 초속 4 m 이하로!'],
+  recap: '<b>힘의 합성</b>: 두 힘을 이웃한 두 변으로 하는 평행사변형의 대각선이 합력이에요. 수직인 두 힘이면 F = √(F₁² + F₂²). 물체의 운동은 모든 힘(장력·마찰력·수직 항력·중력)을 더한 <b>알짜힘</b>으로 예측해요: a = F/m. 수평면에서는 수직 항력 N = mg 이고, 운동 마찰력 f = μN 은 움직이는 방향의 반대로 작용해요.',
+  startLabel: '원정 출발', options: []
+});
+const {sfx} = app;
+const MU = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => MU[f] = Person.img(Person.svg({outfit: 'trench', color: '#c43c2c', skin: '#8d5a3b', hair: '#1a1210', hairStyle: 'long', hat: 'beanie', hatColor: '#1f4e79', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let mode = 'race', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', li = -1, L = null, gi = 0, sd = null, legT = 0, score = 0, cq = null, qOK = 0, aw = 0, keys = {l: 0, r: 0, b: 0}, btn = {l: 0, r: 0, b: 0}, trail = [], times = [], trees = [], snowP = [];
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 물리 ---------- */
+function surfAt(x, y){ for (const p of L.patches) { const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry; if (dx * dx + dy * dy < 1) return p.s; } return 'snow'; }
+function forces(s, hl, hr, br){ const v = Math.hypot(s.vx, s.vy), cap = Math.max(0, Math.min(1, (VD - v) / (VD * .15))), tl = (hl ? TH : TL) * cap, tr = (hr ? TH : TL) * cap, a = s.h;
+  const L1 = [tl * Math.cos(a - ANG), tl * Math.sin(a - ANG)], R1 = [tr * Math.cos(a + ANG), tr * Math.sin(a + ANG)], sf = SURF[surfAt(s.x, s.y)], mu = br ? sf.br : sf.mu, fN = mu * M * G;
+  const T = [L1[0] + R1[0], L1[1] + R1[1]]; let f = [0, 0]; if (v > .02) f = [-s.vx / v * fN, -s.vy / v * fN]; else { const tm = Math.hypot(T[0], T[1]); f = tm > fN ? [-T[0] / tm * fN, -T[1] / tm * fN] : [-T[0], -T[1]]; }
+  return {L1, R1, T, f, F: [T[0] + f[0], T[1] + f[1]], mu, sn: sf.n, tl, tr}; }
+function physStep(s, hl, hr, br, dt){ const fo = forces(s, hl, hr, br), v0 = Math.hypot(s.vx, s.vy); s.vx += fo.F[0] / M * dt; s.vy += fo.F[1] / M * dt; const v1 = Math.hypot(s.vx, s.vy);
+  if (v0 > .02 && (s.vx * fo.f[0] + s.vy * fo.f[1]) > 0 && v1 < .3 && Math.hypot(fo.T[0], fo.T[1]) < fo.mu * M * G) { s.vx = s.vy = 0; }
+  s.x += s.vx * dt; s.y += s.vy * dt; if (v1 > .3) { let d = Math.atan2(s.vy, s.vx) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += d * Math.min(1, dt * 12); } return fo; }
+/* ---------- 단추·키 ---------- */
+const sb = app.el('div', {class: 'sb', hidden: ''}); app.stage.appendChild(sb);
+sb.innerHTML = '<button type="button" data-k="l">◀ 왼쪽 팀<small>힘껏 당김</small></button><button type="button" data-k="b" class="br">▼ 브레이크</button><button type="button" data-k="both">▲ 두 팀</button><button type="button" data-k="r">오른쪽 팀 ▶<small>힘껏 당김</small></button>';
+sb.addEventListener('pointerdown', e => e.stopPropagation());
+sb.querySelectorAll('button').forEach(b => { const k = b.dataset.k, set = on => { if (k === 'both') btn.l = btn.r = on; else btn[k] = on; b.classList.toggle('on', !!on); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); b.addEventListener('contextmenu', e => e.preventDefault()); });
+const KM = {ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowDown: 'b', s: 'b', S: 'b', ' ': 'b', ArrowUp: 'u', w: 'u', W: 'u'};
+addEventListener('keydown', e => { const k = KM[e.key]; if (!k || phase !== 'run') return; e.preventDefault(); if (k === 'u') keys.l = keys.r = 1; else keys[k] = 1; });
+addEventListener('keyup', e => { const k = KM[e.key]; if (!k) return; if (k === 'u') keys.l = keys.r = 0; else keys[k] = 0; });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'race'; li = -1; score = 0; qOK = 0; times = []; app.panel('썰매꾼 수첩', '<p>장력 두 개 → <b>평행사변형 대각선</b> = 합력</p><p>수직 항력 N = mg = 120 × 9.8 = 1176 N</p><p>마찰력 f = μN (운동 반대 방향)<br>눈 0.15 → 176 N · 얼음 0.03 → 35 N · 자갈 0.25 → 294 N</p><p>알짜힘 = 합력 + 마찰력 → a = F ÷ m</p>'); if (mode === 'quiz') return ask(QE, finish); nextLeg(); };
+function nextLeg(){ li++; if (li >= LEGS.length) return ask(QE, finish); L = LEGS[li]; gi = 0; sd = {x: 0, y: 0, vx: 0, vy: 0, h: 0}; legT = 0; trail = []; makeScenery(); app.setLevel(li, LEGS.length + 1);
+  phase = 'ready'; sb.hidden = true; const go = () => { phase = 'run'; sb.hidden = false; sfx.whoosh(); talk(`🛷 ${L.n} — ${L.tip}`, 'focus', 6); };
+  if (mode === 'predict') ask([QP[li]], go); else { talk(`${L.n} 출발 준비!`, 'smile', 2); setTimeout(go, auto ? 200 : 1200); } }
+function ask(QS, done){ let qi = 0; phase = phase === 'run' ? 'run' : 'quiz'; sb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function gatePass(){ const g = L.gates[gi], v = Math.hypot(sd.vx, sd.vy); if (g[2] && v > g[2]) { sfx.bad(); score = Math.max(0, score - 15); talk(`⚠ 너무 빨라요! 초속 ${v.toFixed(1)} m — 주황 관문은 ${g[2]} m 이하로. 브레이크(마찰 계수↑)로 마찰력을 키워 감속!`, 'worry', 4); return; }
+  sfx.ok(); score += 20; app.addScore(20); gi++; if (gi >= L.gates.length) return legDone(); if (g[2]) talk('👍 천천히 잘 지났어요! 브레이크를 박으면 μ가 커져 마찰력 f = μN 이 커져요.', 'happy', 3); }
+function legDone(){ phase = 'done'; sb.hidden = true; btn.l = btn.r = btn.b = 0; sb.querySelectorAll('button').forEach(b => b.classList.remove('on')); const t = legT; times.push(t); const par = [80, 150, 95][li], bonus = Math.max(0, Math.round((par - t) * 4)); score += 60 + bonus; app.addScore(60 + bonus); sfx.win(); app.confetti && app.confetti(16);
+  talk(`🏁 ${L.n} 완주! ${t.toFixed(1)}초 (기준 ${par}초)${bonus ? ` · 빠른 보너스 +${bonus}` : ''}`, 'wow', 4); setTimeout(nextLeg, auto ? 700 : 3400); }
+function finish(){ if (phase === 'over') return; phase = 'over'; sb.hidden = true; const n = times.length, st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : (n === 3 && qOK >= (mode === 'predict' ? 5 : 3) ? 3 : n === 3 && qOK >= 2 ? 2 : 1);
+  app.finish({stars: st, title: '원정 완료 🛷', summary: `${n ? `구간 기록 ${times.map(t => t.toFixed(1) + '초').join(' · ')} · ` : ''}질문 ${qOK}/${mode === 'predict' ? 6 : 3} · 점수 ${score}<br>과학 한 줄: 여러 힘이 작용하면 벡터로 더한 알짜힘의 방향으로 가속돼요. 수평면에서 운동 마찰력은 μmg, 운동 반대 방향이에요.`, best: score + '점', bestValue: score}); }
+let last = null;
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'run') return; if (auto) autoStep(dt);
+  const hl = keys.l || btn.l, hr = keys.r || btn.r, br = keys.b || btn.b, sdt = dt * TS, n = Math.ceil(sdt * 120); for (let i = 0; i < n; i++) { last = physStep(sd, hl, hr, br, sdt / n); last.hl = hl; last.hr = hr; last.br = br; const g = L.gates[gi]; if (g && Math.hypot(sd.x - g[0], sd.y - g[1]) < 8) { gatePass(); if (phase !== 'run') break; } }
+  legT += sdt; if (!trail.length || Math.hypot(trail[trail.length - 1][0] - sd.x, trail[trail.length - 1][1] - sd.y) > 1.5) { trail.push([sd.x, sd.y, sd.h]); if (trail.length > 260) trail.shift(); }
+  if (legT > 220 && phase === 'run') { talk('시간이 너무 걸렸어요 — 다음 구간으로!', 'worry', 3); legDone(); } };
+function autoStep(){ const g = L.gates[gi]; if (!g) return; const v = Math.hypot(sd.vx, sd.vy), dist = Math.hypot(g[0] - sd.x, g[1] - sd.y); let d = Math.atan2(g[1] - sd.y, g[0] - sd.x) - sd.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const slow = (g[2] && dist < 45 && v > g[2] - .8) || (Math.abs(d) > .75 && v > 4); keys.b = slow ? 1 : 0; keys.l = !slow && d < .15 ? 1 : 0; keys.r = !slow && d > -.15 ? 1 : 0; if (slow && Math.abs(d) > .75) { keys.l = d < 0 ? 1 : 0; keys.r = d > 0 ? 1 : 0; } }
+app.onDemo = on => { auto = on; if (!on) keys = {l: 0, r: 0, b: 0}; };
+window.__auto = q => { auto = q; const c = document.querySelector('.cq2 [data-k="1"]'); if (q && c) c.click(); }; window.__st = () => ({li, gi, phase, qOK, t: legT.toFixed(1), times});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 풍경 ---------- */
+function makeScenery(){ const r = Draw.rng(li * 97 + 13), pts = [[0, 0], ...L.gates]; trees = []; snowP = [];
+  const dSeg = (x, y) => { let m = 1e9; for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); m = Math.min(m, Math.hypot(x - ax - t * dx, y - ay - t * dy)); } return m; };
+  for (let k = 0; k < 900 && trees.length < 150; k++) { const x = -160 + r() * 700, y = -400 + r() * 520; if (dSeg(x, y) > 26 && !L.patches.some(p => ((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2 < 1.2)) trees.push([x, y, 3 + r() * 3.5]); }
+  for (let k = 0; k < 220; k++) snowP.push([-200 + r() * 900, -500 + r() * 700, r()]); }
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function dog(g, x, y, a, sc, ph, coat){ g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc); const lg = Math.sin(ph) * 2.2;
+  g.fillStyle = 'rgba(20,40,70,.18)'; g.beginPath(); g.ellipse(-1, 3, 11, 5, 0, 0, 7); g.fill();
+  g.fillStyle = '#3b2c24'; [[5, -4.5, lg], [5, 4.5, -lg], [-6, -4.5, -lg], [-6, 4.5, lg]].forEach(([px, py, o]) => { g.beginPath(); g.ellipse(px + o, py, 2.4, 1.6, 0, 0, 7); g.fill(); });
+  g.strokeStyle = coat[0]; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-14, -5 + lg * .6, -11, -7); g.stroke();
+  const gr = g.createLinearGradient(0, -5, 0, 5); gr.addColorStop(0, coat[0]); gr.addColorStop(.55, coat[1]); gr.addColorStop(1, '#f4f4f4'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 10, 4.6, 0, 0, 7); g.fill(); g.strokeStyle = '#2a1a12'; g.lineWidth = .8; g.stroke();
+  g.fillStyle = '#c43c2c'; g.fillRect(-3, -4.6, 2, 9.2);
+  g.fillStyle = coat[0]; g.beginPath(); g.ellipse(11, 0, 4.4, 3.8, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f2f2f2'; g.beginPath(); g.ellipse(14.6, 0, 2.6, 2, 0, 0, 7); g.fill(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(16.8, 0, .9, 0, 7); g.fill();
+  g.fillStyle = coat[0]; [-1, 1].forEach(sx => { g.beginPath(); g.moveTo(9.5, sx * 2); g.lineTo(8, sx * 6); g.lineTo(12, sx * 3.2); g.closePath(); g.fill(); g.stroke(); }); g.fillStyle = '#fff'; [-1, 1].forEach(sx => { g.beginPath(); g.arc(12.6, sx * 1.6, .8, 0, 7); g.fill(); });
+  g.restore(); }
+function sledDraw(g, x, y, a, sc){ g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc);
+  g.fillStyle = 'rgba(20,40,70,.2)'; g.beginPath(); g.ellipse(-2, 3, 17, 8, 0, 0, 7); g.fill();
+  g.strokeStyle = '#5a3418'; g.lineWidth = 2.2; g.lineCap = 'round'; [-6, 6].forEach(py => { g.beginPath(); g.moveTo(-16, py); g.lineTo(10, py); g.quadraticCurveTo(16, py, 15, py * .4); g.stroke(); });
+  g.fillStyle = '#c98a4a'; g.strokeStyle = '#5a3418'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.fillRect(-11 + i * 4.2, -6.5, 3.2, 13); g.strokeRect(-11 + i * 4.2, -6.5, 3.2, 13); }
+  g.fillStyle = '#2f6b8f'; g.beginPath(); g.ellipse(4, 0, 6, 5, 0, 0, 7); g.fill(); g.strokeStyle = '#183a50'; g.stroke(); g.strokeStyle = '#e9d8a6'; g.beginPath(); g.moveTo(-2, 0); g.lineTo(10, 0); g.stroke();
+  g.fillStyle = '#c43c2c'; g.beginPath(); g.ellipse(-14, 0, 5.5, 7.5, 0, 0, 7); g.fill(); g.strokeStyle = '#7a1f16'; g.stroke();
+  g.fillStyle = '#f1e6d0'; g.beginPath(); g.arc(-13.5, 0, 4.4, 0, 7); g.fill(); g.fillStyle = '#1f4e79'; g.beginPath(); g.arc(-13.5, 0, 3, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(-14.5, -.8, 1, 0, 7); g.fill();
+  g.restore(); }
+app.draw = (g, W, H) => { const nar = W < 720, S = nar ? 6.5 : 9; g.fillStyle = '#eef6fc'; g.fillRect(0, 0, W, H); if (!L || phase === 'quiz' && li < 0) { bgOnly(g, W, H); hud(g, W, H, nar); return; }
+  const cx = W / 2 - sd.x * S - Math.cos(sd.h) * W * .12, cy = H * .55 - sd.y * S - Math.sin(sd.h) * H * .08, P = (x, y) => [cx + x * S, cy + y * S];
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6fbff'); bg.addColorStop(1, '#dcecf8'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(150,180,210,.35)'; g.lineWidth = 1.2; snowP.forEach(([x, y, k]) => { const [px, py] = P(x, y); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return; g.beginPath(); g.moveTo(px - 8 - k * 6, py); g.quadraticCurveTo(px, py - 2 - k * 2, px + 8 + k * 6, py + 1); g.stroke(); });
+  L.patches.forEach(p => { const [px, py] = P(p.x, p.y); g.save(); g.translate(px, py); if (p.s === 'ice') { const gr = g.createRadialGradient(-p.rx * S * .3, -p.ry * S * .3, 4, 0, 0, p.rx * S); gr.addColorStop(0, '#d9f4ff'); gr.addColorStop(1, '#8fcbe8'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, p.rx * S, p.ry * S, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = 'rgba(70,130,170,.45)'; g.lineWidth = 1; for (let k = 0; k < 9; k++) { const a = k * 2.4, r0 = p.rx * S * .1; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * p.ry / p.rx); g.lineTo(Math.cos(a + .3) * p.rx * S * .5, Math.sin(a + .3) * p.ry * S * .5); g.lineTo(Math.cos(a + .1) * p.rx * S * .8, Math.sin(a + .1) * p.ry * S * .8); g.stroke(); }
+      g.fillStyle = 'rgba(16,50,79,.55)'; g.font = `800 ${nar ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText('얼음 μ 0.03', 0, 4); }
+    else { g.fillStyle = '#b9ab98'; g.beginPath(); g.ellipse(0, 0, p.rx * S, p.ry * S, 0, 0, 7); g.fill(); const r = Draw.rng(p.x * 7 + 3); for (let k = 0; k < 120; k++) { const a = r() * 7, rr2 = Math.sqrt(r()); g.fillStyle = ['#8a7d6c', '#6f6355', '#d8cdbd'][k % 3]; g.beginPath(); g.ellipse(Math.cos(a) * rr2 * p.rx * S * .95, Math.sin(a) * rr2 * p.ry * S * .95, 1.6 + r() * 2.2, 1.2 + r() * 1.5, a, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(40,30,20,.75)'; g.font = `800 ${nar ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText('자갈 μ 0.25', 0, 4); } g.restore(); });
+  g.strokeStyle = 'rgba(120,150,180,.5)'; g.lineWidth = 1.4; [-5, 5].forEach(o => { g.beginPath(); trail.forEach(([x, y, h], i) => { const [px, py] = P(x - Math.sin(h) * o * .18, y + Math.cos(h) * o * .18); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); });
+  L.gates.forEach((gt, i) => { if (i < gi) return; const pv = i ? L.gates[i - 1] : [0, 0], a = Math.atan2(gt[1] - pv[1], gt[0] - pv[0]) + Math.PI / 2, [px, py] = P(gt[0], gt[1]), r = 8 * S, nx = i === gi, col = gt[2] ? '#ff8a1f' : i === L.gates.length - 1 ? '#2fd88a' : '#2e6fe0';
+    g.globalAlpha = nx ? 1 : .45; if (nx) { g.strokeStyle = col; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.arc(px, py, r, 0, 7); g.stroke(); g.setLineDash([]); }
+    [-1, 1].forEach(s2 => { const fx = px + Math.cos(a) * r * s2, fy = py + Math.sin(a) * r * s2; g.fillStyle = 'rgba(20,40,70,.2)'; g.beginPath(); g.ellipse(fx + 3, fy + 3, 4, 2, 0, 0, 7); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 16); g.stroke(); g.fillStyle = s2 < 0 ? '#e2543a' : col; g.beginPath(); g.moveTo(fx, fy - 16); g.lineTo(fx + 11, fy - 12); g.lineTo(fx, fy - 8); g.closePath(); g.fill(); });
+    if (gt[2]) { g.fillStyle = '#ff8a1f'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(`≤ ${gt[2]} m/s`, px, py - r - 10); } if (i === L.gates.length - 1) { g.fillStyle = '#167a4a'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('🏁 결승', px, py + r + 16); } g.globalAlpha = 1; });
+  const hl = last && last.hl, hr = last && last.hr, v = Math.hypot(sd.vx, sd.vy), ph = tt * (6 + v * 2.4); const [sx, sy] = P(sd.x, sd.y), fr = [sx + Math.cos(sd.h) * 15 * S * .23, sy + Math.sin(sd.h) * 15 * S * .23];
+  [[-1, hl, [['#4a4f57', '#9aa3ad'], ['#3a2a20', '#b07a4a']]], [1, hr, [['#2a2a2e', '#7c8088'], ['#5a4a3a', '#d8c8b0']]]].forEach(([s2, on, coats]) => { const a = sd.h + s2 * ANG, d1 = 9 * S, d2 = 15.5 * S, ex = fr[0] + Math.cos(a) * (d2 + 4 * S), ey = fr[1] + Math.sin(a) * (d2 + 4 * S);
+    g.strokeStyle = on ? '#10324f' : 'rgba(16,50,79,.5)'; g.lineWidth = on ? 2.2 : 1.4; g.setLineDash(on ? [] : [3, 3]); g.beginPath(); g.moveTo(fr[0], fr[1]); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
+    [d1, d2].forEach((dd, k) => dog(g, fr[0] + Math.cos(a) * dd, fr[1] + Math.sin(a) * dd, sd.h + s2 * ANG * .25, S * .22, ph + k * 1.7 + s2, coats[k])); });
+  sledDraw(g, sx, sy, sd.h, S * .23);
+  trees.forEach(([x, y, r]) => { const [px, py] = P(x, y), R = r * S; if (px < -R * 2 || px > W + R * 2 || py < -R * 2 || py > H + R * 2) return; g.fillStyle = 'rgba(30,60,90,.18)'; g.beginPath(); g.ellipse(px + R * .5, py + R * .45, R * 1.05, R * .7, .4, 0, 7); g.fill();
+    [[1, '#1e5a3a'], [.72, '#2c7a4c'], [.42, '#3d9460']].forEach(([k, c]) => { g.fillStyle = c; g.beginPath(); for (let j = 0; j < 16; j++) { const a = j / 16 * Math.PI * 2, rr2 = R * k * (j % 2 ? .62 : 1); g.lineTo(px + Math.cos(a) * rr2, py + Math.sin(a) * rr2); } g.closePath(); g.fill(); });
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2 - 2.2; g.beginPath(); g.arc(px + Math.cos(a) * R * .55 - R * .12, py + Math.sin(a) * R * .55 - R * .12, R * .12, 0, 7); g.fill(); } g.fillStyle = '#5a3418'; g.beginPath(); g.arc(px, py, R * .12, 0, 7); g.fill(); });
+  if (last && phase === 'run') fdiag(g, W, H, nar); hud(g, W, H, nar); };
+function bgOnly(g, W, H){ const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6fbff'); bg.addColorStop(1, '#cfe3f3'); g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+function fdiag(g, W, H, nar){ const bw = nar ? 150 : 210, bh = nar ? 140 : 190, bx = 8, by = H - bh - (nar ? 74 : 78), c = [bx + bw / 2, by + bh * .55], k = (nar ? 50 : 72) / 250, rot = -sd.h - Math.PI / 2, R = (vx, vy) => [c[0] + (vx * Math.cos(rot) - vy * Math.sin(rot)) * k, c[1] + (vx * Math.sin(rot) + vy * Math.cos(rot)) * k];
+  g.fillStyle = 'rgba(244,251,255,.94)'; Draw.rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#10324f'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#10324f'; g.font = `800 ${nar ? 10 : 11.5}px sans-serif`; g.textAlign = 'left'; g.fillText('힘 그림 (위가 진행 방향)', bx + 8, by + 15);
+  const l = R(...last.L1), r = R(...last.R1), t = R(...last.T), f = R(...last.f), F = R(...last.F); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(46,111,224,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(t[0], t[1]); g.lineTo(r[0], r[1]); g.stroke(); g.setLineDash([]);
+  const ar = (p, col, w) => { if (Math.hypot(p[0] - c[0], p[1] - c[1]) > 3) Draw.arrow(g, c[0], c[1], p[0], p[1], col, w); }; ar(l, '#2e6fe0', 2.5); ar(r, '#2e6fe0', 2.5); ar(f, '#e2543a', 2.5); ar(F, '#d9a400', 3.5);
+  g.fillStyle = '#10324f'; g.beginPath(); g.arc(c[0], c[1], 3.5, 0, 7); g.fill(); const Fm = Math.hypot(...last.F), fm = Math.hypot(...last.f);
+  g.font = `700 ${nar ? 9.5 : 11}px sans-serif`; g.fillStyle = '#2e6fe0'; g.fillText(`장력 ${last.tl.toFixed(0)} · ${last.tr.toFixed(0)} N`, bx + 8, by + bh - 30); g.fillStyle = '#e2543a'; g.fillText(`마찰 ${fm.toFixed(0)} N (${last.sn} μ ${last.mu})`, bx + 8, by + bh - 18); g.fillStyle = '#9a7400'; g.fillText(`알짜힘 ${Fm.toFixed(0)} N → a ${(Fm / M).toFixed(2)} m/s²`, bx + 8, by + bh - 6); }
+function hud(g, W, H, nar){ const v = sd ? Math.hypot(sd.vx, sd.vy) : 0, bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(244,251,255,.95)'; Draw.rr(g, 8, 8, bw, nar ? 46 : 52, 12); g.fill(); g.strokeStyle = '#10324f'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#10324f'; g.textAlign = 'left';
+  g.font = `900 ${nar ? 11.5 : 13}px sans-serif`; g.fillText(L && li >= 0 && phase !== 'quiz' ? `🛷 ${L.n}` : '❓ 확인 질문', 18, nar ? 25 : 28); g.font = `700 ${nar ? 10.5 : 12}px sans-serif`; if (L && sd) g.fillText(`관문 ${Math.min(gi, L.gates.length)}/${L.gates.length} · ${legT.toFixed(1)}초 · 초속 ${v.toFixed(1)} m (${(v * 3.6).toFixed(0)} km/h) · 점수 ${score}`, 18, nar ? 42 : 48);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 60 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(244,251,255,.97)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#10324f'; g.lineWidth = 2; g.stroke(); const fi = MU[face] || MU.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#10324f'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { bgOnly(g, W, H); const y = H * .62; for (let i = 0; i < 2; i++) dog(g, W * .5 + 70 + i * 46, y - 22, 0, 2, tm * 9 + i, [['#4a4f57', '#9aa3ad'], ['#3a2a20', '#b07a4a']][i]); for (let i = 0; i < 2; i++) dog(g, W * .5 + 70 + i * 46, y + 22, 0, 2, tm * 9 + i + 1, [['#2a2a2e', '#7c8088'], ['#5a4a3a', '#d8c8b0']][i]); sledDraw(g, W * .5, y, 0, 2.2); };
+app.demo = [
+  {say: '▲ 두 팀을 모두 당기면 두 장력의 합력이 <b>두 줄 가운데</b>로 — 썰매가 곧게 나가요.', do: () => { auto = false; keys.l = keys.r = 1; }, wait: 2600},
+  {say: '오른쪽 팀만 당기면 합력이 <b>오른쪽으로 기울어</b> 썰매가 돌아요. 왼쪽 아래 힘 그림을 보세요!', do: () => { keys.l = 0; }, wait: 2600},
+  {say: '▼ 브레이크는 마찰 계수를 키워 <b>마찰력 μN</b>을 크게 — 감속!', do: () => { keys.r = 0; keys.b = 1; }, wait: 2000},
+  {say: '이제 관문을 따라 직접 몰아 보세요!', do: () => { keys = {l: 0, r: 0, b: 0}; }, wait: 1500}];
+</script>
+</body>
+</html>

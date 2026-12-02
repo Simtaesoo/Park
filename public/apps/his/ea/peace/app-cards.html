@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 평화와 공존 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u4">← 동아시아 역사 기행 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>평화와 공존 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={
+ cold:{name:'냉전의 동아시아',q:'카드를 알맞은 상자로 보내자.',bins:[['전쟁',''],['조약 · 협정',''],['냉전 완화','']],cards:[
+  ['국공 내전',0],['6 · 25 전쟁',0],['베트남 전쟁',0],['통킹만 사건',0],
+  ['샌프란시스코 강화 조약',1],['미 · 일 안전 보장 조약',1],['제네바 협정',1],['정전 협정',1],
+  ['닉슨 독트린',2],['닉슨 방중',2],['중 · 일 공동 성명',2],['미 · 중 국교 수립',2]]},
+ econ:{name:'누구의 개혁',q:'카드를 알맞은 나라로 보내자.',bins:[['중국',''],['베트남',''],['일본',''],['한국','']],cards:[
+  ['개혁 · 개방',0],['경제 특구',0],['실사구시',0],
+  ['도이머이',1],['쇄신',1],
+  ['고도 성장',2],['신칸센',2],['도쿄 올림픽',2],
+  ['경제 개발 5개년 계획',3],['경부 고속 국도',3],['한 · 일 기본 조약',3]]},
+ now:{name:'오늘의 과제',q:'카드를 알맞은 상자로 보내자.',bins:[['역사 · 영토',''],['환경 · 안전',''],['사회','']],cards:[
+  ['야스쿠니 참배',0],['동북공정',0],['독도',0],['센카쿠',0],
+  ['황사 · 미세먼지',1],['미나마타병',1],['후쿠시마 원전 사고',1],['감염병',1],
+  ['저출산 · 고령화',2],['다문화 사회',2],['혐오 표현',2]]}
+};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

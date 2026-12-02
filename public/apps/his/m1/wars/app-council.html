@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 결의안을 통과시켜라</title>
+<meta name="description" content="국제 연합 회의장에서 결의안 문안을 골라 넣어 대표들의 표를 모은다. 1948 총회 세계 인권 선언(48:0:8), 1950 안보리 한국(소련 불참), 1956 수에즈(영 · 프 거부권 → 총회 → 첫 평화 유지군) — 거부권과 국제 연합의 힘과 한계를 겨루며 배우는 게임.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.un-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.un-ui > *{pointer-events:auto}
+.un-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none!important;max-width:60%}
+.un-hud span{background:rgba(14,36,54,.9);color:#f2f6f8;border:1.5px solid #5b92e5;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body)}
+.un-hud b{font:900 15px var(--f-display);color:#f2c86a}.un-hud .bad{border-color:#e0705a}.un-hud .bad b{color:#ff9a7a}
+.un-desk{position:absolute;left:8px;right:8px;bottom:8px;display:grid;grid-template-columns:1fr 300px;gap:10px;align-items:end}
+.un-tray{display:flex;flex-wrap:wrap;gap:6px}
+.un-tray button{max-width:260px;text-align:left;border:1.5px solid #0e2436;border-radius:4px;background:#f2f6f8;color:#0e2436;font:600 13px/1.4 var(--f-body);padding:6px 10px;min-height:44px;box-shadow:0 3px 0 #0a1a28}
+.un-tray button[aria-pressed="true"]{background:#5b92e5;color:#fff;box-shadow:0 1px 0 #0a1a28;transform:translateY(2px)}
+.un-draft{background:#fbfaf4;color:#0e2436;border:1px solid #8a9aa8;padding:8px 10px;box-shadow:0 6px 14px rgba(0,0,0,.45);font:500 12.5px/1.5 var(--f-body)}
+.un-draft h4{margin:0 0 4px;font:900 15px var(--f-display);color:#2a5a9a}
+.un-draft ol{margin:0 0 6px;padding-left:18px;min-height:20px}.un-draft li{margin:2px 0}
+.un-draft .btns{display:flex;gap:6px;flex-wrap:wrap}
+.un-draft button{flex:1;border:2px solid #0e2436;border-radius:4px;background:#5b92e5;color:#fff;font:800 14px var(--f-body);padding:7px 8px;min-height:44px}
+.un-draft button.ga{background:#f2c86a;color:#0e2436}.un-draft button[hidden]{display:none}
+.un-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,20,32,.7);z-index:6;padding:12px}
+.un-ev[hidden]{display:none}
+.un-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:112px 1fr;gap:12px;color:#0e2436;border:2px solid #0e2436;border-radius:6px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fbfaf4;box-shadow:0 0 0 4px #5b92e5,0 14px 30px rgba(0,0,0,.6)}
+.un-ev .art svg{width:112px;height:auto}
+.un-ev h3{margin:0 0 4px;font:900 21px var(--f-display);color:#2a5a9a}
+.un-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}.un-ev small{color:#4a5a68}
+.un-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.un-ev button{border:2px solid #0e2436;border-radius:4px;background:linear-gradient(#fff,#dce6f0);color:#0e2436;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #0e2436;text-align:left}
+.un-ev button small{display:block;font-weight:500;font-size:12px}.un-ev button.go2{background:linear-gradient(#5b92e5,#2a5a9a);color:#fff}
+.un-ev table{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 8px}.un-ev td,.un-ev th{border:1px solid #a8b8c8;padding:3px 6px;text-align:left}.un-ev th{background:#dce6f0}
+#stage .toast{top:auto;bottom:52%;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+.un-ui.por .un-desk{grid-template-columns:1fr}.un-ui.por .un-tray button{max-width:none;flex:1 1 45%;font-size:12px;padding:4px 8px}.un-ui.por .un-hud{max-width:none;right:8px}
+@media (max-width:640px){.un-hud span{font-size:11.5px;padding:1px 6px}.un-ev .c{grid-template-columns:1fr}.un-ev .art{display:none}.un-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 결의안을 통과시켜라 (역사① 6단원 4차시 · 9역06-02 인권 회복과 평화를 위한 노력) — 국제 연합 회의장 협상 =====================
+   착안(원리만): 여러 사람의 바람을 한 문서에 담는 협상 퍼즐(조건 맞추기) + 시간 압박 + 표결 순간의 긴장(표지판이 하나씩 올라간다).
+   역사 지식이 곧 규칙:
+   · 대표마다 바라는 문안(칩)이 있고, 싫어하는 문안이 들어가면 반대(상임 이사국이면 거부권). 바라는 문안이 하나라도 있으면 찬성, 없으면 기권.
+   · 1막 1948.12 총회 — 세계 인권 선언: 모든 인간 · 차별 금지 · 자유권 · 사회권. ‘모든 남자는 형제’(한사 메타가 ‘모든 인간’으로 바꿈) · ‘식민지는 예외’ · ‘국가가 허락하는 만큼만’은 반대를 부른다. 소련 블록 · 남아프리카 · 사우디아라비아는 기권(48:0:8).
+   · 2막 1950.6.25 안보리 — 북한의 남침: 소련 대표는 중국 대표권 문제로 회의에 나오지 않았다(빈자리 = 거부권 없음). 7표 이상 · 거부권 없음이면 통과(결의 82: 9:0:1, 유고 기권).
+   · 3막 1956.10 수에즈 — 영국 · 프랑스가 거부권. 그러면 ‘평화를 위한 단결 결의’(1950)로 총회로 넘겨 3분의 2 찬성 → 국제 연합 긴급군(첫 평화 유지군, 캐나다 피어슨 제안).
+   모형의 한계: 표는 문안 하나로 정해지지 않는다(외교 · 동맹 · 국내 정치). 대표단은 지역으로 묶었다. 1948년 총회 회원국 58(2개국 불참). */
+const D = Draw, TAU = Math.PI * 2;
+const P = {
+  eleanor: {hat: 'none', hair: '#b8b0a8', hairStyle: 'bun', coat: 'tunic', robe: '#2a3a5a', trim: '#f4f0e8', sash: '#2a3a5a', pants: '#2a3a5a', skin: '#f2d0b0', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  mehta: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'caftan', robe: '#e8d8b0', trim: '#c84a2a', sash: '#c84a2a', skin: '#b88050', boots: '#3a2416', face: 'focus'},
+  delegate: {hat: 'none', hair: '#3a2a1a', hairStyle: 'short', coat: 'tunic', robe: '#2a2c34', trim: '#f4f0e8', sash: '#5b92e5', pants: '#2a2c34', skin: '#f0c8a8', boots: '#1a1410', face: 'smile'},
+  delegateB: {hat: 'none', hair: '#1a1210', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#3a3430', trim: '#f4f0e8', sash: '#8a3a2a', pants: '#3a3430', skin: '#c89a70', boots: '#1a1410', face: 'smile'},
+  delegateC: {hat: 'none', hair: '#2a2420', hairStyle: 'short', coat: 'tunic', robe: '#30383a', trim: '#f4f0e8', sash: '#2a6a4a', pants: '#30383a', skin: '#e0b890', boots: '#1a1410', face: 'smile'},
+  delegateW: {hat: 'none', hair: '#4a3020', hairStyle: 'bun', coat: 'tunic', robe: '#5a3a4a', trim: '#f4f0e8', sash: '#5a3a4a', pants: '#3a2a30', skin: '#e8c098', boots: '#1a1410', face: 'smile'},
+  korean: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'po', robe: '#f4f0e4', trim: '#f4f0e4', sash: '#3a5a8a', skin: '#f0c8a0', boots: '#2a2a2a', face: 'worry'},
+  pearson: {hat: 'none', hair: '#6a5a4a', hairStyle: 'short', coat: 'tunic', robe: '#2a2a34', trim: '#f4f0e8', sash: '#c8302a', pants: '#2a2a34', skin: '#f2d0b0', boots: '#1a1410', face: 'happy', prop: 'scroll'},
+  hammar: {hat: 'none', hair: '#8a7a68', hairStyle: 'short', coat: 'tunic', robe: '#22262e', trim: '#f4f0e8', sash: '#5b92e5', pants: '#22262e', skin: '#f2d0b0', boots: '#1a1410', face: 'focus'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'point'}, P[k], o || {})));
+const imgC = {}; const pimg = (k, face) => imgC[k + face] || (imgC[k + face] = Figure.img(Figure.person(Object.assign({size: 150}, P[k], {pose: 'stand', face}))));
+
+/* 문안 조각: [id, 글, 짧은 이름] — trap 은 반대를 부르는 문안 */
+const PC = {
+  p1: ['모든 인간은 태어날 때부터 자유롭고, 존엄과 권리에서 평등하다', '모든 인간 · 평등'], p2: ['인종 · 피부색 · 성별 · 종교 · 출신으로 차별받지 않는다', '차별 금지'], p3: ['생명 · 자유 · 신체의 안전 — 고문과 노예 금지', '생명 · 안전'],
+  p4: ['사상 · 양심 · 종교의 자유, 의견과 표현의 자유', '사상 · 표현의 자유'], p5: ['노동 · 교육 · 사회 보장을 누릴 권리', '노동 · 교육 · 사회 보장'],
+  t1: ['모든 남자는 형제처럼 행동해야 한다', '모든 남자는…', 1], t2: ['식민지 사람에게는 이 권리를 미룬다', '식민지는 예외', 1], t3: ['나라가 허락하는 범위 안에서만 누린다', '나라가 허락하는 만큼', 1],
+  k1: ['북한군의 무력 공격은 평화의 파괴다', '평화의 파괴 규정'], k2: ['적대 행위를 멈추고 38도선 이북으로 물러나라', '즉시 멈추고 철수'], k3: ['모든 회원국은 이 결의를 실행하도록 국제 연합을 돕는다', '회원국의 도움'],
+  kt1: ['남과 북 모두 같은 책임이 있다', '양쪽 같은 책임', 1], kt2: ['중국 대표 자리를 베이징 정부로 바꾼다', '중국 대표 교체', 1],
+  s1: ['이스라엘군은 휴전선 뒤로 물러나라', '이스라엘군 철수'], s2: ['모든 나라는 이 지역에서 무력을 쓰지 말라', '무력 사용 금지'], s3: ['다른 나라는 이스라엘을 돕지 말라', '돕지 말라'],
+  g1: ['즉시 휴전한다', '즉시 휴전'], g2: ['외국 군대는 이집트에서 물러난다', '외국군 철수'], g3: ['국제 연합 긴급군(평화 유지군)을 보내 휴전을 지킨다', '평화 유지군']};
+/* 대표: n · fl(국기 색) · w(표 수) · p5(상임 이사국) · like · hate · fix('abs' 늘 기권, 'out' 불참) · who · why(반대 · 거부 까닭) · tag(바라는 것) */
+const ACTS = [
+  {key: 'udhr', name: '1948.12 파리 총회', title: '세계 인권 선언', time: 85,
+    pre: ['eleanor', '모든 사람을 위한 약속', '두 번의 세계 대전 뒤, 국제 연합은 모든 사람이 누려야 할 권리를 하나의 선언에 담기로 했다. 위원장은 엘리너 루스벨트, 여러 대륙의 대표가 문장을 다듬었다.<br>아래 <b>문안 조각</b>을 눌러 초안에 넣어요(진짜 조항 4개 이상). 대표마다 바라는 것이 있어요 — 바라는 문안이 들어가면 <b>찬성</b>, 싫어하는 문안이 들어가면 <b>반대</b>. <b>반대 0표</b>로 통과시켜요!'],
+    phases: [{ch: 'ga', pieces: ['p1', 'p2', 't1', 'p3', 'p4', 't2', 'p5', 't3'], minReal: 4, win: r => r.no === 0 && r.yes > (r.yes + r.no) / 2,
+      seats: [
+        {n: '라틴아메리카', fl: ['#2a7a3a', '#f2c830'], w: 19, like: ['p5', 'p2'], hate: ['t1', 't2'], who: 'delegateW', why: {t1: '도미니카 공화국의 베르나르디노 등 여성 대표들: 여성도 함께 써야 한다', t2: '식민지 사람도 사람이다'}, tag: '사회권 · 평등'},
+        {n: '서유럽', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 9, like: ['p4', 'p3'], hate: ['t3'], who: 'delegate', why: {t3: '르네 카생(프랑스): 권리는 나라가 주는 것이 아니다'}, tag: '자유권'},
+        {n: '미국', fl: ['#c8202a', '#fff', '#1e3a8a'], w: 1, like: ['p4', 'p1'], hate: ['t3'], who: 'eleanor', why: {t3: '나라가 빼앗을 수 있다면 권리가 아니다'}, tag: '표현의 자유'},
+        {n: '영연방', fl: ['#1e3a8a', '#c8202a'], w: 4, like: ['p3', 'p4'], hate: ['t3'], who: 'delegateC', why: {t3: '법 앞의 권리를 나라가 줄일 수 없다'}, tag: '생명 · 안전'},
+        {n: '아시아', fl: ['#e08a2a', '#fff', '#2a8a3a'], w: 7, like: ['p1', 'p2'], hate: ['t1', 't2'], who: 'mehta', why: {t1: '한사 메타(인도): ‘모든 남자’가 아니라 ‘모든 인간’이어야 한다', t2: '식민지에서 막 독립한 나라들이 반대'}, tag: '모든 인간'},
+        {n: '중동 · 아프리카', fl: ['#c8202a', '#fff', '#111'], w: 8, like: ['p4', 'p2'], hate: ['t2'], who: 'delegateB', why: {t2: '아직 식민지인 이웃을 두고 미룰 수 없다'}, tag: '양심의 자유'},
+        {n: '소련 블록', fl: ['#c8202a', '#f2c830'], w: 6, fix: 'abs', who: 'delegateC', tag: '— 기권 —', abs: '국가 주권과 사회권을 더 강하게 넣자며 기권'},
+        {n: '남아프리카', fl: ['#e08a2a', '#fff', '#1e3a8a'], w: 1, fix: 'abs', who: 'delegate', tag: '— 기권 —', abs: '인종 차별(아파르트헤이트)을 하던 정부 — 기권'},
+        {n: '사우디아라비아', fl: ['#2a7a3a', '#fff'], w: 1, fix: 'abs', who: 'delegateB', tag: '— 기권 —', abs: '종교를 바꿀 자유 · 혼인 조항에 반대해 기권'}]}],
+    post: ['eleanor', '1948.12.10 — 찬성 48, 반대 0, 기권 8', '<b>세계 인권 선언</b>: “모든 인간은 태어날 때부터 자유롭고, 존엄과 권리에서 평등하다.” 같은 해 <b>제노사이드 협약</b>(집단 학살 금지), 이듬해 <b>제네바 협약</b>(포로 · 민간인 보호)이 나왔다.<br><small>선언 자체에는 처벌 규정이 없다 — 뒤에 국제 인권 규약(1966)과 국제 형사 재판소(2002)가 생겼다. 그래도 선언은 세계 곳곳의 헌법과 인권 운동의 기준이 되었다. 12월 10일은 세계 인권의 날.</small>']},
+  {key: 'korea', name: '1950.6.25 안전 보장 이사회', title: '북한의 남침', time: 70,
+    pre: ['korean', '빈 의자 하나', '1950년 6월 25일 새벽, 북한군이 38도선을 넘어 남쪽을 공격했다. 뉴욕의 <b>안전 보장 이사회</b>가 급히 모였다 — 11개 나라, 그 가운데 <b>상임 이사국 5개국</b>(미국 · 영국 · 프랑스 · 중화민국 · 소련)은 <b>거부권</b>을 가졌다.<br>그런데 <b>소련 대표의 자리가 비어 있다</b> — 1월부터 ‘중국 대표 자리는 베이징 정부의 것’이라며 회의를 거부하고 있었다. <b>7표 이상, 거부권 없음</b>이면 통과!'],
+    phases: [{ch: 'sc', pieces: ['k1', 'kt1', 'k2', 'kt2', 'k3'], minReal: 2, win: r => r.yes >= 7 && !r.veto,
+      seats: [
+        {n: '미국', fl: ['#c8202a', '#fff', '#1e3a8a'], w: 1, p5: 1, like: ['k1', 'k2', 'k3'], hate: ['kt1', 'kt2'], who: 'delegate', why: {kt1: '먼저 공격한 쪽이 분명하다', kt2: '대표권 다툼을 끼워 넣지 말라'}, tag: '평화의 파괴'},
+        {n: '영국', fl: ['#1e3a8a', '#c8202a'], w: 1, p5: 1, like: ['k1', 'k2'], hate: ['kt1'], who: 'delegateC', why: {kt1: '침략을 침략이라 불러야 한다'}, tag: '즉시 멈춤'},
+        {n: '프랑스', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, p5: 1, like: ['k1', 'k2'], hate: ['kt1'], who: 'delegate', why: {kt1: '공격받은 쪽에 책임을 지울 수 없다'}, tag: '평화의 파괴'},
+        {n: '중화민국', fl: ['#1e3a8a', '#c8202a'], w: 1, p5: 1, like: ['k1'], hate: ['kt2'], who: 'delegateB', why: {kt2: '내 자리를 빼앗는 문안 — 거부권!'}, tag: '평화의 파괴'},
+        {n: '소련', fl: ['#c8202a', '#f2c830'], w: 1, p5: 1, fix: 'out', who: 'delegateC', tag: '— 불참 —'},
+        {n: '쿠바', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, like: ['k1', 'k3'], hate: ['kt1'], who: 'delegateB', why: {kt1: '침략을 감싸는 말'}, tag: '회원국의 도움'},
+        {n: '에콰도르', fl: ['#f2c830', '#1e3a8a', '#c8202a'], w: 1, like: ['k2'], hate: ['kt1'], who: 'delegateW', why: {kt1: '공격이 먼저였다'}, tag: '즉시 멈춤'},
+        {n: '이집트', fl: ['#c8202a', '#fff', '#111'], w: 1, like: ['k2'], hate: ['kt2'], who: 'delegateB', why: {kt2: '대표권은 따로 다룰 일'}, tag: '즉시 멈춤'},
+        {n: '인도', fl: ['#e08a2a', '#fff', '#2a8a3a'], w: 1, like: ['k2'], hate: ['kt1'], who: 'mehta', why: {kt1: '먼저 멈추게 해야 한다'}, tag: '즉시 멈춤'},
+        {n: '노르웨이', fl: ['#c8202a', '#fff', '#1e3a8a'], w: 1, like: ['k1', 'k2'], hate: ['kt1'], who: 'delegate', why: {kt1: '책임을 흐리면 평화가 흔들린다'}, tag: '평화의 파괴'},
+        {n: '유고슬라비아', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, fix: 'abs', who: 'delegateC', tag: '— 기권 —', abs: '북한의 말도 들어 보자며 기권'}]}],
+    post: ['korean', '결의 82 — 찬성 9, 반대 0, 기권 1', '안보리는 북한의 공격을 <b>평화의 파괴</b>로 보고 철수를 요구했다. 이틀 뒤 결의 83, 7월 결의 84로 회원국이 한국을 돕고 <b>국제 연합군</b>이 만들어졌다(16개국 전투 부대). 소련은 8월에 회의로 돌아왔다 — 그 뒤로는 거부권으로 막았다.<br><small>국제 연맹과 달리 국제 연합에는 미국 · 소련이 처음부터 들어왔고, 안보리가 군사적 제재까지 정할 수 있다. 그러나 거부권 하나로 멈출 수도 있다 — 다음 막에서.</small>']},
+  {key: 'suez', name: '1956.10 수에즈 위기', title: '거부권을 넘어', time: 95,
+    pre: ['hammar', '운하를 둘러싼 전쟁', '1956년 이집트가 수에즈 운하를 국유화하자, 이스라엘이 이집트를 공격했고 <b>영국 · 프랑스</b>가 운하 지대에 군대를 보냈다. 미국이 안보리에 결의안을 냈다.<br>그런데 영국 · 프랑스는 상임 이사국 — <b>거부권</b>이 있다. 거부권에 막히면 <b>‘총회로’</b> 단추가 나타나요(1950 ‘평화를 위한 단결’ 결의: 안보리가 막히면 총회가 3분의 2로 권고할 수 있다).'],
+    phases: [{ch: 'sc', pieces: ['s1', 's2', 's3'], minReal: 1, win: r => r.yes >= 7 && !r.veto,
+      seats: [
+        {n: '미국', fl: ['#c8202a', '#fff', '#1e3a8a'], w: 1, p5: 1, like: ['s1', 's2', 's3'], who: 'delegate', tag: '휴전 · 철수'},
+        {n: '영국', fl: ['#1e3a8a', '#c8202a'], w: 1, p5: 1, like: [], hate: ['s1', 's2', 's3'], who: 'delegateC', why: {s1: '운하 지대에 군대를 보낸 당사자 — 거부권!', s2: '우리 작전을 막는 문안 — 거부권!', s3: '거부권!'}, tag: '?'},
+        {n: '프랑스', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, p5: 1, like: [], hate: ['s1', 's2', 's3'], who: 'delegate', why: {s1: '영국과 함께 군대를 보냈다 — 거부권!', s2: '거부권!', s3: '거부권!'}, tag: '?'},
+        {n: '중화민국', fl: ['#1e3a8a', '#c8202a'], w: 1, p5: 1, like: ['s2'], who: 'delegateB', tag: '무력 금지'},
+        {n: '소련', fl: ['#c8202a', '#f2c830'], w: 1, p5: 1, like: ['s1', 's2'], who: 'delegateC', tag: '철수'},
+        {n: '오스트레일리아', fl: ['#1e3a8a', '#c8202a'], w: 1, like: [], hate: ['s1', 's3'], who: 'delegate', why: {s1: '영국 편', s3: '영국 편'}, tag: '?'},
+        {n: '벨기에', fl: ['#111', '#f2c830', '#c8202a'], w: 1, like: [], hate: ['s1'], who: 'delegateW', why: {s1: '영 · 프와 가까운 편'}, tag: '?'},
+        {n: '쿠바', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, like: ['s2'], who: 'delegateB', tag: '무력 금지'},
+        {n: '이란', fl: ['#2a8a3a', '#fff', '#c8202a'], w: 1, like: ['s1', 's2'], who: 'delegateB', tag: '철수'},
+        {n: '페루', fl: ['#c8202a', '#fff', '#c8202a'], w: 1, like: ['s2'], who: 'delegateW', tag: '무력 금지'},
+        {n: '유고슬라비아', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 1, like: ['s1', 's2'], who: 'delegateC', tag: '철수'}]},
+      {ch: 'ga', pieces: ['g1', 'g2', 'g3'], minReal: 3, need: 'g3', win: r => r.yes >= 2 * (r.yes + r.no) / 3,
+      seats: [
+        {n: '미국 · 라틴아메리카', fl: ['#c8202a', '#fff', '#1e3a8a'], w: 21, like: ['g1', 'g3'], who: 'delegate', tag: '휴전 · 유지군'},
+        {n: '아시아 · 아프리카', fl: ['#e08a2a', '#fff', '#2a8a3a'], w: 23, like: ['g2', 'g1'], who: 'mehta', tag: '외국군 철수'},
+        {n: '캐나다 · 북유럽', fl: ['#c8202a', '#fff'], w: 8, like: ['g3'], who: 'pearson', tag: '평화 유지군'},
+        {n: '서유럽 일부', fl: ['#1e3a8a', '#fff', '#c8202a'], w: 5, like: ['g1'], who: 'delegateW', tag: '휴전'},
+        {n: '소련 블록', fl: ['#c8202a', '#f2c830'], w: 9, like: ['g2'], hate: ['g3'], soft: 1, who: 'delegateC', why: {g3: '총회가 군대를 보내는 것은 헌장 위반 — 기권'}, tag: '외국군 철수'},
+        {n: '영국 · 프랑스 · 이스라엘 · 이집트 등', fl: ['#1e3a8a', '#c8202a'], w: 10, fix: 'abs', who: 'delegateC', tag: '— 기권 —', abs: '당사자들은 기권'}]}],
+    post: ['pearson', '첫 평화 유지군', '총회는 찬성 57, 반대 0, 기권 19로 <b>국제 연합 긴급군(UNEF)</b>을 보냈다 — 캐나다 외무 장관 피어슨이 제안했고(1957 노벨 평화상), 사무총장 함마르셸드가 꾸렸다. 영국 · 프랑스 · 이스라엘군은 물러났다. 파란 헬멧의 <b>평화 유지군</b>이 시작되었다.<br>그러나 같은 때 소련이 헝가리의 민주화 운동을 탱크로 누르자, 소련의 거부권으로 안보리는 멈췄고 총회 결의는 무시되었다 — <b>국제 연합의 한계</b>.<br><small>평화를 위한 다른 노력: 1955 러셀 · 아인슈타인 선언(핵무기 경고), 1968 핵 확산 금지 조약, 2002 국제 형사 재판소, 시민들의 연대(수요 시위 · 국제 사회의 결의).</small>']}];
+const UPG = [{k: 'aide', n: '보좌관', d: '대표의 표정이 더 또렷해져요(찬성 · 기권 · 반대 색 테두리)'}, {k: 'clock', n: '긴 회의', d: '회의 시간 +20초'}, {k: 'whip', n: '표 세기', d: '표결 실패 때 시간이 덜 깎여요'}];
+
+const app = AppKit({
+  id: 'm1-council', theme: 'unblue', immersive: true, dark: true, back: '../index.html#u6', players: false,
+  title: '결의안을 통과시켜라', unit: '역사① 6단원 4차시 · 인권 회복과 평화를 위한 노력',
+  lead: '국제 연합 회의장. <b>문안 조각</b>을 골라 결의안에 넣어 대표들의 <b>표</b>를 모아요. 대표마다 바라는 것과 싫어하는 것이 있고, 안보리의 상임 이사국에게는 <b>거부권</b>이 있어요. 1948 세계 인권 선언 · 1950 한국 · 1956 수에즈.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.eleanor, {face: 'happy'})),
+    say: ['두 번의 세계 대전 뒤,\n세계는 무엇을 약속했을까?', '한 문장에\n여러 나라의 바람을 담아요.', '그런데 거부권이라는\n벽이 있어요!'],
+    symbols: ['UN', '1945', '1948', '인권', '거부권', '안보리', '총회', '평화']},
+  howto: ['아래 <b>문안 조각</b>을 누르면 결의안에 들어가고, 다시 누르면 빠져요(최대 5개).', '대표 자리 아래 칩은 그 대표가 <b>바라는 것</b>. 바라는 문안이 있으면 찬성, 싫어하는 문안이 있으면 반대(상임 이사국은 <b>거부권</b>).', '<b>표결</b> 단추로 표를 모아요. 실패하면 시간이 깎여요 — 결과의 까닭을 보고 문안을 고쳐요.', '시간 안에 통과시키면 성공. 거부권에 막히면 다른 길(총회)도 있어요.'],
+  recap: '<b>국제 연합</b>(1945): 국제 연맹의 실패를 반성 — 미국 · 소련이 처음부터, <b>안전 보장 이사회</b>(상임 5개국 거부권)가 군사 제재까지 정할 수 있다. 하지만 거부권으로 멈추기도 한다.<br><b>세계 인권 선언</b>(1948.12.10, 찬성 48 · 반대 0 · 기권 8): 모든 인간의 존엄과 평등 · 차별 금지 · 자유권 · 사회권. 처벌 규정은 없음 → 1966 인권 규약 · 2002 국제 형사 재판소.<br><b>전쟁에도 규칙</b>: 1948 제노사이드 협약, 1949 제네바 협약.<br><b>1950 한국</b>: 소련 불참 중 안보리 결의 → 국제 연합군. <b>1956 수에즈</b>: 영 · 프 거부권 → 총회 → 첫 <b>평화 유지군</b>. 1956 헝가리: 소련 거부권 — 한계.<br><b>핵무기</b>: 1955 러셀 · 아인슈타인 선언, 1968 핵 확산 금지 조약. <b>시민</b>의 연대.',
+  startLabel: '회의 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'un-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="un-hud"></div><div class="un-desk"><div class="un-tray" role="group" aria-label="문안 조각"></div><div class="un-draft"><h4>결의안 초안</h4><ol></ol><div class="btns"><button type="button" class="vote">표결</button><button type="button" class="ga" hidden>총회로 →</button></div></div></div><div class="un-ev" hidden></div>';
+const hudEl = ui.querySelector('.un-hud'), trayEl = ui.querySelector('.un-tray'), draftEl = ui.querySelector('.un-draft ol'), voteBtn = ui.querySelector('.vote'), gaBtn = ui.querySelector('.ga'), evEl = ui.querySelector('.un-ev'), deskEl = ui.querySelector('.un-desk');
+
+/* ---------- 상태 ---------- */
+function newAct(A, up){ G = {A, up, ph: 0, time: A.time + (up.clock ? 20 : 0), draft: [], votes: null, vT: 0, tries: 0, vetoed: false, over: false, pause: false, t: 0}; buildPhase(); }
+const PH = () => G.A.phases[G.ph];
+function buildPhase(){ const ph = PH(); G.draft = []; G.votes = null; trayEl.innerHTML = ph.pieces.map(id => `<button type="button" data-id="${id}" aria-pressed="false">${PC[id][0]}</button>`).join('');
+  trayEl.querySelectorAll('button').forEach(b => b.onclick = () => toggle(b.dataset.id)); gaBtn.hidden = true; renderDraft(); }
+function toggle(id){ if (!G || G.pause || G.over || G.votes) return; const i = G.draft.indexOf(id); if (i >= 0) G.draft.splice(i, 1); else { if (G.draft.length >= 5) { app.toast('결의안에는 문안을 5개까지 넣어요', 'info'); return; } G.draft.push(id); } app.sfx.click(); renderDraft(); }
+function renderDraft(){ trayEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(G.draft.includes(b.dataset.id)))); draftEl.innerHTML = G.draft.length ? G.draft.map(id => `<li>${PC[id][0]}</li>`).join('') : '<li style="list-style:none;margin-left:-18px;color:#8a9aa8">문안 조각을 눌러 넣어요</li>'; }
+/* 한 대표의 표: 'yes' · 'abs' · 'no' · 'veto' · 'out' */
+function voteOf(s, draft){ if (s.fix === 'out') return 'out'; const h = (s.hate || []).find(id => draft.includes(id)); if (h) return s.soft ? 'abs' : s.p5 && PH().ch === 'sc' ? 'veto' : 'no'; if (s.fix === 'abs') return 'abs'; return (s.like || []).some(id => draft.includes(id)) ? 'yes' : 'abs'; }
+function tally(draft){ const r = {yes: 0, no: 0, abs: 0, veto: 0, out: 0, list: []}; PH().seats.forEach(s => { const v = voteOf(s, draft); r.list.push(v); if (v === 'veto') { r.veto++; r.no += s.w; } else r[v] += s.w; }); return r; }
+function doVote(){ if (!G || G.pause || G.over || G.votes) return; const ph = PH(), real = G.draft.filter(id => !PC[id][2]).length;
+  if (real < ph.minReal) { app.toast(`결의안이 너무 비었어요 — 바른 문안을 ${ph.minReal}개 이상 넣어요`, 'info'); return; }
+  if (ph.need && !G.draft.includes(ph.need)) { app.toast(`이번 결의안의 핵심 — ‘${PC[ph.need][1]}’이(가) 빠졌어요`, 'info'); return; }
+  G.tries++; const r = tally(G.draft); G.votes = {r, t: 0}; app.sfx.tick(); }
+function voteDone(){ const ph = PH(), r = G.votes.r, ok = ph.win(r);
+  const reasons = []; ph.seats.forEach((s, i) => { const v = r.list[i]; if (v === 'no' || v === 'veto' || (v === 'abs' && s.soft)) { const h = (s.hate || []).find(id => G.draft.includes(id)); if (h && s.why && s.why[h]) reasons.push(`${s.n}: ${s.why[h]}`); } });
+  if (ok) { app.sfx.win(); app.toast(`통과! 찬성 ${r.yes} · 반대 ${r.no} · 기권 ${r.abs}`, 'good'); G.votes = null; if (G.ph + 1 < G.A.phases.length) { G.ph++; buildPhase(); return; } return actEnd(true, r); }
+  app.sfx.bad(); G.time -= G.up.whip ? 4 : 8; if (r.veto) { G.vetoed = true; if (G.A.phases[G.ph + 1]) gaBtn.hidden = false; }
+  app.toast(`부결 — ${r.veto ? '거부권! ' : ''}찬성 ${r.yes} · 반대 ${r.no} · 기권 ${r.abs}${reasons.length ? ' · ' + reasons.slice(0, 2).join(' / ') : ''}`, 'bad'); G.votes = null; }
+gaBtn.onclick = () => { if (!G || G.pause || G.votes) return; app.sfx.whoosh(); G.ph++; buildPhase(); app.toast('평화를 위한 단결 결의 — 총회가 3분의 2 찬성으로 권고할 수 있다', 'info'); };
+voteBtn.onclick = () => doVote();
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; if (!G.votes) { G.time -= dt; if (G.time <= 0) return actEnd(false); }
+  else { G.votes.t += dt; if (G.votes.t > 2.6) voteDone(); } renderHud(); };
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const ph = PH(), r = tally(G.draft);
+  hudEl.innerHTML = `<span><b>${G.A.name}</b> · ${G.A.title}</span><span>${ph.ch === 'sc' ? '안전 보장 이사회 — 7표 · 거부권 없음' : '총회 — ' + (G.A.key === 'udhr' ? '반대 0' : '3분의 2')}</span><span class="${G.time < 15 ? 'bad' : ''}">⏱ <b>${Math.max(0, Math.ceil(G.time))}</b></span><span>표결 <b>${G.tries}</b>번</span>`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok, r){ if (G.over) return; G.over = true; const A = G.A, rec = {name: A.name, key: A.key, ok, tries: G.tries, stars: 0};
+  if (ok) { const hist = A.key === 'udhr' ? r.yes === 48 && r.no === 0 && r.abs === 8 : A.key === 'korea' ? r.yes === 9 && r.abs === 1 : r.yes === 57 && r.no === 0 && r.abs === 19; rec.stars = 1 + (G.tries <= 2 ? 1 : 0) + (hist ? 1 : 0); rec.hist = hist; rec.r = r; RES.push(rec); app.addScore(Math.round(G.time) + 30 - G.tries * 5); app.confetti(70);
+    setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><small>내 결의안: 찬성 ${r.yes} · 반대 ${r.no} · 기권 ${r.abs} · 표결 ${G.tries}번${hist ? ' — 실제 표결과 같아요!' : ''}</small></p>`, [['계속', () => nextAct()]]), 700); return; }
+  rec.why = '시간이 끝났다'; RES.push(rec); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('hammar', '회의가 끝났다', '<p>표결 결과의 <b>까닭</b>을 읽어 봐요 — 누가 어떤 문안 때문에 반대했나요? 대표 자리 아래 칩은 그 대표가 바라는 것이에요.' + (G.A.key === 'suez' ? ' 거부권에 막히면 <b>총회로</b>!' : '') + '</p>', [['다시', () => startAct(CAMP.i)]]); }, 700); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); CAMP.fails = 0; const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>하나를 고르세요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p>`, [['회의 시작', () => {}]]); }
+function finishAll(){ const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '세 결의안이 통과되었다' : '회의가 끝났다…', best: score, bestValue: score,
+    summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `통과(찬성 ${r.r.yes} · 반대 ${r.r.no} · 기권 ${r.r.abs}, 표결 ${r.tries}번)${r.hist ? ' — 실제와 같음' : ''}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>국제 연합은 국제 연맹보다 강해졌지만, 거부권과 강대국의 이해 앞에서 멈추기도 했다. 약속을 지키게 하는 힘은 결국 사람들의 연대.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>안전 보장 이사회</b>: 11개국(1965년부터 15). 7표 이상 + 상임 이사국 5개국(미 · 영 · 프 · 중 · 소) 가운데 반대가 없어야 통과 — <b>거부권</b>.</li><li><b>총회</b>: 모든 회원국이 한 표씩. 중요한 문제는 3분의 2.</li><li><b>평화를 위한 단결</b>(1950): 거부권으로 안보리가 막히면 총회가 권고할 수 있다.</li><li><b>국제 연맹과 다른 점</b>: 미국 · 소련이 처음부터, 군사 제재 가능, 거부권.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 표는 문안 하나로 정해지지 않았어요(외교 · 동맹 · 국내 정치). 총회 대표단은 지역으로 묶어 표 수를 합쳤어요. 문안은 실제 결의문 · 선언문을 간추려 우리말로 옮긴 것이에요. 1950년 결의 82와 83은 하나로 묶었어요.</p>'); }
+
+/* ---------- 그리기: 말굽 탁자 · 벽화 · 대표 자리 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; ui.classList.toggle('por', por); const deskH = deskEl.offsetHeight || 150; L = {w, h, por, top: por ? 96 : 48, bot: h - deskH - 16}; L.cx = w / 2; const H2 = L.bot - L.top; L.ay = L.bot - 34; L.ra = Math.min(w * .45, H2 * (por ? 1 : 1.35)); L.rb = H2 * (por ? .56 : .58); L.fh = Math.max(34, Math.min(por ? 44 : 70, H2 * .16)); L.mb = L.ay - L.rb - L.fh - 30; }
+const flagDraw = (g, fl, x, y, r) => { g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip(); fl.forEach((c, i) => { g.fillStyle = c; g.fillRect(x - r, y - r + i * 2 * r / fl.length, 2 * r, 2 * r / fl.length + .5); }); g.restore(); g.strokeStyle = '#0e2436'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+const FACE = {yes: 'happy', abs: 'worry', no: 'focus', veto: 'focus', out: 'smile'};
+const VCOL = {yes: '#2a9a5a', abs: '#8a9aa8', no: '#d8402a', veto: '#111', out: '#5a6a78'};
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.w || L.w !== w || L.h !== h || Math.abs((h - (deskEl.offsetHeight || 150) - 16) - L.bot) > 2) layout(); const t = performance.now() / 1000, ph = PH();
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, ph.ch === 'sc' ? '#1a3e5a' : '#22405a'); bg.addColorStop(1, '#0e2436'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (ph.ch === 'sc') { /* 벽화(불사조가 잿더미에서 — 새 세상의 상징)를 단순한 색면으로 */ const mx = L.cx - L.ra * .6, my = L.top + 4, mw = L.ra * 1.2, mh = L.mb - my; if (mh > 26) { g.fillStyle = '#c86a3a'; g.fillRect(mx, my, mw, mh); const cols = ['#e8b04a', '#2a5a7a', '#8a3a2a', '#e8d8b0', '#4a7a5a']; for (let i = 0; i < 14; i++) { g.fillStyle = cols[i % 5]; g.fillRect(mx + (i % 7) * mw / 7 + 4, my + (i < 7 ? 4 : mh / 2), mw / 7 - 8, mh / 2 - 8); }
+    g.fillStyle = 'rgba(240,200,90,.85)'; g.beginPath(); g.moveTo(L.cx, my + 4); g.quadraticCurveTo(L.cx + mw * .15, my + mh * .3, L.cx, my + mh - 4); g.quadraticCurveTo(L.cx - mw * .15, my + mh * .3, L.cx, my + 4); g.fill(); g.strokeStyle = '#0e2436'; g.lineWidth = 2; g.strokeRect(mx, my, mw, mh); } }
+  else { /* 총회장: 금빛 벽과 국제 연합 문장 */ g.fillStyle = 'rgba(242,200,106,.18)'; g.fillRect(L.cx - L.ra * .6, L.top + 4, L.ra * 1.2, Math.max(0, L.mb - L.top)); g.strokeStyle = '#f2f6f8'; g.lineWidth = 2; const er = Math.max(0, (L.mb - L.top) * .4), ex = L.cx, ey = L.top + (L.mb - L.top) / 2; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.stroke(); for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(ex, ey, er * k / 4, 0, TAU); g.stroke(); } for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex + Math.cos(a) * er, ey + Math.sin(a) * er); g.stroke(); } }
+  /* 말굽 탁자 */ g.strokeStyle = '#c8a46a'; g.lineWidth = Math.max(12, L.ra * .05); g.beginPath(); g.ellipse(L.cx, L.ay + 16, L.ra, L.rb, 0, Math.PI * 1.03, Math.PI * 1.97, false); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.stroke();
+  const seats = ph.seats, n = seats.length, live = G.votes ? G.votes.r.list : null;
+  seats.forEach((s, i) => { const a = Math.PI * (1.06 + .88 * (n === 1 ? .5 : i / (n - 1))), x = L.cx + Math.cos(a) * L.ra, y = L.ay + Math.sin(a) * L.rb, fh = L.fh, v = voteOf(s, G.draft);
+    if (s.fix === 'out') { g.fillStyle = '#5a6a78'; g.fillRect(x - fh * .2, y - fh * .5, fh * .4, fh * .5); g.strokeStyle = '#0e2436'; g.lineWidth = 2; g.strokeRect(x - fh * .2, y - fh * .5, fh * .4, fh * .5); }
+    else { const im = pimg(s.who, FACE[G.up.aide || live ? v : 'out']); if (im.complete && im.naturalWidth) g.drawImage(im, x - fh * .38, y - fh, fh * .76, fh); if (G.up.aide && !live) { g.strokeStyle = VCOL[v]; g.lineWidth = 3; g.beginPath(); g.arc(x, y - fh * .7, fh * .38, 0, TAU); g.stroke(); } }
+    flagDraw(g, s.fl, x - fh * .42, y + 6, L.por ? 6 : 8); const fs = L.por ? 9.5 : 11.5; D.text(g, s.n + (s.w > 1 ? ` ×${s.w}` : '') + (s.p5 && ph.ch === 'sc' ? ' ★' : ''), x + 4, y + 8, {size: fs, weight: 800, color: '#f2f6f8', stroke: '#0e2436', strokeW: 3});
+    g.font = `700 ${fs - 1}px 'IBM Plex Sans KR',sans-serif`; const tw = g.measureText(s.tag).width + 10; g.fillStyle = s.fix ? 'rgba(90,106,120,.85)' : 'rgba(91,146,229,.9)'; D.rr(g, x - tw / 2, y + 16, tw, fs + 6, 4); g.fill(); D.text(g, s.tag, x, y + 16 + (fs + 6) / 2, {size: fs - 1, weight: 700, color: '#fff'});
+    if (live) { const k = Math.min(1, Math.max(0, G.votes.t * 4 - i * .25)); if (k > 0 && live[i] !== 'out') { const lab = {yes: '찬성', abs: '기권', no: '반대', veto: '거부권'}[live[i]]; g.save(); g.translate(x, y - fh - 14 - k * 8); g.fillStyle = VCOL[live[i]]; D.rr(g, -24, -12, 48, 22, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); D.text(g, lab, 0, -1, {size: 12, weight: 900, color: '#fff'}); g.restore(); } } });
+  if (G.votes && G.votes.t > 2) { const r = G.votes.r; D.text(g, `찬성 ${r.yes} · 반대 ${r.no} · 기권 ${r.abs}${r.veto ? ' · 거부권!' : ''}`, L.cx, L.ay - L.rb * .3, {size: L.por ? 16 : 22, weight: 900, color: r.veto ? '#ff8a6a' : '#f2c86a', stroke: '#0e2436', strokeW: 5, display: true}); }
+  else D.text(g, ph.ch === 'sc' ? '안전 보장 이사회' : '총회', L.cx, L.ay - L.rb * .3, {size: L.por ? 13 : 16, weight: 800, color: 'rgba(242,246,248,.55)'}); };
+app.attract = (g, w, h, t) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1a3e5a'); bg.addColorStop(1, '#0e2436'); g.fillStyle = bg; g.fillRect(0, 0, w, h); const cx = w * .72, cy = h * .55, r = Math.min(w, h) * .22;
+  g.strokeStyle = '#c8a46a'; g.lineWidth = 16; g.beginPath(); g.ellipse(cx, cy, r * 1.4, r, 0, Math.PI * 1.08, Math.PI * 1.92 + TAU); g.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI * (1.1 + .8 * i / 8), x = cx + Math.cos(a) * r * 1.4, y = cy + Math.sin(a) * r, up = Math.sin(t * 2 + i) > .3; g.fillStyle = up ? '#2a9a5a' : '#8a9aa8'; g.fillRect(x - 10, y - 30 - (up ? 8 : 0), 20, 12); } };
+app.onStart = () => { RES = []; CAMP = {i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true; startAct(0); setTimeout(layout, 30); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}); G.time = 999; setTimeout(layout, 30); } };
+app.demo = [
+  {say: '1948년 파리 총회. 대표 자리 아래 <b>칩</b>은 그 대표가 바라는 것이에요.', wait: 2200},
+  {say: '아래 <b>문안 조각</b>을 눌러 결의안에 넣어요 — ‘모든 인간은… 평등하다’.', click: '.un-tray [data-id="p1"]', wait: 900},
+  {say: '‘차별 금지’ · ‘생명 · 안전’ · ‘사상 · 표현의 자유’ · ‘사회권’도.', do: () => ['p2', 'p3', 'p4', 'p5'].forEach(id => !G.draft.includes(id) && toggle(id)), wait: 1400},
+  {say: '<b>표결</b>! 대표들이 표지판을 들어요. 반대가 나오면 까닭을 읽고 문안을 고쳐요.', click: '.un-draft .vote', until: () => G.over || (G.votes && G.votes.t > 2.4), wait: 1800}];
+window.__un = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, PC, toggle, vote: () => doVote(), ga: () => gaBtn.click(), gaShown: () => !gaBtn.hidden, tally: d => tally(d), voteOf,
+  step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

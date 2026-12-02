@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>혜성 사진 원정대 · 케플러 법칙</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.cb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;padding:0 4px;pointer-events:none}
+.cb[hidden]{display:none!important}
+.cb button{pointer-events:auto;font:inherit;font-weight:900;font-size:16px;min-height:58px;min-width:150px;padding:2px 14px;border-radius:30px;border:3px solid #ffe7a8;background:#1a1440;color:#ffe7a8;cursor:pointer;box-shadow:0 0 18px rgba(255,231,168,.35)}
+.cb button:active{transform:scale(.96)}
+.cb button small{display:block;font-size:10.5px;font-weight:700;opacity:.8}
+.cb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#f3efff;border:3px solid #1a1440;border-radius:16px;padding:12px;color:#1a1440;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #1a1440;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학01-04] 케플러 법칙 — 천체의 운동 1차시 게임 '혜성 사진 원정대'(2026-11-08).
+     착안: 움직이는 대상을 정해진 틀 안에 들어올 때 찍는 사진 촬영 게임(타이밍 게임)과 천문대 관측 예약에서 원리만 얻음 — 인물·혜성·천문대 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 1차시): 제1법칙 — 혜성은 태양을 한 초점으로 하는 타원을 돈다(태양은 타원의 중심이 아님).
+       제2법칙 — 같은 시간 동안 쓸고 지나가는 면적이 같다 → 태양 가까이에서 빠르고 멀리서 느리다(정성적으로만: 해설 '타원 운동에 대한 정량적인 설명은 도입하지 않는다' — 속력 숫자는 쓰지 않고 막대로만).
+       화면 속 위치는 케플러 방정식으로 계산해 실제 타원 운동과 같게 움직인다(계산식은 화면에 쓰지 않음).
+       제3법칙 — T² = a³ (T: 년, a: AU), 예약 문제는 슬라이드처럼 원 궤도와 같은 방법으로 근사해 계산한다.
+       혜성의 꼬리는 언제나 태양 반대쪽을 향하고, 태양에 가까울수록 길어진다.
+       값: 게임 속 '누리 혜성'(가상) 긴반지름 3 AU·이심률 0.6 → 주기 약 5.2년. 엥케 혜성 긴반지름 약 2.2 AU(주기 약 3.3년), 핼리 혜성 약 17.8 AU(약 75~76년, 1986년 → 2061년), 목성 5.2 AU(약 11.9년).
+     모형 한계: 다른 행성의 중력은 무시했다(실제 혜성의 주기는 해마다 조금씩 달라진다). 혜성 궤도와 크기는 그림을 위해 단순하게 그렸고, 게임 속 1년은 몇 초로 줄였다. -->
+<script>
+const A = 3, E = .6, B = A * Math.sqrt(1 - E * E), TR = 26;
+const SHOTS = [180, 230, 280, 320, 360];
+const BOOK = [
+  {n: '소행성 「4 AU」', a: 4, t: '긴반지름이 4 AU인 소행성. 올해(0년) 사진을 찍었어요 — 같은 자리에 다시 오는 해는?', o: [['8년 뒤 (T² = 4³ = 64 → T = 8)', 1], ['4년 뒤', 0], ['16년 뒤', 0]]},
+  {n: '엥케 혜성', a: 2.2, t: '엥케 혜성의 긴반지름은 약 2.2 AU. 공전 주기는 약 몇 년일까? (원 궤도처럼 근사)', o: [['약 3.3년 (2.2³ ≈ 10.6 → √10.6 ≈ 3.3)', 1], ['약 2.2년', 0], ['약 10.6년', 0]]},
+  {n: '핼리 혜성', a: 17.8, t: '핼리 혜성(긴반지름 약 17.8 AU)이 1986년에 왔어요. 다음 관측 예약은 몇 년?', o: [['2061년 (T ≈ √(17.8³) ≈ 75년)', 1], ['2004년 (17.8년 뒤)', 0], ['2303년 (17.8²년 뒤)', 0]]}];
+const QE = [
+  {t: '태양은 혜성 궤도(타원)의 어디에 있을까?', o: [['타원의 두 초점 중 하나', 1], ['타원의 한가운데(중심)', 0], ['타원 위 한 점', 0]]},
+  {t: '혜성이 태양 가까이에서 더 빠르게 움직이는 것을 설명하는 법칙은?', o: [['면적 속도 일정 법칙(제2법칙) — 같은 시간에 같은 면적을 쓸어야 하므로', 1], ['조화 법칙(제3법칙)', 0], ['혜성이 태양 쪽으로 떨어질 때 연료를 쓰기 때문', 0]]}];
+const app = AppKit({
+  id: 'comet', title: '혜성 사진 원정대', unit: '고3 · 역학과 에너지 · 천체의 운동 · 1차시', back: '../../index.html', sim: 'sim.html#kepler', theme: 'cosmos', immersive: true, dark: true,
+  intro: {person: {outfit: 'tee', color: '#5a3fa0', skin: '#f0c8a0', hair: '#6a3a1e', hairStyle: 'curly', hat: 'beanie', hatColor: '#ff8a5c', eyes: 'glasses', face: 'happy', pose: 'wave', prop: 'camera'}, say: ['어서 와, 천문대 사진부장 별하야! 오늘 밤 「누리 혜성」을 찍으러 가자.', '혜성은 태양을 한 초점으로 하는 타원을 돌아. 태양 가까이에서는 휙! 멀리서는 느릿느릿.', '틀 안에 혜성이 들어올 때 셔터를 눌러! 그다음엔 케플러 제3법칙으로 관측 날짜를 예약해 보자.'], symbols: ['T²', 'a³', '☉', '☄', '📸', '⭐']},
+  modes: [{key: 'std', icon: '📸', name: '사진 원정', desc: '사진 5장 + 관측 예약 3건 + 질문'}, {key: 'photo', icon: '☄', name: '사진만', desc: '셔터 타이밍 연습'}, {key: 'quiz', icon: '❓', name: '예약·질문만', desc: '제3법칙 계산과 개념'}],
+  lead: '혜성은 태양을 <b>한 초점</b>으로 하는 타원을 돌아요(제1법칙). 같은 시간에 쓸고 지나가는 면적이 같아서 <b>태양 가까이에서 빠르고 멀리서 느려요</b>(제2법칙). 노란 틀에 혜성이 들어오는 순간 📸! 그다음 <b>T² = a³</b>(제3법칙)으로 다음 관측 날짜를 예약해요.',
+  howto: ['노란 틀에 혜성이 들어오면 📸 셔터(Space·Enter·화면 누르기).', '태양 가까이의 틀은 혜성이 순식간에 지나가요 — 미리 준비!', '필름은 틀마다 3장. 놓치면 다음 바퀴에 다시.', '사진을 다 찍으면 같은 시간 간격의 부채꼴 면적을 확인해요.'],
+  recap: '<b>케플러 법칙</b> ① 행성·혜성은 태양을 한 초점으로 하는 타원 궤도를 돈다. ② 태양과 천체를 잇는 선분은 같은 시간에 같은 면적을 쓴다 → 가까울 때 빠르고 멀 때 느리다. ③ 공전 주기의 제곱은 궤도 긴반지름의 세제곱에 비례한다(T² ∝ a³, 년·AU 단위면 T² = a³). 태양의 중력이 구심력 역할을 한다는 생각으로 뉴턴이 이 법칙들을 설명했어요.',
+  startLabel: '천문대로', options: []
+});
+const {sfx} = app;
+const AS = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => AS[f] = Person.img(Person.svg({outfit: 'tee', color: '#5a3fa0', skin: '#f0c8a0', hair: '#6a3a1e', hairStyle: 'curly', hat: 'beanie', hatColor: '#ff8a5c', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'hold', prop: 'camera', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', Mn = Math.PI * .7, si = 0, film = 3, shots = [], flash = 0, score = 0, cq = null, qOK = 0, bOK = 0, sweep = 0, aw = 0, inWas = false;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 궤도 (케플러 방정식: 위치 계산용, 화면에 식은 안 씀) ---------- */
+function pos(M){ let Ea = M; for (let i = 0; i < 8; i++) Ea -= (Ea - E * Math.sin(Ea) - M) / (1 - E * Math.cos(Ea)); return [A * (Math.cos(Ea) - E), B * Math.sin(Ea)]; }
+const atNu = nu => { const r = A * (1 - E * E) / (1 + E * Math.cos(nu * Math.PI / 180)); return [r * Math.cos(nu * Math.PI / 180), r * Math.sin(nu * Math.PI / 180)]; };
+let view = {s: 100, cx: 0, cy: 0}; const P = (x, y) => [view.cx + x * view.s, view.cy - y * view.s];
+/* ---------- 단추 ---------- */
+const cb = app.el('div', {class: 'cb', hidden: ''}); app.stage.appendChild(cb); cb.innerHTML = '<button type="button" id="snap">📸 셔터<small>Space · Enter</small></button>'; cb.addEventListener('pointerdown', e => e.stopPropagation()); cb.querySelector('#snap').onclick = snap;
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && phase === 'photo' && !e.target.closest('button')) { e.preventDefault(); snap(); } });
+app.pointer({down(){ if (phase === 'photo') snap(); }});
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; score = 0; qOK = 0; bOK = 0; shots = []; si = 0; film = 3; sweep = 0; Mn = Math.PI * .55; app.panel('관측 노트', '<p>① 태양 = 타원의 <b>한 초점</b></p><p>② 같은 시간 → <b>같은 면적</b><br>가까우면 빠르고, 멀면 느림</p><p>③ <b>T² = a³</b> (T 년, a AU)<br>예: a = 4 → T² = 64 → T = 8년</p>');
+  if (mode === 'quiz') return booking(); phase = 'photo'; cb.hidden = false; app.setLevel(0, mode === 'photo' ? 5 : 7); talk('☄ 노란 틀 ① (태양에서 가장 먼 곳)! 혜성이 들어오면 셔터!', 'focus', 4); };
+function snap(){ if (phase !== 'photo' || flash > .6) return; const [x, y] = pos(Mn), [fx, fy] = atNu(SHOTS[si]), d = Math.hypot(x - fx, y - fy), R = .32; flash = 1; sfx.click();
+  if (d < R) { shots.push({nu: SHOTS[si], d}); const pts = 60 + Math.round((1 - d / R) * 40); score += pts; app.addScore(pts); sfx.ok();
+    const near = SHOTS[si] > 300; talk(near ? `📸 찰칵! 태양 가까이에선 혜성이 <b>순식간에</b> 지나가죠 — 같은 시간에 같은 면적을 쓸려면 가까울수록 빨라야 해요.` : `📸 찰칵! 멀리서는 혜성이 <b>느릿느릿</b>. 셔터 누르기 쉬웠죠?`, near ? 'wow' : 'happy', 4);
+    si++; film = 3; if (si >= SHOTS.length) { phase = 'sweep'; cb.hidden = true; sweep = 0; app.setLevel(5, mode === 'photo' ? 5 : 7); talk('사진 완성! 이제 <b>같은 시간 간격</b>마다 혜성이 쓴 부채꼴을 칠해 볼게요. 모양은 달라도 넓이는 모두 같아요.', 'wow', 6); } else app.setLevel(si, mode === 'photo' ? 5 : 7); }
+  else { film--; sfx.bad(); score = Math.max(0, score - 5); if (film <= 0) { film = 3; talk('필름을 다 썼어요… 다음 바퀴에 다시! 혜성이 틀에 오기 <b>조금 전에</b> 준비해요.', 'worry', 3.5); } else talk(`빗나갔어요! (남은 필름 ${film}) 혜성이 노란 틀 안에 있을 때 눌러요.`, 'worry', 2.6); } }
+function booking(){ phase = 'book'; cb.hidden = true; let bi = 0; app.setLevel(mode === 'quiz' ? 0 : 5, mode === 'quiz' ? 2 : 7);
+  const show = () => { if (cq) cq.remove(); cq = null; if (bi >= BOOK.length) return ask(QE, finish); const b = BOOK[bi]; cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>🔭 관측 예약 ${bi + 1}/3 · <b>${b.n}</b><br>${b.t}</p>` + b.o.map(([t, k]) => `<button type="button" data-k="${k}">${t.replace(/ \(.*\)$/, '')}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(bt => bt.onclick = () => { const ok = +bt.dataset.k, why = b.o.find(x => x[1])[0]; if (ok) { bOK++; score += 60; app.addScore(60); sfx.ok(); talk(`✅ 예약 확정! ${why}`, 'wow', 5); } else { sfx.bad(); talk(`❌ 그날엔 아직 안 와요. 정답: ${why}`, 'worry', 6); } bi++; show(); }); }; show(); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; cb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; cb.hidden = true; const n = shots.length, st = mode === 'photo' ? (n === 5 && score >= 400 ? 3 : n === 5 ? 2 : 1) : mode === 'quiz' ? (bOK + qOK >= 5 ? 3 : bOK + qOK >= 3 ? 2 : 1) : (n === 5 && bOK + qOK >= 5 ? 3 : n === 5 && bOK + qOK >= 3 ? 2 : 1);
+  app.finish({stars: st, title: '오늘 밤 관측 끝 🔭', summary: `${mode === 'quiz' ? '' : `사진 ${n}/5 · `}${mode === 'photo' ? '' : `예약 ${bOK}/3 · 질문 ${qOK}/2 · `}점수 ${score}<br>과학 한 줄: 태양은 타원의 한 초점에 있고, 같은 시간에 같은 면적을 쓸어서 가까울수록 빨라요. 주기의 제곱은 긴반지름의 세제곱에 비례해요(T² = a³).`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; flash = Math.max(0, flash - dt * 2.5); if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (phase === 'photo' || phase === 'sweep' || phase === 'idle') Mn += dt * Math.PI * 2 / TR;
+  if (phase === 'sweep') { sweep += dt; if (sweep > 7) { if (mode === 'photo') return finish(); booking(); } }
+  if (phase === 'photo' && auto) { const [x, y] = pos(Mn), [fx, fy] = atNu(SHOTS[si]), d = Math.hypot(x - fx, y - fy); if (d < .1 && !inWas) { inWas = true; snap(); } else if (d > .3) inWas = false; } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({phase, si, film, n: shots.length, bOK, qOK, score});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 500);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function sky(g, W, H){ const gr = g.createRadialGradient(W * .5, H * .4, 20, W * .5, H * .5, Math.max(W, H)); gr.addColorStop(0, '#221a52'); gr.addColorStop(1, '#070418'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 150; i++) { const x = (i * 197) % W, y = (i * 113) % H, tw = .4 + .6 * Math.abs(Math.sin(tt * (1 + i % 5) * .7 + i)); g.globalAlpha = tw * (.3 + (i % 7) / 10); g.fillStyle = i % 9 ? '#fff' : '#ffd9a0'; g.fillRect(x, y, i % 13 ? 1.2 : 2, i % 13 ? 1.2 : 2); } g.globalAlpha = 1;
+  g.fillStyle = 'rgba(160,140,255,.06)'; g.beginPath(); g.ellipse(W * .3, H * .3, W * .5, H * .12, -.4, 0, 7); g.fill(); }
+function dome(g, W, H){ const y = H, x = W - 120; g.fillStyle = '#0d0a22'; g.beginPath(); g.moveTo(0, y); for (let i = 0; i <= 20; i++) g.lineTo(i * W / 20, y - 22 - Math.sin(i * 1.3) * 8 - (i % 3) * 4); g.lineTo(W, y); g.fill(); g.fillStyle = '#d9d4ea'; g.fillRect(x - 40, y - 70, 80, 50); g.beginPath(); g.arc(x, y - 70, 40, Math.PI, 0); g.fill(); g.fillStyle = '#1a1440'; g.save(); g.translate(x, y - 70); g.rotate(-.5); g.fillRect(-6, -42, 12, 30); g.restore(); g.fillStyle = '#ffd36b'; g.fillRect(x - 8, y - 40, 16, 20); }
+function comet(g, x, y, scale){ const r = Math.hypot(x, y), [px, py] = P(x, y), [sx, sy] = P(0, 0), ux = (px - sx) / Math.max(1, Math.hypot(px - sx, py - sy)), uy = (py - sy) / Math.max(1, Math.hypot(px - sx, py - sy)), L = Math.min(170, 70 / Math.max(.45, r) * scale);
+  const tg = g.createLinearGradient(px, py, px + ux * L, py + uy * L); tg.addColorStop(0, 'rgba(180,230,255,.85)'); tg.addColorStop(1, 'rgba(180,230,255,0)'); g.fillStyle = tg; g.beginPath(); g.moveTo(px - uy * 6, py + ux * 6); g.lineTo(px + ux * L - uy * L * .22, py + uy * L + ux * L * .22); g.lineTo(px + ux * L + uy * L * .22, py + uy * L - ux * L * .22); g.lineTo(px + uy * 6, py - ux * 6); g.closePath(); g.fill();
+  const dg = g.createLinearGradient(px, py, px + ux * L * .7, py + uy * L * .7); dg.addColorStop(0, 'rgba(255,230,170,.6)'); dg.addColorStop(1, 'rgba(255,230,170,0)'); g.strokeStyle = dg; g.lineWidth = 5; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + ux * L * .4 + uy * 18, py + uy * L * .4 - ux * 18, px + ux * L * .7 + uy * 34, py + uy * L * .7 - ux * 34); g.stroke();
+  Draw.glow(g, px, py, 18, '200,240,255', .9); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill(); }
+app.draw = (g, W, H) => { const nar = W < 720; sky(g, W, H); const top = nar ? 120 : 80, bot = nar ? 90 : 84; view.s = Math.min((W - 40) / (2 * A + .8), (H - top - bot) / (2 * B + 1)); view.cx = W / 2 + A * E * view.s; view.cy = top + (H - top - bot) / 2;
+  dome(g, W, H); if (phase === 'idle') { hud(g, W, H, nar); return; }
+  const [sx, sy] = P(0, 0); g.strokeStyle = 'rgba(120,180,255,.35)'; g.setLineDash([3, 5]); g.lineWidth = 1; g.beginPath(); g.arc(sx, sy, view.s, 0, 7); g.stroke(); g.setLineDash([]); const [ex, ey] = P(Math.cos(tt * .9), Math.sin(tt * .9)); g.fillStyle = '#4fa3ff'; g.beginPath(); g.arc(ex, ey, 4, 0, 7); g.fill(); g.fillStyle = 'rgba(160,200,255,.8)'; g.font = '700 10.5px sans-serif'; g.textAlign = 'center'; g.fillText('지구 (1 AU)', ex, ey - 8);
+  const [ox, oy] = P(-A * E, 0); g.strokeStyle = 'rgba(255,231,168,.55)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(ox, oy, A * view.s, B * view.s, 0, 0, 7); g.stroke(); const [f2x] = P(-2 * A * E, 0); g.fillStyle = 'rgba(255,231,168,.6)'; g.beginPath(); g.arc(f2x, oy, 3, 0, 7); g.fill(); g.font = '700 10.5px sans-serif'; g.fillText('다른 초점(빈 곳)', f2x, oy + 16); g.fillStyle = 'rgba(255,231,168,.8)'; g.beginPath(); g.arc(ox, oy, 2, 0, 7); g.fill(); g.fillText('타원 중심', ox, oy - 8);
+  if (phase === 'sweep' || phase === 'book' || phase === 'quiz' || phase === 'over') { const n = 12, k = Math.min(n, Math.floor(sweep / .5) + 1); for (let i = 0; i < (phase === 'sweep' ? k : n); i++) { g.fillStyle = i % 2 ? 'rgba(127,224,255,.28)' : 'rgba(255,138,92,.3)'; g.beginPath(); g.moveTo(sx, sy); for (let j = 0; j <= 20; j++) { const [x, y] = pos(Math.PI * 2 * (i + j / 20) / n); const [px, py] = P(x, y); g.lineTo(px, py); } g.closePath(); g.fill(); }
+    if (!nar || phase === 'sweep') { g.fillStyle = '#ffe7a8'; g.font = `800 ${nar ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText('같은 시간(주기의 1/12)마다 쓴 부채꼴 — 넓이가 모두 같다', W / 2, H - bot + 30); } }
+  Draw.glow(g, sx, sy, 60, '255,200,80', .55); const sg = g.createRadialGradient(sx - 4, sy - 4, 2, sx, sy, 15); sg.addColorStop(0, '#fff8d0'); sg.addColorStop(1, '#ffb020'); g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, 14, 0, 7); g.fill(); g.fillStyle = '#ffe7a8'; g.font = '800 11.5px sans-serif'; g.fillText('태양 (초점)', sx, sy + 30);
+  if (phase === 'photo') { SHOTS.forEach((nu, i) => { if (i < si) return; const [fx, fy] = atNu(nu), [px, py] = P(fx, fy), R = .32 * view.s, on = i === si; g.globalAlpha = on ? 1 : .3; g.strokeStyle = '#ffd23f'; g.lineWidth = on ? 3 : 1.5; const c = R * .45; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { g.beginPath(); g.moveTo(px + a * R, py + b * (R - c)); g.lineTo(px + a * R, py + b * R); g.lineTo(px + a * (R - c), py + b * R); g.stroke(); }); g.fillStyle = '#ffd23f'; g.font = '900 12px sans-serif'; g.fillText('①②③④⑤'[i], px, py - R - 6); g.globalAlpha = 1; });
+    shots.forEach(s => { const [fx, fy] = atNu(s.nu), [px, py] = P(fx, fy); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(px - 9, py - 7, 18, 14); g.fillStyle = '#1a1440'; g.fillRect(px - 7, py - 5, 14, 9); g.fillStyle = '#7fe0ff'; g.beginPath(); g.arc(px, py - 1, 2, 0, 7); g.fill(); }); }
+  const [cx, cy] = pos(Mn); comet(g, cx, cy, nar ? .7 : 1);
+  if (phase === 'photo') { const r = Math.hypot(cx, cy), sp = Math.sqrt(2 / r - 1 / A) / Math.sqrt(2 / (A * (1 - E)) - 1 / A), bw = nar ? 120 : 170, bx = nar ? 10 : 18, by = H - bot - 6; g.fillStyle = 'rgba(26,20,64,.85)'; Draw.rr(g, bx - 6, by - 30, bw + 12, 40, 8); g.fill(); g.fillStyle = '#ffe7a8'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('혜성의 빠르기', bx, by - 16); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(bx, by - 8, bw, 9); g.fillStyle = sp > .6 ? '#ff8a5c' : '#7fe0ff'; g.fillRect(bx, by - 8, bw * sp, 9); g.fillStyle = 'rgba(255,231,168,.7)'; g.font = '700 9.5px sans-serif'; g.fillText('느림', bx, by + 12); g.textAlign = 'right'; g.fillText('빠름', bx + bw, by + 12); }
+  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash * .5})`; g.fillRect(0, 0, W, H); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 360; g.fillStyle = 'rgba(243,239,255,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#1a1440'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left';
+  g.fillText(phase === 'photo' ? `📸 사진 ${shots.length}/5 · 필름 ${film} · 점수 ${score}` : phase === 'book' ? `🔭 관측 예약 · 점수 ${score}` : `☄ 누리 혜성 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(243,239,255,.97)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a1440'; g.lineWidth = 2; g.stroke(); const fi = AS[face] || AS.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a1440'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; sky(g, W, H); view.s = Math.min(W / 8, H / 6); view.cx = W / 2 + A * E * view.s; view.cy = H * .45; const [ox, oy] = P(-A * E, 0); g.strokeStyle = 'rgba(255,231,168,.4)'; g.beginPath(); g.ellipse(ox, oy, A * view.s, B * view.s, 0, 0, 7); g.stroke(); const [sx, sy] = P(0, 0); Draw.glow(g, sx, sy, 40, '255,200,80', .6); g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(sx, sy, 9, 0, 7); g.fill(); const [x, y] = pos(tm * Math.PI * 2 / 10); comet(g, x, y, .8); dome(g, W, H); };
+app.demo = [
+  {say: '노란 틀 ①은 태양에서 가장 먼 곳 — 혜성이 <b>느려서</b> 셔터 누르기 쉬워요.', do: () => { auto = true; }, until: () => shots.length >= 1, wait: 1200},
+  {say: '왼쪽 아래 막대를 보세요. 태양 쪽으로 올수록 혜성이 <b>점점 빨라져요</b>.', until: () => shots.length >= 3, wait: 800},
+  {say: '태양 바로 옆 ⑤번 틀은 아주 짧은 순간! 미리 기다렸다가 찰칵.', until: () => shots.length >= 5, wait: 1200},
+  {say: '이제 직접 찍어 봐요!', do: () => { auto = false; }, wait: 1200}];
+</script>
+</body>
+</html>

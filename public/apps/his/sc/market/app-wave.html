@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 배춧값 파도</title>
+<meta name="description" content="시장 상인이 되어 밀려오는 뉴스(태풍 · 김장철 · 원유값 · 대체재 · 보완재)를 보고, 장이 열리기 전에 수요 곡선이나 공급 곡선을 손으로 끌어 옮겨 가격이 오를지 내릴지 예측한다. 예측대로 미리 사 두거나 팔아 두면 돈을 번다. 그 상품의 값이 바뀌었을 때는 곡선이 그대로!">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.wv-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.wv-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.wv-hud span{background:rgba(250,252,244,.96);color:#1a2a1a;border:2px solid #1a2a1a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.wv-hud b{font:400 15px var(--f-display);color:#2a7a3a}
+.wv-news{position:absolute;left:50%;transform:translateX(-50%);top:40px;width:min(620px,calc(100% - 16px));background:#fffef6;border:3px solid #1a2a1a;border-radius:12px;box-shadow:0 4px 0 #2a7a3a;padding:7px 12px;color:#1a2a1a;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.wv-news[hidden]{display:none}
+.wv-news .tag{grid-row:span 2;background:#c8322a;color:#fff;font:400 15px var(--f-display);border-radius:8px;padding:6px 8px;text-align:center}
+.wv-news b{font:400 18px var(--f-display)}
+.wv-news small{color:#4a5a4a;font:700 12.5px var(--f-body)}
+.wv-news i{display:block;height:6px;border-radius:3px;background:#2a7a3a;grid-column:1/-1}
+.wv-ctl{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
+.wv-ctl button,.wv-ev button{border:2px solid #1a2a1a;border-radius:10px;background:#fffef6;color:#1a2a1a;font:800 14px var(--f-body);padding:7px 12px;min-height:44px;box-shadow:0 3px 0 #1a2a1a}
+.wv-ctl button.go2,.wv-ev button.go2{background:#2a7a3a;color:#fff}
+.wv-ctl .d{color:#2a5ac8}.wv-ctl .s{color:#c8322a}
+.wv-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,26,14,.58);z-index:6;padding:12px}
+.wv-ev[hidden]{display:none}
+.wv-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#1a2a1a;border:3px solid #1a2a1a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fffef6;box-shadow:0 7px 0 #2a7a3a}
+.wv-ev .art svg{width:104px;height:auto}
+.wv-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.wv-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.wv-ev small{color:#4a5a4a}
+.wv-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.wv-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.wv-ev button small{display:block;font-weight:600;font-size:11.5px;color:#4a5a4a;text-align:left}
+#stage .toast{top:auto;bottom:64px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.wv-hud span{font-size:11.5px;padding:1px 6px}.wv-news{top:58px;padding:5px 8px}.wv-news b{font-size:15px}.wv-ctl{display:grid;grid-template-columns:repeat(3,1fr);width:calc(100% - 16px)}.wv-ctl button{font-size:12.5px;padding:5px 6px;min-height:40px}.wv-ev .c{grid-template-columns:1fr}.wv-ev .art{display:none}.wv-ev .acts.grid{grid-template-columns:1fr}#stage .toast{bottom:auto;top:200px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:auto;bottom:62px}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 배춧값 파도 (사회 일반사회 9단원 3차시 · 9사(일사)09-03 시장 가격의 변동과 대응) — 곡선 끌기 예측 =====================
+   착안(원리만): 장사 · 투자 게임의 '소식이 오면 남보다 먼저 판단해 사 두거나 팔아 두기' + 먼저 예측하고 결과를 보는 실험.
+   사회 과목 처음 쓰는 조작: 그래프 위 수요 · 공급 곡선을 손으로 잡아 좌우로 끌기(또는 단추 · Q E / A D 키).
+   교과 개념이 곧 규칙:
+   · 수요 변동 요인: 소득 · 선호도 · 인구 · 관련 상품(대체재 · 보완재)의 가격 · 앞으로의 예상 → 수요 곡선 좌우 이동.
+   · 공급 변동 요인: 원자재 값 · 생산 기술 · 공급자 수 · 날씨 · 앞으로의 예상 → 공급 곡선 좌우 이동.
+   · 그 상품 자체의 가격이 바뀌면 곡선은 그대로(곡선 위 이동) — '곡선 그대로'가 정답인 소식도 섞임.
+   · 새 균형: 수요 증가 → 가격 ↑ 거래량 ↑ / 공급 감소 → 가격 ↑ 거래량 ↓ 등, 끌어 놓으면 E가 E₂로 미끄러짐.
+   · 예측한 값의 방향대로 배추 창고를 미리 사 두거나(↑) 팔아 두면(↓) 돈을 범 — 맞히면 이익, 틀리면 손해.
+   · 가계 · 기업의 대응(아끼기 · 대중교통 · 효율 · 값 떠넘기지 않기)은 라운드 끝 카드에서.
+   · 실제 자료: 브렌트유 연평균 2020년 42 → 2021년 71 → 2022년 101달러(미국 에너지 정보청), 1973 석유 파동.
+   모형의 한계: 곡선은 직선이고 한 번에 한 곡선만 일정한 폭으로 움직인다. 실제로는 두 곡선이 함께 움직이기도 하고 움직이는 폭도 다르다. */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#3a2214', hairStyle: 'bun', coat: 'tunic', robe: '#2a7a3a', trim: '#fff', sash: '#e8c84a', pants: '#2a2a3a', skin: '#e8c0a0', boots: '#2a1e14', face: 'happy'}, o || {}));
+const ME_SVG = {happy: ME({size: 120}), worry: ME({size: 120, face: 'worry'})}; /* 캔버스용은 한 번만 만든다(매 프레임 만들면 그림이 안 뜬다) */
+/* 소식: g = 상품, c = 곡선(d · s · none), dir = +1 오른쪽 · −1 왼쪽, why */
+const NEWS = [
+  {r: 0, g: '배추', h: '태풍이 배추밭을 휩쓸었다', c: 's', dir: -1, why: '날씨 → 공급 감소: 공급 곡선 왼쪽 — 가격 ↑ 거래량 ↓'},
+  {r: 0, g: '배추', h: '김장철이 다가왔다', c: 'd', dir: 1, why: '사려는 사람 증가 → 수요 곡선 오른쪽 — 가격 ↑ 거래량 ↑'},
+  {r: 0, g: '배추', h: '올해 배추 대풍년!', c: 's', dir: 1, why: '날씨 → 공급 증가: 공급 곡선 오른쪽 — 가격 ↓ 거래량 ↑'},
+  {r: 0, g: '아이스크림', h: '40일째 무더위', c: 'd', dir: 1, why: '선호 증가 → 수요 곡선 오른쪽 — 가격 ↑ 거래량 ↑'},
+  {r: 0, g: '배추', h: '배추 농사를 짓는 농가가 크게 늘었다', c: 's', dir: 1, why: '공급자 수 증가 → 공급 곡선 오른쪽'},
+  {r: 1, g: '휘발유', h: '국제 원유값 급등(2021년 71 → 2022년 101달러)', c: 's', dir: -1, why: '원자재 값 상승 → 생산비 ↑ → 공급 곡선 왼쪽 — 가격 ↑ 거래량 ↓'},
+  {r: 1, g: '돼지고기', h: '닭고기값이 크게 내렸다', c: 'd', dir: -1, why: '대체재(닭고기) 값 ↓ → 닭고기를 더 사고 돼지고기 수요 ↓ — 수요 곡선 왼쪽'},
+  {r: 1, g: '딸기잼', h: '식빵값이 크게 내렸다', c: 'd', dir: 1, why: '보완재(식빵) 값 ↓ → 식빵을 더 먹으니 잼 수요 ↑ — 수요 곡선 오른쪽'},
+  {r: 1, g: '빵', h: '밀가루 · 버터 값이 올랐다', c: 's', dir: -1, why: '원자재 값 상승 → 공급 곡선 왼쪽'},
+  {r: 1, g: '배추', h: '배춧값이 올랐다는 소식', c: 'none', dir: 0, why: '그 상품 자체의 가격 변화는 곡선을 옮기지 않아요 — 곡선 위에서 수요량 · 공급량만 바뀌어요'},
+  {r: 2, g: '휘발유', h: '전기차가 크게 늘었다', c: 'd', dir: -1, why: '대체재(전기차) 이용 증가 → 휘발유 수요 ↓ — 수요 곡선 왼쪽'},
+  {r: 2, g: '스마트폰', h: '반도체를 싸게 만드는 새 기술', c: 's', dir: 1, why: '생산 기술 발달 → 공급 곡선 오른쪽 — 가격 ↓ 거래량 ↑'},
+  {r: 2, g: '배추', h: '“다음 달 배춧값이 오를 것” 예상이 퍼짐', c: 'd', dir: 1, why: '앞으로의 예상 → 지금 미리 사 두려는 수요 ↑ — 수요 곡선 오른쪽'},
+  {r: 2, g: '라면', h: '라면값이 100원 올랐다', c: 'none', dir: 0, why: '그 상품 자체의 가격 변화 — 곡선은 그대로, 곡선 위에서 수요량이 줄어요'},
+  {r: 2, g: '운동화', h: '사람들의 소득이 늘었다', c: 'd', dir: 1, why: '소득 증가 → 수요 곡선 오른쪽(보통의 재화)'},
+  {r: 2, g: '배추', h: '중국산 배추 수입이 늘었다', c: 's', dir: 1, why: '공급자 증가 → 공급 곡선 오른쪽 — 가격 ↓'}];
+const ROUNDS = [{name: '1라운드 · 날씨와 계절', t: 13}, {name: '2라운드 · 원자재 · 대체재 · 보완재', t: 12}, {name: '3라운드 · 섞인 소식', t: 10}];
+const app = AppKit({
+  id: 'sc-wave', theme: 'cabbage', immersive: true, dark: false, back: '../index.html#u9', players: false,
+  title: '배춧값 파도', unit: '사회(일반사회) 9단원 3차시 · 시장 가격의 변동과 대응',
+  lead: '뉴스가 밀려와요! 장이 열리기 전에 <b>수요 곡선</b>이나 <b>공급 곡선</b>을 손으로 끌어 옮겨 가격을 예측해요. 맞히면 미리 사 두거나 팔아 둔 상인의 돈이 불어나요.',
+  intro: {art: s => ME({size: s, pose: 'wave'}),
+    say: ['태풍이 왔대!\n어느 곡선이지?', '대체재 · 보완재\n헷갈려…', '그 값이 오른 건\n곡선 그대로!'],
+    symbols: ['수요 증가', '수요 감소', '공급 증가', '공급 감소', '대체재', '보완재', '원자재', '새 균형']},
+  modes: [{key: 'story', name: '세 라운드', desc: '날씨 → 원자재 · 대체재 · 보완재 → 섞인 소식', icon: '🥬'},
+          {key: 'rush', name: '연속 뉴스', desc: '틀릴 때까지 계속 — 점점 빨라짐', icon: '📰'}],
+  howto: ['위에 <b>뉴스</b>가 와요. 그래프의 <b>파랑 수요 곡선</b>이나 <b>빨강 공급 곡선</b>을 잡고 <b>왼쪽 · 오른쪽</b>으로 끌어요(아래 단추 · Q E / A D 키도 돼요).', '그 상품 자체의 값이 바뀐 소식이면 <b>곡선을 그대로</b> 두고 확인!', '<b>✔ 장 열기</b>(Enter)를 누르면 곡선이 움직이고 새 균형이 나와요.', '예측한 값의 방향대로 창고 배추를 미리 사 두거나 팔아 둬요 — 맞히면 이익, 틀리면 손해. 연속으로 맞히면 보너스!'],
+  recap: '<b>수요가 바뀌는 까닭</b>: 소득 · 선호도 · 인구 · 관련 상품의 가격(<b>대체재</b>: 서로 대신 쓰는 것 — 한쪽 값 ↓ 이면 다른 쪽 수요 ↓ / <b>보완재</b>: 함께 쓰는 것 — 한쪽 값 ↓ 이면 다른 쪽 수요 ↑) · 앞으로의 예상. <b>공급이 바뀌는 까닭</b>: 원자재 값 · 생산 기술 · 공급자 수 · 날씨 · 앞으로의 예상.<br>그 상품 자체의 가격이 바뀌면 곡선은 그대로 — 곡선 위에서 움직인다. <b>새 균형</b>: 수요 ↑ → 가격 ↑ 거래량 ↑, 수요 ↓ → 가격 ↓ 거래량 ↓, 공급 ↑ → 가격 ↓ 거래량 ↑, 공급 ↓ → 가격 ↑ 거래량 ↓.<br><b>대응</b>: 가계는 아끼기 · 대중교통 · 효율 높은 제품, 기업은 생산 효율 · 오른 값을 모두 떠넘기지 않기. 1973 석유 파동, 2020~2022 국제 원유값 42 → 101달러.',
+  startLabel: '장사 시작'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'wv-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="wv-hud"></div><div class="wv-news" hidden></div><div class="wv-ctl"><button type="button" class="d" data-a="d-">◀ 수요</button><button type="button" class="d" data-a="d+">수요 ▶</button><button type="button" class="s" data-a="s-">◀ 공급</button><button type="button" class="s" data-a="s+">공급 ▶</button><button type="button" data-a="reset">↺ 그대로</button><button type="button" class="go2" data-a="ok">✔ 장 열기</button></div>';
+const ev = app.el('div', {class: 'wv-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.wv-hud'), newsEl = ui.querySelector('.wv-news'), ctl = ui.querySelector('.wv-ctl');
+[ev, ctl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+ctl.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+const SH = .2; /* 곡선이 움직이는 폭(양 축 비율) */
+
+/* ---------- 배치 ---------- */
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; const top = por ? 150 : 120, bot = por ? 128 : 70;
+  const gw = por ? w - 70 : Math.min(w * .52, 560), gh = por ? Math.min(h - top - bot - 130, gw * .78) : Math.min(h - top - bot, gw * .8);
+  L.gr = {x: por ? 40 : 40, y: top, w: gw, h: gh}; L.shop = por ? {x: 10, y: top + gh + 14, w: w - 20, h: h - top - gh - bot - 14} : {x: L.gr.x + gw + 30, y: top, w: w - (L.gr.x + gw + 30) - 14, h: gh}; }
+const GX = q => L.gr.x + q * L.gr.w, GY = p => L.gr.y + L.gr.h - p * L.gr.h;
+function eq(od, os){ const q = (1 + od + os) / 2, p = q - os; return [q, p]; } /* 수요 p = 1 − q + od, 공급 p = q − os */
+
+/* ---------- 진행 ---------- */
+function startRound(i){ app.setLevel(i, ROUNDS.length); const pool = NEWS.filter(n => n.r === i).sort(() => Math.random() - .5); G = Object.assign(G || {money: 100, streak: 0, best: 0, ok: 0, n: 0}, {R: ROUNDS[i], ri: i, queue: pool, cur: null, od: 0, os: 0, ad: 0, as: 0, anim: 0, pause: true, over: false, stock: 5});
+  card(ME(), ROUNDS[i].name, `<p>${['날씨 · 계절 소식이에요. 날씨는 보통 <b>공급</b>을, 사려는 사람의 마음은 <b>수요</b>를 움직여요.', '원자재 값은 <b>공급</b>, 함께 쓰는 <b>보완재</b> · 대신 쓰는 <b>대체재</b>의 값은 <b>수요</b>를 움직여요. 그 상품 자체 값이 바뀐 소식엔 곡선을 그대로!', '여러 가지가 섞여요. 시간도 짧아요!'][i]}</p><p><small>뉴스마다 ${ROUNDS[i].t}초 · 맞힌 만큼 창고 배추 장사로 돈이 불어나요.</small></p>`, [['뉴스 받기', () => { G.pause = false; nextNews(); }]]); }
+function nextNews(){ const n = G.queue.shift(); if (!n) return endRound(); G.cur = n; G.left = G.R.t * (CAMP.mode === 'rush' ? Math.max(.45, 1 - G.n * .04) : 1); G.T = G.left; G.od = 0; G.os = 0; G.ad = 0; G.as = 0; G.anim = 0; G.shown = false; renderNews(); renderHud(); app.sfx.pop(); }
+function renderNews(){ const n = G.cur; if (!n) { newsEl.hidden = true; return; } newsEl.hidden = false; newsEl.innerHTML = `<div class="tag">속보</div><b>${n.h}</b><small>${n.g} 시장 — 어느 곡선이 어느 쪽으로?</small><i style="width:${Math.max(0, G.left / G.T * 100)}%"></i>`; }
+function renderHud(){ if (!G) return; hudEl.innerHTML = `<span><b>${G.R.name}</b></span><span>돈 <b>${G.money}만 원</b></span><span>연속 <b>${G.streak}</b></span><span>맞힘 <b>${G.ok}</b>/${G.n}</span>`; }
+function act(a){ if (!G || G.pause || G.over || !G.cur || G.anim) return; if (a === 'ok') return confirm(); if (a === 'reset') { G.od = G.os = 0; app.sfx.click(); return; }
+  const k = a[0] === 'd' ? 'od' : 'os', other = k === 'od' ? 'os' : 'od', v = a[1] === '+' ? SH : -SH; G[other] = 0; G[k] = G[k] === v ? 0 : v; app.sfx.tick(); }
+function confirm(timeout){ const n = G.cur, pc = G.od ? 'd' : G.os ? 's' : 'none', pd = Math.sign(G.od || G.os), right = pc === n.c && pd === n.dir; G.n++;
+  const [, p0] = eq(0, 0), [, pPred] = eq(G.od, G.os), [q1, p1] = eq(n.c === 'd' ? n.dir * SH : 0, n.c === 's' ? n.dir * SH : 0), predDir = Math.sign(Math.round((pPred - p0) * 100)), realDir = Math.sign(Math.round((p1 - p0) * 100));
+  /* 장사: 예측이 ↑면 사 두고 ↓면 팔아 둠 → 실제 값의 방향만큼 이익 · 손해 */ let gain = predDir === 0 ? 0 : predDir === realDir ? 12 : -10; if (right) { G.ok++; G.streak++; G.best = Math.max(G.best, G.streak); gain += 4 + Math.min(10, G.streak * 2); } else G.streak = 0;
+  G.money += gain; app.addScore(Math.max(0, gain)); G.ans = {right, gain, pc, pd, timeout}; G.ad = 0; G.as = 0; G.anim = .001; G.tgt = {d: n.c === 'd' ? n.dir * SH : 0, s: n.c === 's' ? n.dir * SH : 0}; G.pred = {d: G.od, s: G.os};
+  app.sfx[right ? 'ok' : 'bad'](); const pw = realDir > 0 ? '가격 ↑' : realDir < 0 ? '가격 ↓' : '가격 그대로'; const qd = Math.sign(Math.round((q1 - eq(0, 0)[0]) * 100));
+  app.toast(`${right ? '✔' : timeout ? '⌛' : '✗'} ${n.why}${n.c !== 'none' && !/가격/.test(n.why) ? ` (${pw} · 거래량 ${qd > 0 ? '↑' : '↓'})` : ''} ${gain >= 0 ? '+' : ''}${gain}만 원`, right ? 'good' : 'bad'); renderHud(); }
+app.step = dt => { if (!G || G.over || G.pause || !G.cur) return; if (G.anim) { G.anim += dt / 1.6; G.ad = D.lerp(0, G.tgt.d, D.ease(Math.min(1, G.anim))); G.as = D.lerp(0, G.tgt.s, D.ease(Math.min(1, G.anim))); if (G.anim >= 1.8) { G.anim = 0; if (CAMP.mode === 'rush' && !G.ans.right) return endRound(); if (CAMP.mode === 'rush' && !G.queue.length) G.queue = NEWS.slice().sort(() => Math.random() - .5); nextNews(); } return; }
+  G.left -= dt; if (Math.floor(G.left * 4) !== Math.floor((G.left + dt) * 4)) renderNews(); if (G.left <= 0) confirm(true); };
+function endRound(){ G.over = true; G.pause = true; newsEl.hidden = true; const i = G.ri, R = G.R; RES.push({ri: i, ok: G.ok, n: G.n, money: G.money}); app.sfx.win();
+  if (CAMP.mode === 'rush') return finishAll();
+  const Q = [
+    {q: '원유값이 크게 올라 기름값이 올랐어요. <b>가계</b>가 할 수 있는 대응은?', a: [['🚌 대중교통 · 자전거 이용, 에너지 아끼기', 1], ['⛽ 값이 더 오르기 전에 기름을 잔뜩 사 두기', 0]], why: '수요를 줄여 가격 상승을 누그러뜨려요. 모두가 사재기하면 수요가 늘어 값이 더 올라요.'},
+    {q: '원자재 값이 올랐을 때 <b>기업</b>의 바람직한 대응은?', a: [['🏭 생산 방법을 바꿔 원자재를 덜 쓰고, 오른 값을 모두 떠넘기지 않기', 1], ['💸 오른 값보다 더 크게 값을 올리기', 0]], why: '효율을 높이고 가격 상승을 자제해 공동체의 안정을 돕는 것도 기업의 책임이에요.'},
+    {q: '1973년 석유 파동처럼 원유 공급이 갑자기 줄면?', a: [['📈 공급 곡선 왼쪽 → 가격 ↑ · 거래량 ↓', 1], ['📉 수요 곡선 왼쪽 → 가격 ↓', 0]], why: '원유 공급 감소 = 공급 곡선 왼쪽 이동. 당시 주유소는 영업시간을 줄였어요.'}][i];
+  card(ME({face: 'focus'}), `${R.name} 끝 — 맞힘 ${G.ok}/${G.n}`, `<p>지금 돈 <b>${G.money}만 원</b> · 최고 연속 ${G.best}</p><p>${Q.q}</p>`, Q.a.map(([t, ok]) => [t, () => { if (ok) { G.money += 10; app.sfx.ok(); } else app.sfx.bad(); app.toast((ok ? '✔ ' : '✗ ') + Q.why, ok ? 'good' : 'bad'); RES[RES.length - 1].resp = ok; setTimeout(() => { i + 1 < ROUNDS.length ? startRound(i + 1) : finishAll(); }, 1600); }]), true); }
+function finishAll(){ const ok = G ? G.ok : 0, n = G ? G.n : 0, ratio = n ? ok / n : 0; app.finish({stars: CAMP.mode === 'rush' ? (ok >= 15 ? 3 : ok >= 8 ? 2 : ok ? 1 : 0) : ratio >= .9 ? 3 : ratio >= .7 ? 2 : ratio >= .4 ? 1 : 0, title: CAMP.mode === 'rush' ? `뉴스 ${ok}개 연속` : ratio >= .9 ? '파도를 읽는 상인' : '파도에 흔들렸다', best: G ? G.money + '만 원' : '0', bestValue: G ? G.money : 0, summary: `맞힘 ${ok}/${n} · 최고 연속 ${G ? G.best : 0} · 돈 ${G ? G.money : 0}만 원`}); }
+
+/* ---------- 곡선 끌기 ---------- */
+let drag = null; app.pointer({down(x, y){ if (!G || G.pause || G.over || !G.cur || G.anim) return; const dd = lineDist(x, y, 'd'), ds = lineDist(x, y, 's'); if (Math.min(dd, ds) < 30) drag = {k: dd < ds ? 'od' : 'os', x, v0: dd < ds ? G.od : G.os}; },
+  move(x){ if (!drag || !G) return; const dq = (x - drag.x) / L.gr.w, v = drag.v0 + dq; const snap = v > SH / 2 ? SH : v < -SH / 2 ? -SH : 0; G[drag.k] = D.clamp(v, -SH * 1.2, SH * 1.2); G.snap = {k: drag.k, v: snap}; if (G[drag.k === 'od' ? 'os' : 'od'] && Math.abs(dq) > .02) G[drag.k === 'od' ? 'os' : 'od'] = 0; },
+  up(){ if (drag && G) { G[drag.k] = G.snap ? G.snap.v : 0; G.snap = null; app.sfx.tick(); } drag = null; }, long(){}});
+addEventListener('pointerup', () => { if (drag && G) { G[drag.k] = G.snap ? G.snap.v : 0; G.snap = null; } drag = null; });
+addEventListener('keydown', e => { const m = {q: 'd-', e: 'd+', a: 's-', d: 's+', enter: 'ok', r: 'reset'}[e.key.toLowerCase()]; if (m) act(m); });
+function lineDist(x, y, k){ const o = k === 'd' ? G.od : G.os, pts = k === 'd' ? [[.1 + o, .9], [.9 + o, .1]] : [[.1 + o, .1], [.9 + o, .9]], [a, b] = pts.map(([q, p]) => [GX(q), GY(p)]); const vx = b[0] - a[0], vy = b[1] - a[1], f = D.clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x - a[0] - vx * f, y - a[1] - vy * f); }
+
+/* ---------- 그리기 ---------- */
+function bg(g, w, h){ g.fillStyle = '#eef2e0'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(42,122,58,.06)'; for (let i = 0; i < 12; i++) { g.beginPath(); g.ellipse((i * 137) % w, (i * 241) % h, 60, 30, i, 0, TAU); g.fill(); } }
+function drawGraph(g, t){ const {x, y, w, h} = L.gr; g.fillStyle = '#fffef6'; D.rr(g, x - 26, y - 14, w + 40, h + 40, 12); g.fill(); g.strokeStyle = '#1a2a1a'; g.lineWidth = 2; g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h); g.lineTo(x + w, y + h); g.stroke(); D.text(g, '가격', x - 12, y - 2, {size: 11, weight: 800, color: '#1a2a1a'}); D.text(g, '양', x + w - 4, y + h + 14, {size: 11, weight: 800, color: '#1a2a1a'});
+  if (!G) return; const n = G.cur;
+  const line = (k, o, c, ghost) => { const pts = k === 'd' ? [[.1 + o, .9], [.9 + o, .1]] : [[.1 + o, .1], [.9 + o, .9]]; g.save(); g.beginPath(); g.rect(x, y - 10, w, h + 10); g.clip(); g.strokeStyle = c; g.lineWidth = ghost ? 2 : 4; if (ghost) g.setLineDash([6, 6]); g.beginPath(); g.moveTo(GX(pts[0][0]), GY(pts[0][1])); g.lineTo(GX(pts[1][0]), GY(pts[1][1])); g.stroke(); g.restore(); if (!ghost) D.text(g, k === 'd' ? '수요' : '공급', GX(pts[1][0]) - 18, GY(pts[1][1]) + (k === 'd' ? -10 : 14), {size: 13, weight: 800, color: c}); };
+  const [q0, p0] = eq(0, 0);
+  if (G.anim) { line('d', 0, '#9ab0d8', true); line('s', 0, '#e0a8a0', true); line('d', G.ad, '#2a5ac8'); line('s', G.as, '#c8322a'); const [q1, p1] = eq(G.ad, G.as); dot(g, q0, p0, 'E', '#7a7a7a'); dot(g, q1, p1, G.anim > .9 ? 'E₂' : '', '#2a7a3a');
+    if (G.anim > 1) { g.strokeStyle = 'rgba(42,122,58,.6)'; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, GY(p1)); g.lineTo(GX(q1), GY(p1)); g.lineTo(GX(q1), y + h); g.stroke(); g.setLineDash([]); D.text(g, p1 > p0 + .01 ? 'P ↑' : p1 < p0 - .01 ? 'P ↓' : 'P', x - 14, GY(p1), {size: 12, weight: 800, color: '#2a7a3a'}); D.text(g, q1 > q0 + .01 ? 'Q ↑' : q1 < q0 - .01 ? 'Q ↓' : 'Q', GX(q1), y + h + 14, {size: 12, weight: 800, color: '#2a7a3a'}); }
+    if (G.pred && (G.pred.d || G.pred.s) && !G.ans.right) { D.text(g, '내 예측', GX(.5 + (G.pred.d || G.pred.s)), y + 10, {size: 11, weight: 800, color: '#c8322a'}); } }
+  else { line('d', 0, 'rgba(42,90,200,.25)', true); line('s', 0, 'rgba(200,50,42,.25)', true); line('d', G.od, '#2a5ac8'); line('s', G.os, '#c8322a'); dot(g, q0, p0, 'E', '#7a7a7a'); if (G.od || G.os) { const [q1, p1] = eq(G.od, G.os); dot(g, q1, p1, '?', '#e8a02a'); }
+    if (!G.od && !G.os) D.text(g, '곡선을 잡고 좌우로 끌어요', x + w / 2, y + h * .5, {size: 13, weight: 800, color: 'rgba(26,42,26,.4)'}); }
+  if (n) D.text(g, `${n.g} 시장`, x + w / 2, y - 2, {size: 14, weight: 800, color: '#1a2a1a'}); }
+function dot(g, q, p, lab, c){ g.fillStyle = c; g.beginPath(); g.arc(GX(q), GY(p), 7, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); if (lab) D.text(g, lab, GX(q) + 14, GY(p) - 10, {size: 13, weight: 800, color: c, stroke: '#fff', strokeW: 3}); }
+function drawShop(g, t){ const {x, y, w, h} = L.shop; if (h < 60) return; g.fillStyle = '#f8f4e4'; D.rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = '#1a2a1a'; g.lineWidth = 2; g.stroke();
+  /* 상인 · 배추 상자 · 가격판 */ const im = Figure.img(G && G.ans && G.anim && !G.ans.right ? ME_SVG.worry : ME_SVG.happy), mh = Math.min(h * .7, 150); if (im.complete) g.drawImage(im, x + 14, y + h - mh - 8, mh * .76, mh);
+  const n = G ? Math.max(1, Math.min(12, Math.round(G.money / 15))) : 6; for (let i = 0; i < n; i++) { const bx = x + mh * .8 + 26 + (i % 6) * 30, by = y + h - 30 - Math.floor(i / 6) * 26; g.fillStyle = '#c89a5a'; g.fillRect(bx - 13, by, 26, 18); g.strokeStyle = '#6a4a2a'; g.strokeRect(bx - 13, by, 26, 18); g.fillStyle = '#7ab84a'; g.beginPath(); g.ellipse(bx - 5, by - 2, 7, 9, -.3, 0, TAU); g.fill(); g.fillStyle = '#a8d878'; g.beginPath(); g.ellipse(bx + 5, by - 2, 7, 9, .3, 0, TAU); g.fill(); }
+  const [, p0] = eq(0, 0), [, pn] = G && G.anim ? eq(G.ad, G.as) : [0, p0], price = Math.round(3000 * pn / p0 / 100) * 100, bx = x + w - 120, by = y + 16; g.fillStyle = '#2a4a2a'; D.rr(g, bx, by, 106, 54, 8); g.fill(); D.text(g, '배추 한 포기', bx + 53, by + 14, {size: 11, weight: 800, color: '#d8f0c8'}); D.text(g, price.toLocaleString('ko-KR') + '원', bx + 53, by + 36, {size: 20, weight: 800, color: pn > p0 + .01 ? '#ff9a8a' : pn < p0 - .01 ? '#8ae8a8' : '#fff'});
+  if (G && G.ans && G.anim) D.text(g, `${G.ans.gain >= 0 ? '+' : ''}${G.ans.gain}만 원`, bx + 53, by + 74 - Math.min(1, G.anim) * 10, {size: 18, weight: 800, color: G.ans.gain >= 0 ? '#2a7a3a' : '#c8322a', stroke: '#fff', strokeW: 4}); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; bg(g, w, h); drawGraph(g, t); drawShop(g, t); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); bg(g, w, h); const save = G; G = {cur: null, od: Math.sin(t) * SH, os: 0, anim: 0}; drawGraph(g, t); G = save; };
+app.onStart = o => { RES = []; G = null; CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('곡선을 움직이는 것', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>수요</b>: 소득 · 선호 · 인구 · 대체재 · 보완재 값 · 예상</li><li><b>공급</b>: 원자재 값 · 기술 · 공급자 수 · 날씨 · 예상</li><li><b>그 상품 값</b>이 바뀌면 곡선은 그대로</li><li>대체재(닭고기 ↔ 돼지고기), 보완재(식빵 + 잼)</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">곡선은 직선이고 한 번에 한 곡선만 같은 폭으로 움직여요. 실제로는 두 곡선이 함께, 다른 폭으로 움직이기도 해요.</p>');
+  if (CAMP.mode === 'rush') { G = {money: 100, streak: 0, best: 0, ok: 0, n: 0}; G.R = {name: '연속 뉴스', t: 12}; G.ri = 0; G.queue = NEWS.slice().sort(() => Math.random() - .5); G.pause = false; G.over = false; G.od = G.os = 0; return card(ME(), '연속 뉴스', '<p>모든 뉴스가 섞여 계속 와요. 점점 빨라지고, <b>한 번 틀리면 끝</b>!</p>', [['시작', () => { G.pause = false; nextNews(); }]]); }
+  startRound(0); };
+/* ---------- 시범 ---------- */
+const lineMid = k => () => { const o = k === 'd' ? G.od : G.os; return k === 'd' ? [GX(.3 + o), GY(.7)] : [GX(.7 + o), GY(.7)]; };
+app.onDemo = on => { if (on) { ev.hidden = true; RES = []; G = null; CAMP = {mode: 'story'}; layout(); startRound(0); ev.hidden = true; G.pause = false; G.queue = [NEWS[1], NEWS[0]]; nextNews(); G.left = G.T = 99; } };
+app.demo = [
+  {say: '속보: “김장철이 다가왔다” — 배추를 <b>사려는</b> 사람이 늘어요 = 수요!', wait: 2600},
+  {say: '<b>파랑 수요 곡선</b>을 잡아 <b>오른쪽</b>으로 끌어요.', drag: () => [lineMid('d')(), [lineMid('d')()[0] + L.gr.w * .22, GY(.7)]], ms: 1300, wait: 1400},
+  {say: '<b>✔ 장 열기</b> — 새 균형 E₂: 가격 ↑ 거래량 ↑. 미리 사 둔 배추로 이익!', click: '.wv-ctl [data-a="ok"]', wait: 3600},
+  {say: '다음: “태풍” — 배추를 <b>파는 쪽</b>이 줄어요 = 공급 ← (단추로도 돼요)', click: '.wv-ctl [data-a="s-"]', wait: 2000},
+  {say: '장 열기!', click: '.wv-ctl [data-a="ok"]', wait: 3200}];
+window.__wv = {get G(){ return G; }, get CAMP(){ return CAMP; }, act, GX, GY, NEWS, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

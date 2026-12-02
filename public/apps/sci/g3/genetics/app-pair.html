@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상동 염색체 짝 맞추기 · 타일 퍼즐</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.mq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.mq button{font-family:inherit;font-weight:900;font-size:13.5px;min-height:52px;padding:3px 10px;border-radius:12px;border:3px solid #2a1a3a;background:#faf4ff;color:#2a1a3a;box-shadow:0 3px 0 #2a1a3a;cursor:pointer;max-width:220px;line-height:1.2}
+.mq button small{display:block;font-size:10.5px;font-weight:700;opacity:.75}
+.mq button.no{background:#ffb0a0}
+.mq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.mq[hidden]{display:none!important}
+@media (max-width:560px){.mq button{font-size:12px;flex:1 1 45%}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과21-02] 생식세포 형성 과정(감수 분열)의 특징을 염색체 행동 중심으로 — 3차시 감수 분열(슬라이드 3차시 표: 체세포 염색체 4개 모형 4 → 2 → 2, 생식세포 4개).
+     상동 염색체 짝 맞추기(2026-11-05): 짝 맞추기 타일 퍼즐 — 아이들이 즐기는 '같은 타일 두 개를 찾아 지우는' 타일 퍼즐에서 원리만 얻음. 규칙 = 상동 염색체.
+     - 상동 염색체: 크기와 모양(동원체 위치)이 같고 같은 자리에 같은 형질의 유전자가 있는 한 쌍 — 하나는 어머니(분홍), 하나는 아버지(파랑)에게서 받는다. 대립유전자는 같을 수도(A/A) 다를 수도(A/a) 있다.
+     - 감수 1분열 전기: 상동 염색체끼리 짝 → 2가 염색체. 1분열 후기: 상동 염색체가 분리(염색체 수 절반). 2분열: 염색 분체 분리(DNA 복제 없이). 결과 생식세포 4개(n). 수정하면 다시 2n.
+     모형 한계: 타일의 색(분홍·파랑)과 글자는 설명을 위한 표시이며 실제 염색체에는 색이 없다. 교차는 다루지 않는다. 사람의 염색체는 23쌍(46개)이다. -->
+<script>
+const GENE = ['A', 'B', 'D', 'E', 'F', 'G', 'H', 'R'];
+const ROUNDS = [{n: '1판 · 체세포 2n = 4', pairs: 2, cells: 1}, {n: '2판 · 체세포 2n = 6', pairs: 3, cells: 1}, {n: '3판 · 체세포 2n = 8', pairs: 4, cells: 1}];
+const STEPS = [{k: 'm1', n: '감수 1분열', s: '상동 염색체 분리 · 수 절반'}, {k: 'm2', n: '감수 2분열', s: '염색 분체 분리'}, {k: 'fert', n: '수정', s: '정자 + 난자'}];
+const DEC = [{k: 'rep', n: 'DNA 다시 복제', s: '2분열 전에?'}, {k: 'same', n: '염색체 수 그대로 딸세포 2개', s: '체세포 분열?'}];
+const app = AppKit({
+  id: 'pair', title: '상동 염색체 짝 맞추기', unit: '중3 · 06 생식과 유전 · 3차시', back: '../../index.html#g3', sim: 'sim.html#meiosis', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'lab', shirt: '#c8a0ff', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'long', eyes: 'glasses', face: 'happy', prop: 'tablet'}, symbols: ['🧬', '♀', '♂', '2가', 'n', '2n'],
+    say: ['유전 연구원 아라예요! 왜 46 + 46이 92가 아닐까요?', '크기·모양이 같은 상동 염색체 한 쌍을 찾아요.\n분홍은 어머니, 파랑은 아버지에게서!', '짝을 다 지으면 감수 분열 —\n염색체 수가 절반인 생식세포를 만들어요.']},
+  modes: [{key: 'lab', icon: '🧬', name: '연구실 세 판', desc: '2n = 4 → 6 → 8'}, {key: 'pro', icon: '⏱', name: '빠른 짝', desc: '시간이 짧고 유전자 글자가 없어요'}],
+  lead: '타일 판에서 <b>상동 염색체</b>(크기·모양이 같은 분홍 하나 + 파랑 하나)를 두 개씩 눌러 짝지어 <b>2가 염색체</b>를 만들어요. 다 짝지으면 <b>감수 분열 → 수정</b> 단추를 순서대로! 염색체 수가 어떻게 바뀌는지 봐요.',
+  howto: ['타일 두 개를 차례로 눌러요. 길이와 잘록한 곳(동원체) 위치가 같고, 분홍(어머니) + 파랑(아버지)이면 짝!', '같은 색끼리, 또는 모양이 다르면 짝이 아니에요(−3초).', '판을 다 비우면 감수 1분열 → 감수 2분열 → 수정 단추를 순서대로 눌러요. 방해 단추 조심!'],
+  recap: '<b>상동 염색체</b>: 크기와 모양이 같고 같은 형질의 유전자가 같은 자리에 있는 한 쌍(하나는 어머니, 하나는 아버지에게서). <b>감수 분열</b>: 1분열 전기에 상동 염색체가 짝(2가 염색체) → 1분열에 상동 염색체가 분리되어 염색체 수가 절반 → 2분열에 염색 분체가 분리 → 생식세포 4개. 정자(n)와 난자(n)가 수정하면 다시 2n — 그래서 세대가 지나도 염색체 수가 일정해요(사람 23 + 23 = 46).',
+  startLabel: '연구실 입장', options: []
+});
+const {S, sfx, toast} = app;
+const AR = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => AR[f] = Person.img(Person.svg({outfit: 'lab', shirt: '#c8a0ff', skin: '#c88a5a', hair: '#1a1210', hairStyle: 'long', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 160})));
+let ri = 0, phase = 'idle', tiles = [], sel = null, tLeft = 60, score = 0, miss = 0, si = 0, pro = false, auto = false, say = null, face = 'happy', aw = 0, L = null, pops = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const mq = app.el('div', {class: 'mq', hidden: ''}); app.stage.appendChild(mq); mq.addEventListener('pointerdown', e => e.stopPropagation());
+app.onStart = () => { pro = app.opts.mode === 'pro'; ri = 0; score = 0; miss = 0; app.panel('상동 염색체', '<p>크기·모양(동원체 위치) 같음<br>같은 자리에 같은 형질의 유전자<br>하나는 어머니, 하나는 아버지</p>'); app.panel('염색체 수', '<p>체세포 2n → 감수 1분열 후 n → 2분열 후 n → 수정 2n</p>'); round(); };
+function round(){ const R = ROUNDS[ri]; phase = 'match'; sel = null; si = 0; tLeft = (pro ? 15 : 25) + R.pairs * 4; tiles = []; let id = 0;
+  for (let c = 0; c < R.cells; c++) for (let p = 0; p < R.pairs; p++) { const len = .55 + p * .14 + c * .03, cen = [.5, .3, .7, .4][p], g = GENE[(p + c * 3) % GENE.length], al = [g, Math.random() < .5 ? g : g.toLowerCase()]; ['m', 'f'].forEach((who, k) => tiles.push({id: id++, pid: c * 10 + p, who, len, cen, al: al[k], gone: false})); }
+  tiles.sort(() => Math.random() - .5); app.setLevel(ri, ROUNDS.length); mq.hidden = true; talk(`${R.n} — 한 체세포의 염색체 ${R.pairs * 2}개가 흩어져 있어요. 상동 염색체 짝을 찾아요!`, 'focus', 3.5); }
+function tap(t){ if (phase !== 'match' || t.gone) return; if (!sel) { sel = t; sfx.click(); return; } if (sel === t) { sel = null; return; } const a = sel, b = t; sel = null;
+  if (a.pid === b.pid && a.who !== b.who) { a.gone = b.gone = true; score += 40; app.addScore(40); sfx.pop(); pops.push({x: b.x, y: b.y, s: '2가 염색체!', life: 1.2}); if (tiles.every(x => x.gone)) meiosis(); }
+  else { miss++; tLeft -= 3; sfx.bad(); talk(a.who === b.who && Math.abs(a.len - b.len) < .01 ? '둘 다 같은 부모에게서 온 거예요 — 상동 염색체는 어머니 하나 + 아버지 하나!' : '크기와 모양(잘록한 동원체 위치)이 달라요. 상동 염색체는 크기·모양이 같아요.', 'worry', 3); } }
+function meiosis(){ phase = 'steps'; si = 0; score += Math.round(tLeft * 4); app.addScore(Math.round(tLeft * 4)); sfx.ok(); const opts = STEPS.concat(DEC).sort(() => Math.random() - .5); mq.innerHTML = opts.map(o => `<button type="button" data-k="${o.k}">${o.n}<small>${o.s}</small></button>`).join(''); mq.hidden = false; mq.querySelectorAll('button').forEach(b => b.onclick = () => step(b.dataset.k, b)); talk('짝 완성! 이제 감수 분열 단추를 순서대로 눌러요.', 'wow', 3); }
+function step(k, b){ if (phase !== 'steps') return; const want = STEPS[si].k; if (k !== want) { miss++; sfx.bad(); if (b) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); } talk(k === 'rep' ? '감수 2분열 전에는 DNA를 다시 복제하지 않아요!' : k === 'same' ? '그건 체세포 분열이에요. 감수 분열은 염색체 수가 절반이 돼요.' : `지금은 ${STEPS[si].n} 차례예요.`, 'worry', 3.5); return; }
+  si++; sfx.ok(); score += 50; app.addScore(50); const R = ROUNDS[ri], n2 = R.pairs * 2; talk(k === 'm1' ? `감수 1분열: 상동 염색체가 갈라져요 → 세포 2개, 염색체 ${n2} → ${R.pairs}개!` : k === 'm2' ? `감수 2분열: 염색 분체가 갈라져요 → 생식세포 4개, 염색체 ${R.pairs}개씩.` : `수정: 정자 ${R.pairs} + 난자 ${R.pairs} = ${n2}개 — 다시 체세포와 같아요!`, 'wow', 3.5);
+  if (si >= STEPS.length) { phase = 'pause'; mq.hidden = true; sfx.win(); app.confetti && app.confetti(50); setTimeout(() => { ri++; if (ri >= ROUNDS.length) return finish(); round(); }, auto ? 900 : 3200); } }
+function finish(){ phase = 'over'; app.finish({stars: miss <= 1 ? 3 : miss <= 4 ? 2 : 1, title: '연구 끝! 🧬', summary: `점수 ${score} · 실수 ${miss}번<br>과학 한 줄: 상동 염색체는 크기·모양이 같은 한 쌍(어머니 하나 + 아버지 하나). 감수 분열에서 상동 염색체가 분리되어 염색체 수가 절반인 생식세포 4개가 생기고, 수정으로 다시 체세포의 염색체 수가 돼요.`, best: score + '점', bestValue: score}); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'match') return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = tiles.find(t => !t.gone && Math.abs(x - t.x) < t.w / 2 && Math.abs(y - t.y) < t.h / 2); if (t) tap(t); });
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0); if (phase === 'match') { tLeft -= dt; if (tLeft <= 0) { tLeft = 0; talk('시간이 다 됐어요 — 나머지 짝은 연구원이 보여 줄게요.', 'worry', 2.5); tiles.forEach(t => t.gone = true); meiosis(); } }
+  if (auto && (aw += dt) > .3) { aw = 0; if (phase === 'match') { const a = tiles.find(t => !t.gone); if (a) { const b = tiles.find(t => !t.gone && t.pid === a.pid && t.who !== a.who); sel = null; tap(a); tap(b); } } else if (phase === 'steps') step(STEPS[si].k); } };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function chromTile(g, t, x, y, w, h, hi){ g.fillStyle = hi ? '#fff6c8' : '#fffdf8'; rr(g, x - w / 2, y - h / 2, w, h, 10); g.fill(); g.strokeStyle = hi ? '#ffb43a' : '#2a1a3a'; g.lineWidth = hi ? 4 : 2; g.stroke(); g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(x - w / 2 + 3, y + h / 2 - 8, w - 6, 5);
+  const L2 = (h - 26) * t.len, cw = w * .2, top = y - L2 / 2 - 4, c = t.who === 'm' ? '#ff7aa8' : '#5a9aff', cy = top + L2 * t.cen; [-1, 1].forEach(s => { g.fillStyle = c; rr(g, x + s * cw * .55 - cw / 2, top, cw, cy - top - 3, cw / 2); g.fill(); rr(g, x + s * cw * .55 - cw / 2, cy + 3, cw, top + L2 - cy - 3, cw / 2); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.2; g.stroke(); });
+  g.fillStyle = '#2a1a3a'; g.beginPath(); g.arc(x, cy, cw * .4, 0, 7); g.fill(); if (!pro) { const gy = top + L2 * (t.cen > .5 ? .2 : .8); g.fillStyle = '#fff'; g.fillRect(x - cw * 1.1, gy - 2, cw * 2.2, 4); g.fillStyle = '#2a1a3a'; g.font = `900 ${Math.round(w * .2)}px sans-serif`; g.textAlign = 'center'; g.fillText(t.al, x + w * .32, gy + 5); }
+  g.fillStyle = t.who === 'm' ? '#c84a7a' : '#2a5ab8'; g.font = `800 ${Math.round(w * .14)}px sans-serif`; g.textAlign = 'center'; g.fillText(t.who === 'm' ? '어머니' : '아버지', x, y + h / 2 - 4); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; g.fillStyle = '#f4eefa'; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const R = ROUNDS[Math.min(ri, 2)];
+  g.fillStyle = '#2a1a3a'; g.font = `900 ${narrow ? 12.5 : 15}px sans-serif`; g.textAlign = 'left'; g.fillText(`🧬 ${R.n} · ⏱ ${Math.ceil(tLeft)}초 · ${score}점`, 12, narrow ? 28 : 32);
+  if (phase === 'match' || phase === 'steps' && false) { const left = tiles.filter(t => !t.gone), n = tiles.length, cols = narrow ? 4 : Math.min(8, Math.ceil(n / 2)), rows = Math.ceil(n / cols), tw = Math.min((W - 30) / cols - 8, narrow ? 96 : 130), th = tw * 1.45, gx = (W - cols * (tw + 8)) / 2 + tw / 2, gy = (narrow ? 60 : 64) + th / 2;
+    tiles.forEach((t, i) => { t.x = gx + (i % cols) * (tw + 8); t.y = gy + Math.floor(i / cols) * (th + 10); t.w = tw; t.h = th; if (!t.gone) chromTile(g, t, t.x, t.y, tw, th, sel === t); else { g.strokeStyle = 'rgba(42,26,58,.12)'; g.setLineDash([4, 4]); rr(g, t.x - tw / 2, t.y - th / 2, tw, th, 10); g.stroke(); g.setLineDash([]); } }); }
+  if (phase === 'steps' || phase === 'pause') { const cx = W / 2, cy = narrow ? H * .38 : H * .44, n2 = R.pairs * 2, k = si; const cellR = narrow ? 44 : 90, draw1 = (x, y, r, cnt, lab) => { g.fillStyle = '#ffeef6'; g.strokeStyle = '#c84a7a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); for (let i = 0; i < cnt; i++) { const a = i / cnt * Math.PI * 2; g.fillStyle = i % 2 ? '#5a9aff' : '#ff7aa8'; rr(g, x + Math.cos(a) * r * .45 - 4, y + Math.sin(a) * r * .45 - 10, 8, 20, 4); g.fill(); } g.fillStyle = '#2a1a3a'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText(lab, x, y + r + 16); };
+    if (k === 0) draw1(cx, cy, cellR * 1.2, n2, `2가 염색체 ${R.pairs}개 · 염색체 ${n2}개 (2n)`); else if (k === 1) [-1, 1].forEach(s => draw1(cx + s * cellR * 1.6, cy, cellR, R.pairs, `염색체 ${R.pairs}개 (n)`)); else if (k === 2) [-1.5, -.5, .5, 1.5].forEach(s => draw1(cx + s * cellR * (narrow ? 1.7 : 1.9), cy, cellR * .7, R.pairs, `생식세포 n`)); else draw1(cx, cy, cellR * 1.2, n2, `수정란 ${R.pairs} + ${R.pairs} = ${n2}개 (2n)`);
+    g.fillStyle = '#5a3a8a'; g.font = `900 ${narrow ? 13 : 16}px sans-serif`; g.fillText(k < 3 ? `다음: ${STEPS[k].n}` : '완성!', cx, narrow ? 80 : 90); }
+  pops.forEach(p => { g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = '#5a3a8a'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText(p.s, p.x, p.y - (1.2 - p.life) * 30); g.globalAlpha = 1; });
+  if (say) { const im = AR[face], fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 460), ms = narrow ? 0 : 56; g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = (W - bw) / 2 + ms / 2, by = H - bh - (phase === 'steps' ? (narrow ? 150 : 90) : 12);
+    g.globalAlpha = Math.min(1, say.life * 3); if (ms && im.complete) g.drawImage(im, bx - ms - 4, by + bh - ms * 1.31 + 6, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#2a1a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#f4eefa'; g.fillRect(0, 0, W, H); const k = (Math.sin(tm) + 1) / 2; [{who: 'm', len: .7, cen: .4, al: 'A'}, {who: 'f', len: .7, cen: .4, al: 'a'}].forEach((t, i) => chromTile(g, t, W / 2 + (i ? 1 : -1) * (40 + k * 40), H / 2, 80, 116, false)); };
+app.onDemo = on => { auto = on; aw = 0; };
+app.demo = [
+  {say: '크기·모양이 같은 <b>분홍(어머니) + 파랑(아버지)</b> 타일 두 개를 눌러 짝지어요(시범은 자동).', wait: 4500},
+  {say: '판을 다 비우면 <b>감수 1분열 → 2분열 → 수정</b> 순서로! 염색체 수가 절반이 됐다가 다시 돌아와요.', until: () => phase === 'steps', wait: 4000}];
+</script>
+</body>
+</html>

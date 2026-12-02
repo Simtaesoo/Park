@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>증기 기관차 화부 · 열기관과 효율</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.sb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:0 6px;pointer-events:none}
+.sb[hidden]{display:none!important}
+.sb > *{pointer-events:auto}
+.sb button{font:inherit;font-weight:900;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sb .shov{font-size:17px;min-width:140px;min-height:64px;border-radius:16px;border:3px solid #1a0e06;background:linear-gradient(#ffb04a,#c0601a);color:#1a0e06;box-shadow:0 5px 0 #1a0e06}
+.sb .shov:active,.sb .shov.on{transform:translateY(4px);box-shadow:0 1px 0 #1a0e06}
+.sb .shov small{display:block;font-size:10.5px;font-weight:700}
+.sb .rg{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(26,16,8,.88);border:2px solid #d8b070;border-radius:14px;padding:4px 6px}
+.sb .rg b{font-size:11px;color:#f4dca8}
+.sb .rg div{display:flex;gap:4px}
+.sb .rg button{font-size:14px;width:44px;height:44px;border-radius:10px;border:2px solid #3a2410;background:#f4e8d0;color:#2a1608}
+.sb .rg button[aria-pressed="true"]{background:#ffd23f;box-shadow:0 0 12px #ffd23f}
+.sb button:focus-visible,.dl button:focus-visible{outline:3px solid #5ae0ff;outline-offset:2px}
+.dl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff8e8;border:3px solid #2a1608;border-radius:18px;padding:14px;box-shadow:0 10px 0 rgba(0,0,0,.25);color:#2a1608}
+.dl[hidden]{display:none}
+.dl p{margin:0 0 10px;font-weight:700;line-height:1.5}
+.dl button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;font-size:14.5px;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid #2a1608;background:#fff;cursor:pointer}
+@media (max-width:520px){.sb .shov{min-width:112px;font-size:15px}.sb .rg button{width:38px}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리01-07] 열기관과 열효율 — 에너지와 열 3차시 게임 '증기 기관차 화부'(2026-11-07).
+     착안: 기관차 운행·자원 관리 게임과 '불 때는 사람(화부)' 역할에서 원리만 얻음 — 인물·그림·노선은 모두 새로 만듦.
+     과학 규칙(슬라이드 3차시): 열기관은 고열원(화실·보일러)에서 열 Q₁ 을 받아 일부를 일 W 로 바꾸고 나머지 Q₂ 를 저열원(굴뚝·대기)으로 내보낸다.
+       에너지 보존: Q₁ = W + Q₂. 열효율 e = W ÷ Q₁ 은 1(100 %)이 될 수 없다.
+       고열원(보일러) 온도가 높을수록 효율이 높아지는 경향(오르는 폭은 점점 줄어듦). 게임 효율: e = 0.33 × (1 − 373 ÷ 보일러 절대 온도)
+         → 보일러 180 °C 약 6 %, 220 °C 약 8 %, 240 °C 약 9 % (실제 증기 기관차 효율 약 6~10 %).
+       너무 뜨거우면(250 °C ↑) 안전밸브가 증기를 그냥 내보내 일이 되지 못한 열이 늘어 전체 효율이 떨어진다.
+       석탄 1 삽 = 5 kg × 25 MJ/kg = 125 MJ(석탄 발열량 약 25~30 MJ/kg). 증기 최대 30 MW.
+     값: 화물 열차 500 t, 제한 속력 25 m/s(90 km/h — 기관사가 넘지 않게 조절), 구름 저항 계수 0.002, 오르막 0.8 %.
+     모형 한계: 보일러를 온도 하나로 나타냈고(실제는 압력·증기량·물 높이), 화실·연통의 열 손실과 기계 마찰을 한 비율(0.33)에 묶었다. 효율 식은 '온도가 높을수록 효율이 높아지는 경향'을 보이기 위한 게임용이다(정확한 식은 교육과정 밖). -->
+<script>
+const G = 9.8, MT = 500000, CB = 15, TC = 373, PMAX = 30;
+const LEGS = [{n: '평야 구간', L: 1300, grade: 0, time: 100, coal: 22}, {n: '고갯길 오르막', L: 1300, grade: .008, time: 105, coal: 28}, {n: '해안 구간', L: 1500, grade: -.003, time: 100, coal: 20}];
+const MODES = {std: {k: 1, hint: true}, eco: {k: .8, hint: true}, calc: {k: 1, hint: false}};
+const app = AppKit({
+  id: 'steam', title: '증기 기관차 화부', unit: '고2 · 물리학 · 에너지와 열 · 3차시', back: '../../index.html', sim: 'sim.html#engine', theme: 'blueprint', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#3a3a4a', shirt: '#c8b8a0', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'curly', hat: 'cap', hatColor: '#2a2a3a', face: 'happy', pose: 'wave', prop: 'wrench'}, say: ['기관차 "새벽호"에 탄 걸 환영해! 나는 기관사 한결, 너는 오늘부터 화부야.', '석탄을 태운 열로 물을 끓이고, 그 증기가 피스톤을 밀어 바퀴를 돌려. 그런데 받은 열이 전부 일이 되지는 않아 — 대부분 굴뚝으로 나가지.', '보일러를 알맞게 뜨겁게 지켜! 너무 차가우면 힘이 없고 효율도 낮고, 너무 뜨거우면 안전밸브로 열이 새.'], symbols: ['Q₁', 'W', 'Q₂', 'e', '🚂', '🪨']},
+  modes: [{key: 'std', icon: '🚂', name: '새벽호 운행', desc: '역 3개 · 시간 안에'}, {key: 'eco', icon: '🪨', name: '석탄 아끼기', desc: '석탄 20 % 적게'}, {key: 'calc', icon: '🧮', name: '계산 화부', desc: '효율 숫자만, 띠 없이'}],
+  lead: '화실에서 받은 열 <b>Q₁</b> 중 일부만 바퀴를 돌리는 <b>일 W</b>가 되고, 나머지 <b>Q₂</b>는 굴뚝·대기로 나가요(<b>Q₁ = W + Q₂</b>). <b>보일러가 뜨거울수록 효율이 높아지는 경향</b>이 있지만 100 %는 될 수 없어요. 석탄을 알맞게 퍼 넣어 보일러를 초록 띠에 두고, 시간 안에 역까지!',
+  howto: ['🪨 삽질(스페이스)로 석탄을 화실에 넣어요. 화실의 석탄이 타며 보일러로 열 Q₁ 을 보내요.', '🎚 가감기 0~3(1~4 키): 증기를 얼마나 쓸지 — 많이 쓰면 빨라지지만 보일러가 식어요.', '보일러 온도를 초록 띠(200~245 °C)에! 250 °C 를 넘으면 안전밸브로 열이 새요.', '화면의 띠 그림: 받은 열 = 일 + 내보낸 열 + 안전밸브 손실. 효율 = 일 ÷ 받은 열.'],
+  recap: '<b>열기관</b>: 고열원에서 열 Q₁ 을 받아 일 W 를 하고 저열원으로 Q₂ 를 내보내요. <b>Q₁ = W + Q₂</b>(에너지 보존), <b>열효율 e = W/Q₁ &lt; 1</b>. 고열원 온도가 높을수록(온도 차가 클수록) 효율이 높아지는 경향이 있지만 오르는 폭은 점점 줄고 100 %에는 이르지 못해요. 에너지 없이 일하거나 열을 모두 일로 바꾸는 <b>영구 기관은 불가능</b>해요.',
+  startLabel: '기적 울리기', options: []
+});
+const {S, sfx} = app;
+const HAN = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => HAN[f] = Person.img(Person.svg({outfit: 'overall', color: '#3a3a4a', shirt: '#c8b8a0', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'curly', hat: 'cap', hatColor: '#2a2a3a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 120})));
+const FIRE = ['hold', 'stand'].map(p => Person.img(Person.svg({outfit: 'tee', color: '#8a3a2a', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'band', hatColor: '#f4e8d0', face: 'focus', pose: p, size: 110})));
+const SALES = Person.img(Person.svg({outfit: 'trench', color: '#5a2a6a', shirt: '#fff', skin: '#f0c8a0', hair: '#d8b070', hairStyle: 'short', hat: 'fedora', hatColor: '#2a1a2a', face: 'wink', pose: 'point', tie: '#ffd23f', size: 120}));
+let Tb0 = 200, P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', li = -1, Lg = null, s = 0, v = 0, Tb = 190, fb = 0, coal = 0, reg = 2, Q1 = 0, W = 0, Q2 = 0, Qv = 0, timeLeft = 0, score = 0, starsAll = 0, arrived = 0, shovT = 0, puffs = [], valveOn = false, salesDone = false, msgCool = 0, stopping = false, aw = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+const eff = T => Math.max(0, .33 * (1 - TC / (T + 273)));
+const qin = () => Math.max(1, Q1 + CB * (Tb0 - Tb));   /* 받은 열 = 석탄 열 + 보일러에 쌓여 있던 열을 꺼내 쓴 만큼 → 정확히 W + Q₂ + 밸브 */
+/* ---------- 조작 ---------- */
+const sb = app.el('div', {class: 'sb', hidden: ''}); sb.innerHTML = '<button type="button" class="shov" id="shov">🪨 삽질<small>스페이스 · 석탄 5 kg = 125 MJ</small></button><div class="rg"><b>🎚 가감기 (증기 쓰기)</b><div>' + [0, 1, 2, 3].map(k => `<button type="button" data-r="${k}">${k}</button>`).join('') + '</div></div>';
+app.stage.appendChild(sb); sb.addEventListener('pointerdown', e => e.stopPropagation());
+sb.querySelector('#shov').onclick = shovel; sb.querySelectorAll('[data-r]').forEach(b => b.onclick = () => setReg(+b.dataset.r));
+function setReg(k){ reg = k; sb.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === k))); }
+const dl = app.el('div', {class: 'dl', hidden: '', role: 'dialog'}); app.stage.appendChild(dl); dl.addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (phase !== 'run') return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) shovel(); } const k = '1234'.indexOf(e.key); if (k >= 0) setReg(k); });
+function shovel(){ if (phase !== 'run' || shovT > 0) return; if (coal <= 0) { talk('탄수차에 석탄이 없어요!', 'worry', 2.5); return; } coal--; fb += 5; shovT = .45; sfx.tick(); setTimeout(() => sfx.whoosh(), 120); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; li = -1; score = 0; starsAll = 0; arrived = 0; salesDone = false; Tb = 200; fb = 10;
+  app.panel('열기관 장부', '<p><b>Q₁</b> 받은 열(석탄) = <b>W</b> 일 + <b>Q₂</b> 내보낸 열</p><p>효율 e = W ÷ Q₁ (100 % 불가)</p><p>보일러가 뜨거울수록 효율 ↑ (오르는 폭은 점점 작아짐)</p><p>180 °C ≈ 6 % · 220 °C ≈ 8 % · 240 °C ≈ 9 %</p><p>250 °C ↑ 안전밸브: 열이 일 없이 샘</p>'); nextLeg(); };
+function nextLeg(){ li++; if (li >= LEGS.length) return finish(); Lg = LEGS[li]; s = 0; v = li ? 0 : 0; coal = Math.round(Lg.coal * P.k); Q1 = W = Q2 = Qv = 0; Tb0 = Tb; timeLeft = Lg.time; stopping = false; setReg(2); phase = 'run'; sb.hidden = false; app.setLevel(li, LEGS.length);
+  talk(`🚂 ${li + 1}구간 「${Lg.n}」 ${Lg.L / 1000} km · ${Lg.time}초 안에! 석탄 ${coal}삽. ${Lg.grade > 0 ? '오르막이라 일이 더 많이 필요해요.' : Lg.grade < 0 ? '살짝 내리막 — 증기를 덜 써도 돼요.' : '보일러를 초록 띠에 맞춰요.'}`, 'focus', 6); }
+function finish(){ if (phase === 'over') return; phase = 'over'; sb.hidden = true; const st = starsAll >= 8 ? 3 : starsAll >= 5 ? 2 : 1;
+  app.finish({stars: st, title: arrived === LEGS.length ? '종착역 도착 🚂' : '오늘 운행 끝', summary: `도착 ${arrived}/${LEGS.length} · 별 ${starsAll}/9 · 점수 ${score}<br>과학 한 줄: 열기관은 <b>Q₁ = W + Q₂</b>. 받은 열의 일부만 일이 되고(효율 &lt; 100 %), 보일러가 뜨거울수록 효율이 높아지는 경향이 있어요. 영구 기관은 불가능!`, best: score + '점', bestValue: score}); }
+function legEnd(ok){ phase = 'stop'; sb.hidden = true; const e = W / qin(); let st = 0; if (ok) { st++; arrived++; if (e >= .055) st++; if (Qv < qin() * .03) st++; } starsAll += st; const pts = st * 90 + (ok ? Math.round(timeLeft) * 2 + coal * 10 : 0); score += pts; app.addScore(pts);
+  if (ok) { sfx.win(); app.confetti && app.confetti(14); } else sfx.bad(); talk(`${ok ? '🚉 역 도착!' : '⏰ 시간 초과!'} 별 ${st}. 받은 열 Q₁ ${(qin() / 1000).toFixed(2)} GJ = 일 W ${(W / 1000).toFixed(2)} + 내보낸 열 Q₂ ${((Q2 + Qv) / 1000).toFixed(2)} GJ → 효율 ${(e * 100).toFixed(1)} %${Qv > 1 ? ` (안전밸브 손실 ${(Qv / 1000).toFixed(2)} GJ)` : ''}.`, ok ? 'wow' : 'worry', 7);
+  setTimeout(() => { if (li === 0 && !salesDone) sales(); else nextLeg(); }, auto ? 1500 : 6500); }
+function sales(){ salesDone = true; phase = 'sales'; dl.hidden = false; dl.innerHTML = `<p>🎩 역에서 만난 상인: "석탄은 이제 그만! 우리 회사 <b>‘영원 기관’</b>은 바다 공기의 열만 받아 그 열을 <b>100 % 일로</b> 바꾼다오. 석탄도, 굴뚝도 필요 없지. 계약하시겠소?"</p>` + [['계약한다 — 공기에도 열이 있으니 될 것 같다', 0], ['거절한다 — 열을 일로 바꿀 때는 일부를 반드시 더 낮은 온도로 내보내야 해서 100 %는 불가능하다', 1], ['반만 계약한다 — 효율 50 %면 가능하다', 0]].map(([t, k], i) => `<button type="button" data-k="${k}">${t}</button>`).join('');
+  dl.querySelectorAll('button').forEach(b => b.onclick = () => { dl.hidden = true; const ok = +b.dataset.k; if (ok) { score += 120; app.addScore(120); sfx.ok(); talk('👍 맞아요! 받은 열을 모두 일로 바꾸는 기관은 없어요 — 열기관은 늘 일부 열을 저열원으로 내보내야 해요(Q₂ > 0). 효율 100 % 는 불가능!', 'wow', 6); } else { sfx.bad(); talk('🙅 속았어요! 열을 일로 바꾸는 기관은 받은 열의 일부를 반드시 더 차가운 곳으로 내보내야 해요. 같은 온도의 공기 열만으로 계속 일하는 기관은 불가능해요.', 'worry', 7); } setTimeout(nextLeg, auto ? 800 : 5500); }); }
+/* ---------- 물리 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } shovT -= dt; msgCool -= dt; puffs.forEach(p => { p.x -= (v * .6 + 6) * dt; p.y -= 14 * dt; p.r += 10 * dt; p.l -= dt; }); puffs = puffs.filter(p => p.l > 0);
+  if (phase === 'sales' && auto && (aw += dt) > 1) { aw = 0; dl.querySelector('[data-k="1"]').click(); } if (phase !== 'run') return; if (auto) autoStep(dt);
+  timeLeft -= dt; if (timeLeft <= 0) return legEnd(false);
+  /* 화실: 석탄이 탐 → Q₁ (단위 MJ, MW) */ const burn = Math.min(fb, dt * fb * .12); fb -= burn; const pin = burn * 25 / dt; Q1 += pin * dt;
+  /* 증기 사용 → 일 W, 배기 Q₂ */ const avail = Math.max(0, Math.min(1, (Tb - 120) / 80)), ps = stopping ? 0 : reg / 3 * PMAX * avail, e = eff(Tb), pw = ps * e; W += pw * dt;
+  valveOn = Tb > 250; const pv = valveOn ? (Tb - 250) * 1.5 : 0, ploss = Math.max(0, Tb - 100) * .02; Q2 += (ps - pw + ploss) * dt; Qv += pv * dt;
+  Tb += (pin - ps - pv - ploss) * dt / CB; Tb = Math.max(60, Math.min(275, Tb));
+  /* 기차 */ const F = pw * 1e6 / Math.max(v, 3), Fr = MT * G * (.002 + Lg.grade) + .5 * 1.2 * 30 * v * v; let a = (F - Fr) / MT; const rem = Lg.L - s; if (!stopping && rem < v * v / (2 * 1) + 5) stopping = true; if (stopping) a = Math.min(a, -1.05); else if (v > 25) a = Math.min(a, 0); v = Math.max(0, v + a * dt); s += v * dt;
+  if (reg && avail > .2 && Math.random() < dt * (2 + reg * 2)) puffs.push({x: 0, y: 0, r: 5, l: 1.6, w: false}); if (valveOn && Math.random() < dt * 10) puffs.push({x: 20, y: 0, r: 3, l: .8, w: true});
+  if (Tb > 252 && msgCool <= 0) { msgCool = 5; talk('💨 안전밸브가 열렸어요! 일을 하지 못한 열이 그냥 새고 있어요 — 삽질을 멈추거나 증기를 더 써요.', 'worry', 4); }
+  if (Tb < 165 && msgCool <= 0 && !stopping) { msgCool = 6; talk('🥶 보일러가 식었어요 — 힘도 약하고 효율도 낮아요(고열원 온도가 낮으면 효율 ↓). 석탄을 넣어요!', 'worry', 4); }
+  if (stopping && v <= .05) { v = 0; legEnd(true); } };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ const want = 232; if (Tb < want && fb < 9 + (want - Tb) * .25 && coal > 0) shovel(); setReg(Tb < 170 ? 1 : 3); }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({li, s: Math.round(s), v: +v.toFixed(1), Tb: Math.round(Tb), fb: Math.round(fb), coal, e: +(W / qin() * 100).toFixed(1), phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function loco(g, x, y, u){ /* 오른쪽으로 달리는 증기 기관차 + 탄수차 */ g.save(); g.translate(x, y);
+  /* 탄수차 */ g.fillStyle = '#2a2a30'; rr(g, -30 * u, -9 * u, 11 * u, 7 * u, 2); g.fill(); g.fillStyle = '#141414'; const cl = Math.max(0, coal / (Lg ? Lg.coal : 20)); g.beginPath(); g.moveTo(-29 * u, -9 * u); g.quadraticCurveTo(-24.5 * u, (-9 - 3 * cl) * u, -20 * u, -9 * u); g.fill(); [-27, -22].forEach(wx => { g.fillStyle = '#c0302a'; g.beginPath(); g.arc(wx * u, -1.2 * u, 1.4 * u, 0, 7); g.fill(); });
+  /* 운전실 */ g.fillStyle = '#1e1e24'; g.fillRect(-18 * u, -13 * u, 7 * u, 11 * u); g.fillStyle = '#7a1a1a'; g.fillRect(-19 * u, -14.4 * u, 9 * u, 1.6 * u); g.fillStyle = '#ffd88a'; g.fillRect(-16.6 * u, -11.6 * u, 4 * u, 3.6 * u); const fi = FIRE[shovT > .2 ? 0 : 1]; if (fi.complete) { g.save(); g.beginPath(); g.rect(-16.6 * u, -11.6 * u, 4 * u, 3.6 * u); g.clip(); g.drawImage(fi, -16.8 * u, -12 * u, 4.4 * u, 5.2 * u); g.restore(); }
+  /* 화실 불빛 */ g.fillStyle = `rgba(255,${120 + Math.min(100, fb * 3)},40,${.4 + Math.min(.5, fb / 40) + .1 * Math.sin(tt * 20)})`; g.fillRect(-17.5 * u, -4.4 * u, 6 * u, 2 * u);
+  /* 보일러 */ const bg = g.createLinearGradient(0, -12 * u, 0, -3 * u); bg.addColorStop(0, '#4a4a56'); bg.addColorStop(.4, '#1e1e24'); bg.addColorStop(1, '#0a0a0e'); g.fillStyle = bg; rr(g, -11 * u, -11 * u, 18 * u, 8 * u, 3 * u); g.fill(); g.strokeStyle = '#d8b070'; g.lineWidth = 1.5; [-6, -1, 4].forEach(bx => { g.beginPath(); g.moveTo(bx * u, -11 * u); g.lineTo(bx * u, -3 * u); g.stroke(); });
+  g.fillStyle = '#1e1e24'; g.fillRect(3 * u, -15.5 * u, 2.4 * u, 4.6 * u); g.fillStyle = '#2a2a30'; g.fillRect(2.4 * u, -16.4 * u, 3.6 * u, 1.2 * u); g.fillStyle = '#d8b070'; g.beginPath(); g.arc(-3 * u, -11.6 * u, 1.3 * u, Math.PI, 0); g.fill(); if (valveOn) { g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-3 * u, -13 * u, 1 * u + Math.sin(tt * 30) * .3 * u, 0, 7); g.fill(); }
+  g.fillStyle = '#c0302a'; g.beginPath(); g.moveTo(7 * u, -3 * u); g.lineTo(10 * u, -.5 * u); g.lineTo(7 * u, -.5 * u); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(7.4 * u, -9 * u, 1 * u, 0, 7); g.fill();
+  /* 바퀴·연결봉 */ const ang = s / 1.2; [-12, -6.5, -1].forEach(wx => { g.fillStyle = '#c0302a'; g.beginPath(); g.arc(wx * u, -1.9 * u, 2.4 * u, 0, 7); g.fill(); g.strokeStyle = '#1a0a0a'; g.lineWidth = 1.5; g.stroke(); for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(wx * u, -1.9 * u); g.lineTo(wx * u + Math.cos(ang + k) * 2.2 * u, -1.9 * u + Math.sin(ang + k) * 2.2 * u); g.stroke(); } }); g.fillStyle = '#c0302a'; [4.5].forEach(wx => { g.beginPath(); g.arc(wx * u, -1.2 * u, 1.3 * u, 0, 7); g.fill(); });
+  g.strokeStyle = '#d8d8e0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-12 * u + Math.cos(ang) * 1.4 * u, -1.9 * u + Math.sin(ang) * 1.4 * u); g.lineTo(-1 * u + Math.cos(ang) * 1.4 * u, -1.9 * u + Math.sin(ang) * 1.4 * u); g.lineTo(5 * u, -3.4 * u); g.stroke(); g.fillStyle = '#3a3a44'; g.fillRect(3 * u, -4.6 * u, 4 * u, 2.4 * u);
+  /* 연기 */ puffs.forEach(p => { g.globalAlpha = Math.max(0, p.l / 1.6) * (p.w ? .8 : .55); g.fillStyle = p.w ? '#ffffff' : '#8a8a92'; g.beginPath(); g.arc(p.w ? -3 * u + p.x : 4.2 * u + p.x, (p.w ? -13 * u : -16 * u) + p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1; g.restore(); }
+app.draw = (g, W2, H) => { const nar = W2 < 720; if (!Lg || phase === 'idle') { g.fillStyle = '#f4d8a8'; g.fillRect(0, 0, W2, H); return; } const gy = H * (nar ? .74 : .72), u = nar ? 5.2 : 8.5, lx = W2 * (nar ? .62 : .55);
+  const sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, li === 2 ? '#7ac0f0' : '#f0b878'); sky.addColorStop(1, li === 2 ? '#e0f4ff' : '#fff0d0'); g.fillStyle = sky; g.fillRect(0, 0, W2, H);
+  [[.08, li === 1 ? '#9a7aa8' : '#b8a0b0', 120], [.25, li === 1 ? '#6a8a5a' : '#8aa86a', 60]].forEach(([par, col, amp]) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, gy); for (let x = 0; x <= W2; x += 16) { const q = x + s * par * 6; g.lineTo(x, gy - 20 - Math.abs(Math.sin(q * .005)) * amp - Math.sin(q * .02) * 8); } g.lineTo(W2, gy); g.fill(); });
+  if (li === 2) { g.fillStyle = '#3a8ac8'; g.fillRect(0, gy - 18, W2, 18); }
+  g.fillStyle = '#8a7a5a'; g.fillRect(0, gy, W2, H - gy); g.fillStyle = '#5a4a3a'; for (let x = -(s * 6 % 18); x < W2; x += 18) g.fillRect(x, gy + 2, 12, 4); g.fillStyle = '#c8c8d0'; g.fillRect(0, gy - 1, W2, 3);
+  for (let x = -(s * 6 % 140); x < W2; x += 140) { g.fillStyle = '#5a3a1a'; g.fillRect(x, gy - 70, 4, 70); g.fillRect(x - 10, gy - 66, 24, 3); } g.strokeStyle = '#3a2a1a'; g.lineWidth = 1; g.beginPath(); for (let x = -(s * 6 % 140) - 140; x < W2 + 140; x += 140) { g.moveTo(x, gy - 64); g.quadraticCurveTo(x + 70, gy - 54, x + 140, gy - 64); } g.stroke();
+  /* 역 */ const sx = lx + (Lg.L - s) * 6 + 12 * u; if (sx < W2 + 300) { g.fillStyle = '#d8c8a8'; g.fillRect(sx - 60, gy - 14, 260, 14); g.fillStyle = '#8a3a2a'; g.fillRect(sx, gy - 70, 160, 56); g.fillStyle = '#5a2a1a'; g.beginPath(); g.moveTo(sx - 10, gy - 70); g.lineTo(sx + 80, gy - 100); g.lineTo(sx + 170, gy - 70); g.fill(); g.fillStyle = '#fff8e8'; g.fillRect(sx + 40, gy - 92, 80, 18); g.fillStyle = '#2a1608'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(['들녘역', '고개역', '바닷가역'][li], sx + 80, gy - 79); }
+  loco(g, lx, gy, u); hud(g, W2, H, nar); };
+function hud(g, W2, H, nar){ const e = W / qin(); const bx = 8, by = 8, bw = nar ? W2 - 16 : 300, bh = nar ? 66 : 92; g.fillStyle = 'rgba(255,248,232,.95)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#2a1608'; g.font = `900 ${nar ? 15 : 18}px sans-serif`; g.textAlign = 'left'; g.fillText(`${(v * 3.6).toFixed(0)} km/h · ⏱ ${Math.ceil(timeLeft)}초`, bx + 10, by + (nar ? 22 : 26)); g.font = `700 ${nar ? 10.5 : 11.5}px sans-serif`; g.fillText(`남은 ${Math.max(0, Math.round(Lg.L - s))} m · 🪨 ${coal}삽 · 화실 ${Math.round(fb)} kg`, bx + 10, by + (nar ? 40 : 46));
+  /* 보일러 온도 */ const gx = bx + 10, gyy = by + (nar ? 48 : 58), gw = bw - 20, Tm = v => gx + gw * (v - 100) / 180; g.fillStyle = '#ddd'; g.fillRect(gx, gyy, gw, 10); if (P.hint) { g.fillStyle = '#7ad84a'; g.fillRect(Tm(200), gyy, Tm(245) - Tm(200), 10); g.fillStyle = '#e2543a'; g.fillRect(Tm(250), gyy, Tm(280) - Tm(250), 10); } g.fillStyle = '#2a1608'; g.beginPath(); g.moveTo(Tm(Math.min(280, Tb)), gyy - 2); g.lineTo(Tm(Math.min(280, Tb)) - 5, gyy - 8); g.lineTo(Tm(Math.min(280, Tb)) + 5, gyy - 8); g.fill(); if (!nar) { g.font = '700 10.5px sans-serif'; g.fillText(`보일러 ${Math.round(Tb)} °C → 지금 효율 ${(eff(Tb) * 100).toFixed(1)} %`, gx, gyy + 24); }
+  /* 열 흐름 띠 */ const fw = nar ? W2 - 16 : 380, fx = nar ? 8 : W2 - fw - 8, fy = nar ? by + bh + 6 : 8, fh = nar ? 54 : 92; if (!nar || !say) { g.fillStyle = 'rgba(255,248,232,.95)'; rr(g, fx, fy, fw, fh, 12); g.fill(); g.strokeStyle = '#2a1608'; g.stroke(); const tot = qin(), bl = fx + 10, bw2 = fw - 20, by2 = fy + (nar ? 20 : 30), bh2 = nar ? 14 : 22; const wW = bw2 * W / tot, wV = bw2 * Qv / tot, wQ = bw2 * Q2 / tot;
+    g.fillStyle = '#2a1608'; g.font = `800 ${nar ? 10.5 : 12}px sans-serif`; g.textAlign = 'left'; g.fillText(`받은 열 Q₁ ${(qin() / 1000).toFixed(2)} GJ = 일 W + 내보낸 열 Q₂`, bl, fy + (nar ? 13 : 19)); g.fillStyle = '#2fae6a'; g.fillRect(bl, by2, wW, bh2); g.fillStyle = '#a0a0a8'; g.fillRect(bl + wW, by2, wQ, bh2); g.fillStyle = '#e2543a'; g.fillRect(bl + wW + wQ, by2, wV, bh2); 
+    g.font = `700 ${nar ? 9.5 : 11}px sans-serif`; g.fillStyle = '#1a6a3a'; g.fillText(`일 W ${(e * 100).toFixed(1)} %`, bl, by2 + bh2 + (nar ? 11 : 15)); g.fillStyle = '#5a5a62'; g.fillText('🌫 굴뚝·배기 Q₂', bl + (nar ? 76 : 100), by2 + bh2 + (nar ? 11 : 15)); g.fillStyle = '#c0302a'; g.fillText('💨 안전밸브', bl + (nar ? 168 : 210), by2 + bh2 + (nar ? 11 : 15)); g.fillStyle = '#b8701a';  if (!nar) { g.fillStyle = '#2a1608'; g.font = '700 10.5px sans-serif'; g.fillText('효율 = W ÷ Q₁ — 이 장치는 어떤 경우에도 100 %가 될 수 없어요', bl, fy + fh - 8); } }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W2 - 16 : Math.min(W2 * .5, 560), sx = nar ? 8 : (W2 - sw2) / 2, sy = nar ? by + bh + 6 : by + 104; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, nar ? 5 : 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,236,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 2; g.stroke(); const fi = HAN[face] || HAN.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1608'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; }
+  if (phase === 'sales' && SALES.complete) g.drawImage(SALES, W2 / 2 - 60, H * .1, 120, 140); }
+app.attract = (g, W2, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#f0b878'); sky.addColorStop(1, '#fff0d0'); g.fillStyle = sky; g.fillRect(0, 0, W2, H); g.fillStyle = '#8a7a5a'; g.fillRect(0, H * .75, W2, H); s = tm * 20; if (Math.random() < .2) puffs.push({x: 0, y: 0, r: 5, l: 1.6}); puffs.forEach(p => { p.x -= 2; p.y -= .8; p.r += .4; p.l -= .016; }); puffs = puffs.filter(p => p.l > 0); loco(g, W2 * .55, H * .75, Math.min(W2, H) / 50); };
+app.demo = [
+  {say: '🪨 <b>삽질</b>로 화실에 석탄을 넣어요. 타면서 보일러로 열 <b>Q₁</b>이 들어가요.', wait: 4000},
+  {say: '🎚 가감기를 올리면 증기를 더 써서 빨라져요. 위쪽 띠: 받은 열 중 <b>초록(일 W)</b>은 작고 <b>회색(내보낸 열 Q₂)</b>이 커요!', wait: 5000},
+  {say: '보일러 바늘을 <b>초록 띠</b>에! 뜨거울수록 효율이 조금씩 오르지만, 빨간 띠(250 °C↑)에선 안전밸브로 열이 새요.', until: () => phase === 'stop', wait: 2500},
+  {say: '이제 직접! 효율 100 %는 어떤 열기관도 못 해요.', wait: 2000}];
+</script>
+</body>
+</html>

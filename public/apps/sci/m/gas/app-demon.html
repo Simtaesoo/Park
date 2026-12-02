@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>도깨비 문지기 · 엔트로피와 비가역 현상</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.db{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;padding:0 4px;pointer-events:none;touch-action:none}
+.db[hidden]{display:none!important}
+.db button{pointer-events:auto;font:inherit;font-weight:900;font-size:16px;min-height:60px;min-width:200px;padding:2px 16px;border-radius:30px;border:3px solid #2a1a3a;background:#ffcf3a;color:#2a1a3a;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 5px 0 #2a1a3a}
+.db button.on{transform:translateY(3px);box-shadow:0 2px 0 #2a1a3a;background:#ff8a3a}
+.db button small{display:block;font-size:11px}
+.rv{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.rv[hidden]{display:none!important}
+.rv button{font:inherit;font-weight:900;font-size:14px;min-height:54px;padding:4px 12px;border-radius:14px;border:2px solid #2a1a3a;background:#fff8e6;color:#2a1a3a;cursor:pointer}
+.db button:focus-visible,.rv button:focus-visible,.cq2 button:focus-visible{outline:3px solid #3a8aff;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#fff8e6;border:3px solid #2a1a3a;border-radius:16px;padding:12px;color:#2a1a3a;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #2a1a3a;background:#fff;cursor:pointer}
+@media (max-width:520px){.rv button{flex:1 1 30%;font-size:12.5px;padding:4px 6px}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학02-04] 비가역 현상과 엔트로피(열역학 제2법칙) — 열과 에너지 4차시 게임 '도깨비 문지기'(2026-11-08).
+     착안: 문을 여닫아 지나가는 것을 골라 들이는 문지기·통제 아케이드, 그리고 '맥스웰의 도깨비' 사고 실험에서 원리만 얻음 — 도깨비·상자 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 4차시): 칸막이 문이 있는 상자에서 분자는 서로 부딪히지 않고 벽에서 탄성 반사한다(이상 기체). 문이 열려 있을 때만 가운데를 지나간다.
+       N 개 분자가 왼쪽 n 개·오른쪽 N − n 개로 놓이는 배열의 수 = ₙCₖ(N 개 중 n 개 고르기), 전체 2ᴺ 가지. 고르게 퍼진 배치의 경우의 수가 압도적으로 많다 →
+       엔트로피(가능한 배열의 수가 많을수록 큼)가 증가하는 쪽으로 저절로 일어난다(열역학 제2법칙, 확산은 비가역).
+       값: 4개 모두 한쪽에 모일 확률 = 2/16(왼쪽만은 1/16), 10개 = 1/1024, 40개 = 약 1/1.1 × 10¹².
+       되감기 판정: 잉크 확산·튀는 공(점점 낮아짐)은 거꾸로 돌리면 일어나지 않는 비가역 현상, 마찰 없는 진자는 거꾸로 돌려도 자연스러운 가역 현상(이상화).
+     모형 한계: 도깨비는 사고 실험이다. 실제로는 분자를 보고(정보를 얻고) 판단하고 기억을 지우는 데 에너지가 들어 도깨비까지 포함한 전체 엔트로피는 줄지 않는다(심화 내용이라 정성적으로만).
+       분자 수는 그림을 위해 아주 적게 했다(실제 기체는 10²³ 개 정도). -->
+<script>
+const STG = [
+  {n: '1단계 · 분자 4개', N: 4, goal: 4, T: 30, tip: '문 여닫기(누르고 있기·Space)로 분자 <b>4개</b>를 모두 <b>왼쪽 방</b>에 모아요. 오른쪽 분자가 문 앞에 올 때만 열어요!'},
+  {n: '2단계 · 분자 10개', N: 10, goal: 10, T: 45, tip: '이번엔 10개! 모두 왼쪽에 모이는 배열은 1024가지 중 1가지예요.'},
+  {n: '3단계 · 분자 40개', N: 40, goal: 36, T: 45, tip: '40개! 왼쪽에 36개 이상 모아 봐요 — 문 앞이 붐벼서 훨씬 어려워요. 오른쪽 그래프에서 그 배열이 얼마나 드문지 보세요.'}];
+const CLIPS = [
+  {n: '잉크 한 방울', k: 'ink', rev: true, ans: 'rev', why: '퍼져 있던 잉크가 저절로 한 방울로 모이는 일은 일어나지 않아요 — 거꾸로 돌린 영상!'},
+  {n: '튀는 공', k: 'ball', rev: false, ans: 'fwd', why: '튈수록 낮아져요(역학적 에너지가 열로 흩어짐). 거꾸로 돌리면 바닥의 열이 모여 공을 더 높이 띄워야 해서 일어나지 않아요 — 정방향 영상.'},
+  {n: '마찰 없는 진자', k: 'pend', rev: true, ans: 'both', why: '마찰이 없는 이상적인 진자는 거꾸로 돌려도 똑같이 자연스러워요 — 가역 현상이라 구별할 수 없어요.'}];
+const QE = [
+  {t: '칸막이를 열면 한쪽에 모여 있던 기체가 퍼지고 저절로 다시 모이지 않는 까닭은?', o: [['고르게 퍼진 배열의 경우의 수가 압도적으로 많기 때문(엔트로피 증가)', 1], ['분자가 퍼지는 쪽으로만 힘을 받기 때문', 0], ['다시 모이는 것은 에너지 보존 법칙에 어긋나기 때문', 0]]},
+  {t: '냉장고는 안쪽의 열을 바깥으로 옮긴다. 이것이 열역학 제2법칙에 어긋나지 않는 까닭은?', o: [['외부에서 일을 해 주고, 바깥으로 더 많은 열을 내보내 전체 엔트로피는 증가하기 때문', 1], ['냉장고는 고립계라서', 0], ['냉장고 안에서는 제2법칙이 성립하지 않아서', 0]]},
+  {t: '분자 수가 많아질수록 모든 분자가 한쪽에 저절로 모일 확률은?', o: [['급격히 작아져 사실상 일어나지 않는다', 1], ['점점 커진다', 0], ['언제나 1/2이다', 0]]}];
+const app = AppKit({
+  id: 'demon', title: '도깨비 문지기', unit: '고3 · 역학과 에너지 · 열과 에너지 · 4차시', back: '../../index.html', sim: 'sim.html#entropy', theme: 'blueprint', immersive: true,
+  intro: {mascot: {shape: 'blob', color: '#ff6a5a', face: 'happy', pose: 'wave', prop: 'none'}, say: ['나는 문지기 도깨비 깨비! 분자 상자의 문을 지키지.', '빠른 놈, 느린 놈, 들어오고 싶은 놈… 문을 잘 여닫으면 분자를 한쪽에 몰아넣을 수 있을까?', '분자가 많아질수록 어떻게 되는지 직접 해 보고, 거꾸로 돌린 영상도 가려내 봐!'], symbols: ['S', 'W', '2ᴺ', '⇄', '⟲', '🚪']},
+  modes: [{key: 'std', icon: '🚪', name: '문지기 근무', desc: '3단계 + 되감기 판정 + 질문'}, {key: 'gate', icon: '👹', name: '문지기만', desc: '분자 모으기 3단계'}, {key: 'quiz', icon: '⟲', name: '되감기·질문만', desc: '영상 3개 + 3문제'}],
+  lead: '상자 가운데 문을 지키는 도깨비가 되어 분자를 한쪽 방에 모아 보세요. 분자가 많아질수록 점점 어려워져요 — <b>고르게 퍼진 배열의 경우의 수가 압도적으로 많기</b> 때문이에요. 그래서 확산은 저절로 한 방향으로만 일어나요(<b>엔트로피 증가</b>, 비가역). 마지막엔 거꾸로 돌린 영상을 가려내요!',
+  howto: ['🚪 문 열기 단추(또는 Space·화면)를 누르고 있는 동안만 문이 열려요.', '오른쪽 방 분자가 문 앞에 올 때 열고, 왼쪽 분자가 다가오면 닫아요.', '오른쪽 위 그래프: 지금 배열이 몇 가지인지(경우의 수)와 그 확률.', '되감기 판정: 정방향 / 거꾸로 / 구별할 수 없음.'],
+  recap: '<b>비가역 현상과 엔트로피</b>: 저절로 한 방향으로만 일어나는 현상(확산, 열의 이동, 마찰에 의한 열 발생)은 비가역. N 개 분자가 퍼지는 배열의 수가 모이는 배열의 수보다 압도적으로 많아 퍼지는 쪽으로 일어난다. 엔트로피는 가능한 배열(미시 상태)의 수가 많을수록 크고, 고립계에서는 엔트로피가 증가하는 방향으로 자연 현상이 일어난다(열역학 제2법칙).',
+  startLabel: '문 지키러 가기', options: []
+});
+const {sfx} = app;
+const DK = {}; ['happy', 'wow', 'worry', 'cool', 'smile'].forEach(f => DK[f] = Person.img(Mascot.svg({shape: 'blob', color: '#ff6a5a', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', si = -1, S = null, mols = [], open = false, keyO = false, btnO = false, sT = 0, best = 0, res = [], score = 0, cq = null, qOK = 0, ci = -1, clipT = 0, rvOK = 0, release = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+/* ---------- 단추 ---------- */
+const db = app.el('div', {class: 'db', hidden: ''}), rv = app.el('div', {class: 'rv', hidden: ''}); app.stage.append(db, rv); [db, rv].forEach(x => x.addEventListener('pointerdown', e => e.stopPropagation()));
+db.innerHTML = '<button type="button" id="door">🚪 문 열기<small>누르고 있는 동안</small></button>'; const dB = db.querySelector('#door'), setB = on => { btnO = on; dB.classList.toggle('on', !!on); };
+dB.addEventListener('pointerdown', e => { e.preventDefault(); setB(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => dB.addEventListener(ev, () => setB(0))); dB.addEventListener('contextmenu', e => e.preventDefault());
+rv.innerHTML = '<button type="button" data-a="fwd">▶ 정방향 영상</button><button type="button" data-a="rev">⏪ 거꾸로 돌린 영상</button><button type="button" data-a="both">⇄ 구별할 수 없음</button>'; rv.querySelectorAll('button').forEach(b => b.onclick = () => judge(b.dataset.a));
+addEventListener('keydown', e => { if (e.key === ' ' && phase === 'run') { e.preventDefault(); keyO = true; } }); addEventListener('keyup', e => { if (e.key === ' ') keyO = false; });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; si = -1; score = 0; qOK = 0; res = []; rvOK = 0; app.panel('문지기 수첩', '<p>N 개 중 왼쪽 n 개 배열의 수 = <b>ₙCₖ</b></p><p>전체 배열 = 2ᴺ</p><p>4개 모두 왼쪽: 1/16<br>10개: 1/1024<br>40개: 약 1/10¹²</p><p>경우의 수가 많은 쪽 → 엔트로피 큼</p>'); if (mode === 'quiz') return clips(); next(); };
+function next(){ si++; if (si >= STG.length) return mode === 'gate' ? finish() : clips(); S = STG[si]; mols = []; for (let i = 0; i < S.N; i++) { const a = Math.random() * 7, sp = .18 + Math.random() * .22; mols.push({x: Math.random(), y: Math.random(), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.4}); } sT = 0; best = 0; release = 0;
+  phase = 'run'; db.hidden = false; app.setLevel(si, STG.length + 2); talk(`👹 ${S.n} — ${S.tip}`, 'cool', 6); sfx.whoosh(); }
+function stageEnd(win){ const nL = mols.filter(m => m.x < .5).length; res.push({N: S.N, best, win}); phase = 'release'; db.hidden = true; setB(0); keyO = false; release = 0; const pts = win ? 150 + Math.round((S.T - sT) * 3) : best * 4; score += pts; app.addScore(pts); win ? (sfx.win(), app.confetti && app.confetti(14)) : sfx.bad();
+  talk(`${win ? '🎉 성공!' : '⏱ 시간 끝!'} 왼쪽 최고 ${best}/${S.N}. 이제 문을 활짝 열어 둘게요 — 저절로 어떻게 되는지 보세요. 다시 모일까요?`, win ? 'wow' : 'worry', 6); }
+function clips(){ ci = -1; db.hidden = true; nextClip(); }
+function nextClip(){ ci++; if (ci >= CLIPS.length) return ask(QE, finish); phase = 'clip'; clipT = 0; rv.hidden = false; app.setLevel(mode === 'quiz' ? ci : 3, mode === 'quiz' ? 4 : 5); talk(`⟲ 되감기 판정 ${ci + 1}/3 · ${CLIPS[ci].n} — 이 영상은 정방향일까, 거꾸로 돌린 걸까?`, 'cool', 5); }
+function judge(a){ if (phase !== 'clip') return; const c = CLIPS[ci], ok = a === c.ans; rv.hidden = true; phase = 'clipDone'; if (ok) { rvOK++; score += 60; app.addScore(60); sfx.ok(); } else sfx.bad(); talk(`${ok ? '✅' : '❌'} ${c.why}`, ok ? 'happy' : 'worry', 6); setTimeout(nextClip, auto ? 600 : 5200); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; db.hidden = true; rv.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; db.hidden = true; rv.hidden = true; const w = res.filter(r => r.win).length, st = mode === 'quiz' ? (rvOK + qOK >= 5 ? 3 : rvOK + qOK >= 3 ? 2 : 1) : mode === 'gate' ? (w >= 2 ? 3 : w >= 1 ? 2 : 1) : w >= 2 && rvOK + qOK >= 5 ? 3 : w >= 1 && rvOK + qOK >= 3 ? 2 : 1;
+  app.finish({stars: st, title: '문지기 근무 끝 👹', summary: `${res.length ? `모으기 ${res.map(r => `${r.best}/${r.N}`).join(' · ')} · ` : ''}${mode === 'gate' ? '' : `되감기 ${rvOK}/3 · 질문 ${qOK}/3 · `}점수 ${score}<br>과학 한 줄: 분자가 많을수록 고르게 퍼진 배열의 경우의 수가 압도적으로 많아, 확산은 저절로 한 방향으로만 일어나요(엔트로피 증가). 문지기 도깨비도 분자를 보고 판단하는 데 에너지가 들어 전체 엔트로피는 줄지 않아요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; }
+  if (phase === 'clip' || phase === 'clipDone') { clipT += dt; if (auto && phase === 'clip' && clipT > 1.2) judge(CLIPS[ci].ans); }
+  if (phase !== 'run' && phase !== 'release') return; if (phase === 'run') { sT += dt; if (auto) autoDoor(); open = keyO || btnO || (auto && aOpen); } else { open = true; release += dt; if (release > 6) { next(); return; } }
+  const dh = .32, half = .5; mols.forEach(m => { const ox = m.x; m.x += m.vx * dt; m.y += m.vy * dt; if (m.y < 0) { m.y = -m.y; m.vy = Math.abs(m.vy); } if (m.y > 1) { m.y = 2 - m.y; m.vy = -Math.abs(m.vy); } if (m.x < 0) { m.x = -m.x; m.vx = Math.abs(m.vx); } if (m.x > 1) { m.x = 2 - m.x; m.vx = -Math.abs(m.vx); }
+    if ((ox - half) * (m.x - half) < 0) { const inDoor = Math.abs(m.y - .5) < dh / 2; if (!(open && inDoor)) { m.x = 2 * half - m.x; m.vx = -m.vx; } } });
+  if (phase === 'run') { const nL = mols.filter(m => m.x < .5).length; best = Math.max(best, nL); if (nL >= S.goal) return stageEnd(true); if (sT > S.T) stageEnd(false); } };
+let aOpen = false; function autoDoor(){ const near = (m, side) => Math.abs(m.y - .5) < .15 && (side ? m.x > .5 && m.x < .58 && m.vx < 0 : m.x < .5 && m.x > .42 && m.vx > 0); const inc = mols.some(m => near(m, 1)), out = mols.some(m => near(m, 0)); aOpen = inc && !out; }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({si, phase, best, res: res.map(r => r.best), ci, rvOK, qOK});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+app.pointer({down(){ if (phase === 'run') btnO = true; }, up(){ btnO = false; }});
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function bgD(g, W, H){ const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#fff3d6'); b.addColorStop(1, '#f2d9a8'); g.fillStyle = b; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(160,100,40,.08)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc((i * 151) % W, (i * 89) % H, 18 + i % 4 * 6, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(120,70,30,.15)'; g.lineWidth = 2; for (let x = 0; x < W; x += 120) { g.beginPath(); g.moveTo(x, H * .9); g.quadraticCurveTo(x + 60, H * .86, x + 120, H * .9); g.stroke(); } }
+function hist(g, x, y, w, h, N, nL){ g.fillStyle = 'rgba(255,248,230,.96)'; Draw.rr(g, x, y, w, h, 10); g.fill(); g.strokeStyle = '#2a1a3a'; g.lineWidth = 2; g.stroke(); const mx = C(N, Math.floor(N / 2)), bw = (w - 20) / (N + 1);
+  for (let k = 0; k <= N; k++) { const v = C(N, k) / mx, bh = Math.max(1, v * (h - 52)); g.fillStyle = k === nL ? '#ff6a5a' : '#8a7aa8'; g.fillRect(x + 10 + k * bw, y + h - 22 - bh, Math.max(1, bw - (N > 20 ? 0 : 2)), bh); }
+  g.fillStyle = '#2a1a3a'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText(`왼쪽 n 개 배열의 수 (막대) · 지금 n = ${nL}`, x + 8, y + 15); g.font = '700 10.5px sans-serif'; const W2 = C(N, nL), p = W2 / Math.pow(2, N); g.fillText(`경우의 수 ${W2 < 1e6 ? W2.toFixed(0) : W2.toExponential(1)} · 확률 ${p > .001 ? (p * 100).toFixed(1) + '%' : p.toExponential(1)}`, x + 8, y + h - 7); g.textAlign = 'right'; g.fillText(`0 … ${N}`, x + w - 8, y + 15); }
+/* 기체 상자: 쇠 틀(나사못)·양쪽 유리 관찰 창(반사광)·방마다 압력계(같은 온도에서 분자 수에 비례해 바늘이 움직임 — 모형), 칸막이 = 볼트 박힌 쇠판, 문 = 위로 미는 미닫이(열면 칸막이 홈으로 올라감) */
+function chamber(g, x, y, w, h){ const fr = g.createLinearGradient(0, y - 14, 0, y + h + 14); fr.addColorStop(0, '#6a5a7e'); fr.addColorStop(1, '#2e2240'); g.fillStyle = fr; Draw.rr(g, x - 14, y - 14, w + 28, h + 28, 16); g.fill(); g.fillStyle = '#c8b8dc'; for (let k = 0; k <= 8; k++) [y - 7, y + h + 7].forEach(yy => { g.beginPath(); g.arc(x + k * w / 8, yy, 2.4, 0, 7); g.fill(); }); [x - 7, x + w + 7].forEach(xx => { for (let k = 0; k <= 4; k++) { g.beginPath(); g.arc(xx, y + k * h / 4, 2.4, 0, 7); g.fill(); } });
+  [[x, '#e8f2ff'], [x + w / 2 + 6, '#fff0e8']].forEach(([xx, c]) => { g.fillStyle = c; g.fillRect(xx, y, w / 2 - 6, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(xx + w * .04, y); g.lineTo(xx + w * .1, y); g.lineTo(xx + w * .02, y + h * .45); g.lineTo(xx, y + h * .45); g.closePath(); g.fill(); });
+  const nL = mols.filter(m => m.x < .5).length, NN = Math.max(1, mols.length); [[x + w * .25, nL / NN], [x + w * .75, 1 - nL / NN]].forEach(([gx, fr2]) => { const gy = y - 30; g.fillStyle = '#4a3a5e'; g.fillRect(gx - 3, gy + 8, 6, 16); g.fillStyle = '#fbf6ea'; g.beginPath(); g.arc(gx, gy, 12, 0, 7); g.fill(); g.strokeStyle = '#4a3a5e'; g.lineWidth = 2.4; g.stroke(); g.strokeStyle = '#d83a2a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(gx, gy); const ga = -3.6 + fr2 * 2.6 + Math.sin(tt * 9 + gx) * .03; g.lineTo(gx + Math.cos(ga) * 9, gy + Math.sin(ga) * 9); g.stroke(); }); }
+function partition(g, cx, y, h, d0, d1, open){ const pw = 12, pg = g.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0); pg.addColorStop(0, '#5a4a6a'); pg.addColorStop(.5, '#8a7a9e'); pg.addColorStop(1, '#4a3a5a'); g.fillStyle = pg; g.fillRect(cx - pw / 2, y, pw, d0 - y); g.fillRect(cx - pw / 2, d1, pw, y + h - d1); g.fillStyle = '#d8c8ec'; [y + 10, d0 - 10, d1 + 10, y + h - 10].forEach(yy => { g.beginPath(); g.arc(cx, yy, 2, 0, 7); g.fill(); });
+  const dh = d1 - d0, oy = open ? -dh * .92 : 0; g.fillStyle = '#c8823a'; g.fillRect(cx - 4, d0 + oy, 8, dh); g.fillStyle = '#e8a85a'; g.fillRect(cx - 4, d0 + oy, 2, dh); g.strokeStyle = '#7a4a1a'; g.lineWidth = 1; g.strokeRect(cx - 4, d0 + oy, 8, dh); g.fillStyle = '#ffcf3a'; g.beginPath(); g.arc(cx, d0 + oy + dh - 8, 2.6, 0, 7); g.fill(); if (open) { g.strokeStyle = 'rgba(255,207,58,.8)'; g.lineWidth = 2; g.setLineDash([3, 3]); g.strokeRect(cx - 7, d0, 14, dh); g.setLineDash([]); } }
+app.draw = (g, W, H) => { const nar = W < 720; bgD(g, W, H); const top = nar ? 128 : 84;
+  if (phase === 'run' || phase === 'release') { const bw = nar ? W - 36 : Math.min(W * .6, 720), bh = nar ? Math.min(280, H - top - 350) : H - top - 200, bx = nar ? 18 : 32, by = top + (nar ? 210 : 90); chamber(g, bx, by, bw, bh);
+    g.fillStyle = 'rgba(42,26,58,.1)'; g.font = `900 ${nar ? 18 : 28}px sans-serif`; g.textAlign = 'center'; g.fillText('왼쪽 방', bx + bw / 4, by + bh / 2); g.fillText('오른쪽 방', bx + bw * .75, by + bh / 2);
+    const dy0 = by + bh * (.5 - .16), dy1 = by + bh * (.5 + .16); partition(g, bx + bw / 2, by, bh, dy0, dy1, open);
+    mols.forEach(m => { const x = bx + m.x * bw, y = by + m.y * bh, s = Math.hypot(m.vx, m.vy), c = Math.min(1, (s - .15) / .3); if (phase === 'run' || phase === 'release') { const tl = g.createLinearGradient(x, y, x - m.vx * bw * .12, y - m.vy * bh * .12); tl.addColorStop(0, 'rgba(120,100,160,.35)'); tl.addColorStop(1, 'rgba(120,100,160,0)'); g.strokeStyle = tl; g.lineWidth = nar ? 4 : 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - m.vx * bw * .12, y - m.vy * bh * .12); g.stroke(); g.lineCap = 'butt'; } g.fillStyle = `rgb(${80 + c * 175},${120 - c * 40},${230 - c * 170})`; g.beginPath(); g.arc(x, y, nar ? 6 : 9, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - 2.5, y - 2.5, 2.5, 0, 7); g.fill(); });
+    const im = DK[phase === 'release' ? 'worry' : open ? 'wow' : 'cool'], ds = nar ? 64 : 92; if (im.complete) { g.drawImage(im, bx + bw / 2 - ds / 2, by - ds + 6, ds, ds); g.fillStyle = '#fff6d8'; g.strokeStyle = '#2a1a3a'; g.lineWidth = 2; [-1, 1].forEach(k => { g.beginPath(); g.moveTo(bx + bw / 2 + k * ds * .16, by - ds * .78); g.lineTo(bx + bw / 2 + k * ds * .26, by - ds * 1.02); g.lineTo(bx + bw / 2 + k * ds * .06, by - ds * .84); g.closePath(); g.fill(); g.stroke(); }); }
+    const nL = mols.filter(m => m.x < .5).length, hx = nar ? 12 : bx + bw + 30, hy = nar ? top + 4 : top + 10, hw = nar ? W - 24 : W - hx - 16, hh = nar ? 128 : 190; if (hw > 150) hist(g, hx, hy + (nar ? 0 : 0), hw, hh, S.N, nL);
+    g.fillStyle = '#2a1a3a'; g.font = `900 ${nar ? 15 : 20}px sans-serif`; g.textAlign = 'center'; g.fillText(`왼쪽 ${nL} : 오른쪽 ${S.N - nL}`, bx + bw / 2, by + bh + 34); if (phase === 'run') { g.font = '800 12px sans-serif'; g.fillText(`목표 왼쪽 ${S.goal}개 · 남은 ${Math.max(0, S.T - sT).toFixed(0)}초 · 최고 ${best}`, bx + bw / 2, by + bh + 52); } }
+  if (phase === 'clip' || phase === 'clipDone') clipDraw(g, W, H, nar, top);
+  hud(g, W, H, nar); };
+function clipDraw(g, W, H, nar, top){ const c = CLIPS[ci], fw = Math.min(W - 40, 560), fh = Math.min(H - top - 160, 340), fx = (W - fw) / 2, fy = top + 20; g.fillStyle = '#1a1420'; Draw.rr(g, fx - 10, fy - 10, fw + 20, fh + 44, 14); g.fill(); g.fillStyle = '#f6f0e4'; g.fillRect(fx, fy, fw, fh);
+  const T = 6, t0 = clipT % T, t = c.rev ? T - t0 : t0, u = t / T; g.save(); g.beginPath(); g.rect(fx, fy, fw, fh); g.clip();
+  if (c.k === 'ink') { g.fillStyle = '#cfe6ff'; g.fillRect(fx + fw * .2, fy + fh * .15, fw * .6, fh * .75); const r = Draw.rng(7); for (let i = 0; i < 160; i++) { const a = r() * 7, d = Math.sqrt(r()) * (4 + u * fw * .27), x = fx + fw / 2 + Math.cos(a) * d, y = fy + fh * .35 + Math.sin(a) * d * .9 + u * fh * .2; g.fillStyle = `rgba(40,30,120,${.75 - u * .45})`; g.beginPath(); g.arc(Math.max(fx + fw * .2 + 3, Math.min(fx + fw * .8 - 3, x)), Math.max(fy + fh * .15 + 3, Math.min(fy + fh * .9 - 3, y)), 3, 0, 7); g.fill(); } }
+  if (c.k === 'ball') { g.fillStyle = '#8a6a4a'; g.fillRect(fx, fy + fh - 20, fw, 20); let h0 = 1, tt2 = t * 1.6, y = 0; for (let k = 0; k < 8; k++) { const tf = Math.sqrt(h0) * .9; if (tt2 < tf) { const s = tt2 / tf; y = h0 * (1 - (2 * s - 1) ** 2); break; } tt2 -= tf; h0 *= .6; } g.fillStyle = '#e2543a'; g.beginPath(); g.arc(fx + fw / 2, fy + fh - 34 - y * (fh - 70), 14, 0, 7); g.fill(); }
+  if (c.k === 'pend') { const px = fx + fw / 2, py = fy + 20, L = fh - 70, a = .7 * Math.cos(t * 2.2); g.strokeStyle = '#2a1a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(px - 40, py); g.lineTo(px + 40, py); g.stroke(); g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.sin(a) * L, py + Math.cos(a) * L); g.stroke(); g.fillStyle = '#3a8aff'; g.beginPath(); g.arc(px + Math.sin(a) * L, py + Math.cos(a) * L, 16, 0, 7); g.fill(); }
+  g.restore(); g.fillStyle = '#ffcf3a'; g.font = '800 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🎞 ${c.n}`, fx, fy + fh + 22); g.fillStyle = '#e44'; g.beginPath(); g.arc(fx + fw - 10, fy + fh + 17, 5, 0, 7); g.fill(); }
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(255,248,230,.96)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.strokeStyle = '#2a1a3a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a1a3a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(phase === 'run' || phase === 'release' ? `👹 ${S.n} · 점수 ${score}` : phase === 'clip' || phase === 'clipDone' ? `⟲ 되감기 판정 · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,248,230,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1a3a'; g.lineWidth = 2; g.stroke(); const fi = DK[face] || DK.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { bgD(g, W, H); const bx = W * .2, by = H * .3, bw = W * .6, bh = H * .4; g.fillStyle = '#3a2a4a'; g.fillRect(bx - 8, by - 8, bw + 16, bh + 16); g.fillStyle = '#e8f2ff'; g.fillRect(bx, by, bw, bh); for (let i = 0; i < 24; i++) { const u = ((i * .137 + tm * (.05 + i % 5 * .02)) % 2), x = bx + (u < 1 ? u : 2 - u) * bw, v = ((i * .291 + tm * .07) % 2); g.fillStyle = i % 2 ? '#ff6a5a' : '#3a8aff'; g.beginPath(); g.arc(x, by + (v < 1 ? v : 2 - v) * bh, 6, 0, 7); g.fill(); } };
+app.demo = [
+  {say: '오른쪽 방 분자가 문 앞으로 오면 🚪 <b>열고</b>, 왼쪽 분자가 다가오면 <b>닫아요</b>.', do: () => { auto = true; }, wait: 4000},
+  {say: '오른쪽 위 막대: 고르게 퍼진 배열(가운데)이 제일 많아요. 한쪽에 모인 배열(끝)은 아주 드물죠.', wait: 3500},
+  {say: '분자가 많아지면? 직접 해 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

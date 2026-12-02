@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>드론 레이스 해설석 · 스마트폰으로 도플러 효과 측정</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.rb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.rb[hidden]{display:none!important}
+.rb button{font:inherit;font-weight:900;font-size:13.5px;min-height:50px;min-width:56px;padding:2px 10px;border-radius:10px;border:2px solid #00e0c0;background:#0a1420;color:#c8fff4;cursor:pointer}
+.rb button[aria-pressed="true"]{background:#00e0c0;color:#0a1420}
+.rb button.go{background:#ff3a7a;border-color:#fff;color:#fff;min-width:110px}
+.rb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#eafffb;border:3px solid #0a1420;border-radius:16px;padding:12px;color:#0a1420;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:12px;border:2px solid #0a1420;background:#fff;cursor:pointer}
+@media (max-width:520px){.rb button{min-width:0;flex:1 1 18%;font-size:12px;padding:2px 3px}.rb button.go{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<!-- 역학과 에너지 [12역학03-03] 도플러 효과 — <탐구 활동> '스마트폰을 활용하여 도플러 효과 측정하기', 탄성파와 소리 3차시 게임 '드론 레이스 해설석'(2026-11-08).
+     착안: 경기 기록을 분석해 순위를 매기는 스포츠 중계·해설 게임에서 원리만 얻음 — 드론·해설자·경기장 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 3차시, sim#phone 과 같은 식): 길가 스마트폰의 소리 분석(시간–진동수 그래프)에서 다가올 때의 평평한 진동수 f₁, 멀어질 때 f₂ 를 읽는다.
+       f₁ = f₀ v/(v − vₛ), f₂ = f₀ v/(v + vₛ) → vₛ = v(f₁ − f₂)/(f₁ + f₂), f₀ = 2f₁f₂/(f₁ + f₂). 음속 v = 331 + 0.6 T (T: ℃).
+       그래프는 관찰자 쪽 속도 성분으로 계산하고(길에서 3 m 떨어짐), 앱의 진동수 분해능 5 Hz·잡음을 넣었다 → 읽기 오차가 생긴다(실제 탐구처럼 오차를 따진다).
+       값: 드론 프로펠러 소리 480~700 Hz, 속력 12~31 m/s(가상의 경주 드론), 기온 15 ℃(340 m/s)·30 ℃(349 m/s).
+     모형 한계: 바람과 드론의 높이 변화, 여러 프로펠러 소리의 겹침은 뺐다. 드론 경주는 가상의 상황이다. -->
+<script>
+const D0 = 3, RES = 5;
+const DR = [{n: '번개호', c: '#ff3a7a', f0: 620, vs: 18, T: 15}, {n: '은하호', c: '#3a8aff', f0: 540, vs: 26, T: 15}, {n: '반딧불호', c: '#ffd23f', f0: 700, vs: 12, T: 30}, {n: '송골매호', c: '#00e0a0', f0: 480, vs: 31, T: 30}];
+const QE = [
+  {t: '스마트폰 그래프에서 f₁(다가올 때)과 f₂(멀어질 때)를 읽었다. f₁ − f₂ 가 클수록?', o: [['드론이 더 빠르다', 1], ['드론이 더 느리다', 0], ['드론 소리가 더 높다', 0]]},
+  {t: '같은 측정을 기온이 더 높은 날에 하면 계산에 쓰는 음속은?', o: [['커진다 (v = 331 + 0.6T)', 1], ['작아진다', 0], ['변하지 않는다', 0]]},
+  {t: '측정값을 믿을 만하게 하려면?', o: [['같은 조건으로 여러 번 측정해 평균을 내고 오차를 따진다', 1], ['한 번만 재고 끝낸다', 0], ['예상과 다른 값은 지운다', 0]]}];
+const app = AppKit({
+  id: 'drone', title: '드론 레이스 해설석', unit: '고3 · 역학과 에너지 · 탄성파와 소리 · 3차시', back: '../../index.html', sim: 'sim.html#phone', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'uniform', color: '#ff3a7a', shirt: '#fff', skin: '#f0c8a0', hair: '#2a1d16', hairStyle: 'long', face: 'happy', pose: 'wave', prop: 'tablet'}, say: ['드론 레이스 해설석에 오신 걸 환영해요! 저는 해설가 은솔이에요.', '오늘은 속도계가 고장 났어요. 대신 길가에 세운 스마트폰이 드론 소리를 녹음했죠!', '시간–진동수 그래프에서 다가올 때와 멀어질 때 진동수를 읽어 속력을 계산해 주세요. 우승 드론을 가려야 해요!'], symbols: ['f₁', 'f₂', 'vₛ', '📱', '🛸', '331+0.6T']},
+  modes: [{key: 'std', icon: '🎙', name: '경기 해설', desc: '드론 4대 + 우승 판정 + 질문'}, {key: 'pro', icon: '📈', name: '읽기 연습', desc: '드론 4대만'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '측정·오차 3문제'}],
+  lead: '드론이 휴대폰 앞을 지나가면 소리가 <b>높게(f₁) → 낮게(f₂)</b> 바뀌어요. 그래프에서 앞뒤의 평평한 부분을 읽고 <b>vₛ = v(f₁ − f₂)/(f₁ + f₂)</b>, <b>f₀ = 2f₁f₂/(f₁ + f₂)</b>로 계산해요. 음속은 기온에 따라 <b>v = 331 + 0.6T</b>. 앱의 분해능은 5 Hz — 읽기 오차도 생각해요!',
+  howto: ['그래프 왼쪽(다가올 때)을 누르면 f₁ 커서, 오른쪽(멀어질 때)을 누르면 f₂ 커서가 그 진동수로 와요.', '▲▼로 고른 커서를 1 Hz씩 다듬어요.', '📐 계산 → 속력과 원래 진동수가 나와요. 실제 값과 비교!', '드론 4대를 다 재면 우승 드론을 골라요.'],
+  recap: '<b>스마트폰으로 도플러 효과 측정</b>: 다가올 때 f₁ = f₀ v/(v − vₛ), 멀어질 때 f₂ = f₀ v/(v + vₛ) → 두 식을 연립하면 vₛ = v(f₁ − f₂)/(f₁ + f₂), f₀ = 2f₁f₂/(f₁ + f₂). 음속 v = 331 + 0.6T. 앱의 진동수 분해능·잡음 때문에 읽기 오차가 생기므로 여러 번 재어 평균을 낸다.',
+  startLabel: '해설석 입장', options: []
+});
+const {sfx} = app;
+const AN = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => AN[f] = Person.img(Person.svg({outfit: 'uniform', color: '#ff3a7a', shirt: '#fff', skin: '#f0c8a0', hair: '#2a1d16', hairStyle: 'long', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', di = -1, Dd = null, spec = [], f1 = null, f2 = null, cur = 1, res = [], score = 0, cq = null, qOK = 0, fly = 0, calc = null;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+const vSound = T => 331 + .6 * T;
+function makeSpec(d){ const v = vSound(d.T), r = Draw.rng(d.f0 + d.vs), out = []; for (let t = 0; t <= 6; t += .05) { const x = d.vs * (t - 3), rr = Math.hypot(x, D0), vr = -d.vs * x / rr, f = d.f0 * v / (v - vr); out.push([t, Math.round((f + (r() - .5) * 5) / RES) * RES]); } return out; }
+/* ---------- 단추 ---------- */
+const rb = app.el('div', {class: 'rb', hidden: ''}); app.stage.appendChild(rb); rb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderRB(){ rb.innerHTML = `<button type="button" data-c="1" aria-pressed="${cur === 1}">f₁</button><button type="button" data-c="2" aria-pressed="${cur === 2}">f₂</button><button type="button" id="dn">▼ 1 Hz</button><button type="button" id="up">▲ 1 Hz</button><button type="button" class="go" id="calc">📐 계산</button>`;
+  rb.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cur = +b.dataset.c; renderRB(); }); rb.querySelector('#up').onclick = () => nudge(1); rb.querySelector('#dn').onclick = () => nudge(-1); rb.querySelector('#calc').onclick = doCalc; }
+function nudge(d){ if (phase !== 'read') return; if (cur === 1) f1 = (f1 || Dd.f0) + d; else f2 = (f2 || Dd.f0) + d; sfx.tick(); }
+addEventListener('keydown', e => { if (phase !== 'read') return; if (e.key === 'ArrowUp') { e.preventDefault(); nudge(1); } if (e.key === 'ArrowDown') { e.preventDefault(); nudge(-1); } if (e.key === 'Enter') doCalc(); });
+let G = null; app.pointer({down(x, y){ if (phase !== 'read' || !G) return; if (x < G.x || x > G.x + G.w || y < G.y || y > G.y + G.h) return; const f = Math.round(G.fAt(y)); if (x < G.x + G.w / 2) { f1 = f; cur = 1; } else { f2 = f; cur = 2; } sfx.click(); renderRB(); }});
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; di = -1; res = []; score = 0; qOK = 0; app.panel('해설 노트', '<p>v = 331 + 0.6T</p><p><b>vₛ = v(f₁ − f₂)/(f₁ + f₂)</b></p><p><b>f₀ = 2f₁f₂/(f₁ + f₂)</b></p><p>평평한 부분을 읽기(지나가는 순간 근처는 피하기)</p><p>분해능 5 Hz → 읽기 오차 ±2.5 Hz</p>'); if (mode === 'quiz') return ask(QE, finish); next(); };
+function next(){ di++; if (di >= DR.length) return mode === 'std' ? pickWinner() : finish(); Dd = DR[di]; spec = makeSpec(Dd); f1 = f2 = null; cur = 1; calc = null; fly = 0; phase = 'fly'; rb.hidden = true; app.setLevel(di, DR.length + (mode === 'std' ? 2 : 0)); talk(`🛸 ${di + 1}번 주자 ${Dd.n} 통과 중! 오늘 기온 ${Dd.T} ℃ — 음속은 331 + 0.6 × ${Dd.T} = ${vSound(Dd.T).toFixed(0)} m/s.`, 'focus', 5); sfx.whoosh(); }
+function doCalc(){ if (phase !== 'read') return; if (f1 == null || f2 == null) { talk('그래프 왼쪽과 오른쪽을 눌러 f₁, f₂를 먼저 읽어요!', 'worry', 3); return; } const v = vSound(Dd.T), vs = v * (f1 - f2) / (f1 + f2), f0 = 2 * f1 * f2 / (f1 + f2), err = Math.abs(vs - Dd.vs);
+  calc = {vs, f0, err}; res.push({n: Dd.n, c: Dd.c, vs, tr: Dd.vs}); const pts = err < 1 ? 100 : err < 2 ? 60 : 20; score += pts; app.addScore(pts); err < 1 ? sfx.win() : sfx.ok(); phase = 'shown'; rb.hidden = true;
+  talk(`📐 vₛ = ${v.toFixed(0)} × (${f1} − ${f2}) ÷ (${f1} + ${f2}) ≈ ${vs.toFixed(1)} m/s, f₀ ≈ ${f0.toFixed(0)} Hz. 실제: ${Dd.vs} m/s · ${Dd.f0} Hz → 오차 ${err.toFixed(1)} m/s ${err < 1 ? '👍' : '(평평한 부분을 더 정확히!)'}`, err < 1 ? 'wow' : 'focus', 7); setTimeout(next, auto ? 800 : 7000); }
+function pickWinner(){ phase = 'pick'; rb.hidden = true; const sorted = res.slice().sort((a, b) => b.vs - a.vs); if (cq) cq.remove(); cq = app.el('div', {class: 'cq2'}); cq.innerHTML = '<p>🏆 측정한 속력으로 우승 드론을 발표해요! 가장 빠른 드론은?</p>' + res.map(r => `<button type="button" data-k="${r.n === DR.slice().sort((a, b) => b.vs - a.vs)[0].n ? 1 : 0}">${r.n} — 측정 ${r.vs.toFixed(1)} m/s</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+  cq.querySelectorAll('button').forEach(b => b.onclick = () => { const ok = +b.dataset.k; if (ok) { score += 80; app.addScore(80); sfx.win(); app.confetti && app.confetti(20); talk('🏆 송골매호 우승! f₁ − f₂ 차이가 가장 컸죠.', 'wow', 4); } else { sfx.bad(); talk('측정값을 다시 봐요 — 우승은 송골매호(약 31 m/s)!', 'worry', 4); } cq.remove(); cq = null; setTimeout(() => ask(QE, finish), auto ? 500 : 3500); }); }
+function ask(QS, done){ let qi = 0; phase = 'quiz'; rb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return done();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; rb.hidden = true; const good = res.filter(r => Math.abs(r.vs - r.tr) < 1).length, st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : good >= 4 && (mode === 'pro' || qOK >= 2) ? 3 : good >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '경기 해설 끝 🎙', summary: `${res.length ? `측정 ${res.map(r => `${r.n} ${r.vs.toFixed(1)}`).join(' · ')} m/s (오차 1 m/s 안: ${good}/4) · ` : ''}${mode === 'pro' ? '' : `질문 ${qOK}/3 · `}점수 ${score}<br>과학 한 줄: 다가올 때 f₁, 멀어질 때 f₂ 를 읽으면 vₛ = v(f₁ − f₂)/(f₁ + f₂). 음속은 기온에 따라 달라지고, 읽기 오차를 줄이려면 여러 번 재어 평균을 내요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'fly') { fly += dt * (auto ? 3 : 1); if (fly >= 6) { phase = 'read'; rb.hidden = false; renderRB(); talk('📱 녹음 끝! 그래프에서 <b>평평한 부분</b>을 눌러 f₁(왼쪽)·f₂(오른쪽)을 읽고 📐 계산.', 'focus', 5); } }
+  if (auto && phase === 'read') { const v = vSound(Dd.T); f1 = Math.round(Dd.f0 * v / (v - Dd.vs)); f2 = Math.round(Dd.f0 * v / (v + Dd.vs)); doCalc(); } if (auto && phase === 'pick' && cq) { const b = cq.querySelector('[data-k="1"]'); if (b) b.click(); } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({di, phase, res: res.map(r => +r.vs.toFixed(1)), qOK, score});
+setInterval(() => { if (auto && phase === 'quiz') { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 경주 드론(옆에서 봄): 앞뒤 프로펠러 넷(뒤쪽 둘은 흐리게), 탄소 팔, 몸통·경주 색 불빛·카메라, 착륙 다리 */
+function drone(g, x, y, s, col){ g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 30, 22, 4, 0, 0, 7); g.fill();
+  [[-16, -7, .45], [16, -7, .45], [-24, -4, 1], [24, -4, 1]].forEach(([px, py, al]) => { g.globalAlpha = al; g.strokeStyle = '#2a2e36'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(px, py + 3); g.stroke(); g.fillStyle = '#3a3e48'; g.fillRect(px - 2.5, py - 3, 5, 6); const a = tt * 60 + px; g.fillStyle = 'rgba(220,240,255,.35)'; g.beginPath(); g.ellipse(px, py - 4, 13, 2.2, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(240,250,255,.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(px - 12 * Math.cos(a), py - 4); g.lineTo(px + 12 * Math.cos(a), py - 4); g.stroke(); g.globalAlpha = 1; });
+  g.strokeStyle = '#2a2e36'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-8, 6); g.lineTo(-11, 13); g.lineTo(-4, 13); g.moveTo(8, 6); g.lineTo(11, 13); g.lineTo(4, 13); g.stroke();
+  const bg = g.createLinearGradient(0, -7, 0, 7); bg.addColorStop(0, '#f4f6fa'); bg.addColorStop(1, '#9aa2b0'); g.fillStyle = bg; Draw.rr(g, -12, -6, 24, 12, 5); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke(); g.fillStyle = col; g.fillRect(-12, -1, 24, 3); Draw.glow(g, -12, 1, 8, '255,255,255', .25);
+  g.fillStyle = '#16181e'; g.beginPath(); g.arc(11, 2, 3.6, 0, 7); g.fill(); g.fillStyle = '#7fe0ff'; g.beginPath(); g.arc(12, 1.4, 1.3, 0, 7); g.fill(); g.restore(); }
+/* 경기장(밤): 관중석 그림자·조명탑 빛, 바닥 트랙(차선·속도 줄), 네온 관문 둘 */
+function arena(g, W, H){ const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#05080f'); s.addColorStop(1, '#14203a'); g.fillStyle = s; g.fillRect(0, 0, W, H); const ty = W < 720 ? 150 : 110, fy = ty + 70;
+  [.08, .92].forEach(u => { const lx = W * u; g.fillStyle = '#2a3446'; g.fillRect(lx - 2, ty - 70, 4, 90); g.fillStyle = '#e8f0ff'; g.fillRect(lx - 10, ty - 76, 20, 8); const lg = g.createRadialGradient(lx, ty - 72, 0, lx, ty - 72, 160); lg.addColorStop(0, 'rgba(200,220,255,.18)'); lg.addColorStop(1, 'rgba(200,220,255,0)'); g.fillStyle = lg; g.beginPath(); g.arc(lx, ty - 72, 160, 0, 7); g.fill(); });
+  g.fillStyle = '#0c1222'; g.fillRect(0, ty - 20, W, 38); for (let i = 0; i < W / 9; i++) { const x = i * 9 + 4, hh = 6 + (i * 37) % 7; g.fillStyle = `rgba(${40 + (i * 53) % 60},${50 + (i * 31) % 40},${80 + (i * 17) % 60},.9)`; g.beginPath(); g.arc(x, ty - 2 - hh + 8, 3.4, 0, 7); g.fill(); g.fillRect(x - 3.4, ty - 2 - hh + 10, 6.8, hh); }
+  const tg = g.createLinearGradient(0, fy, 0, fy + 26); tg.addColorStop(0, '#1e2a40'); tg.addColorStop(1, '#101828'); g.fillStyle = tg; g.fillRect(0, fy, W, 26); g.strokeStyle = 'rgba(0,224,192,.5)'; g.lineWidth = 1.5; g.setLineDash([16, 12]); g.beginPath(); g.moveTo(0, fy + 13); g.lineTo(W, fy + 13); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(0,224,192,.8)'; g.fillRect(0, fy, W, 2);
+  [.25, .75].forEach(u => { const gx = W * u; g.strokeStyle = '#ff3a7a'; g.lineWidth = 5; g.shadowColor = '#ff3a7a'; g.shadowBlur = 14; g.beginPath(); g.moveTo(gx - 34, fy); g.lineTo(gx - 34, ty - 30); g.arc(gx, ty - 30, 34, Math.PI, 0); g.lineTo(gx + 34, fy); g.stroke(); g.shadowBlur = 0; }); }
+/* 길가 스마트폰(삼각대 위, 화면에 소리 분석 앱) */
+function phone(g, x, y){ g.strokeStyle = '#8a92a0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 44); g.lineTo(x - 12, y + 76); g.moveTo(x, y + 44); g.lineTo(x + 12, y + 76); g.moveTo(x, y + 44); g.lineTo(x, y + 76); g.stroke(); g.fillStyle = '#111'; Draw.rr(g, x - 14, y, 28, 46, 5); g.fill(); g.fillStyle = '#0a1a24'; g.fillRect(x - 11, y + 5, 22, 34); g.strokeStyle = '#00e0c0'; g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k <= 10; k++) { const yy = y + 12 + (k < 5 ? 0 : k > 5 ? 14 : 7) + Math.sin(k * 3 + tt * 6) * 1.2; k ? g.lineTo(x - 9 + k * 1.8, yy) : g.moveTo(x - 9, yy); } g.stroke(); g.fillStyle = '#ff3a7a'; g.beginPath(); g.arc(x, y + 42, 1.6, 0, 7); g.fill(); }
+app.draw = (g, W, H) => { const nar = W < 720; arena(g, W, H); if (!Dd || phase === 'quiz' || phase === 'pick') { hud(g, W, H, nar); return; }
+  const ty = nar ? 150 : 110, ph = nar ? W * .5 : W * .5; if (phase === 'fly') { const k = nar ? 5 : 9, xAt = tm => W / 2 + Dd.vs * (tm - 3) * k, cS = Dd.vs * k * 4; g.save(); g.beginPath(); g.rect(0, ty - 60, W, 130); g.clip(); g.strokeStyle = Dd.c; for (let e = Math.floor(fly / .08) * .08; e > fly - .56 && e >= 0; e -= .08) { const r = (fly - e) * cS; g.globalAlpha = Math.max(0, .7 - (fly - e) * 1.2); g.lineWidth = 1.5; g.beginPath(); g.arc(xAt(e), ty + 20, r, 0, 7); g.stroke(); } g.globalAlpha = 1; g.restore(); drone(g, xAt(fly), ty + 20, nar ? 1.4 : 2, Dd.c); g.fillStyle = 'rgba(200,255,244,.7)'; g.font = '600 10px sans-serif'; g.textAlign = 'right'; g.fillText('소리 파면 — 앞쪽이 촘촘(드론 빠르기를 키워 그림)', W - 10, ty - 44); }
+  phone(g, ph, ty + 58); g.fillStyle = '#c8fff4'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('스마트폰 · 길에서 3 m', ph, ty + 148);
+  const gx = nar ? 44 : W * .18, gw = nar ? W - 60 : W * .64, gy = ty + 172, gh = nar ? H - gy - 170 : H - gy - 90, fmin = Math.min(...spec.map(s => s[1])) - 20, fmax = Math.max(...spec.map(s => s[1])) + 20, Y = f => gy + gh - (f - fmin) / (fmax - fmin) * gh, X = t => gx + t / 6 * gw;
+  G = {x: gx, y: gy, w: gw, h: gh, fAt: y => fmin + (gy + gh - y) / gh * (fmax - fmin)}; g.fillStyle = 'rgba(10,20,32,.92)'; Draw.rr(g, gx - 40, gy - 22, gw + 52, gh + 46, 10); g.fill(); g.strokeStyle = '#00e0c0'; g.lineWidth = 1.5; g.stroke();
+  g.strokeStyle = 'rgba(0,224,192,.12)'; g.lineWidth = 1; for (let f = Math.ceil(fmin / 20) * 20; f < fmax; f += 20) { g.beginPath(); g.moveTo(gx, Y(f)); g.lineTo(gx + gw, Y(f)); g.stroke(); g.fillStyle = '#7fd8c8'; g.font = '9.5px ui-monospace,monospace'; g.textAlign = 'right'; g.fillText(f, gx - 4, Y(f) + 3); } for (let t = 0; t <= 6; t++) { g.fillStyle = '#7fd8c8'; g.textAlign = 'center'; g.fillText(t + ' s', X(t), gy + gh + 14); }
+  g.fillStyle = '#c8fff4'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('📈 시간–진동수 (분해능 5 Hz)', gx, gy - 8); const upto = phase === 'fly' ? fly : 6; spec.forEach(([t, f]) => { if (t > upto) return; g.fillStyle = Dd.c; g.fillRect(X(t) - 3, Y(f) - 3, 6, 6); });
+  [[f1, 1, '#ffd23f'], [f2, 2, '#ff8aff']].forEach(([f, k, c]) => { if (f == null) return; g.strokeStyle = c; g.lineWidth = cur === k && phase === 'read' ? 3 : 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(k === 1 ? gx : gx + gw / 2, Y(f)); g.lineTo(k === 1 ? gx + gw / 2 : gx + gw, Y(f)); g.stroke(); g.setLineDash([]); g.fillStyle = c; g.font = '900 12px ui-monospace,monospace'; g.textAlign = k === 1 ? 'left' : 'right'; g.fillText(`f${k === 1 ? '₁' : '₂'} = ${f} Hz`, k === 1 ? gx + 6 : gx + gw - 6, Y(f) - 6); });
+  if (calc) { g.fillStyle = 'rgba(255,58,122,.92)'; Draw.rr(g, gx + gw / 2 - 150, gy + 8, 300, 46, 10); g.fill(); g.fillStyle = '#fff'; g.font = '900 15px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(`vₛ ≈ ${calc.vs.toFixed(1)} m/s · f₀ ≈ ${calc.f0.toFixed(0)} Hz`, gx + gw / 2, gy + 36); }
+  if (res.length && !nar) { const bx = W - 200, by = ty - 20; g.fillStyle = 'rgba(10,20,32,.9)'; Draw.rr(g, bx, by, 186, 26 + res.length * 20, 8); g.fill(); g.fillStyle = '#c8fff4'; g.font = '800 11px sans-serif'; g.textAlign = 'left'; g.fillText('🏁 측정 기록', bx + 10, by + 16); res.forEach((r, i) => { g.fillStyle = r.c; g.fillText(`${r.n} ${r.vs.toFixed(1)} m/s`, bx + 10, by + 36 + i * 20); }); }
+  if (!nar) { const im = AN[phase === 'shown' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, 14, ty - 10, 100, 116); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(234,255,251,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 12); g.fill(); g.fillStyle = '#0a1420'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(Dd && phase !== 'quiz' && phase !== 'pick' ? `🎙 ${di + 1}번 ${Dd.n} · 기온 ${Dd.T} ℃ · 점수 ${score}` : `🏆 결과 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(234,255,251,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#0a1420'; g.lineWidth = 2; g.stroke(); const fi = AN[face] || AN.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#0a1420'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; arena(g, W, H); DR.forEach((d, i) => drone(g, ((tm * d.vs * 8 + i * 200) % (W + 100)) - 50, H * .3 + i * 40, 1.6, d.c)); };
+app.demo = [
+  {say: '드론이 지나가면 그래프가 <b>높은 평평한 부분 → 낮은 평평한 부분</b>으로 내려가요.', do: () => { auto = false; }, until: () => phase === 'read', wait: 800},
+  {say: '왼쪽 평평한 부분을 누르면 f₁, 오른쪽은 f₂. ▲▼로 다듬고 📐 계산!', do: () => { auto = true; }, until: () => res.length >= 1, wait: 3000},
+  {say: '이제 직접 해설해 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

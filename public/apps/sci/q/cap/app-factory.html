@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로봇 공장 회로실 · 반도체 소자와 전자 회로</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.fb{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 4px;touch-action:none}
+.fb[hidden]{display:none!important}
+.fb button{font:inherit;font-weight:900;font-size:13.5px;min-height:52px;min-width:80px;padding:2px 10px;border-radius:6px;border:2px solid #2ad8c8;background:#0c2230;color:#d0fff8;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.fb button[aria-pressed="true"],.fb button.on{background:#2ad8c8;color:#0c2230}
+.fb button.go{background:#ffb020;color:#0c2230;border-color:#fff}
+.fb button small{display:block;font-size:10px}
+.fb button:focus-visible,.cq2 button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.cq2{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;width:min(560px,92%);background:#eafcfa;border:3px solid #0c2230;border-radius:12px;padding:12px;color:#0c2230;font-weight:700}
+.cq2 p{margin:0 0 8px;line-height:1.45}
+.cq2 button{display:block;width:100%;margin:6px 0;font:inherit;font-weight:800;text-align:left;padding:10px;border-radius:10px;border:2px solid #0c2230;background:#fff;cursor:pointer}
+@media (max-width:520px){.fb button{min-width:0;flex:1 1 30%;font-size:12px;padding:2px 3px}}
+</style>
+</head>
+<body>
+<!-- 전자기와 양자 [12전자01-07] 반도체 소자를 활용한 정류·증폭·기초 논리 회로(회로 위주, 미시적 작동 원리는 다루지 않음) — 회로 소자와 에너지 2차시 게임 '로봇 공장 회로실'(2026-11-08).
+     착안: 부품을 이어 기계를 움직이는 회로 조립·공장 자동화 퍼즐 게임에서 원리만 얻음 — 공장·로봇·인물 그림은 모두 새로 그림.
+     과학 규칙(슬라이드 2차시): 다이오드는 한 방향(순방향)으로만 전류를 흐르게 한다. 다이오드 4개 브리지 정류 회로는 두 반주기 모두 부하에 같은 방향 전류 → 직류에 가까움.
+       브리지는 다이오드 방향마다 두 반주기의 전류 길을 실제로 따져 판정한다(부하를 거치지 않고 전원 두 끝이 이어지면 '단락').
+       트랜지스터: 베이스의 작은 전류가 컬렉터–이미터의 큰 전류를 조절(증폭). 게임 값: 전류 증폭률 100, 포화 전류 20 mA, 컨베이어 모터는 15 mA 이상에서 돈다.
+       논리 회로: 스위치(트랜지스터)를 직렬로 → AND, 병렬로 → OR, 반전 → NOT.
+     모형 한계: 다이오드는 순방향이면 저항 0, 역방향이면 완전히 막는 이상적 소자로 보았다. 트랜지스터 속 전자의 움직임(미시적 원리)은 다루지 않는다(교육과정 해설). -->
+<script>
+const SLOT = [{a: 'A', b: 'T'}, {a: 'B', b: 'T'}, {a: 'Bt', b: 'A'}, {a: 'Bt', b: 'B'}];
+const LOGIC = [{n: '프레스 기계', need: 'AND', desc: '두 손 버튼을 <b>모두</b> 눌러야 작동(손 끼임 방지)', f: (a, b) => a && b}, {n: '경고등', need: 'OR', desc: '문이 열리<b>거나</b> 화재 감지면 켜짐', f: (a, b) => a || b}, {n: '용접 로봇', need: 'NOT', desc: '사람 감지 센서가 <b>꺼져 있을 때만</b> 작동', f: a => !a}];
+const QE = [
+  {t: '다이오드 1개로 정류한 전류와 브리지(다이오드 4개)로 정류한 전류의 차이는?', o: [['다이오드 1개는 (+) 반주기만, 브리지는 두 반주기 모두 같은 방향으로 흐른다', 1], ['다이오드 1개가 더 많은 전류를 흘린다', 0], ['둘 다 교류가 그대로 나온다', 0]]},
+  {t: '트랜지스터의 증폭 작용이란?', o: [['베이스의 작은 전류로 컬렉터의 큰 전류를 조절하는 것', 1], ['전류를 저장했다가 한꺼번에 내보내는 것', 0], ['전류를 한 방향으로만 흐르게 하는 것', 0]]},
+  {t: '스위치 두 개를 병렬로 연결한 회로는 어떤 논리 회로일까?', o: [['OR — 하나만 눌러도 켜진다', 1], ['AND — 둘 다 눌러야 켜진다', 0], ['NOT — 누르면 꺼진다', 0]]}];
+const app = AppKit({
+  id: 'robotfab', title: '로봇 공장 회로실', unit: '고3 · 전자기와 양자 · 회로 소자와 에너지 · 2차시', back: '../../index.html', sim: 'sim.html#semi', theme: 'blueprint', immersive: true, dark: true,
+  intro: {person: {outfit: 'overall', color: '#2ad8c8', shirt: '#0c2230', skin: '#e0b48a', hair: '#c8341a', hairStyle: 'bun', hat: 'band', hatColor: '#ffb020', eyes: 'goggles', face: 'happy', pose: 'wave', prop: 'wrench'}, say: ['로봇 공장 회로실에 온 걸 환영해! 나는 반장 이음이야.', '공장 기계를 살리려면 반도체 소자가 필요해. 다이오드는 한쪽으로만, 트랜지스터는 작은 전류로 큰 전류를 조절하지.', '정류기 조립, 컨베이어 모터 증폭, 안전 논리 회로까지 — 회로를 이어 공장을 돌려 보자!'], symbols: ['▶|', 'B', 'C', 'E', 'AND', 'OR']},
+  modes: [{key: 'std', icon: '🏭', name: '공장 가동', desc: '정류 + 증폭 + 논리 + 질문'}, {key: 'logic', icon: '🔀', name: '논리 회로만', desc: '안전 회로 3개'}, {key: 'quiz', icon: '❓', name: '질문만', desc: '3문제'}],
+  lead: '<b>다이오드</b>는 한 방향으로만 전류를 흘려요 → 4개로 <b>브리지 정류</b>를 하면 교류의 두 반주기 모두 같은 방향! <b>트랜지스터</b>는 베이스의 작은 전류로 큰 전류를 조절해요(<b>증폭</b>)·스위치도 돼요. 스위치를 <b>직렬은 AND, 병렬은 OR</b>, 반전은 NOT!',
+  howto: ['정류기: 다이오드 칸을 눌러 방향을 바꿔요. ⏯로 두 반주기 전류 길을 확인.', '증폭: ◀▶로 베이스 전류를 조절해 모터를 돌려요.', '논리 회로: 기계마다 직렬·병렬·반전 중 골라요(진리표가 나와요).', '맞췄으면 ✔ 가동!'],
+  recap: '<b>반도체 소자</b>: 다이오드 — 순방향(p형 +, n형 −)으로만 전류 → 정류(반파·브리지), 축전기로 평평하게. 트랜지스터(베이스·컬렉터·이미터) — 베이스의 작은 전류가 큰 전류를 조절 → 증폭·스위치. 논리 회로: AND(직렬), OR(병렬), NOT. 반도체 소자는 정보 사회와 에너지 기술의 핵심.',
+  startLabel: '회로실 출근', options: []
+});
+const {sfx} = app;
+const FM = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => FM[f] = Person.img(Person.svg({outfit: 'overall', color: '#2ad8c8', shirt: '#0c2230', skin: '#e0b48a', hair: '#c8341a', hairStyle: 'bun', hat: 'band', hatColor: '#ffb020', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'wrench', size: 120})));
+let mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', stage = '', ori = [1, 1, 1, 1], pol = 1, Ib = 0, li = 0, wire = [], score = 0, cq = null, qOK = 0, done = {rect: false, amp: false, logic: 0}, keys = {}, btn = {}, view = null, spin = 0;
+function talk(s, fc, sec){ say = {t: s, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 브리지 판정 ---------- */
+function edges(o){ return SLOT.map((s, i) => o[i] > 0 ? [s.a, s.b] : [s.b, s.a]); }
+function reach(from, to, E){ const seen = new Set([from]), q = [from]; while (q.length) { const n = q.shift(); if (n === to) return true; E.forEach(([a, b]) => { if (a === n && !seen.has(b)) { seen.add(b); q.push(b); } }); } return false; }
+function half(o, p){ const P = p > 0 ? 'A' : 'B', M = p > 0 ? 'B' : 'A', E = edges(o); if (reach(P, M, E)) return 'short'; if (reach(P, 'T', E) && reach('Bt', M, E)) return 'down'; if (reach(P, 'Bt', E) && reach('T', M, E)) return 'up'; return 'none'; }
+const Ic = () => Math.min(20, Ib * 100);
+/* ---------- 단추 ---------- */
+const fb = app.el('div', {class: 'fb', hidden: ''}); app.stage.appendChild(fb); fb.addEventListener('pointerdown', e => e.stopPropagation());
+function renderFB(){ if (stage === 'rect') fb.innerHTML = '<button type="button" id="pol">⏯ 반주기 바꾸기</button><button type="button" class="go" id="ok">✔ 가동</button>';
+  if (stage === 'amp') fb.innerHTML = '<button type="button" data-k="d">◀ 베이스 전류</button><button type="button" data-k="u">베이스 전류 ▶</button><button type="button" class="go" id="ok">✔ 가동</button>';
+  if (stage === 'logic') fb.innerHTML = ['직렬', '병렬', '반전'].map((w, i) => `<button type="button" data-w="${['AND', 'OR', 'NOT'][i]}" aria-pressed="${wire[li] === ['AND', 'OR', 'NOT'][i]}">${w}<small>${['AND', 'OR', 'NOT'][i]}</small></button>`).join('') + '<button type="button" class="go" id="ok">✔ 가동</button>';
+  const q = s => fb.querySelector(s); if (q('#pol')) q('#pol').onclick = () => { pol = -pol; sfx.click(); }; fb.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { wire[li] = b.dataset.w; sfx.click(); renderFB(); });
+  fb.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, set = on => { btn[k] = on; b.classList.toggle('on', !!on); }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => set(0))); });
+  q('#ok').onclick = check; }
+app.pointer({down(px, py){ if (stage !== 'rect' || phase !== 'run' || !view) return; const i = view.slots.findIndex(([x, y]) => Math.hypot(px - x, py - y) < 34); if (i >= 0) { ori[i] = -ori[i]; sfx.click(); } }});
+addEventListener('keydown', e => { if (stage === 'amp' && phase === 'run') { if (e.key === 'ArrowRight') keys.u = 1; if (e.key === 'ArrowLeft') keys.d = 1; } }); addEventListener('keyup', e => { if (e.key === 'ArrowRight') keys.u = 0; if (e.key === 'ArrowLeft') keys.d = 0; });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; score = 0; qOK = 0; done = {rect: false, amp: false, logic: 0}; li = 0; wire = []; app.panel('반장 수첩', '<p>다이오드: 화살표 방향으로만 ▶|</p><p>브리지: 두 반주기 모두 부하에 같은 방향</p><p>트랜지스터: 컬렉터 전류 ≈ 100 × 베이스 전류 (최대 20 mA)</p><p>직렬 = AND · 병렬 = OR · 반전 = NOT</p>'); if (mode === 'quiz') return ask(QE, finish); if (mode === 'logic') return startLogic(); startRect(); };
+function startRect(){ stage = 'rect'; phase = 'run'; ori = [1, -1, -1, 1]; pol = 1; fb.hidden = false; renderFB(); app.setLevel(0, 4); talk('🔌 정류기 조립: 공장 기계는 한 방향 전류가 필요해요. 다이오드 4개의 방향을 바꿔 <b>두 반주기 모두</b> 부하(모터)에 위→아래로 흐르게! ⏯로 반주기를 바꿔 확인.', 'focus', 8); }
+function startAmp(){ stage = 'amp'; phase = 'run'; Ib = 0; fb.hidden = false; renderFB(); app.setLevel(1, 4); talk('⚙ 컨베이어 모터는 15 mA 이상이 필요한데, 센서가 보내는 신호는 아주 작아요. 트랜지스터 베이스 전류를 조절해 모터를 돌려요!', 'focus', 6); }
+function startLogic(){ stage = 'logic'; phase = 'run'; li = 0; wire = []; fb.hidden = false; renderFB(); app.setLevel(mode === 'logic' ? 0 : 2, mode === 'logic' ? 3 : 4); talk(`🔀 ${LOGIC[0].n}: ${LOGIC[0].desc}. 트랜지스터 스위치를 어떻게 이을까?`, 'focus', 6); }
+function check(){ if (phase !== 'run') return;
+  if (stage === 'rect') { const a = half(ori, 1), b = half(ori, -1); if (a === 'down' && b === 'down') { done.rect = true; score += 120; app.addScore(120); sfx.win(); app.confetti && app.confetti(14); phase = 'done'; fb.hidden = true; talk('✅ 브리지 정류 완성! (+) 반주기엔 두 다이오드, (−) 반주기엔 나머지 두 다이오드가 열려 모터엔 늘 위→아래 전류.', 'wow', 6); setTimeout(startAmp, auto ? 800 : 6000); }
+    else { sfx.bad(); talk([a, b].includes('short') ? '⚡ 단락! 전류가 모터를 거치지 않고 전원으로 바로 돌아가요. 다이오드 방향을 다시!' : '어느 반주기에는 모터 전류가 없거나 거꾸로예요. ⏯로 두 반주기를 모두 보세요.', 'worry', 5); } }
+  if (stage === 'amp') { if (Ic() >= 15) { done.amp = true; score += 100; app.addScore(100); sfx.win(); phase = 'done'; fb.hidden = true; talk(`✅ 베이스 ${(Ib * 1000).toFixed(0)} μA로 컬렉터 ${Ic().toFixed(0)} mA! 작은 전류가 큰 전류를 조절 — 증폭이에요.`, 'wow', 6); setTimeout(startLogic, auto ? 800 : 6000); } else { sfx.bad(); talk(`모터 전류 ${Ic().toFixed(1)} mA — 15 mA 가 되려면 베이스 전류는 0.15 mA 이상(× 100)!`, 'worry', 4); } }
+  if (stage === 'logic') { const L = LOGIC[li]; if (wire[li] === L.need) { done.logic++; score += 70; app.addScore(70); sfx.ok(); li++; if (li >= LOGIC.length) { phase = 'done'; fb.hidden = true; sfx.win(); app.confetti && app.confetti(20); talk('🏭 공장 가동! 직렬(AND)·병렬(OR)·반전(NOT) — 이런 논리 회로를 수없이 이어 컴퓨터가 계산해요.', 'wow', 6); setTimeout(() => ask(QE, finish), auto ? 700 : 6000); } else { renderFB(); talk(`✅ 좋아요! 다음 ${LOGIC[li].n}: ${LOGIC[li].desc}.`, 'happy', 5); } } else { sfx.bad(); talk('진리표를 보세요 — 원하는 동작과 다른 칸이 있어요.', 'worry', 3.5); } } }
+function ask(QS, doneF){ let qi = 0; phase = 'quiz'; stage = 'quiz'; fb.hidden = true; const show = () => { if (cq) cq.remove(); cq = null; if (qi >= QS.length) return doneF();
+    cq = app.el('div', {class: 'cq2'}); cq.innerHTML = `<p>💡 ${QS[qi].t}</p>` + QS[qi].o.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join(''); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+    cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.k) { qOK++; score += 40; app.addScore(40); sfx.ok(); } else { sfx.bad(); talk('정답은 — ' + QS[qi].o.find(x => x[1])[0], 'worry', 4); } qi++; show(); }); }; show(); }
+function finish(){ if (phase === 'over') return; phase = 'over'; fb.hidden = true; const n = (done.rect ? 1 : 0) + (done.amp ? 1 : 0) + (done.logic >= 3 ? 1 : 0), st = mode === 'quiz' ? (qOK >= 3 ? 3 : qOK >= 2 ? 2 : 1) : mode === 'logic' ? (done.logic >= 3 && qOK >= 2 ? 3 : 2) : n >= 3 && qOK >= 2 ? 3 : n >= 2 ? 2 : 1;
+  app.finish({stars: st, title: '공장 가동 🏭', summary: `${mode === 'quiz' ? '' : `정류 ${done.rect ? '✓' : '-'} · 증폭 ${done.amp ? '✓' : '-'} · 논리 ${done.logic}/3 · `}질문 ${qOK}/3 · 점수 ${score}<br>과학 한 줄: 다이오드는 한 방향(정류), 트랜지스터는 작은 전류로 큰 전류를 조절(증폭·스위치), 스위치를 직렬·병렬로 이으면 AND·OR 논리 회로예요.`, best: score + '점', bestValue: score}); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (stage === 'amp' && phase === 'run') { if (keys.u || btn.u) Ib = Math.min(.3, Ib + .06 * dt); if (keys.d || btn.d) Ib = Math.max(0, Ib - .06 * dt); } spin += dt * (stage === 'amp' ? (Ic() >= 15 ? Ic() / 3 : Ic() >= 5 ? .4 : 0) : 0);
+  if (auto && phase === 'run' && tt % .4 < dt) { if (stage === 'rect') { const want = [1, 1, 1, 1], i = ori.findIndex((o, k) => o !== want[k]); if (i >= 0) ori[i] = -ori[i]; else check(); } if (stage === 'amp') { if (Ib < .17) Ib = Math.min(.3, Ib + .03); else check(); } if (stage === 'logic') { if (wire[li] !== LOGIC[li].need) { wire[li] = LOGIC[li].need; renderFB(); } else check(); } } };
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({stage, phase, done, qOK, ori});
+setInterval(() => { if (auto) { const c = document.querySelector('.cq2 [data-k="1"]'); if (c) c.click(); } }, 400);
+/* ---------- 그리기 ---------- */
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s.replace(/<[^>]+>/g, '')].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function bp(g, W, H){ g.fillStyle = '#0c2230'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(42,216,200,.08)'; g.lineWidth = 1; for (let x = 0; x < W; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
+function diode(g, x0, y0, x1, y1, on, hl){ const a = Math.atan2(y1 - y0, x1 - x0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; g.save(); g.translate(mx, my); g.rotate(a); g.fillStyle = hl ? '#ffb020' : on ? '#2ad8c8' : '#4a6a7a'; g.beginPath(); g.moveTo(-12, -12); g.lineTo(-12, 12); g.lineTo(10, 0); g.closePath(); g.fill(); g.fillRect(10, -13, 4, 26); g.restore(); }
+/* 컨베이어: 고무 띠·굴대·받침 다리, 테이프 붙인 상자(모터가 돌 때만 움직임) */
+let beltX = 0; function conveyor(g, x, y, w, run){ beltX += run ? 1 : 0; g.fillStyle = '#4a5a6a'; [x + 20, x + w - 20].forEach(lx => g.fillRect(lx - 4, y + 14, 8, 40)); g.fillStyle = '#1e2630'; Draw.rr(g, x, y, w, 16, 8); g.fill(); g.strokeStyle = '#3a4656'; g.lineWidth = 2; for (let k = 0; k < w / 14; k++) { const lx = x + ((k * 14 + beltX) % w); g.beginPath(); g.moveTo(lx, y + 1); g.lineTo(lx, y + 4); g.stroke(); } g.fillStyle = '#8a96a6'; for (let k = 0; k <= 8; k++) { g.beginPath(); g.arc(x + 8 + k * (w - 16) / 8, y + 8, 4, 0, 7); g.fill(); }
+  const sp = (w - 4) / 5; for (let i = 0; i < 5; i++) { const bx = x + 2 + ((beltX + i * sp) % (w - 4)), bh = 26 + (i % 2) * 6; if (bx > x + w - 42) continue; g.fillStyle = '#c8945a'; g.fillRect(bx, y - bh, 40, bh); g.fillStyle = '#a87440'; g.fillRect(bx + 28, y - bh, 12, bh); g.fillStyle = 'rgba(240,220,160,.85)'; g.fillRect(bx + 16, y - bh, 6, bh); g.strokeStyle = '#6a4a2a'; g.lineWidth = 1; g.strokeRect(bx, y - bh, 40, bh); } }
+/* 트랜지스터(TO-92 꼴): 검은 반원통 몸통·납작한 앞면 글씨·다리 셋(B·C·E 로 이어짐) */
+function transistor(g, x, y){ g.strokeStyle = '#c8ccd4'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 12, y + 18); g.lineTo(x - 30, y); g.moveTo(x, y - 18); g.lineTo(x, y - 40); g.moveTo(x + 12, y + 18); g.lineTo(x, y + 40); g.stroke(); const bg = g.createLinearGradient(x - 24, 0, x + 24, 0); bg.addColorStop(0, '#2a2e36'); bg.addColorStop(.4, '#4a505c'); bg.addColorStop(1, '#14161c'); g.fillStyle = bg; g.beginPath(); g.moveTo(x - 24, y + 18); g.lineTo(x - 24, y - 6); g.arc(x, y - 6, 24, Math.PI, 0); g.lineTo(x + 24, y + 18); g.closePath(); g.fill(); g.strokeStyle = '#2ad8c8'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#c8d0d8'; g.font = '700 8px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText('NPN', x, y + 2); g.fillText('TR', x, y + 12); }
+function motor(g, x, y, r, sp, run){ g.fillStyle = '#5a6a7a'; [[-1], [1]].forEach(([k]) => { g.fillRect(x + k * r * .9 - 5, y + r * .6, 10, r * .5); }); g.fillStyle = '#c8ccd4'; g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.fill(); g.fillStyle = '#3a4a5a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = run ? '#ffb020' : '#8aa'; g.lineWidth = 3; g.stroke(); g.save(); g.translate(x, y); g.rotate(sp); g.strokeStyle = '#d0fff8'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(r * .75, 0); g.stroke(); } g.restore(); g.fillStyle = '#d0fff8'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('M', x, y + 4); }
+app.draw = (g, W, H) => { const nar = W < 720; bp(g, W, H); if (phase === 'idle' || stage === 'quiz') { hud(g, W, H, nar); return; } const cx = nar ? W / 2 : W * .42, cy = nar ? H * .42 : H * .5, s = nar ? .8 : 1.15;
+  if (stage === 'rect') { const R = 110 * s, N = {T: [cx, cy - R], Bt: [cx, cy + R], A: [cx - R, cy], B: [cx + R, cy]}; const E = edges(ori), h = half(ori, pol), P = pol > 0 ? 'A' : 'B';
+    view = {slots: SLOT.map(sl => [(N[sl.a][0] + N[sl.b][0]) / 2, (N[sl.a][1] + N[sl.b][1]) / 2])};
+    g.strokeStyle = '#4a7a8a'; g.lineWidth = 3; SLOT.forEach(sl => { g.beginPath(); g.moveTo(...N[sl.a]); g.lineTo(...N[sl.b]); g.stroke(); });
+    const cond = E.map(([a, b]) => (reach(P, a, E) || a === P) && (reach(b, pol > 0 ? 'B' : 'A', E) || b === (pol > 0 ? 'B' : 'A')));
+    E.forEach(([a, b], i) => diode(g, ...N[a], ...N[b], true, cond[i] && h !== 'none'));
+    view.slots.forEach(([x, y]) => { g.strokeStyle = 'rgba(255,176,32,.35)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(x, y, 28, 0, 7); g.stroke(); g.setLineDash([]); });
+    const lx = cx + R + 90 * s; g.strokeStyle = '#d0fff8'; g.lineWidth = 3; g.beginPath(); g.moveTo(...N.T); g.lineTo(lx, N.T[1]); g.lineTo(lx, cy - 30); g.moveTo(lx, cy + 30); g.lineTo(lx, N.Bt[1]); g.lineTo(...N.Bt); g.stroke(); motor(g, lx, cy, 28, tt * (h === 'down' ? 6 : h === 'up' ? -6 : 0), h === 'down');
+    if (h === 'down' || h === 'up') Draw.arrow(g, lx + 44, cy - 30, lx + 44, cy + 30 * (h === 'down' ? 1 : -1) * (h === 'down' ? 1 : 1) * (h === 'up' ? -1 : 1), h === 'down' ? '#2ad8c8' : '#ff5a4a', 3);
+    g.fillStyle = '#d0fff8'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText(h === 'short' ? '⚡ 단락!' : h === 'down' ? '모터 전류 ↓ (좋음)' : h === 'up' ? '모터 전류 ↑ (거꾸로)' : '모터 전류 없음', lx, cy + 60);
+    const sx = cx - R - 80 * s; g.strokeStyle = '#d0fff8'; g.beginPath(); g.moveTo(...N.A); g.lineTo(sx, cy); g.moveTo(...N.B); g.lineTo(N.B[0], cy + R + 50 * s); g.lineTo(sx, cy + R + 50 * s); g.lineTo(sx, cy + 26); g.stroke(); g.fillStyle = '#0c2230'; g.beginPath(); g.arc(sx, cy, 24, 0, 7); g.fill(); g.strokeStyle = '#ffb020'; g.stroke(); g.strokeStyle = '#ffb020'; g.beginPath(); for (let i = 0; i <= 20; i++) { const x = sx - 14 + i * 1.4, y = cy - Math.sin(i / 20 * Math.PI * 2) * 9 * pol; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.fillStyle = '#ffb020'; g.fillText(pol > 0 ? 'A 쪽 (+) 반주기' : 'B 쪽 (+) 반주기', sx, cy - 34);
+    ['A', 'B', 'T', 'Bt'].forEach(k => { g.fillStyle = '#d0fff8'; g.beginPath(); g.arc(...N[k], 5, 0, 7); g.fill(); }); g.fillStyle = 'rgba(208,255,248,.7)'; g.font = '700 11px sans-serif'; g.fillText('다이오드를 눌러 방향 바꾸기', cx, cy + R + 30 * s); }
+  if (stage === 'amp') { const tx = cx, ty = cy; transistor(g, tx, ty); g.fillStyle = '#d0fff8'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; ['B', 'C', 'E'].forEach((k, i) => { const p = [[tx - 30, ty], [tx, ty - 40], [tx, ty + 40]][i]; g.fillText(k, p[0] + (i ? 14 : -12), p[1] + (i === 1 ? -6 : i === 2 ? 16 : -6)); });
+    const bw2 = Math.min(10, 1 + Ib * 40), cw2 = Math.min(14, 1 + Ic() / 1.6); g.strokeStyle = '#ffb020'; g.lineWidth = bw2; g.beginPath(); g.moveTo(tx - 160 * s, ty); g.lineTo(tx - 30, ty); g.stroke(); g.strokeStyle = '#2ad8c8'; g.lineWidth = cw2; g.beginPath(); g.moveTo(tx, ty - 40); g.lineTo(tx, ty - 120 * s); g.lineTo(tx + 150 * s, ty - 120 * s); g.moveTo(tx, ty + 40); g.lineTo(tx, ty + 110 * s); g.stroke();
+    motor(g, tx + 150 * s, ty - 120 * s + 40, 34, spin, Ic() >= 15); g.fillStyle = '#d0fff8'; g.font = '800 12px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(`베이스 전류 ${(Ib * 1000).toFixed(0)} μA`, tx - 170 * s, ty - 16); g.fillText(`컬렉터 전류 ${Ic().toFixed(1)} mA ${Ib * 100 > 20 ? '(포화)' : ''}`, tx + 12, ty - 70 * s); g.fillText('모터: 15 mA 이상', tx + 110 * s, ty - 30 * s);
+    conveyor(g, tx - 170 * s, ty + 60 + 106 * s, 380, Ic() >= 15); }
+  if (stage === 'logic') { const L = LOGIC[Math.min(li, 2)], w = wire[Math.min(li, 2)], one = L.need === 'NOT'; g.fillStyle = '#d0fff8'; g.font = `900 ${nar ? 15 : 18}px sans-serif`; g.textAlign = 'center'; g.fillText(`${L.n}`, cx, cy - 170 * s); g.font = '700 13px sans-serif'; g.fillText(L.desc.replace(/<[^>]+>/g, ''), cx, cy - 146 * s);
+    const ins = one ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]], fw = w === 'AND' ? (a, b) => a && b : w === 'OR' ? (a, b) => a || b : w === 'NOT' ? a => !a : null, tw = 260, tx2 = cx - tw / 2, ty2 = cy - 110 * s; g.fillStyle = 'rgba(234,252,250,.95)'; Draw.rr(g, tx2, ty2, tw, 30 + ins.length * 26, 8); g.fill(); g.fillStyle = '#0c2230'; g.font = '800 12px sans-serif'; g.fillText(one ? '센서 · 원하는 동작 · 내 회로' : '입력1 입력2 · 원하는 동작 · 내 회로', cx, ty2 + 18);
+    ins.forEach((r, i) => { const want = L.f(...r.map(Boolean)), mine = fw ? fw(...r.map(Boolean)) : null, y = ty2 + 42 + i * 26; g.fillStyle = '#0c2230'; g.font = '700 12px ui-monospace,monospace'; g.fillText(`${r.join('   ')}   ·   ${want ? '켜짐' : '꺼짐'}   ·   ${mine == null ? '?' : mine ? '켜짐' : '꺼짐'}`, cx, y); if (mine != null) { g.fillStyle = mine === want ? '#2a9a5a' : '#e2341a'; g.fillText(mine === want ? '✓' : '✗', tx2 + tw - 14, y); } });
+    const sy = cy + 60 * s; g.strokeStyle = '#2ad8c8'; g.lineWidth = 3; if (w === 'AND') { g.beginPath(); g.moveTo(cx - 150, sy); g.lineTo(cx + 150, sy); g.stroke(); [cx - 60, cx + 30].forEach(x => { g.fillStyle = '#ffb020'; g.fillRect(x, sy - 12, 30, 24); }); } else if (w === 'OR') { g.beginPath(); g.moveTo(cx - 150, sy); g.lineTo(cx - 80, sy); g.lineTo(cx - 80, sy - 30); g.lineTo(cx + 80, sy - 30); g.lineTo(cx + 80, sy); g.lineTo(cx + 150, sy); g.moveTo(cx - 80, sy); g.lineTo(cx - 80, sy + 30); g.lineTo(cx + 80, sy + 30); g.lineTo(cx + 80, sy); g.stroke(); [sy - 30, sy + 30].forEach(y => { g.fillStyle = '#ffb020'; g.fillRect(cx - 15, y - 12, 30, 24); }); } else if (w === 'NOT') { g.beginPath(); g.moveTo(cx - 150, sy); g.lineTo(cx + 150, sy); g.stroke(); g.fillStyle = '#ffb020'; g.beginPath(); g.moveTo(cx - 20, sy - 16); g.lineTo(cx - 20, sy + 16); g.lineTo(cx + 12, sy); g.fill(); g.beginPath(); g.arc(cx + 18, sy, 6, 0, 7); g.fill(); } g.fillStyle = '#d0fff8'; g.font = '700 11px sans-serif'; g.fillText(w ? `${w === 'AND' ? '직렬 연결' : w === 'OR' ? '병렬 연결' : '반전'}` : '연결 방식을 골라요', cx, sy + 60); }
+  if (!nar) { const im = FM[phase === 'done' ? 'wow' : 'focus']; if (im.complete) g.drawImage(im, W - 160, H - 230, 130, 150); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const bw = nar ? W - 16 : 380; g.fillStyle = 'rgba(234,252,250,.95)'; Draw.rr(g, 8, 8, bw, nar ? 44 : 48, 8); g.fill(); g.fillStyle = '#0c2230'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(stage === 'rect' ? `🔌 정류기 조립 · 점수 ${score}` : stage === 'amp' ? `⚙ 트랜지스터 증폭 · 점수 ${score}` : stage === 'logic' ? `🔀 안전 논리 회로 ${Math.min(li + 1, 3)}/3 · 점수 ${score}` : `❓ 질문 · 점수 ${score}`, 18, nar ? 33 : 36);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 410, 600), sx = nar ? 8 : 400, sy = nar ? 58 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(234,252,250,.98)'; Draw.rr(g, sx, sy, sw2, sh2, 8); g.fill(); g.strokeStyle = '#0c2230'; g.lineWidth = 2; g.stroke(); const fi = FM[face] || FM.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#0c2230'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { tt = tm; bp(g, W, H); motor(g, W / 2, H / 2, 50, tm * 4, true); };
+app.demo = [
+  {say: '다이오드는 세모 화살표 방향으로만 전류가 흘러요. 칸을 누르면 방향이 뒤집혀요.', do: () => { auto = false; }, wait: 3500},
+  {say: '⏯로 반주기를 바꿔 가며 두 경우 모두 모터 전류가 ↓ 가 되게! 시범으로 맞춰 볼게요.', do: () => { auto = true; }, until: () => done.rect, wait: 1500},
+  {say: '이제 직접 해 봐요!', do: () => { auto = false; }, wait: 1500}];
+</script>
+</body>
+</html>

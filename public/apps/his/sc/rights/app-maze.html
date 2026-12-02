@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 구제의 미로</title>
+<meta name="description" content="기본권이 침해된 사람과 함께 관청 미로를 걷는다. 길목의 문은 기본권 제한이 헌법 제37조 제2항에 맞는지 판단해야 열리고, 미로 끝의 문 — 국가 인권 위원회 · 헌법 재판소 · 행정 심판과 소송 · 국민 권익 위원회 — 가운데 알맞은 곳을 찾아가 구제받는다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.mz-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.mz-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.mz-hud span{background:#fbf6ea;color:#26303a;border:2px solid #26303a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.mz-hud b{font:400 15px var(--f-display);color:#b8402a}
+.mz-case{position:absolute;right:8px;top:6px;max-width:min(40%,380px);background:#26303a;color:#fbf6ea;border:3px solid #d8a83a;border-radius:8px;padding:6px 12px;font:700 13.5px/1.45 var(--f-body)}
+.mz-case b{color:#ffd86a}
+.mz-case small{display:block;color:#c8c8c0;font-weight:600;font-size:11.5px}
+.mz-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,24,32,.6);z-index:6;padding:12px;pointer-events:auto}
+.mz-ev[hidden]{display:none}
+.mz-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#26303a;border:3px solid #26303a;border-radius:8px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fbf6ea;box-shadow:0 7px 0 #26303a}
+.mz-ev .art svg{width:104px;height:auto}
+.mz-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.mz-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.mz-ev small{color:#5a6470}
+.mz-ev .quote{background:#fff;border-left:5px solid #d8a83a;padding:6px 10px;font-weight:800;margin:4px 0 8px}
+.mz-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.mz-ev button{border:2px solid #26303a;border-radius:8px;background:#fff;color:#26303a;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #26303a;text-align:left}
+.mz-ev button small{display:block;font-weight:600;font-size:11.5px;color:#5a6470}
+.mz-ev button.go2{background:#2a5a8a;color:#fff}
+.mz-ev button.ok{background:#e6f4ea}.mz-ev button.no{background:#fbe6e2}
+#stage .toast{top:auto;bottom:10px;font-size:15px;max-width:min(92%,580px);white-space:normal;text-align:center}
+@media (max-width:640px){.mz-hud span{font-size:11.5px;padding:1px 6px}.mz-case{left:8px;right:8px;top:62px;max-width:none;font-size:12.5px}.mz-ev .c{grid-template-columns:1fr}.mz-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 구제의 미로 (사회 일반사회 6단원 2차시 · 9사(일사)06-02 기본권의 제한과 구제) — 관청 미로 =====================
+   착안(원리만): 미로 · 길 찾기 게임의 '시간 안에 출구를 찾되, 길목의 문을 열어야 지나간다'.
+   사회 과목 처음 쓰는 시점 · 조작: 위에서 본 칸 미로, 칸 누르기(길 찾아 걷기) · 화살표 키.
+   교과 개념이 곧 규칙:
+   · 길목 문 = 기본권 제한 판단(헌법 제37조 제2항): 목적(국가 안전 보장 · 질서 유지 · 공공복리) · 방법(법률로만, 꼭 필요한 만큼) · 한계(본질적 내용 침해 금지).
+     정당한 제한(어린이 보호 구역 30km · 감염병 격리 · 공항 보안 검색)인지, 지나친 제한(대통령 명령만으로 모든 집회 금지 · 비판 신문 영구 폐간)인지 바르게 판단해야 문이 열린다.
+   · 미로 끝 문 = 구제 기관: 국가 인권 위원회(차별 — 진정 → 조사 · 개선 권고) · 헌법 재판소(법률이 기본권 침해 — 헌법 소원 · 위헌 법률 심판) · 행정 심판 · 행정 소송(행정 기관의 잘못, 손해가 나면 국가 배상) · 국민 권익 위원회(민원 · 청원).
+   모형의 한계: 실제로는 한 일에 여러 구제 방법을 함께 쓰기도 하고, 법률 상담을 받아 길을 찾는다. 사례는 지어낸 것. */
+const D = Draw, TAU = Math.PI * 2;
+const MAP = ['#############', '#A....#....B#', '#.###.#.###.#', '#.#.......#.#', '#.#.##g##.#.#', '#...#...#...#', '###.g.S.g.###', '#...#...#...#', '#.#.##g##.#.#', '#.#.......#.#', '#.###.#.###.#', '#C....#....D#', '#############'];
+const DOORS = {A: {n: '국가 인권 위원회', d: '차별 — 진정 → 조사 · 개선 권고', c: '#3a8a5a'}, B: {n: '헌법 재판소', d: '법률이 기본권 침해 — 헌법 소원 · 위헌 법률 심판', c: '#8a3a3a'}, C: {n: '행정 심판 · 행정 소송', d: '행정 기관의 잘못 · 국가 배상', c: '#2a5a8a'}, D: {n: '국민 권익 위원회', d: '민원 · 청원 — 먼저 말해 보기', c: '#a8782a'}};
+const CASES = [
+  {t: '학교가 “여학생은 축구부에 못 들어온다”고 해요', a: 'A'}, {t: '공공 수영장이 휠체어 사용자의 입장을 거절했어요', a: 'A'}, {t: '피부색이 다르다고 아르바이트 면접을 안 봐 줘요', a: 'A'},
+  {t: '“밤 10시 뒤 청소년 인터넷 전면 금지” 법률이 내 기본권을 침해하는 것 같아요', a: 'B'}, {t: '재판 중인데, 적용되는 법률이 헌법에 어긋나는 것 같아요', a: 'B'},
+  {t: '구청이 우리 가게 영업 허가를 부당하게 취소했어요', a: 'C'}, {t: '세무서가 세금을 잘못 매겼어요', a: 'C'}, {t: '공무원 실수로 보도블록에 걸려 다쳤어요 — 손해를 물어 주세요', a: 'C'},
+  {t: '동네 가로등이 몇 주째 꺼져 있는데 어디에 말하죠?', a: 'D'}, {t: '버스 노선을 바꿔 달라고 제안하고 싶어요', a: 'D'}];
+const GATES = [
+  {t: '어린이 보호 구역에서는 시속 30km — 도로 교통법으로', ok: true, why: '생명 보호(질서 유지 · 공공복리)를 위해, 법률로, 꼭 필요한 만큼 — 정당한 제한.'},
+  {t: '감염병 환자를 법률에 따라 일정 기간 격리', ok: true, why: '모두의 건강(공공복리)을 위해, 법률로, 기간을 정해 — 정당한 제한.'},
+  {t: '공항에서 법률에 따라 보안 검색', ok: true, why: '국가 안전 보장을 위해, 법률로, 필요한 만큼 — 정당한 제한.'},
+  {t: '주택가에서 밤늦은 확성기 사용 금지 — 법률로', ok: true, why: '다른 사람의 쉼(질서 유지)을 위해 법률로 — 정당한 제한.'},
+  {t: '대통령 명령 하나로 앞으로 모든 집회 금지', ok: false, why: '법률이 아닌 명령으로, 모든 집회를 — 필요한 만큼을 넘고 집회의 자유의 본질을 침해. 지나친 제한!'},
+  {t: '정부를 비판한 신문을 영원히 폐간', ok: false, why: '표현의 자유의 <b>본질적 내용</b>을 없애는 제한 — 어떤 목적으로도 안 돼요.'},
+  {t: '범죄를 막는다며 모든 집 안에 감시 카메라', ok: false, why: '사생활의 자유를 꼭 필요한 만큼보다 훨씬 넘게 제한 — 지나친 제한.'},
+  {t: '시장 마음대로 특정 종교 모임 금지', ok: false, why: '법률 근거 없이, 특정 종교만 — 평등권 · 종교의 자유 침해. 지나친 제한.'}];
+const ACTS = [
+  {key: 'one', name: '1막: 첫 상담', dur: 90, cases: 4, pool: [0, 1, 3, 5, 8, 9], pre: '기본권이 침해된 사람들이 찾아왔어요. 함께 <b>관청 미로</b>를 걸어 알맞은 <b>구제 기관</b>의 문을 찾아요.<br>가운데 방을 나가는 <b>길목 문</b>은 기본권 <b>제한</b>이 정당한지 판단해야 열려요(헌법 제37조 제2항). <b>칸을 누르면</b> 그곳까지 걸어가요(화살표 키도).'},
+  {key: 'two', name: '2막: 바쁜 상담 창구', dur: 80, cases: 5, pool: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], pre: '상담이 밀려들어요! 구제 기관을 헷갈리지 않게 — 차별은 인권위, 법률은 헌법 재판소, 행정 기관의 잘못은 행정 심판 · 소송(손해는 국가 배상), 먼저 말해 보기는 민원 · 청원.'}];
+const app = AppKit({
+  id: 'sc-maze', theme: 'office', immersive: true, dark: false, back: '../index.html#u6', players: false,
+  title: '구제의 미로', unit: '사회(일반사회) 6단원 2차시 · 기본권의 제한과 구제',
+  lead: '기본권이 침해된 사람과 함께 <b>관청 미로</b>를 걸어요. 길목 문은 <b>기본권 제한</b>이 헌법에 맞는지 판단해야 열리고, 미로 끝에서 알맞은 <b>구제 기관</b>을 찾아가요!',
+  intro: {art: s => Figure.person({size: s, pose: 'point', hat: 'none', hair: '#2a1a10', hairStyle: 'short', glasses: true, coat: 'tunic', robe: '#2a5a8a', trim: '#fff', sash: '#d8a83a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'smile', prop: 'scroll'}),
+    say: ['기본권이 침해됐다면\n어디로 가야 할까?', '제한에도 조건이\n있어요(37조 2항)', '알맞은 문을\n찾아가요!'],
+    symbols: ['헌법 37조 2항', '본질적 내용', '국가 인권 위원회', '헌법 재판소', '행정 심판', '행정 소송', '국가 배상', '민원 · 청원']},
+  modes: [{key: 'story', name: '두 번의 상담', desc: '첫 상담 → 바쁜 상담 창구', icon: '🏢'},
+          {key: 'endless', name: '끝없는 창구', desc: '상담이 끝없이 — 시간이 다하면 끝', icon: '♾️'}],
+  howto: ['오른쪽 위 <b>상담 카드</b>를 읽어요 — 무슨 일로 찾아왔는지.', '<b>칸을 누르면</b> 그곳까지 걸어가요(화살표 · WASD 키도).', '가운데 방의 <b>길목 문</b>(🔒)에 닿으면 기본권 제한을 판단해요 — 정당한 제한 / 지나친 제한. 맞히면 열리고, 틀리면 시간 −6초.', '미로 네 구석의 <b>구제 기관 문</b> 가운데 알맞은 곳에 닿으면 구제! 틀린 문은 시간 −6초.'],
+  recap: '<b>기본권 제한</b>(헌법 제37조 제2항): <b>목적</b> — 국가 안전 보장 · 질서 유지 · 공공복리 / <b>방법</b> — 국회가 만든 <b>법률로만</b>, <b>꼭 필요한 만큼</b> / <b>한계</b> — 기본권의 <b>본질적 내용은 침해할 수 없다</b>. 예: 어린이 보호 구역 시속 30km.<br><b>구제</b>: 차별 → <b>국가 인권 위원회</b>(진정 → 조사 · 개선 권고) / 법률이 기본권 침해 → <b>헌법 재판소</b>(헌법 소원 심판 · 위헌 법률 심판 — 위헌이면 효력 잃음) / 행정 기관의 잘못 → <b>행정 심판 · 행정 소송</b>, 손해는 <b>국가 배상 청구</b> / 먼저 말해 보기 → <b>민원 · 청원</b>(국민 권익 위원회).',
+  startLabel: '상담 창구 열기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'mz-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="mz-hud"></div><div class="mz-case"></div><div class="mz-ev" hidden></div>';
+const hudEl = ui.querySelector('.mz-hud'), caseEl = ui.querySelector('.mz-case'), evEl = ui.querySelector('.mz-ev');
+evEl.addEventListener('pointerdown', x => x.stopPropagation());
+const PL = Figure.person({size: 120, pose: 'stand', hat: 'none', hair: '#2a1a10', hairStyle: 'short', glasses: true, coat: 'tunic', robe: '#2a5a8a', trim: '#fff', sash: '#d8a83a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'smile'}); const plIm = new Image(); plIm.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PL);
+const VIS = [{hair: '#d8d8d8', hairStyle: 'bun', robe: '#7a5ac8'}, {hair: '#2a1a10', hairStyle: 'braid', robe: '#c83a5a'}, {hair: '#1a1a1a', hairStyle: 'curly', robe: '#3aa86a', skin: '#7a4a2a'}, {hair: '#5a3a1a', hairStyle: 'short', robe: '#e8903a'}].map(o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', coat: 'tunic', trim: '#fff', sash: '#2a2a2a', pants: '#2a2a3a', skin: '#f2d0b0', boots: '#2a1e14', face: 'worry'}, o)));
+const visIm = VIS.map(sv => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv); return im; });
+const N = MAP.length, cell = (r, c) => MAP[r][c];
+const findCh = ch => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (MAP[r][c] === ch) return [r, c]; };
+
+/* ---------- 상태 ---------- */
+function newAct(A, endless){ const [r, c] = findCh('S'); G = {A, t: 0, r, c, fr: r, fc: c, mv: 0, path: [], gates: {}, gi: 0, ci: 0, deck: shuffle(A.pool.slice()), cur: null, solved: 0, wrongD: 0, wrongG: 0, gatesOk: 0, over: false, pause: false, endless: !!endless, tried: {}, fx: []}; nextCase(); }
+function shuffle(a){ return a.sort(() => Math.random() - .5); }
+function nextCase(){ if (!G.deck.length) G.deck = shuffle(G.A.pool.slice()); G.cur = CASES[G.deck.pop()]; G.tried = {}; G.vis = Math.floor(Math.random() * VIS.length); const gs = shuffle(GATES.map((_, i) => i)); G.gates = {}; let k = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (MAP[r][c] === 'g') G.gates[r + ',' + c] = {gi: gs[k++ % gs.length], open: false}; renderCase(); }
+function renderCase(){ caseEl.innerHTML = `<b>📋 상담 ${G.solved + 1}${G.endless ? '' : '/' + G.A.cases}</b> ${G.cur.t.startsWith('“') ? G.cur.t : '“' + G.cur.t + '”'}<small>어느 구제 기관으로 갈까요? 네 구석의 문 가운데 하나</small>`; }
+function passable(r, c){ const ch = cell(r, c); if (ch === '#') return false; if (ch === 'g') return G.gates[r + ',' + c].open; return true; }
+function bfs(tr, tc){ const key = (r, c) => r * N + c, prev = new Map([[key(G.r, G.c), null]]), q = [[G.r, G.c]];
+  while (q.length) { const [r, c] = q.shift(); if (r === tr && c === tc) break; for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nr = r + dr, nc = c + dc; if (nr < 0 || nc < 0 || nr >= N || nc >= N || cell(nr, nc) === '#' || prev.has(key(nr, nc))) continue; prev.set(key(nr, nc), [r, c]); if (cell(nr, nc) === 'g' && !G.gates[nr + ',' + nc].open && !(nr === tr && nc === tc)) continue; q.push([nr, nc]); } }
+  if (!prev.has(key(tr, tc))) return null; const out = []; let p = [tr, tc]; while (p && !(p[0] === G.r && p[1] === G.c)) { out.unshift(p); p = prev.get(key(p[0], p[1])); } return out; }
+function walkTo(r, c){ if (!G || G.over || G.pause || !evEl.hidden) return; if (cell(r, c) === '#') return; const p = bfs(r, c); if (!p) { app.toast('그곳으로 가는 길이 막혀 있어요 — 먼저 가운데 방의 길목 문(🔒)을 열어요', 'info'); return; } G.path = p; }
+function stepDir(dr, dc){ if (!G || G.over || G.pause || !evEl.hidden || G.mv > 0) return; const nr = G.r + dr, nc = G.c + dc; if (cell(nr, nc) === '#') return; G.path = [[nr, nc]]; }
+addEventListener('keydown', e => { const m = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1]}[e.key]; if (m) { e.preventDefault(); stepDir(...m); } });
+function arrive(r, c){ const ch = cell(r, c);
+  if (ch === 'g' && !G.gates[r + ',' + c].open) { G.path = []; return gateAsk(r, c); }
+  if (DOORS[ch]) { G.path = []; return doorAt(ch); } }
+function gateAsk(r, c){ const g0 = G.gates[r + ',' + c], Q = GATES[g0.gi]; G.pause = true; const ord = shuffle([1, 0]);
+  evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person({size: 104, pose: 'point', hat: 'none', hair: '#3a3a3a', hairStyle: 'short', coat: 'caftan', robe: '#2a2a3a', trim: '#d8a83a', sash: '#d8a83a', pants: '#2a2a3a', skin: '#f0c8a0', boots: '#2a1e14', face: 'focus'})}</div><div><h3>🔒 길목 문 — 이 제한은?</h3><div class="quote">${Q.t}</div><p><small>헌법 제37조 제2항: 목적(국가 안전 보장 · 질서 유지 · 공공복리) · 법률로 · 꼭 필요한 만큼 · 본질적 내용 침해 금지</small></p></div><div class="acts">${ord.map(v => `<button type="button" class="${v ? 'ok' : 'no'}" data-g="${v}">${v ? '✔ 정당한 제한' : '✗ 지나친 제한'}<small>${v ? '목적 · 법률 · 필요한 만큼' : '법률 없이 · 필요 이상 · 본질 침해'}</small></button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const good = (+b.dataset.g === 1) === Q.ok; if (good) { g0.open = true; G.gatesOk++; app.addScore(15); app.sfx.ok(); } else { G.wrongG++; G.t += 6; app.sfx.bad(); const [sr, sc] = findCh('S'); G.r = G.fr = sr; G.c = G.fc = sc; }
+    evEl.innerHTML = `<div class="c"><div class="art">${Figure.person({size: 104, pose: 'wave', hat: 'none', hair: '#3a3a3a', hairStyle: 'short', coat: 'caftan', robe: '#2a2a3a', trim: '#d8a83a', sash: '#d8a83a', pants: '#2a2a3a', skin: '#f0c8a0', boots: '#2a1e14', face: good ? 'happy' : 'worry'})}</div><div><h3>${good ? '✔ 문이 열렸어요' : '✗ 다시 생각해요(시간 −6초)'}</h3><p>${Q.ok ? '정당한 제한이에요 — ' : '지나친 제한이에요 — '}${Q.why}</p></div><div class="acts"><button type="button" class="go2" data-x="1">${good ? '지나가기' : '가운데 방으로'}</button></div></div>`;
+    const x = evEl.querySelector('[data-x]'); x.onclick = () => { app.sfx.click(); evEl.hidden = true; G.pause = false; }; setTimeout(() => x.focus(), 40); }); }
+function doorAt(ch){ const Dd = DOORS[ch];
+  if (ch === G.cur.a) { G.solved++; app.addScore(30); app.sfx.ok(); app.confetti(30); G.fx.push({k: 'ok', ch, t: 0}); app.toast(`✔ ${Dd.n} — ${Dd.d}. 구제받았어요!`, 'good');
+    const [sr, sc] = findCh('S'); G.r = G.fr = sr; G.c = G.fc = sc; G.path = []; if (!G.endless && G.solved >= G.A.cases) return actEnd(true); nextCase(); }
+  else if (!G.tried[ch]) { G.tried[ch] = 1; G.wrongD++; G.t += 6; app.sfx.bad(); app.toast(`✗ ${Dd.n}(${Dd.d})에서는 이 일을 다루지 않아요 — 시간 −6초`, 'bad'); } }
+
+/* ---------- 한 걸음 ---------- */
+function endLim(){ let L0 = 45; for (let k = 0; k < G.solved; k++) L0 += Math.max(2, 8 - k * .4); return L0; }
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A;
+  if (G.mv > 0) { G.mv -= dt * 7; if (G.mv <= 0) { G.mv = 0; G.fr = G.r; G.fc = G.c; arrive(G.r, G.c); } }
+  else if (G.path.length) { const [nr, nc] = G.path.shift(); G.fr = G.r; G.fc = G.c; G.r = nr; G.c = nc; G.mv = 1; }
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.4);
+  const lim = G.endless ? endLim() : A.dur; if (G.t >= lim) return actEnd(!G.endless ? false : true); renderHud(); };
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const A = G.A, lim = G.endless ? endLim() : A.dur;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 창구' : A.name}</b></span><span>구제 <b>${G.solved}</b>${G.endless ? '' : '/' + A.cases}</span><span>⏳ <b>${Math.max(0, Math.ceil(lim - G.t))}초</b></span>`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; const A = G.A;
+  if (G.endless) { RES.push({endless: true, n: G.solved}); return setTimeout(finishAll, 500); }
+  if (ok) { const left = Math.max(0, A.dur - G.t), mist = G.wrongD + G.wrongG, stars = mist === 0 && left >= 25 ? 3 : mist <= 2 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, left: Math.round(left), wd: G.wrongD, wg: G.wrongG, stars}); app.sfx.win(); app.confetti(70);
+    return setTimeout(() => card(A.key, `${A.name} — 모두 구제했어요!`, `<p>${A.key === 'one' ? '기본권은 국가 안전 보장 · 질서 유지 · 공공복리를 위해 <b>법률로, 꼭 필요한 만큼</b>만 제한할 수 있고, <b>본질적 내용</b>은 건드릴 수 없어요. 침해되면 알맞은 기관을 찾아 <b>구제</b>받아요.' : '구제 방법을 모르는 사람이 있다면? 함께 길을 찾아 주는 것도 시민의 몫이에요.'}</p><p><small>남은 시간 ${Math.round(left)}초 · 틀린 문 ${G.wrongD} · 길목 판단 틀림 ${G.wrongG}</small></p>`, [[CAMP.i < ACTS.length - 1 ? '다음 상담으로' : '끝', nextAct]]), 600); }
+  RES.push({key: A.key, name: A.name, ok: false}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.key, '상담 시간이 끝났어요', '<p>차별 → 국가 인권 위원회 · 법률 → 헌법 재판소 · 행정 기관의 잘못(손해) → 행정 심판 · 소송 · 국가 배상 · 먼저 말해 보기 → 민원 · 청원. 문 이름을 미리 보고 가장 짧은 길로!</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${PL.replace('size="120"', '')}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ const A = ACTS[i]; newAct(A); app.setLevel(i, ACTS.length); card(A.key, A.name, `<p>${A.pre}</p><p><small>목표: ${A.dur}초 안에 ${A.cases}명 구제</small></p>`, [['상담 시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 15 ? 3 : r.n >= 8 ? 2 : r.n ? 1 : 0, title: `${r.n}명을 구제했다`, best: `${r.n}명`, bestValue: r.n, summary: '제한에는 조건이, 침해에는 구제가.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '구제의 길잡이' : '상담 창구가 닫혔다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `남은 ${r.left}초 · 틀린 문 ${r.wd} · 길목 ${r.wg}` : '실패'}` : `${a.name}: 가지 못함`; }).join(' / ')}); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('구제 기관(네 구석)', `<ul class="rules" style="padding-left:18px;margin:0">${Object.values(DOORS).map(d => `<li><b style="color:${d.c}">${d.n}</b>: ${d.d}</li>`).join('')}</ul>`);
+  app.panel('헌법 제37조 제2항', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">국민의 모든 자유와 권리는 국가 안전 보장 · 질서 유지 또는 공공복리를 위하여 필요한 경우에 한하여 법률로써 제한할 수 있으며, 제한하는 경우에도 자유와 권리의 본질적인 내용을 침해할 수 없다.</p>'); }
+
+/* ---------- 그리기 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 140 : 44, bot = 40, sz = Math.floor(Math.min((w - 16) / N, (h - top - bot) / N)); L = {w, h, por, sz, x0: Math.round((w - sz * N) / 2), y0: Math.round(top + (h - top - bot - sz * N) / 2)}; }
+app.onResize = () => { if (G) layout(); };
+app.pointer({tap(x, y){ if (!G) return; const c = Math.floor((x - L.x0) / L.sz), r = Math.floor((y - L.y0) / L.sz); if (r < 0 || c < 0 || r >= N || c >= N) return; walkTo(r, c); }});
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, {sz, x0, y0} = L;
+  g.fillStyle = '#d8ccb4'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const ch = cell(r, c), x = x0 + c * sz, y = y0 + r * sz;
+    if (ch === '#') { g.fillStyle = '#5a4030'; g.fillRect(x, y, sz, sz); g.fillStyle = '#6e5038'; g.fillRect(x + 2, y + 2, sz - 4, sz * .35); continue; }
+    g.fillStyle = (r + c) % 2 ? '#f4ecd8' : '#ece2ca'; g.fillRect(x, y, sz, sz);
+    if (ch === 'S') { g.fillStyle = 'rgba(216,168,58,.25)'; g.fillRect(x - sz, y - sz, sz * 3, sz * 3); }
+    if (ch === 'g') { const gt = G.gates[r + ',' + c]; g.fillStyle = gt.open ? 'rgba(58,138,90,.25)' : '#8a6a3a'; g.fillRect(x + 3, y + 3, sz - 6, sz - 6); D.text(g, gt.open ? '🔓' : '🔒', x + sz / 2, y + sz / 2, {size: sz * .5}); }
+    if (DOORS[ch]) { const Dd = DOORS[ch], tried = G.tried[ch]; g.fillStyle = tried ? '#9a9a9a' : Dd.c; g.fillRect(x + 2, y + 2, sz - 4, sz - 4); D.text(g, '🚪', x + sz / 2, y + sz / 2, {size: sz * .55}); } }
+  /* 문 이름표 */ Object.keys(DOORS).forEach(ch => { const [r, c] = findCh(ch), Dd = DOORS[ch], x = x0 + c * sz + sz / 2, y = y0 + r * sz + sz / 2, right = c > N / 2, down = r > N / 2, lx = x + (right ? -sz * 1.1 : sz * 1.1), ly = y + (down ? -sz * .9 : sz * .9);
+    const tw = Math.min(L.por ? 120 : 190, sz * 4.4); g.fillStyle = G.tried[ch] ? '#bdbdbd' : Dd.c; D.rr(g, lx - tw / 2 + (right ? -tw / 2 + sz * .4 : tw / 2 - sz * .4), ly - 13, tw, 26, 6); g.fill(); D.text(g, Dd.n, lx + (right ? -tw / 2 + sz * .4 : tw / 2 - sz * .4), ly, {size: Math.min(13, (tw - 8) / (Dd.n.length * .9)), weight: 900, color: '#fff'}); });
+  /* 걸을 길 */ if (G.path.length) { g.fillStyle = 'rgba(42,90,138,.25)'; G.path.forEach(([r, c]) => g.fillRect(x0 + c * sz + sz * .3, y0 + r * sz + sz * .3, sz * .4, sz * .4)); }
+  /* 나 + 찾아온 사람 */ const f = 1 - G.mv, pr = G.fr + (G.r - G.fr) * f, pc = G.fc + (G.c - G.fc) * f, px = x0 + pc * sz + sz / 2, py = y0 + pr * sz + sz / 2, ph = sz * 1.15;
+  { const vi = visIm[G.vis || 0], vx = x0 + G.fc * sz + sz / 2 - (G.c - G.fc) * sz * .35, vy = y0 + G.fr * sz + sz / 2 - (G.r - G.fr) * sz * .35; if (vi.complete) g.drawImage(vi, vx - ph * .32, vy - ph * .64, ph * .64, ph * .84); }
+  if (plIm.complete) g.drawImage(plIm, px - ph * .38, py - ph * .75 - (G.mv > 0 ? Math.abs(Math.sin(t * 14)) * 2 : 0), ph * .76, ph);
+  G.fx.forEach(e => { const [r, c] = findCh(e.ch); g.globalAlpha = 1 - e.t / 1.4; D.text(g, '✔ 구제!', x0 + c * sz + sz / 2, y0 + r * sz - e.t * 30, {size: 18, weight: 900, color: '#3a8a5a', stroke: '#fff', strokeW: 4}); g.globalAlpha = 1; }); };
+app.attract = (g, w, h) => { g.fillStyle = '#d8ccb4'; g.fillRect(0, 0, w, h); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true; layout();
+  if (CAMP.mode === 'endless') { CAMP.i = 1; newAct(Object.assign({}, ACTS[1], {key: 'endless', name: '끝없는 창구'}), true); card('two', '끝없는 창구', '<p>상담이 끝없이 와요. 구제할 때마다 시간이 조금씩 더해져요(갈수록 적게). 몇 명이나 도울 수 있을까요?</p>', [['상담 시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+const cellPt = (r, c) => [L.x0 + c * L.sz + L.sz / 2, L.y0 + r * L.sz + L.sz / 2];
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; layout(); newAct(ACTS[0]); G.cur = CASES[0]; renderCase(); G.gates['4,6'].gi = 0; } };
+app.demo = [
+  {say: '상담: “여학생은 축구부에 못 들어온다” — 성별 차별이에요.', wait: 1800},
+  {say: '위쪽 <b>길목 문</b>을 눌러 걸어가요.', tap: () => cellPt(4, 6), wait: 1},
+  {say: '어린이 보호 구역 30km — 생명 보호를 위해 법률로, 필요한 만큼. <b>정당한 제한</b>!', until: () => !evEl.hidden, wait: 900},
+  {say: '', click: '.mz-ev [data-g="1"]', wait: 1500}, {say: '', click: '.mz-ev [data-x]', wait: 400},
+  {say: '차별은 <b>국가 인권 위원회</b>(왼쪽 위)로 — 문을 눌러요.', tap: () => cellPt(1, 1), wait: 1},
+  {say: '진정을 내면 조사하고 개선을 권고해요.', until: () => G && G.solved > 0, wait: 1800}];
+window.__mz = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, CASES, GATES, DOORS, walkTo, findCh, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

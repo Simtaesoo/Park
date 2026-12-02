@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 국제 사회와 한반도 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u11">← 사회(일반사회 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>국제 사회와 한반도 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"actor": {"name": "행위 주체", "q": "알맞은 행위 주체로 보내자.", "bins": [["정부 간 국제기구", ""], ["비정부 기구", ""], ["다국적 기업", ""]], "cards": [["국제 연합", 0], ["세계 무역 기구", 0], ["국경 없는 의사회", 1], ["그린피스", 1], ["여러 나라의 공장", 2], ["세계 곳곳의 매장", 2]]}, "cause": {"name": "분쟁의 원인", "q": "가장 큰 원인으로 보내자.", "bins": [["영토", ""], ["민족 · 종교", ""]], "cards": [["카슈미르 영유권", 0], ["국경선 다툼", 0], ["로힝야족 박해", 1], ["서로 다른 정체성의 충돌", 1]]}, "korea": {"name": "우리나라의 국제 문제", "q": "알맞은 영역으로 보내자.", "bins": [["안보", ""], ["영토 · 역사", ""], ["경제", ""]], "cards": [["북한 핵", 0], ["정전 상태", 0], ["독도", 1], ["동북 공정", 1], ["FTA", 2], ["공급망", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상처 회복 작전 · 단계 조작 타임어택</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.st{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.st button{font-family:inherit;font-weight:900;font-size:13px;min-height:50px;padding:3px 10px;border-radius:12px;border:3px solid #3a1a2a;background:#fff4f6;color:#3a1a2a;box-shadow:0 3px 0 #3a1a2a;cursor:pointer;line-height:1.15;max-width:200px}
+.st button small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.st button.no{background:#ffb0a0}.st button.ok{background:#9ae0a0}
+.st button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.st[hidden]{display:none!important}
+@media (max-width:560px){.st button{font-size:11.5px;min-height:44px;padding:2px 6px;flex:1 1 30%}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과21-02] 체세포 분열 과정의 특징을 염색체 행동 중심으로 해석 — 2차시 체세포 분열(슬라이드 2차시 단계 표와 같음).
+     성취기준 해설: 분열 과정의 단순 암기보다 분열의 생물학적 의미(생장·재생·단세포 생물의 번식)를 이해하는 데 중점.
+     상처 회복 작전(2026-11-05): 단계 조작 타임어택 — 아이들이 즐기는 '순서대로 재빨리 조작해 주문을 끝내는' 타임어택에서 원리만 얻음. 규칙 = 체세포 분열의 순서와 염색체 행동.
+     - 간기: DNA 복제(염색체가 두 가닥의 염색 분체가 됨). 전기: 염색체가 나타나고 핵막이 사라짐, 방추사 형성. 중기: 염색체가 세포 중앙(적도판)에 배열.
+       후기: 염색 분체가 분리되어 양쪽 끝으로. 말기: 핵막이 나타나 두 핵 형성, 세포질 분열 — 동물은 세포막이 바깥에서 안으로 잘록, 식물은 세포판이 안에서 바깥으로.
+     - 결과: 딸세포 2개, 염색체 수는 모세포와 같다. 방해 단추 '염색체 수를 반으로'는 감수 분열(3차시)의 특징이라 틀린 단계.
+     모형 한계: 상동 염색체 두 쌍(2n = 4)만 그린 모형이다(사람 46개, 양파 16개). 실제 분열은 수십 분~몇 시간 걸리고 사람이 단계를 조작하지 않는다. -->
+<script>
+const STEPS = [{k: 'rep', n: '간기 · DNA 복제', s: '염색체가 두 가닥으로'}, {k: 'pro', n: '전기 · 핵막이 사라짐', s: '염색체가 나타남·방추사'}, {k: 'meta', n: '중기 · 중앙에 배열', s: '염색체를 적도판으로'}, {k: 'ana', n: '후기 · 염색 분체 분리', s: '양쪽 끝으로'}, {k: 'telo', n: '말기 · 핵막 생성', s: '두 개의 핵'}, {k: 'cyto', n: '세포질 분열', s: ''}];
+const DECOY = [{k: 'half', n: '염색체 수를 반으로', s: '감수 분열?'}, {k: 'pair', n: '상동 염색체끼리 짝짓기', s: '2가 염색체?'}];
+const ROUNDS = [{n: '무릎 상처 재생 (동물 · 피부 세포)', ani: true, slots: 8, T: 75}, {n: '양파 뿌리 끝 생장 (식물)', ani: false, slots: 8, T: 70}, {n: '도마뱀 꼬리 재생 (동물 · 빠르게)', ani: true, slots: 10, T: 70}];
+const CHR = [['#e8413a', 1], ['#e8413a', 1.2], ['#3a8ae8', .75], ['#3a8ae8', .9]];   /* 상동 염색체 두 쌍: 색은 쌍, 길이는 서로 조금 다르게(부모에게서 하나씩) */
+const app = AppKit({
+  id: 'heal', title: '상처 회복 작전', unit: '중3 · 06 생식과 유전 · 2차시', back: '../../index.html#g3', sim: 'sim.html#mitosis', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'uniform', shirt: '#f4f4f0', color: '#e8708a', skin: '#e8b48a', hair: '#1a1210', hairStyle: 'bun', hat: 'cap', hatColor: '#e8708a', face: 'happy', prop: 'clipboard'}, symbols: ['🩹', '간기', '전기', '중기', '후기', '말기'],
+    say: ['세포 회복대 대장 미소예요!\n상처 틈을 새 세포로 메워야 해요.', '가장자리 세포를 눌러 체세포 분열 시작!\n간기 → 전기 → 중기 → 후기 → 말기.', '딸세포의 염색체 수는 처음과 같아야 해요.\n반으로 줄이는 건 다른 분열이에요!']},
+  modes: [{key: 'ops', icon: '🩹', name: '회복 작전', desc: '무릎 상처 → 양파 뿌리 → 도마뱀 꼬리'}, {key: 'pro', icon: '⏱', name: '명의 시험', desc: '단계 설명 없이 이름만 · 시간 짧게'}],
+  lead: '상처 틈(점선 칸)을 새 세포로 채워요. 틈 옆의 <b>세포를 눌러</b> 분열판을 열고, 아래 단추로 <b>체세포 분열 단계를 순서대로</b> 실행해요. 중기에는 염색체를 눌러 <b>가운데 줄</b>에 세워요. 딸세포 둘의 <b>염색체 수는 처음과 같아요</b>!',
+  howto: ['반짝이는 가장자리 세포를 눌러요 → 큰 분열판이 열려요.', '단추를 순서대로: 간기(DNA 복제) → 전기 → 중기(염색체 넷을 눌러 가운데 줄로) → 후기 → 말기 → 세포질 분열.', '방해 단추(염색체 수를 반으로 · 상동 염색체 짝짓기)는 감수 분열의 특징 — 누르면 실수!', '동물은 세포막이 잘록하게, 식물은 세포판이 생기며 나뉘어요.'],
+  recap: '<b>체세포 분열</b>: 간기에 DNA가 복제되어 염색체가 두 가닥(염색 분체)이 되고, 전기에 염색체가 나타나며 핵막이 사라지고, 중기에 염색체가 세포 중앙에 늘어서고, 후기에 염색 분체가 분리되어 양쪽 끝으로 가고, 말기에 핵막이 생기며 세포질이 나뉘어요(동물: 세포막이 잘록, 식물: 세포판). 결과로 염색체 수가 같은 딸세포 2개가 생겨 <b>생장·재생</b>이 일어나요.',
+  startLabel: '회복대 출동', options: []
+});
+const {S, sfx, toast} = app;
+const MS = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => MS[f] = Person.img(Person.svg({outfit: 'uniform', shirt: '#f4f4f0', color: '#e8708a', skin: '#e8b48a', hair: '#1a1210', hairStyle: 'bun', hat: 'cap', hatColor: '#e8708a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 160})));
+let ri = 0, phase = 'idle', grid = [], cur = null, si = 0, chrom = [], anim = 0, tLeft = 60, score = 0, filled = 0, mistakes = 0, pro = false, auto = false, say = null, face = 'happy', aw = 0, L = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+const st = app.el('div', {class: 'st', hidden: ''}); app.stage.appendChild(st); st.addEventListener('pointerdown', e => e.stopPropagation());
+app.onStart = () => { pro = app.opts.mode === 'pro'; ri = 0; score = 0; mistakes = 0; app.panel('체세포 분열', '<p>간기(DNA 복제) → 전기(핵막 사라짐) → 중기(중앙 배열) → 후기(염색 분체 분리) → 말기(핵막·세포질 분열)</p>'); app.panel('결과', '<p>딸세포 2개 · 염색체 수 그대로<br>의의: 생장 · 재생 · 단세포 생물의 번식</p>'); round(); };
+function round(){ const R = ROUNDS[ri]; phase = 'map'; cur = null; filled = 0; tLeft = R.T * (pro ? .8 : 1); grid = []; const n = R.slots; for (let i = 0; i < n; i++) grid.push({i, full: false}); app.setLevel(ri, ROUNDS.length); st.hidden = true; talk(`${R.n} — 틈 옆 반짝이는 세포를 눌러요!`, 'focus', 3); }
+function openCell(){ phase = 'divide'; si = 0; anim = 0; chrom = CHR.map(([c, l], i) => ({c, l, dup: false, x: .2 + i * .2 + (Math.random() - .5) * .08, y: .35 + Math.random() * .3, eq: false, sep: 0})); buttons(); talk('분열 시작! 지금은 간기 — 무엇부터?', 'focus', 2.5); }
+function buttons(){ const R = ROUNDS[ri], opts = STEPS.map(s => Object.assign({}, s, s.k === 'cyto' ? {n: R.ani ? '세포질 분열 · 잘록하게' : '세포질 분열 · 세포판', s: R.ani ? '세포막이 바깥→안' : '안→바깥'} : {})).concat(DECOY, R.ani ? [{k: 'plate', n: '세포질 분열 · 세포판', s: '안→바깥'}] : [{k: 'pinch', n: '세포질 분열 · 잘록하게', s: '세포막이 바깥→안'}]); opts.sort(() => Math.random() - .5);
+  st.innerHTML = opts.map(o => `<button type="button" data-k="${o.k}">${o.n}${pro || !o.s ? '' : `<small>${o.s}</small>`}</button>`).join(''); st.hidden = false; st.querySelectorAll('button').forEach(b => b.onclick = () => press(b.dataset.k, b)); }
+function press(k, b){ if (phase !== 'divide' || anim > 0 || si >= STEPS.length) return; const want = STEPS[si].k;
+  if (k === 'meta' && want === 'meta') { if (chrom.some(c => !c.eq)) { talk('염색체를 눌러 가운데 줄(적도판)에 모두 세워요!', 'focus', 2.5); return; } }
+  if (k !== want) { mistakes++; tLeft -= 4; sfx.bad(); if (b) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); } const why = k === 'half' ? '염색체 수가 반으로 줄어드는 것은 감수 분열(생식세포 만들 때)! 체세포 분열은 그대로예요.' : k === 'pair' ? '상동 염색체 짝짓기(2가 염색체)는 감수 분열에서만 일어나요.' : k === 'plate' ? '동물 세포에는 세포판이 생기지 않아요 — 세포막이 잘록하게!' : k === 'pinch' ? '식물 세포는 세포벽이 있어 잘록해지지 않고 세포판이 생겨요!' : `지금은 ${STEPS[si].n} 차례예요.`; talk(why, 'worry', 3.5); return; }
+  sfx.pop(); score += 20; app.addScore(20); if (k === 'rep') chrom.forEach(c => c.dup = true); si++; anim = .6; if (k === 'pro') talk('핵막이 사라지고 염색체가 굵게 나타났어요. 염색체를 눌러 가운데로!', 'focus', 3); if (si >= STEPS.length) setTimeout(done, 700); }
+function done(){ const R = ROUNDS[ri]; const slot = grid.find(g => !g.full); if (slot) slot.full = true; const slot2 = grid.find(g => !g.full); if (slot2) slot2.full = true; filled = grid.filter(g => g.full).length; score += 60; app.addScore(60); sfx.ok(); st.hidden = true; phase = 'map'; talk(`딸세포 2개 완성 — 염색체 수 4개 → 4개씩 그대로! (틈 ${filled}/${R.slots})`, 'wow', 2.5);
+  if (grid.every(g => g.full)) { sfx.win(); app.confetti && app.confetti(60); score += Math.round(tLeft * 5); app.addScore(Math.round(tLeft * 5)); phase = 'pause'; talk(`${R.n} 완료! ${R.ani ? '' : '뿌리 끝 생장점에서 세포 수가 늘어 뿌리가 자라요.'}`, 'wow', 3); setTimeout(() => { ri++; if (ri >= ROUNDS.length) return finish(true); round(); }, auto ? 900 : 2600); } }
+function finish(win){ phase = 'over'; st.hidden = true; app.finish({stars: win ? (mistakes <= 1 ? 3 : 2) : 1, title: win ? '회복 작전 성공! 🩹' : '시간이 다 됐어요…', summary: `점수 ${score} · 실수 ${mistakes}번<br>과학 한 줄: 체세포 분열은 간기(DNA 복제) → 전기 → 중기 → 후기 → 말기로 일어나 염색체 수가 같은 딸세포 2개를 만들어요. 그래서 생장과 재생이 일어나요. 염색체 수가 반으로 줄어드는 것은 감수 분열이에요.`, best: score + '점', bestValue: score}); }
+app.stage.addEventListener('pointerdown', e => { if (!L) return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (phase === 'map') { if (Math.hypot(x - L.edge.x, y - L.edge.y) < L.cs) { sfx.click(); openCell(); } return; }
+  if (phase === 'divide' && STEPS[si].k === 'meta') { const c = chrom.find(c => !c.eq && Math.hypot(x - (L.px + c.x * L.pw), y - (L.py + c.y * L.ph)) < 30); if (c) { c.eq = true; sfx.tick(); } } });
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (anim > 0) anim -= dt; if (phase !== 'map' && phase !== 'divide') return; tLeft -= dt; if (tLeft <= 0) { tLeft = 0; return finish(false); }
+  chrom.forEach((c, i) => { if (c.eq) { const ty = .22 + i * .17; c.x += (.5 - c.x) * dt * 6; c.y += (ty - c.y) * dt * 6; } if (si > 3) c.sep = Math.min(1, c.sep + dt * 1.5); });
+  if (auto && (aw += dt) > .35) { aw = 0; if (phase === 'map') openCell(); else if (anim <= 0) { const want = STEPS[si] && STEPS[si].k; if (want === 'meta') { const c = chrom.find(c => !c.eq); if (c) { c.eq = true; return; } } if (want) press(want); } } };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function chromo(g, x, y, c, s, dup, sep){ const l = 26 * c.l * s, w = 6 * s; const arm = (dx) => { g.save(); g.translate(x + dx, y); g.rotate(dup ? (dx < 0 ? -.18 : .18) : 0); g.fillStyle = c.c; rr(g, -w / 2, -l / 2, w, l, w / 2); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.stroke(); g.restore(); };
+  if (!dup) arm(0); else if (sep <= 0) { arm(-w * .55); arm(w * .55); g.fillStyle = '#3a1a2a'; g.beginPath(); g.arc(x, y, w * .55, 0, 7); g.fill(); } else { g.save(); g.translate(0, 0); arm(-w * .55 - sep * 80 * s); arm(w * .55 + sep * 80 * s); g.restore(); } }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; g.fillStyle = '#fbe8ec'; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const R = ROUNDS[Math.min(ri, 2)];
+  /* 조직 지도: 위쪽 줄은 건강한 세포, 아래 줄 틈(점선) */ const cs = narrow ? 34 : 46, cols = R.slots, gx = (W - cols * cs) / 2, gy = narrow ? 110 : 90;
+  for (let r = 0; r < 2; r++) for (let i = 0; i < cols; i++) { const x = gx + i * cs, y = gy + r * cs; g.fillStyle = R.ani ? '#f4c8b8' : '#d8f0b8'; g.strokeStyle = R.ani ? '#c8806a' : '#6a9a4a'; g.lineWidth = R.ani ? 2 : 4; if (R.ani) { g.beginPath(); g.ellipse(x + cs / 2, y + cs / 2, cs * .46, cs * .42, 0, 0, 7); g.fill(); g.stroke(); } else { g.fillRect(x + 2, y + 2, cs - 4, cs - 4); g.strokeRect(x + 2, y + 2, cs - 4, cs - 4); } g.fillStyle = '#7a3a5a'; g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .12, 0, 7); g.fill(); }
+  grid.forEach((s, i) => { const x = gx + i * cs, y = gy + 2 * cs; if (s.full) { g.fillStyle = R.ani ? '#ffd8c8' : '#e8f8c8'; g.strokeStyle = '#3ac87a'; g.lineWidth = 3; if (R.ani) { g.beginPath(); g.ellipse(x + cs / 2, y + cs / 2, cs * .46, cs * .42, 0, 0, 7); g.fill(); g.stroke(); } else { g.fillRect(x + 2, y + 2, cs - 4, cs - 4); g.strokeRect(x + 2, y + 2, cs - 4, cs - 4); } g.fillStyle = '#7a3a5a'; g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .12, 0, 7); g.fill(); } else { g.setLineDash([5, 4]); g.strokeStyle = '#c8302a'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, cs - 6, cs - 6); g.setLineDash([]); } });
+  const ei = grid.findIndex(s => !s.full), edge = {x: gx + Math.max(0, ei) * cs + cs / 2, y: gy + cs * 1.5}; if (phase === 'map' && ei >= 0) { g.strokeStyle = `rgba(255,200,40,${.5 + .5 * Math.sin(tm * 6)})`; g.lineWidth = 5; g.beginPath(); g.arc(edge.x, edge.y, cs * .55, 0, 7); g.stroke(); g.fillStyle = '#3a1a2a'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.fillText('눌러서 분열!', edge.x, edge.y - cs * .7); }
+  g.fillStyle = '#3a1a2a'; g.font = `900 ${narrow ? 12 : 15}px sans-serif`; g.textAlign = 'left'; g.fillText(`🩹 ${R.n} · 틈 ${grid.filter(s => s.full).length}/${R.slots} · ⏱ ${Math.ceil(tLeft)}초 · ${score}점`, 12, narrow ? 28 : 34);
+  /* 분열판 */ const pw = narrow ? W - 24 : Math.min(560, W * .6), ph = narrow ? H * .36 : H * .5, px = (W - pw) / 2, py = gy + 3 * cs + 14; L = {edge, cs, px, py, pw, ph};
+  if (phase === 'divide') { g.fillStyle = '#fff'; rr(g, px, py, pw, ph, 18); g.fill(); g.strokeStyle = '#3a1a2a'; g.lineWidth = 3; g.stroke(); const k = si, cx = px + pw / 2, cy = py + ph / 2, sep = Math.min(1, chrom[0] ? chrom[0].sep : 0);
+    /* 세포 테두리: 말기 이후 잘록/세포판 */ g.fillStyle = R.ani ? '#ffe8e0' : '#eef8e0'; g.strokeStyle = R.ani ? '#c8806a' : '#6a9a4a'; g.lineWidth = R.ani ? 3 : 6; const pinch = k >= 6 ? 1 : 0, rw = pw * .42, rh = ph * .4;
+    if (R.ani) { g.beginPath(); g.ellipse(cx, cy, rw, rh * (1 - pinch * 0), 0, 0, 7); g.fill(); g.stroke(); if (k >= 6) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - 14, cy - rh - 4); g.quadraticCurveTo(cx, cy - rh * .2, cx + 14, cy - rh - 4); g.fill(); g.beginPath(); g.moveTo(cx - 14, cy + rh + 4); g.quadraticCurveTo(cx, cy + rh * .2, cx + 14, cy + rh + 4); g.fill(); } }
+    else { g.fillRect(cx - rw, cy - rh, rw * 2, rh * 2); g.strokeRect(cx - rw, cy - rh, rw * 2, rh * 2); if (k >= 6) { g.strokeStyle = '#3a8a3a'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx, cy - rh); g.lineTo(cx, cy + rh); g.stroke(); } }
+    if (k <= 1 || k >= 5) { const nx = k >= 5 ? [cx - rw * .55, cx + rw * .55] : [cx]; nx.forEach(x => { g.strokeStyle = '#7a3a8a'; g.lineWidth = 2.5; g.setLineDash(k === 1 ? [4, 4] : []); g.beginPath(); g.arc(x, cy, Math.min(rw, rh) * .55, 0, 7); g.stroke(); g.setLineDash([]); }); }
+    if (k >= 2 && k <= 4) { g.strokeStyle = 'rgba(120,120,160,.5)'; g.lineWidth = 1; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(cx - rw * .9, cy); g.quadraticCurveTo(cx, cy + i * rh * .25, cx + rw * .9, cy); g.stroke(); } }
+    if (k === 2) { g.setLineDash([6, 4]); g.strokeStyle = '#ffb43a'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy - rh); g.lineTo(cx, cy + rh); g.stroke(); g.setLineDash([]); g.fillStyle = '#c87a1a'; g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillText('적도판 — 염색체를 눌러 여기로', cx, py + 16); }
+    if (k === 0) { g.fillStyle = 'rgba(122,58,138,.25)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(cx + Math.cos(i * 2.3) * rw * .35, cy + Math.sin(i * 1.7) * rh * .35, 4, 0, 7); g.fill(); } }
+    else if (k >= 1) chrom.forEach((c, i) => { const x = px + c.x * pw, y = py + c.y * ph; const s = narrow ? 1.1 : 1.5; g.save(); g.translate(x, y); g.rotate(c.eq ? 0 : i * .8 + .4);   /* 중기: 두 염색 분체가 적도판 왼쪽·오른쪽(방추사 극 방향) */ chromo(g, 0, 0, c, s, c.dup, si > 3 ? c.sep : 0); g.restore(); });
+    const cnt = k >= 5 ? '딸세포마다 4개(모세포와 같음)' : k >= 1 ? '염색체 4개(상동 염색체 2쌍)' : 'DNA가 핵 속에 퍼져 있어요'; g.fillStyle = '#3a1a2a'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText(`${STEPS[Math.min(si, 5)] && si < 6 ? '다음: ' + (pro ? '?' : STEPS[si].n) : '완성!'} · ${cnt}`, cx, py + ph - 10); }
+  if (say) { const im = MS[face], fs = narrow ? 12 : 13.5, bw = Math.min(W - 24, 440), ms = narrow ? 0 : 56; g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = narrow ? 12 : W - bw - 16, by = narrow ? H - 170 - bh : H - 90 - bh;
+    g.globalAlpha = Math.min(1, say.life * 3); if (ms && im.complete) g.drawImage(im, bx - ms - 4, by, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#3a1a2a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#fbe8ec'; g.fillRect(0, 0, W, H); const k = (tm % 3) / 3; g.fillStyle = '#ffe8e0'; g.strokeStyle = '#c8806a'; g.lineWidth = 3; [[-1, 1]].forEach(() => { g.beginPath(); g.ellipse(W / 2 - k * 60, H / 2, 70, 60, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(W / 2 + k * 60, H / 2, 70, 60, 0, 0, 7); g.fill(); g.stroke(); }); };
+app.onDemo = on => { auto = on; aw = 0; };
+app.demo = [
+  {say: '틈 옆 <b>반짝이는 세포</b>를 눌러 분열판을 열어요(시범은 자동).', until: () => phase === 'divide', wait: 1500},
+  {say: '단추를 <b>순서대로</b>: 간기(DNA 복제) → 전기 → 중기(염색체를 가운데로) → 후기 → 말기 → 세포질 분열.', wait: 6000},
+  {say: '딸세포 2개가 틈을 메워요 — 염색체 수는 그대로!', wait: 3000}];
+</script>
+</body>
+</html>

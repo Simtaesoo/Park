@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>푸른 땅 보전 위원회 · 협동 보드게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ac{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ac button{font-family:inherit;font-weight:900;font-size:13px;min-height:50px;padding:3px 10px;border-radius:12px;border:3px solid #2a3a1a;background:#fbfff0;color:#2a3a1a;box-shadow:0 3px 0 #2a3a1a;cursor:pointer;line-height:1.15}
+.ac button small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.ac button.end{background:linear-gradient(#ffe08a,#f0b03a)}.ac button:disabled{opacity:.4;cursor:not-allowed}
+.ac button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+@media (max-width:560px){.ac button{font-size:11px;min-height:44px;padding:2px 6px;flex:1 1 30%}}
+</style>
+</head>
+<body>
+<!-- 중1 [9과02-03] 생물다양성의 중요성, 위협 요인, 보전 방안(개인·사회·국가) — 5차시 생물다양성 보전(슬라이드 5차시 표·예제 2와 같은 짝).
+     푸른 땅 보전 위원회(2026-11-05): 협동 보드게임 — 아이들이 즐기는 '주사위와 사건 카드로 위기가 퍼지고, 차례마다 행동 몇 개로 막는' 협동 보드게임에서 원리만 얻음. 규칙 = 위협 요인과 알맞은 보전 방법.
+     - 서식지 분리(도로) → 생태 통로 · 서식지 파괴(매립·개발)·남획 → 보호 구역 지정(채취 금지) · 외래종(황소개구리·큰입배스·붉은귀거북) → 외래종 관리·포획 · 환경 오염 → 하천 복원·정화.
+     - 종자 은행: 식물의 씨앗을 보관해 미래에 대비(사라진 식물 종을 되살림). 멸종 위기종 복원: 반달가슴곰·황새·여우처럼 다시 자연으로.
+     - 먹이 관계가 복잡할수록(종이 많을수록) 생태계가 안정 → 종이 많이 남은 지역은 위협에 덜 흔들린다(모의 규칙).
+     모형 한계: 종 수·주사위·행동 수는 게임 값이다. 실제 보전은 오랜 시간과 많은 사람의 협력이 필요하고, 한 가지 방법이 한 가지 위협만 막는 것은 아니다. -->
+<script>
+const REG = [{k: 'forest', n: '산림', c: '#5aa84a', x: .2, y: .25, s: 8}, {k: 'river', n: '하천', c: '#4a9ad8', x: .5, y: .2, s: 8}, {k: 'wet', n: '습지', c: '#5ac8a8', x: .8, y: .25, s: 8}, {k: 'tidal', n: '갯벌', c: '#a89a7a', x: .8, y: .7, s: 8}, {k: 'grass', n: '초원', c: '#c8d870', x: .5, y: .75, s: 8}, {k: 'town', n: '마을 근교', c: '#e8d0a8', x: .2, y: .7, s: 8}];
+const THR = {road: {n: '도로로 서식지가 나뉨', icon: '🛣', fix: 'pass', cause: '서식지 파괴(분리)'}, build: {n: '매립·개발', icon: '🏗', fix: 'reserve', cause: '서식지 파괴'}, alien: {n: '외래종', icon: '🐸', fix: 'alien', cause: '외래종'}, harvest: {n: '남획·몰래 채취', icon: '🎣', fix: 'reserve', cause: '남획'}, pollute: {n: '오염', icon: '🛢', fix: 'clean', cause: '환경 오염'}};
+const EVENTS = {forest: [['road', '산을 가로지르는 도로가 생겨 고라니가 차에 치여요'], ['harvest', '희귀한 난초를 몰래 캐 가요'], ['build', '숲을 베고 리조트를 지으려 해요']], river: [['alien', '하천에 큰입배스가 늘었어요'], ['pollute', '공장 폐수가 하천에 흘러들어요'], ['alien', '버려진 붉은귀거북이 토종 물고기 알을 먹어요']], wet: [['alien', '황소개구리가 습지 생물을 잡아먹어요'], ['build', '습지를 메워 주차장을 만들려 해요'], ['pollute', '쓰레기가 습지에 쌓여요']],
+  tidal: [['build', '갯벌을 매립하려 해요'], ['harvest', '조개를 지나치게 많이 캐요'], ['pollute', '기름이 흘러 갯벌이 오염됐어요']], grass: [['road', '초원을 가르는 도로가 놓였어요'], ['harvest', '야생화를 마구 꺾어 가요'], ['pollute', '농약이 지나치게 뿌려졌어요']], town: [['road', '새 도로로 숲과 하천이 끊겼어요'], ['alien', '애완동물로 들여온 외래종이 버려졌어요'], ['pollute', '일회용품 쓰레기가 늘었어요']]};
+const ACT = [{k: 'pass', n: '생태 통로', s: '사회'}, {k: 'reserve', n: '보호 구역 지정', s: '사회·국가'}, {k: 'alien', n: '외래종 관리', s: '포획·버리지 않기'}, {k: 'clean', n: '하천 복원·정화', s: '사회·개인'}, {k: 'seed', n: '종자 은행', s: '국가 · 한 번'}, {k: 'revive', n: '멸종 위기종 복원', s: '국가 · 두 번'}];
+const app = AppKit({
+  id: 'board', title: '푸른 땅 보전 위원회', unit: '중1 · 02 생물의 구성과 다양성 · 5차시', back: '../../index.html#g1', sim: 'sim.html#protect', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'trench', shirt: '#2a6a3a', color: '#4a8a3a', skin: '#c88a5a', hair: '#d8d8d8', hairStyle: 'bun', eyes: 'glasses', face: 'happy', prop: 'clipboard'}, symbols: ['🎲', '🛣', '🐸', '🎣', '🛢', '🌱'],
+    say: ['보전 위원장 초록 할머니란다.\n여섯 지역의 생물을 함께 지켜 보자꾸나.', '해마다 주사위와 사건 카드로 위협이 생겨.\n원인에 맞는 방법이어야 막을 수 있지.', '도로엔 생태 통로, 외래종엔 관리,\n남획·개발엔 보호 구역! 여덟 해를 버텨 보렴.']},
+  modes: [{key: 'coop', icon: '🎲', name: '여덟 해 보전', desc: '행동 넷 · 위협 아이콘이 보여요'}, {key: 'pro', icon: '📰', name: '신문 기사 모드', desc: '아이콘 없이 사건 기사만 보고 원인 판단'}],
+  lead: '해마다 <b>사건 카드</b>로 지역에 위협이 생겨요. 지역을 눌러 고르고 아래 <b>보전 방법</b>을 눌러요(한 해에 행동 넷). 원인에 맞는 방법만 위협을 막아요! 해가 끝나면 막지 못한 위협만큼 종이 줄어요.',
+  howto: ['지도에서 위협(카드)이 있는 지역을 눌러 고르고, 아래 보전 방법 단추를 눌러요.', '맞는 짝: 도로 → 생태 통로, 매립·개발·남획 → 보호 구역, 외래종 → 외래종 관리, 오염 → 하천 복원·정화.', '종자 은행(한 번)은 사라진 식물 종을, 멸종 위기종 복원(두 번)은 동물 종을 되살려요.', '행동을 다 쓰거나 ⏭ 한 해 끝내기 → 주사위를 굴려 막지 못한 위협만큼 종이 줄어요.'],
+  recap: '<b>생물다양성</b>이 높을수록 먹이 관계가 복잡해 생태계가 안정되고, 우리는 식량·의약품 같은 생물 자원과 맑은 공기·물을 얻어요. 위협 요인은 <b>서식지 파괴</b>(분리·매립), <b>외래종</b>, <b>남획</b>, <b>환경 오염·기후 변화</b>. 보전 방법은 원인에 맞게 — 생태 통로, 보호 구역 지정, 외래종 관리, 하천 복원, 종자 은행, 멸종 위기종 복원. 개인도 일회용품 줄이기, 외래 생물 버리지 않기로 함께할 수 있어요.',
+  startLabel: '회의 시작', options: []
+});
+const {S, sfx, toast} = app;
+const GR = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => GR[f] = Person.img(Person.svg({outfit: 'trench', shirt: '#2a6a3a', color: '#4a8a3a', skin: '#c88a5a', hair: '#d8d8d8', hairStyle: 'bun', eyes: 'glasses', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 160})));
+let phase = 'idle', year = 0, ap = 4, reg = [], sel = null, threats = [], seedUsed = 0, revUsed = 0, dice = null, log = [], score = 0, pro = false, auto = false, say = null, face = 'happy', aw = 0, lost = 0, pops = [], hits = {};
+function talk(s, f, sec){ say = {t: s, life: sec || 3.5}; if (f) face = f; }
+const ac = app.el('div', {class: 'ac'}); app.stage.appendChild(ac); ac.addEventListener('pointerdown', e => e.stopPropagation());
+function ui(){ ac.innerHTML = ACT.map(a => `<button type="button" data-k="${a.k}" ${phase !== 'play' || ap <= 0 || !sel || (a.k === 'seed' && seedUsed >= 1) || (a.k === 'revive' && revUsed >= 2) ? 'disabled' : ''}>${a.n}<small>${a.s}</small></button>`).join('') + `<button type="button" class="end" data-k="end" ${phase !== 'play' ? 'disabled' : ''}>⏭ 한 해 끝내기<small>행동 ${ap}</small></button>`;
+  ac.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.k === 'end' ? endYear() : act(b.dataset.k)); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; year = 0; seedUsed = 0; revUsed = 0; reg = REG.map(r => Object.assign({}, r, {sp: r.s, plant: Math.floor(r.s / 2)})); threats = []; score = 0; lost = 0; app.panel('알맞은 짝', '<p>도로(서식지 분리) → 생태 통로<br>매립·개발·남획 → 보호 구역<br>외래종 → 외래종 관리<br>오염 → 하천 복원·정화</p>'); newYear(); };
+function newYear(){ year++; ap = 4; sel = null; phase = 'roll'; app.setLevel(year - 1, 8); const n = 2 + Math.floor(year / 2); dice = {v: 0, t: 0, n}; sfx.tick(); talk(`${year}년째 — 주사위를 굴려 사건 카드 ${n}장!`, 'focus', 2.5); ui(); }
+function drawEvents(n){ for (let i = 0; i < n; i++) { const r = reg[Math.floor(Math.random() * reg.length)], ev = EVENTS[r.k][Math.floor(Math.random() * 3)]; threats.push({r: r.k, k: ev[0], txt: ev[1], id: Math.random()}); } phase = 'play'; talk(`사건 카드 ${n}장! ${pro ? '기사를 읽고 원인을 판단해요.' : '지역을 눌러 고르고, 원인에 맞는 방법을 골라요.'}`, 'focus', 3.5); ui(); }
+function act(k){ if (phase !== 'play' || ap <= 0 || !sel) return; const r = reg.find(x => x.k === sel); ap--;
+  if (k === 'seed') { seedUsed++; const lostPl = r.s / 2 - r.plant; if (lostPl > 0) { r.plant++; r.sp++; sfx.ok(); talk(`종자 은행에 보관해 둔 씨앗으로 ${r.n}의 식물 종을 되살렸어요!`, 'wow', 3); } else { sfx.bad(); talk(`${r.n}에는 아직 사라진 식물 종이 없어요. 미래를 위해 아껴 둘걸!`, 'worry', 3); } return ui(); }
+  if (k === 'revive') { revUsed++; if (r.sp < r.s) { r.sp++; sfx.ok(); talk(`멸종 위기종 복원! ${r.n}에 동물 종을 다시 자연으로 돌려보냈어요.`, 'wow', 3); } else { sfx.bad(); talk(`${r.n}은(는) 아직 종이 그대로예요.`, 'worry', 2.5); } return ui(); }
+  const th = threats.find(t => t.r === sel && THR[t.k].fix === k); if (th) { threats = threats.filter(t => t !== th); score += 100; app.addScore(100); sfx.ok(); pops.push({r: sel, s: '막았어요!', life: 1.4}); talk(`${ACT.find(a => a.k === k).n}(으)로 '${th.txt}'을(를) 막았어요! (${THR[th.k].cause})`, 'wow', 3.5); }
+  else { sfx.bad(); const any = threats.find(t => t.r === sel); talk(any ? `이 방법으로는 막을 수 없어요. '${any.txt}'의 원인은 ${THR[any.k].cause}!` : `${r.n}에는 지금 위협이 없어요.`, 'worry', 4); }
+  ui(); }
+function endYear(){ if (phase !== 'play') return; phase = 'resolve'; hits = {}; threats.forEach(t => { const r = reg.find(x => x.k === t.r), d = 1 + (Math.random() < (r.sp >= 7 ? .15 : .45) ? 1 : 0); const pl = t.k === 'pollute' || t.k === 'build' || (t.k === 'harvest' && Math.random() < .5); r.sp = Math.max(0, r.sp - d); if (pl) r.plant = Math.max(0, r.plant - 1); r.plant = Math.min(r.plant, r.sp); lost += d; hits[t.r] = (hits[t.r] || 0) + d; });
+  const n = threats.length; if (n) { sfx.bad(); talk(`막지 못한 위협 ${n}개 — ${Object.entries(hits).map(([k, v]) => `${reg.find(x => x.k === k).n} −${v}`).join(', ')}종. (종이 많은 지역은 덜 흔들려요)`, 'worry', 4.5); } else { sfx.win(); talk('모든 위협을 막았어요! 훌륭해요.', 'wow', 3); }
+  threats = threats.filter(() => Math.random() < .5); /* 막지 못한 위협 절반은 다음 해에도 남는다 */ setTimeout(() => { if (year >= 8) return end(); newYear(); }, auto ? 900 : 3600); ui(); }
+function end(){ phase = 'over'; const tot = reg.reduce((a, r) => a + r.sp, 0), max = REG.reduce((a, r) => a + r.s, 0), pct = Math.round(tot / max * 100); app.finish({stars: pct >= 85 ? 3 : pct >= 65 ? 2 : 1, title: '여덟 해 보전 회의 끝! 🌱', summary: `남은 종 <b>${tot}/${max}</b> (${pct} %) · 막은 위협 ${score / 100}개<br>과학 한 줄: 생물다양성을 위협하는 원인(서식지 파괴·외래종·남획·오염)에 맞는 보전 방법을 써야 해요 — 생태 통로, 보호 구역, 외래종 관리, 하천 복원, 종자 은행, 멸종 위기종 복원. 종이 다양할수록 생태계가 안정돼요.`, best: pct + ' %', bestValue: pct}); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, m = mapBox(r.width, r.height); const hit = reg.find(g => Math.hypot(x - (m.x + g.x * m.w), y - (m.y + g.y * m.h)) < m.rad); if (hit) { sel = hit.k; sfx.click(); ui(); } });
+function mapBox(W, H){ const narrow = W < 600, top = narrow ? 64 : 60, bot = narrow ? 120 : 80, side = narrow ? 0 : 300; const w = W - side - 20, h = H - top - bot; return {x: 10, y: top, w, h, rad: Math.min(w, h) * .14}; }
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0);
+  if (phase === 'roll') { dice.t += dt; if (dice.t < 1) dice.v = 1 + Math.floor(Math.random() * 6); else drawEvents(dice.n); }
+  if (auto && (aw += dt) > .35) { aw = 0; autoPlay(); } };
+function autoPlay(){ if (phase !== 'play') return; if (ap <= 0) return endYear(); const th = threats[0]; if (th) { sel = th.r; return act(THR[th.k].fix); } const lowPl = reg.find(r => r.plant < r.s / 2); if (lowPl && !seedUsed) { sel = lowPl.k; return act('seed'); } const low = reg.find(r => r.sp < r.s); if (low && revUsed < 2) { sel = low.k; return act('revive'); } endYear(); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function terrain(g, r, x, y, rad, tm){ g.save(); g.translate(x, y); const grd = g.createRadialGradient(-rad * .3, -rad * .3, 4, 0, 0, rad); grd.addColorStop(0, '#fff'); grd.addColorStop(.25, r.c); grd.addColorStop(1, r.c); g.fillStyle = grd; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.fill(); g.strokeStyle = sel === r.k ? '#ffd23f' : '#2a3a1a'; g.lineWidth = sel === r.k ? 6 : 3; g.stroke();
+  if (r.k === 'forest') for (let i = 0; i < 5; i++) { g.fillStyle = '#2a6a2a'; g.beginPath(); g.moveTo(-rad * .5 + i * rad * .25, rad * .2); g.lineTo(-rad * .4 + i * rad * .25, -rad * .3); g.lineTo(-rad * .3 + i * rad * .25, rad * .2); g.fill(); }
+  if (r.k === 'river' || r.k === 'wet') { g.strokeStyle = '#2a6ab8'; g.lineWidth = 6; g.beginPath(); g.moveTo(-rad * .7, -rad * .2); g.quadraticCurveTo(0, rad * .3 + Math.sin(tm) * 4, rad * .7, -rad * .1); g.stroke(); }
+  if (r.k === 'tidal') { g.strokeStyle = 'rgba(80,60,40,.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-rad * .6, -rad * .3 + i * 10); g.lineTo(rad * .6, -rad * .3 + i * 10 + 4); g.stroke(); } }
+  if (r.k === 'grass') { g.strokeStyle = '#6a8a2a'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(-rad * .6 + i * rad * .15, rad * .2); g.lineTo(-rad * .62 + i * rad * .15, -rad * .05); g.stroke(); } }
+  if (r.k === 'town') { for (let i = 0; i < 3; i++) { g.fillStyle = '#c8a07a'; g.fillRect(-rad * .5 + i * rad * .35, -rad * .1, rad * .25, rad * .25); g.fillStyle = '#c8503a'; g.beginPath(); g.moveTo(-rad * .52 + i * rad * .35, -rad * .1); g.lineTo(-rad * .375 + i * rad * .35, -rad * .3); g.lineTo(-rad * .23 + i * rad * .35, -rad * .1); g.fill(); } }
+  /* 종 수: 작은 생물 무늬 점(식물 초록 잎 · 동물 주황 발자국) */ for (let i = 0; i < r.s; i++) { const alive = i < r.sp, pl = i < r.plant, a = i / r.s * Math.PI * 2, px = Math.cos(a) * rad * .72, py = Math.sin(a) * rad * .72 + rad * .05; g.globalAlpha = alive ? 1 : .2; g.fillStyle = pl ? '#2a8a2a' : '#e8803a'; g.beginPath(); if (pl) g.ellipse(px, py, 6, 3.5, a, 0, 7); else g.arc(px, py, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; }
+  g.fillStyle = '#1a2a0a'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText(`${r.n} ${r.sp}/${r.s}`, 0, rad + 16); g.restore(); }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 600; g.fillStyle = '#e8f0d8'; g.fillRect(0, 0, W, H); if (phase === 'idle') return; const m = mapBox(W, H);
+  g.fillStyle = '#d8e4c0'; rr(g, m.x, m.y, m.w, m.h, 20); g.fill(); g.strokeStyle = '#8a9a6a'; g.lineWidth = 3; g.stroke();
+  reg.forEach(r => terrain(g, r, m.x + r.x * m.w, m.y + r.y * m.h, m.rad, tm));
+  /* 위협 카드(지역 위) */ reg.forEach(r => { const ts = threats.filter(t => t.r === r.k); ts.forEach((t, i) => { const x = m.x + r.x * m.w + (i - (ts.length - 1) / 2) * 34, y = m.y + r.y * m.h - m.rad - 10; g.fillStyle = '#fff'; rr(g, x - 15, y - 18, 30, 30, 6); g.fill(); g.strokeStyle = '#c8302a'; g.lineWidth = 2.5; g.stroke(); g.font = '17px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#c8302a'; g.fillText(pro ? '!' : THR[t.k].icon, x, y + 4); }); });
+  pops.forEach(p => { const r = reg.find(x => x.k === p.r); g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = '#2a7a2a'; g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.fillText(p.s, m.x + r.x * m.w, m.y + r.y * m.h - (1.4 - p.life) * 30); g.globalAlpha = 1; });
+  /* 주사위 */ if (phase === 'roll' && dice) { const s = 70, x = m.x + m.w / 2 - s / 2, y = m.y + m.h / 2 - s / 2; g.save(); g.translate(x + s / 2, y + s / 2); g.rotate(Math.sin(tm * 20) * .3 * (1 - dice.t)); g.fillStyle = '#fff'; rr(g, -s / 2, -s / 2, s, s, 12); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 3; g.stroke(); const P = {1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]}[dice.v] || []; g.fillStyle = '#c8302a'; P.forEach(([a, b]) => { g.beginPath(); g.arc(a * 18, b * 18, 6, 0, 7); g.fill(); }); g.restore(); }
+  /* 오른쪽(넓은 화면): 사건 카드 목록 */ const px = narrow ? 10 : W - 290, py = narrow ? m.y + m.h - 4 : 60, pw = narrow ? W - 20 : 280; if (!narrow) { g.fillStyle = '#fffdf0'; rr(g, px, py, pw, H - 150, 14); g.fill(); g.strokeStyle = '#2a3a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#2a3a1a'; g.textAlign = 'left'; g.font = '900 15px sans-serif'; g.fillText(`📰 ${year}년째 사건 · 행동 ${ap}`, px + 12, py + 24);
+    threats.slice(0, 7).forEach((t, i) => { const y = py + 40 + i * 54; g.fillStyle = sel === t.r ? '#fff6c8' : '#f4f8ea'; rr(g, px + 8, y, pw - 16, 48, 8); g.fill(); g.fillStyle = '#c8302a'; g.font = '800 11px sans-serif'; g.fillText(`${reg.find(r => r.k === t.r).n}${pro ? '' : ' · ' + THR[t.k].cause}`, px + 14, y + 16); g.fillStyle = '#2a3a1a'; g.font = '700 11.5px sans-serif'; const words = t.txt; g.fillText(words.length > 22 ? words.slice(0, 22) : words, px + 14, y + 32); if (words.length > 22) g.fillText(words.slice(22), px + 14, y + 45); }); }
+  const tot = reg.reduce((a, r) => a + r.sp, 0); g.fillStyle = '#2a3a1a'; g.textAlign = 'left'; g.font = `900 ${narrow ? 13 : 16}px sans-serif`; g.fillText(`🌱 남은 종 ${tot}/48 · ${year}/8년 · 종자 은행 ${1 - seedUsed} · 복원 ${2 - revUsed}`, 14, narrow ? 26 : 34);
+  if (say) { const im = GR[face], fs = narrow ? 12 : 13, bw = narrow ? W - 20 : Math.min(460, m.w - 40), ms = narrow ? 0 : 60; g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 10 + ls.length * fs * 1.45, bx = narrow ? 10 : m.x + (m.w - bw) / 2 + ms / 2, by = narrow ? m.y + m.h - bh - 4 : m.y + m.h - bh - 10;
+    g.globalAlpha = Math.min(1, say.life * 3); if (ms && im.complete) g.drawImage(im, bx - ms - 4, by + bh - ms * 1.31 + 8, ms, ms * 1.31); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#2a3a1a'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#e8f0d8'; g.fillRect(0, 0, W, H); REG.forEach((r, i) => { const sv = reg; reg = REG.map(x => Object.assign({}, x, {sp: x.s, plant: 4})); terrain(g, reg[i], W * r.x * .8 + W * .1, H * r.y * .8 + H * .1, Math.min(W, H) * .1, tm); reg = sv; }); };
+app.onDemo = on => { auto = on; aw = 0; };
+app.demo = [
+  {say: '해마다 <b>주사위</b>를 굴려 사건 카드가 지역에 놓여요.', until: () => phase === 'play', wait: 1500},
+  {say: '위협이 있는 지역을 누르고, <b>원인에 맞는 보전 방법</b>을 눌러요(시범은 자동).', wait: 4500},
+  {say: '행동 넷을 쓰면 <b>한 해 끝내기</b> — 막지 못한 위협만큼 종이 줄어요.', wait: 3500}];
+</script>
+</body>
+</html>

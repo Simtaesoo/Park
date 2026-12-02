@@ -17,7 +17,7 @@ export default {
     const url = new URL(req.url), path = url.pathname, key = env.PARK_KEY || '';
     if (path === '/api/enter') {
       if (req.method !== 'POST') return json({ error: 'method' }, 405);
-      if (!key) return json({ error: '공원이 아직 준비 중이에요.' }, 503);
+      if (!key) return json({ error: '체험관이 아직 준비 중이에요.' }, 503);
       const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return json({ error: 'origin' }, 403);
       let b = null; try { b = await req.json(); } catch (e) {}
       const pass = await openPass(key, b && b.pass);

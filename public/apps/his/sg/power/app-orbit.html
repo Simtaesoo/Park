@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 위성 좌표 관제</title>
+<meta name="description" content="위성 관제사가 되어 지구 사진을 끌어 십자선을 맞추고 찍는다. 위도 · 경도로 주어진 곳(절대적 위치), 해협 · 운하 · 바다와의 관계로 주어진 곳(상대적 위치)을 찾고, 이름 없는 좌표만 보고 그곳의 기후 · 계절을 추리한다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ob-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.ob-task{position:absolute;left:8px;top:6px;max-width:min(520px,calc(100% - 16px));background:rgba(14,18,24,.9);color:#ffe6b8;border:2px solid #ffb43a;border-radius:8px;padding:6px 12px 8px;font:800 14.5px/1.45 var(--f-body);box-shadow:0 0 0 3px rgba(255,180,58,.18)}
+.ob-task .k{display:block;font:800 11.5px var(--f-body);color:#7ad8c8;letter-spacing:.04em}
+.ob-task .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.ob-task .bar i{display:block;height:100%;background:#ffb43a}
+.ob-task .bar i.low{background:#ff5a4a}
+.ob-hud{position:absolute;right:8px;bottom:8px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:50%}
+.ob-hud span{background:rgba(14,18,24,.88);color:#ffe6b8;border:2px solid #5a4a2a;border-radius:6px;padding:2px 9px;font:800 12.5px var(--f-body)}
+.ob-hud b{font:400 15px var(--f-display);color:#ffb43a}
+.ob-shot{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:auto;border:3px solid #ffb43a;border-radius:40px;background:#1a1408;color:#ffe6b8;font:800 16px var(--f-body);padding:8px 22px;min-height:52px;box-shadow:0 0 18px rgba(255,180,58,.45)}
+.ob-shot:active{transform:translateX(-50%) scale(.96)}
+.ob-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,6,10,.6);z-index:6;padding:12px}
+.ob-ev[hidden]{display:none}
+.ob-ev .c{position:relative;max-width:660px;width:100%;display:grid;grid-template-columns:150px 1fr;gap:14px;color:#20180a;border:3px solid #20180a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff8ea;box-shadow:0 7px 0 #ffb43a}
+.ob-ev .art canvas,.ob-ev .art svg{width:150px;height:auto;border-radius:8px;display:block}
+.ob-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.ob-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.ob-ev small{color:#6a5a40}
+.ob-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ob-ev .acts.grid{display:grid;grid-template-columns:1fr}
+.ob-ev button{border:2px solid #20180a;border-radius:10px;background:#fff8ea;color:#20180a;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #20180a;text-align:left}
+.ob-ev button.go2{background:#20180a;color:#ffb43a;text-align:center}
+#stage .toast{top:auto;bottom:74px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.ob-task{font-size:13px}.ob-hud{max-width:100%;left:8px;right:8px;bottom:70px;justify-content:center}.ob-hud span{font-size:11px;padding:1px 6px}.ob-ev .c{grid-template-columns:1fr}.ob-ev .art{display:none}#stage .toast{bottom:104px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:auto;bottom:70px}
+</style>
+</head>
+<body>
+<script src="../../m1/exchange/globe-map.js"></script>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 위성 좌표 관제 (사회 지리 1단원 1차시 · 9사(지리)01-01 위치가 만드는 차이) — 위성 화면을 끌어 조준하고 찍기 =====================
+   착안(원리만): 망원경 · 위성 사진 게임의 '화면을 끌어 십자선을 목표에 맞추고 셔터 — 정확할수록, 빠를수록 높은 점수'.
+   사회(지리) 과목 처음 쓰는 장르: 끌어서 조준하는 위성 촬영(관성 있는 화면 이동 + 촬영 단추).
+   교과 개념이 곧 규칙:
+   · 1막 절대적 위치: 위도 · 경도로만 주어진 곳을 찾는다 — 십자선 아래 위도 · 경도 읽기가 곧 길잡이(북위 · 남위, 동경 · 서경, 적도 · 본초 자오선).
+   · 2막 상대적 위치: 해협 · 운하 · 바다 · 이웃과의 관계로만 주어진 곳(싱가포르 — 믈라카 해협 출구, 지브롤터, 파나마 운하, 이스탄불, 부산).
+   · 3막 추리: 이름 없는 좌표만 보고 그곳의 기후 · 계절을 고른다 — 위도가 낮으면 일 년 내내 덥고, 남반구는 계절이 반대, 고위도는 춥다.
+   · 서울(북위 37.6°)과 시드니(남위 33.9°)는 경도가 비슷해도 계절이 반대.
+   모형의 한계: 지도는 경위선이 곧은 원통 모양(정거 원통 도법)이라 고위도의 땅이 실제보다 넓게 보인다. 바탕 지도 Natural Earth 50m(퍼블릭 도메인). */
+const D = Draw, TAU = Math.PI * 2;
+const ME = o => Figure.person(Object.assign({size: 104, pose: 'point', hat: 'none', hair: '#1a1410', hairStyle: 'short', coat: 'tunic', robe: '#2a3440', trim: '#ffb43a', sash: '#ffb43a', pants: '#1a1a22', skin: '#d8a878', boots: '#1a1a1a', face: 'focus', glasses: true}, o || {}));
+const ACTS = [
+  {key: 'abs', name: '1막 · 절대적 위치', d: '위도 · 경도만 주어져요. 십자선 아래 <b>위도 · 경도 읽기</b>를 보며 찾아가요.', list: [
+    {lat: 37.6, lon: 127.0, n: '서울', q: '북위 37.6° · 동경 127.0°', f: '북반구 중위도 — 여름에 덥고 비가 많고, 겨울은 춥다.'},
+    {lat: -33.9, lon: 151.2, n: '시드니', q: '남위 33.9° · 동경 151.2°', f: '서울과 경도가 비슷하지만 남반구 — 계절이 반대예요.', ask: {q: '서울이 눈 내리는 12월, 시드니는?', a: [['🏖 한여름 바닷가', 1], ['⛄ 함께 눈 내리는 겨울', 0]], why: '계절은 경도가 아니라 위도 · 반구가 좌우해요.'}},
+    {lat: -0.2, lon: -78.5, n: '키토(에콰도르)', q: '남위 0.2° · 서경 78.5°', f: '적도 바로 아래 — 나라 이름 ‘에콰도르’는 에스파냐어로 ‘적도’. 다만 해발 2,850m 고원이라 늘 봄 같아요.'},
+    {lat: 51.5, lon: 0.0, n: '그리니치(런던)', q: '북위 51.5° · 경도 0°', f: '1884년 국제 자오선 회의에서 경도의 기준(본초 자오선)으로 정했어요.'},
+    {lat: 30.0, lon: 31.2, n: '카이로(이집트)', q: '북위 30.0° · 동경 31.2°', f: '사막 기후 — 나일강 덕분에 큰 도시가 되었어요.'}]},
+  {key: 'rel', name: '2막 · 상대적 위치', d: '이번엔 좌표가 없어요! <b>바다 · 해협 · 운하 · 이웃 나라와의 관계</b>만 보고 찾아요.', list: [
+    {lat: 1.3, lon: 103.8, n: '싱가포르', q: '인도양과 남중국해를 잇는 믈라카 해협의 출구, 적도 가까운 섬나라 항구', f: '북위 약 1° — 상대적 위치 덕분에 세계에서 손꼽히는 항구가 되었어요.'},
+    {lat: 36.0, lon: -5.4, n: '지브롤터 해협', q: '지중해와 대서양을 잇는 좁은 해협 — 유럽과 아프리카가 가장 가까운 곳', f: '폭 약 14km — 두 대륙과 두 바다의 길목이에요.'},
+    {lat: 9.1, lon: -79.7, n: '파나마 운하', q: '남 · 북아메리카를 잇는 좁은 땅, 태평양과 대서양을 잇는 운하', f: '1914년 개통 — 배가 남아메리카를 돌아가지 않아도 되게 바꾸었어요.'},
+    {lat: 41.0, lon: 29.0, n: '이스탄불', q: '흑해와 지중해 사이 보스포루스 해협 — 아시아와 유럽에 걸친 도시', f: '두 대륙의 길목이라 오랫동안 무역과 제국의 중심이었어요.'},
+    {lat: 35.1, lon: 129.0, n: '부산', q: '유라시아 대륙 동쪽 끝 반도의 남동쪽 항구 — 태평양으로 나가는 관문', f: '대륙과 해양을 잇는 반도의 관문 — 교통 · 국제 관계에 따라 상대적 위치의 의미가 커져요.'}]},
+  {key: 'infer', name: '3막 · 위치로 추리하기', d: '이름 없는 좌표예요. 찾아 찍은 뒤, <b>위치만 보고</b> 그곳의 기후 · 계절을 추리해요.', list: [
+    {lat: 1.0, lon: 20.0, n: '콩고 분지', q: '북위 1° · 동경 20°', f: '적도 가까이 — 열대 우림이 넓어요.', ask: {q: '이곳은 어떨까?', a: [['🌴 일 년 내내 덥고 비가 많다', 1], ['❄ 겨울에 눈이 많이 온다', 0], ['🏜 늘 메마른 사막이다', 0]], why: '적도 가까이(저위도)는 대체로 덥고 비가 많아요. 적도 근처가 모두 사막인 것은 아니에요.'}},
+    {lat: -34.6, lon: -58.4, n: '부에노스아이레스', q: '남위 34.6° · 서경 58.4°', f: '남반구 중위도 — 1월이 한여름.', ask: {q: '이곳의 1월은?', a: [['☀ 한여름', 1], ['⛄ 한겨울', 0], ['🧊 일 년 내내 얼음', 0]], why: '남반구는 북반구와 계절이 반대예요.'}},
+    {lat: 78.2, lon: 15.6, n: '스발바르(노르웨이)', q: '북위 78.2° · 동경 15.6°', f: '북극 가까이 — 겨울엔 해가 뜨지 않는 날이 이어져요.', ask: {q: '이곳은 어떨까?', a: [['🧊 일 년 내내 춥다', 1], ['🌴 일 년 내내 덥다', 0], ['☀ 1월이 한여름', 0]], why: '위도가 높을수록 햇빛을 비스듬히 받아 추워요.'}}]}];
+const app = AppKit({
+  id: 'sg-orbit', theme: 'orbit', immersive: true, dark: true, back: '../index.html#u1', players: false,
+  title: '위성 좌표 관제', unit: '사회(지리) 1단원 1차시 · 위치가 만드는 차이',
+  lead: '위성 관제실에서 임무가 와요! 위성 화면을 <b>끌어</b> 십자선을 맞추고 <b>📸 촬영</b>. 위도 · 경도(<b>절대적 위치</b>), 바다 · 해협과의 관계(<b>상대적 위치</b>)로 찾고, 위치로 기후를 <b>추리</b>해요.',
+  intro: {art: s => ME({size: s, pose: 'wave', face: 'happy'}),
+    say: ['북위? 남위?\n동경? 서경?', '해협의 출구라면…\n바로 여기!', '위치를 알면\n기후가 보여'],
+    symbols: ['위도', '경도', '적도', '본초 자오선', '절대적 위치', '상대적 위치', '북반구', '남반구']},
+  modes: [{key: 'story', name: '세 관제 임무', desc: '절대적 위치 → 상대적 위치 → 추리', icon: '🛰'},
+          {key: 'rush', name: '번개 관제', desc: '좌표 열 개를 빠르게 — 최고 기록', icon: '⚡'}],
+  howto: ['화면을 <b>끌면</b> 지구가 움직여요(← ↑ → ↓ 도). 가운데 <b>십자선</b> 아래에 지금 위도 · 경도가 보여요.', '목표에 맞추고 <b>📸 촬영</b>(스페이스). 가까울수록, 빠를수록 점수가 높아요(3° 안이어야 성공).', '위도: 적도(0°)에서 북 · 남으로 90°. 경도: 본초 자오선(0°)에서 동 · 서로 180°.', '시간이 다 되면 그 임무는 놓쳐요.'],
+  recap: '<b>절대적 위치</b>: 위도 · 경도로 나타낸 위치 — 지구 위에 하나뿐이고 변하지 않는다. 위도는 적도(0°)에서 북 · 남으로 90°, 경도는 본초 자오선(0°, 그리니치 — 1884 국제 자오선 회의)에서 동 · 서로 180°.<br><b>상대적 위치</b>: 대륙 · 바다 · 이웃 나라 · 길과의 관계로 나타낸 위치 — 교통 · 국제 관계가 바뀌면 의미가 달라진다(싱가포르: 믈라카 해협의 출구 → 세계적 항구).<br><b>위치로 추리하기</b>: 저위도는 대체로 덥고 비가 많고(열대 우림), 고위도는 춥다. 남반구는 북반구와 계절이 반대 — 서울(북위 37.6°)과 시드니(남위 33.9°)는 경도가 비슷해도 계절이 반대.',
+  startLabel: '관제 시작'
+});
+const S = app.S;
+let G = null, CAMP = null, L = {w: 0, h: 0}, TEX = null;
+const ui = app.el('div', {class: 'ob-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="ob-task" hidden><span class="k"></span><span class="q"></span><div class="bar"><i></i></div></div><div class="ob-hud"></div>';
+const shotBtn = app.el('button', {type: 'button', class: 'ob-shot', hidden: ''}, '📸 촬영'); app.stage.appendChild(shotBtn);
+const ev = app.el('div', {class: 'ob-ev', hidden: ''}); app.stage.appendChild(ev);
+const taskEl = ui.querySelector('.ob-task'), hudEl = ui.querySelector('.ob-hud'), barEl = taskEl.querySelector('.bar i');
+[ev, shotBtn].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+shotBtn.onclick = () => shoot();
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art"></div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  const ar = ev.querySelector('.art'); if (typeof art === 'string') ar.innerHTML = art; else if (art) ar.appendChild(art);
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+
+/* ---------- 지구 그림(한 번만 그려 둠) ---------- */
+const PPD = 6;   /* 1도에 6픽셀 */
+function buildTex(){ const c = document.createElement('canvas'); c.width = 360 * PPD; c.height = 180 * PPD; const g = c.getContext('2d');
+  const sea = g.createLinearGradient(0, 0, 0, c.height); sea.addColorStop(0, '#1a3a5a'); sea.addColorStop(.5, '#1e5a7a'); sea.addColorStop(1, '#1a3a5a'); g.fillStyle = sea; g.fillRect(0, 0, c.width, c.height);
+  const X = lon => (lon + 180) * PPD, Y = lat => (90 - lat) * PPD;
+  /* 날짜 변경선을 넘는 고리(러시아 동쪽 끝 등)는 경도를 이어 붙여 펴고, −360 · 0 · +360 세 번 그린다 — 그냥 그리면 가로 띠가 생긴다 */
+  g.beginPath(); (window.GLOBE_LAND || []).forEach(r => { const lo = [], la = []; let prev = null; for (let i = 0; i < r.length; i += 2) { let x = r[i] / 10; if (prev != null) { while (x - prev > 180) x -= 360; while (prev - x > 180) x += 360; } lo.push(x); la.push(r[i + 1] / 10); prev = x; }
+    const mn = Math.min(...lo), mx = Math.max(...lo); [-360, 0, 360].forEach(off => { if (mx + off < -180 || mn + off > 180) return; lo.forEach((x, i) => { const px = X(x + off), py = Y(la[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); }); });
+  /* 땅: 위도에 따라 색(열대 초록 · 건조 황토 · 한대 흰빛) */ const land = g.createLinearGradient(0, 0, 0, c.height); [[0, '#f4f4f0'], [.12, '#dde4d8'], [.22, '#8aa86a'], [.32, '#a89a62'], [.42, '#5a9a4a'], [.5, '#3a8a3a'], [.58, '#5a9a4a'], [.68, '#b8a06a'], [.78, '#8aa86a'], [.88, '#dde4d8'], [1, '#f4f4f0']].forEach(([o, col]) => land.addColorStop(o, col));
+  g.fillStyle = land; g.fill('nonzero'); g.strokeStyle = 'rgba(20,30,20,.55)'; g.lineWidth = 1.2; g.stroke();
+  return c; }
+/* ---------- 배치 · 좌표 ---------- */
+function layout(w, h){ w = w || S.w; h = h || S.h; L = {w, h, por: h > w * 1.05}; L.s = D.clamp(Math.min(w, h - 44) / 62, 5, 13); L.cx = w / 2; L.cy = 44 + (h - 44) / 2 + (L.por ? 10 : 0); }
+const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
+const fmt = (lat, lon) => `${lat >= 0 ? '북위' : '남위'} ${Math.abs(lat).toFixed(1)}° · ${Math.abs(lon) < .05 ? '경도 0' : (lon >= 0 ? '동경 ' : '서경 ') + Math.abs(lon).toFixed(1)}°`;
+const dist = (a, b) => { const dl = Math.abs(wrap(a.lon - b.lon)), m = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180); return Math.hypot(a.lat - b.lat, dl * m); };
+
+/* ---------- 판 ---------- */
+function newGame(mode){ G = {mode, lat: 20, lon: 100, vx: 0, vy: 0, ai: 0, ti: -1, t: 0, tl: 0, lim: 30, hits: 0, miss: 0, asks: 0, askOk: 0, score: 0, pause: true, over: false, flash: 0, drag: null, shots: [], acc: []};
+  if (mode === 'rush') { const pool = ACTS[0].list.concat(ACTS[2].list, [{lat: 64.1, lon: -21.9, n: '레이캬비크', q: '북위 64.1° · 서경 21.9°'}, {lat: -22.9, lon: -43.2, n: '리우데자네이루', q: '남위 22.9° · 서경 43.2°'}, {lat: 28.6, lon: 77.2, n: '뉴델리', q: '북위 28.6° · 동경 77.2°'}, {lat: 40.7, lon: -74.0, n: '뉴욕', q: '북위 40.7° · 서경 74.0°'}, {lat: -1.3, lon: 36.8, n: '나이로비', q: '남위 1.3° · 동경 36.8°'}]);
+    G.rush = pool.sort(() => Math.random() - .5).slice(0, 10).map(o => Object.assign({}, o, {ask: null})); } renderHud(); }
+function cur(){ return G.mode === 'rush' ? G.rush[G.ti] : ACTS[G.ai].list[G.ti]; }
+function startAct(i){ G.ai = i; G.ti = -1; app.setLevel(i, ACTS.length); const A = ACTS[i]; card(ME({face: 'focus'}), A.name, `<p>${A.d}</p>`, [['임무 받기', next]]); }
+function next(){ G.ti++; const list = G.mode === 'rush' ? G.rush : ACTS[G.ai].list;
+  if (G.ti >= list.length) { if (G.mode === 'rush' || G.ai >= ACTS.length - 1) return finishAll(); return startAct(G.ai + 1); }
+  const T = cur(), rel = G.mode !== 'rush' && ACTS[G.ai].key === 'rel'; G.tl = G.lim = G.mode === 'rush' ? 16 : rel ? 40 : 32; taskEl.hidden = false; shotBtn.hidden = false;
+  taskEl.querySelector('.k').textContent = G.mode === 'rush' ? `⚡ 번개 관제 ${G.ti + 1}/10` : `${ACTS[G.ai].name} — 임무 ${G.ti + 1}/${list.length}`; taskEl.querySelector('.q').textContent = (rel ? '📍 ' : '🎯 ') + T.q; G.pause = false; renderHud(); }
+function renderHud(){ if (!G) return; hudEl.innerHTML = `<span>성공 <b>${G.hits}</b></span><span>놓침 <b>${G.miss}</b></span>${G.acc.length ? `<span>평균 오차 <b>${(G.acc.reduce((a, b) => a + b, 0) / G.acc.length).toFixed(1)}</b>°</span>` : ''}`; }
+function shoot(){ if (!G || G.pause || G.over) return; const T = cur(); if (!T) return; const d = dist({lat: G.lat, lon: G.lon}, T); G.flash = 1; app.sfx.pop();
+  if (d > 3) { app.sfx.bad(); G.tl = Math.max(.5, G.tl - 3); app.toast(`📷 찍었지만 목표가 아니에요 — 지금 ${fmt(G.lat, G.lon)} · 시간 −3초`, 'bad'); return; }
+  G.hits++; G.acc.push(d); const pts = Math.round(40 + (3 - d) * 15 + G.tl * 2); G.score += pts; app.addScore(pts); app.sfx.ok(); G.pause = true; renderHud();
+  const art = snap(T); const after = () => T.ask ? ask(T, art) : next();
+  card(art, `📸 ${T.n}`, `<p><b>${fmt(T.lat, T.lon)}</b> · 오차 ${d.toFixed(1)}°</p><p>${T.f || ''}</p>`, [[T.ask ? '추리하기' : '다음 임무', after]]); }
+function ask(T, art){ const Q = T.ask; card(snap(T), `🔎 ${T.n} — 추리`, `<p>${Q.q}</p><p><small>${fmt(T.lat, T.lon)}</small></p>`, Q.a.map(([t, ok]) => [t, () => { G.asks++; G.askOk += ok; if (ok) { G.score += 25; app.addScore(25); } app.sfx[ok ? 'ok' : 'bad'](); app.toast((ok ? '✔ ' : '✗ ') + Q.why, ok ? 'good' : 'bad'); G.pause = true; setTimeout(next, 1400); }]), true); }
+function timeUp(){ const T = cur(); G.miss++; app.sfx.bad(); renderHud(); card(snap(T), '⏱ 시간 초과', `<p>목표: <b>${T.n}</b> — ${fmt(T.lat, T.lon)}</p><p>${T.f || ''}</p>`, [['다음 임무', () => T.ask && G.mode !== 'rush' ? ask(T) : next()]]); }
+function finishAll(){ G.over = true; taskEl.hidden = true; shotBtn.hidden = true; const n = G.mode === 'rush' ? 10 : ACTS.reduce((a, A) => a + A.list.length, 0), avg = G.acc.length ? G.acc.reduce((a, b) => a + b, 0) / G.acc.length : 9;
+  app.finish({stars: G.hits >= n && avg < 1.6 && G.askOk >= G.asks ? 3 : G.hits >= n - 2 ? 2 : G.hits >= n / 2 ? 1 : 0, title: G.hits >= n - 2 ? '정확한 위성 관제사' : '좌표를 다시 읽어 봐요', best: G.score, bestValue: G.score, summary: `성공 ${G.hits}/${n} · 놓침 ${G.miss} · 평균 오차 ${avg.toFixed(1)}° · 추리 ${G.askOk}/${G.asks}`}); }
+/* 촬영한 곳 작은 위성 사진 */
+function snap(T){ const c = document.createElement('canvas'); c.width = 300; c.height = 220; const g = c.getContext('2d'); if (!TEX) TEX = buildTex(); const span = 24, sx = (T.lon + 180 - span / 2) * PPD, sy = (90 - T.lat - span * .73 / 2) * PPD;
+  for (const off of [-360, 0, 360]) g.drawImage(TEX, sx + off * PPD, sy, span * PPD, span * .73 * PPD, 0, 0, 300, 220);
+  g.strokeStyle = '#ff5a3a'; g.lineWidth = 3; g.beginPath(); g.arc(150, 110, 16, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(150, 84); g.lineTo(150, 96); g.moveTo(150, 124); g.lineTo(150, 136); g.moveTo(124, 110); g.lineTo(136, 110); g.moveTo(164, 110); g.lineTo(176, 110); g.stroke();
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 194, 300, 26); g.fillStyle = '#ffe6b8'; g.font = "800 14px 'IBM Plex Sans KR',sans-serif"; g.textAlign = 'center'; g.fillText(T.n, 150, 212); return c; }
+
+/* ---------- 움직임 ---------- */
+const keys = {}; addEventListener('keydown', e => { const k = e.key; if (!G || G.pause) return; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) { keys[k] = true; e.preventDefault(); } if (k === ' ') { shoot(); e.preventDefault(); } }); addEventListener('keyup', e => { keys[e.key] = false; });
+app.pointer({down(x, y){ if (!G || G.pause) return; G.drag = {x, y, t: performance.now()}; G.vx = G.vy = 0; },
+  move(x, y, dn){ if (!dn || !G || !G.drag || G.pause) return; const dx = x - G.drag.x, dy = y - G.drag.y, now = performance.now(), dt = Math.max(1, now - G.drag.t) / 1000; G.lon = wrap(G.lon - dx / L.s); G.lat = D.clamp(G.lat + dy / L.s, -72, 78); G.vx = -dx / L.s / dt * .5; G.vy = dy / L.s / dt * .5; G.drag = {x, y, t: now}; },
+  up(){ if (G) G.drag = null; }});
+app.step = dt => { if (!G || G.over) return; dt = Math.min(dt, .05); G.flash = Math.max(0, G.flash - dt * 3); if (G.pause) return; G.t += dt;
+  const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); if (kx || ky) { G.vx += kx * 160 * dt; G.vy += ky * 160 * dt; }
+  if (!G.drag) { G.lon = wrap(G.lon + G.vx * dt); G.lat = D.clamp(G.lat + G.vy * dt, -72, 78); const f = Math.max(0, 1 - (kx || ky ? 2 : 4.5) * dt); G.vx *= f; G.vy *= f; G.vx = D.clamp(G.vx, -60, 60); G.vy = D.clamp(G.vy, -60, 60); }
+  G.tl -= dt; barEl.style.width = Math.max(0, G.tl / G.lim * 100) + '%'; barEl.classList.toggle('low', G.tl < G.lim * .25); if (G.tl <= 0) { G.pause = true; timeUp(); } };
+
+/* ---------- 그리기 ---------- */
+function earth(g, w, h, lat, lon, t){ if (!TEX) TEX = buildTex(); g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h); const s = L.s, cx = L.cx, cy = L.cy;
+  const sx = (lon + 180) * PPD - cx / s * PPD, sy = (90 - lat) * PPD - cy / s * PPD, sw = w / s * PPD, sh = h / s * PPD;
+  for (const off of [-360, 0, 360]) g.drawImage(TEX, sx - off * PPD, sy, sw, sh, 0, 0, w, h);
+  /* 경위선 */ const X = lo => cx + wrap(lo - lon) * s, Y = la => cy - (la - lat) * s;
+  g.lineWidth = 1; for (let la = -80; la <= 80; la += 10) { const y = Y(la); if (y < 0 || y > h) continue; const sp = la === 0 ? 'eq' : Math.abs(la) === 20 ? '' : ''; g.strokeStyle = la === 0 ? 'rgba(255,90,60,.9)' : 'rgba(255,230,184,.22)'; g.lineWidth = la === 0 ? 2.5 : 1; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); D.text(g, la === 0 ? '적도 0°' : `${la > 0 ? '북' : '남'} ${Math.abs(la)}°`, 6, y - 7, {size: 11, weight: 800, color: la === 0 ? '#ff8a6a' : '#ffe6b8', align: 'left', stroke: '#0a0d12', strokeW: 3}); }
+  [[23.4, '북회귀선'], [-23.4, '남회귀선'], [66.6, '북극권'], [-66.6, '남극권']].forEach(([la, n]) => { const y = Y(la); if (y < 0 || y > h) return; g.strokeStyle = 'rgba(122,216,200,.5)'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); D.text(g, n, w - 6, y - 7, {size: 10.5, weight: 800, color: '#7ad8c8', align: 'right', stroke: '#0a0d12', strokeW: 3}); });
+  for (let lo = -180; lo < 180; lo += 10) { const x = X(lo); if (x < -2 || x > w + 2) continue; g.strokeStyle = lo === 0 ? 'rgba(255,180,58,.95)' : 'rgba(255,230,184,.22)'; g.lineWidth = lo === 0 ? 2.5 : 1; g.beginPath(); g.moveTo(x, 44); g.lineTo(x, h); g.stroke(); D.text(g, lo === 0 ? '본초 자오선 0°' : lo === -180 ? '180°' : `${lo > 0 ? '동' : '서'} ${Math.abs(lo)}°`, x + 3, h - 8, {size: 11, weight: 800, color: lo === 0 ? '#ffb43a' : '#ffe6b8', align: 'left', stroke: '#0a0d12', strokeW: 3}); }
+  return {X, Y}; }
+function reticle(g, t){ const cx = L.cx, cy = L.cy, r = 3 * L.s; g.save(); g.translate(cx, cy); g.strokeStyle = '#ffb43a'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.globalAlpha = .5; g.beginPath(); g.arc(0, 0, r * 1.6, 0, TAU); g.stroke(); g.globalAlpha = 1;
+  g.rotate(t * .4); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(r * 1.1, 0); g.lineTo(r * 1.5, 0); g.stroke(); } g.restore();
+  g.strokeStyle = 'rgba(255,180,58,.8)'; g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); g.moveTo(cx, cy - 6); g.lineTo(cx, cy + 6); g.stroke();
+  const txt = fmt(G.lat, G.lon); g.font = "800 13px 'IBM Plex Sans KR',sans-serif"; const tw = g.measureText(txt).width + 16; g.fillStyle = 'rgba(14,18,24,.9)'; D.rr(g, cx - tw / 2, cy + r * 1.7 + 4, tw, 24, 6); g.fill(); g.strokeStyle = '#ffb43a'; g.lineWidth = 1.5; g.stroke(); D.text(g, txt, cx, cy + r * 1.7 + 16, {size: 13, weight: 800, color: '#ffe6b8'}); }
+function mini(g, w, h){ const mw = Math.min(170, w * .34), mh = mw / 2, mx = w - mw - 8, my = L.por ? 120 : 52; if (!TEX) return; g.globalAlpha = .9; g.drawImage(TEX, 0, 0, TEX.width, TEX.height, mx, my, mw, mh); g.globalAlpha = 1; g.strokeStyle = '#ffb43a'; g.lineWidth = 1.5; g.strokeRect(mx, my, mw, mh);
+  const px = mx + (G.lon + 180) / 360 * mw, py = my + (90 - G.lat) / 180 * mh, vw = L.w / L.s / 360 * mw, vh = L.h / L.s / 180 * mh; g.strokeStyle = '#fff'; g.strokeRect(px - vw / 2, py - vh / 2, vw, vh); g.fillStyle = '#ff5a3a'; g.beginPath(); g.arc(px, py, 3, 0, TAU); g.fill(); }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(w, h); const t = performance.now() / 1000; if (!G) { earth(g, w, h, 20, 100, t); return; }
+  earth(g, w, h, G.lat, G.lon, t); reticle(g, t); mini(g, w, h); if (G.flash > 0) { g.fillStyle = `rgba(255,255,255,${G.flash * .8})`; g.fillRect(0, 0, w, h); } };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(w, h); earth(g, w, h, 15 + Math.sin(t * .2) * 20, wrap(t * 12), t); };
+app.onStart = o => { CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove()); newGame(CAMP.mode);
+  app.panel('위치를 말하는 두 방법', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>절대적 위치</b> — 위도 · 경도. 지구 위에 하나뿐, 변하지 않음.</li><li><b>상대적 위치</b> — 대륙 · 바다 · 이웃 · 길과의 관계. 교통 · 국제 관계에 따라 의미가 바뀜.</li><li><b>붉은 선</b> 적도 0° · <b>주황 선</b> 본초 자오선 0° · <b>점선</b> 회귀선 · 극권</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">경위선이 곧은 지도(정거 원통 도법)라 고위도의 땅이 실제보다 넓게 보여요. 바탕 지도 Natural Earth 50m(퍼블릭 도메인). 땅 색은 위도에 따른 대략적인 느낌일 뿐 실제 기후 지도가 아니에요.</p>');
+  if (CAMP.mode === 'rush') { app.setLevel(0, 1); next(); } else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; CAMP = {mode: 'story'}; layout(); newGame('story'); G.ai = 0; G.ti = -1; next(); G.tl = G.lim = 99; G.lat = 30; G.lon = 112; } };
+const dragTo = (lat, lon) => () => { const dx = wrap(lon - G.lon) * L.s, dy = (lat - G.lat) * L.s; return [[L.cx + dx * .5, L.cy - dy * .5], [L.cx - dx * .5, L.cy + dy * .5]]; };
+app.demo = [
+  {say: '임무: <b>북위 37.6° · 동경 127.0°</b>. 십자선 아래에 지금 위도 · 경도가 보여요.', wait: 2200},
+  {say: '화면을 <b>끌면</b> 지구가 움직여요 — 북쪽 · 동쪽으로!', drag: dragTo(37.6, 127), ms: 1400, wait: 900},
+  {say: '숫자를 보며 조금 더 맞추고…', drag: () => { const dx = wrap(127 - G.lon) * L.s, dy = (37.6 - G.lat) * L.s; return [[L.cx + 40, L.cy + 40], [L.cx + 40 - dx, L.cy + 40 + dy]]; }, ms: 900, wait: 700},
+  {say: '<b>📸 촬영</b>! 3° 안이면 성공 — 가까울수록, 빠를수록 점수가 높아요.', click: '.ob-shot', wait: 2200}];
+window.__tex = () => (TEX || (TEX = buildTex())); window.__ob = {get G(){ return G; }, get L(){ return L; }, ACTS, shoot, fmt, evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

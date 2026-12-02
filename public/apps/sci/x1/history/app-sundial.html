@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앙부일구 시간지기 · 과학의 본성과 선조들의 과학</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.ch{position:absolute;left:0;right:0;bottom:12px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.ch button{font:inherit;font-weight:800;font-size:15px;min-height:50px;min-width:110px;padding:4px 14px;border-radius:12px;border:3px solid #2a1406;background:#fffaf0;color:#2a1406;box-shadow:0 3px 0 #2a1406;cursor:pointer;max-width:460px}
+.ch button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 과학탐구실험1 [12과탐1-01-01] 과학의 본성(노력·우연·잠정성)과 선조들의 과학(앙부일구) — 과학의 역사 4차시 게임.
+     앙부일구 시간지기(2026-11-07): 손님 질문에 제한 시간 안에 답하는 가게 응대형 퀴즈 게임과 그림자 읽기 조작에서 원리만 얻음(베끼지 않음).
+     과학 규칙(슬라이드 4차시): 앙부일구(1434, 세종) — 오목한 반구 안 영침(그림자 바늘)이 천구의 북극을 향함. 그림자 끝이 하루 동안 서쪽 → 동쪽으로 움직여 시각을,
+     계절에 따라 남북으로 움직여 절기를 알려 준다(하지: 해가 높아 그림자 끝이 반구 깊은 곳(가운데 쪽), 동지: 해가 낮아 북쪽 테두리 쪽). 13개 절기선.
+     과학의 본성: 우연한 발견은 꼼꼼한 관찰과 꾸준한 탐구가 있어야 발견이 된다(뢴트겐 X선 1895, 플레밍 페니실린 1928). 과학 지식은 새 증거로 고쳐질 수 있다(돌턴 → 톰슨 → 러더퍼드 → 보어).
+     모형 한계: 반구를 위에서 내려다본 그림으로 단순화했고, 시각은 오늘날 시각(6시~18시)으로 나타냈다(실제 앙부일구는 12지시·각으로 새김). 절기선은 13개 중 5개만 이름을 붙였다. -->
+<script>
+const SOL = [['하지', 0], ['입하·입추', .27], ['춘분·추분', .5], ['입춘·입동', .73], ['동지', 1]];
+const QS = [{q: '🧫 플레밍은 푸른곰팡이 주변에만 세균이 자라지 않은 것을 "우연히" 보았다. 이것이 페니실린 발견이 된 까닭은?', o: ['우연을 놓치지 않고 꼼꼼히 관찰하고 꾸준히 연구했기 때문', '우연만으로 충분했기 때문', '실험을 대충 했기 때문'], a: 0, ex: '우연은 기회일 뿐 — 준비된 관찰과 꾸준한 탐구(뒤이어 플로리·체인의 약 개발)가 있어야 발견이 돼요.'},
+  {q: '⚛ 돌턴 → 톰슨 → 러더퍼드 → 보어로 원자 모형이 바뀐 것이 보여 주는 과학의 본성은?', o: ['과학 지식은 새로운 증거가 나오면 고쳐질 수 있다(잠정성)', '과학 지식은 한번 정해지면 절대 바뀌지 않는다', '앞의 모형은 모두 쓸모없다'], a: 0, ex: '전자의 발견, 금박 산란 실험, 수소 선 스펙트럼 같은 증거로 모형이 더 정교해졌어요.'},
+  {q: '☀ 앙부일구의 그림자 끝이 계절에 따라 남북으로 옮겨 가는 까닭은?', o: ['계절에 따라 한낮의 해 높이가 달라서(하지 높고 동지 낮음)', '해가 서쪽에서 뜨기 때문에', '영침의 길이가 계절마다 바뀌어서'], a: 0, ex: '해의 높이가 하지에 높고 동지에 낮아 그림자 끝이 남북으로 움직이고, 그 자리에 절기선을 새겼어요.'}];
+const app = AppKit({
+  id: 'sundial', title: '앙부일구 시간지기', unit: '고1 · 과학탐구실험1 · 01 과학의 본성과 역사 · 4차시', back: '../../index.html', sim: 'sim.html#sundial', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#2a4a8a', shirt: '#f4f0e0', skin: '#e8b48a', hair: '#1a1210', hairStyle: 'bun', hat: 'band', hatColor: '#2a1406', face: 'happy', pose: 'wave'}, say: ['1434년 한양 종묘 앞 길가, 새 해시계 앙부일구가 놓였어요!', '오목한 솥 안 그림자 바늘의 그림자 끝이 시각과 절기를 함께 알려 줘요.', '지나가는 사람들이 묻는 시각·절기를 그림자로 읽어 알려 줄 시간지기가 되어 주세요!'], symbols: ['☀', '🕰', '🌗', '📜', '🧫', '⚛']},
+  modes: [{key: 'std', icon: '☀', name: '시간지기 10문 + 본성', desc: '시각·절기 읽기'}, {key: 'fast', icon: '⚡', name: '빠른 읽기', desc: '문제마다 6초'}],
+  lead: '반구(앙부일구) 안에 그림자 바늘의 <b>그림자 끝(빨간 점)</b>이 있어요. 손님이 <b>시각</b>을 물으면 <b>시각선(세로 곡선)</b>을, <b>절기</b>를 물으면 <b>절기선(가로 곡선)</b>을 읽어 답해요. 해가 <b>동쪽에서 떠 서쪽으로</b> 지니 그림자 끝은 <b>서쪽 → 동쪽</b>으로 움직여요!',
+  howto: ['그림자 끝이 가운데(깊은 곳)에 가까우면 하지, 북쪽 테두리에 가까우면 동지.', '아침에는 그림자 끝이 서쪽(왼쪽), 오후에는 동쪽(오른쪽).', '빨리 맞힐수록 점수가 커요.', '시각은 오늘날 시각으로 나타냈어요(모형 한계).'],
+  recap: '<b>앙부일구</b>(1434, 세종)는 하늘을 우러러보는 솥 모양 해시계예요. 그림자 끝이 하루 동안 <b>서쪽 → 동쪽</b>으로 움직여 <b>시각</b>을, 계절에 따라 <b>남북</b>으로 움직여 <b>절기</b>를 알려 줘요 — 하늘의 규칙을 생활에 쓴 선조들의 과학이에요. <b>과학의 본성</b>: 꾸준한 노력, 준비된 관찰이 만든 우연한 발견, 새 증거로 <b>고쳐질 수 있는 지식</b>(잠정성).',
+  startLabel: '시간지기 근무', options: []
+});
+const {S, sfx, toast} = app;
+const KEEP = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => KEEP[f] = Person.img(Person.svg({outfit: 'apron', color: '#2a4a8a', shirt: '#f4f0e0', skin: '#e8b48a', hair: '#1a1210', hairStyle: 'bun', hat: 'band', hatColor: '#2a1406', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 130})));
+const GUESTS = [{outfit: 'apron', color: '#c04a2a', shirt: '#f4e8d0', skin: '#c8885a', hair: '#1a1210', hairStyle: 'short', hat: 'straw', hatColor: '#d8b870'}, {outfit: 'trench', color: '#4a6a3a', shirt: '#f4f0e0', skin: '#f0c8a0', hair: '#1a1210', hairStyle: 'long'}, {outfit: 'vest', color: '#8a5a2a', shirt: '#fff', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'spiky', beard: 'mustache'}, {outfit: 'uniform', color: '#6a2a5a', shirt: '#fff', skin: '#e8b48a', hair: '#3a2010', hairStyle: 'pony'}].map(o => Person.img(Person.svg(Object.assign({face: 'smile', pose: 'wave', size: 130}, o))));
+let phase = 'idle', mode = 'std', qi = -1, Q = null, hr = 12, so = .5, left = 0, auto = false, aw = 0, say = null, face = 'happy', tt = 0, score = 0, ok = 0, tot = 0, choiceUI = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.4}; if (f) face = f; }
+/* ---------- 흐름 ---------- */
+function nextQ(){ qi++; const N = 10; if (qi >= N) return quiz(0); hr = 7 + Math.floor(Math.random() * 11); const si = Math.floor(Math.random() * 5); so = SOL[si][1]; const kind = qi % 2 ? 'sol' : 'hour';
+  if (kind === 'hour') { const ans = hr + '시'; const opts = [hr, hr - 2, hr + 2].map(h => Math.max(6, Math.min(18, h)) + '시'); const uniq = [...new Set(opts)]; while (uniq.length < 3) uniq.push((Math.floor(Math.random() * 13) + 6) + '시'); const o = [...new Set(uniq)].slice(0, 3).sort(() => Math.random() - .5); Q = {q: `🙋 "시간지기 양반, 지금 몇 시요?"`, o, a: o.indexOf(ans), ex: `그림자 끝이 ${hr}시 시각선 위에 있어요. ${hr < 12 ? '오전에는 그림자 끝이 서쪽(왼쪽)에 있어요.' : hr > 12 ? '오후에는 동쪽(오른쪽)으로 옮겨 가요.' : '한낮에는 가운데 줄에 와요.'}`}; }
+  else { const ans = SOL[si][0]; const o = [ans, ...SOL.map(s => s[0]).filter(x => x !== ans).sort(() => Math.random() - .5).slice(0, 2)].sort(() => Math.random() - .5); Q = {q: '🙋 "오늘이 무슨 절기쯤이오? 씨 뿌릴 때를 알고 싶소."', o, a: o.indexOf(ans), ex: `그림자 끝이 ${ans} 절기선에 있어요. ${si === 0 ? '하지에는 해가 높아 그림자 끝이 반구 깊은 곳(가운데 쪽)!' : si === 4 ? '동지에는 해가 낮아 그림자 끝이 북쪽 테두리 쪽!' : '하지(가운데 쪽)와 동지(북쪽 테두리) 사이를 보세요.'}`}; }
+  Q.g = qi % 4; left = mode === 'fast' ? 6 : 12; app.setLevel(qi, N); phase = 'ask'; choose(Q, k => { setTimeout(nextQ, auto ? 200 : 600); }, true); }
+function quiz(i){ if (i >= QS.length) return finish(); phase = 'q'; choose(QS[i], () => quiz(i + 1)); }
+function finish(){ phase = 'over'; const st = ok >= tot - 1 ? 3 : ok >= tot * .7 ? 2 : 1;
+  app.finish({stars: st, title: '시간지기 근무 끝 ☀', summary: `바른 답 ${ok}/${tot} · 점수 ${score}<br>과학 한 줄: 앙부일구의 그림자 끝은 하루 동안 <b>서 → 동</b>(시각), 계절에 따라 <b>남북</b>(절기)으로 움직여요. 과학 지식은 꾸준한 노력과 준비된 관찰로 쌓이고, 새 증거로 <b>고쳐질 수 있어요</b>.`, best: score + '점', bestValue: score}); }
+function choose(q, cb, timed){ talk(q.q, 'focus', 60); if (choiceUI) choiceUI.remove(); const d = app.el('div', {class: 'ch'}); d.innerHTML = q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); d.dataset.a = q.a; app.stage.appendChild(d); d.addEventListener('pointerdown', e => e.stopPropagation()); choiceUI = d; choiceUI.timed = timed;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => answer(+b.dataset.i, q, cb)); }
+function answer(i, q, cb){ if (!choiceUI) return; choiceUI.remove(); choiceUI = null; const k = i === q.a; tot++; if (k) { ok++; const p = 40 + (phase === 'ask' ? Math.round(left * 5) : 20); score += p; app.addScore(p); sfx.ok(); } else sfx.bad(); phase = 'ans'; talk(`${k ? '고맙소!' : i < 0 ? '⏰ 손님이 답답해하며 떠났어요.' : '틀렸어요.'} ${q.ex}`, k ? 'wow' : 'worry', 4); setTimeout(() => cb(k), auto ? 300 : 3800); }
+addEventListener('keydown', e => { if (choiceUI && /^[1-3]$/.test(e.key)) { const b = choiceUI.querySelectorAll('button')[+e.key - 1]; if (b) b.click(); } });
+app.onStart = o => { mode = o.mode || 'std'; qi = -1; score = 0; ok = 0; tot = 0; if (choiceUI) { choiceUI.remove(); choiceUI = null; } app.panel('앙부일구 읽는 법', '<p>그림자 끝 ↔ 서쪽(왼쪽): 오전, 동쪽(오른쪽): 오후</p><p>가운데(깊은 곳): <b>하지</b> · 북쪽 테두리: <b>동지</b> · 그 사이: 춘분·추분 등</p><p style="font-size:12px">키보드 1~3으로 답 고르기</p>'); phase = 'wait'; talk('해가 떴어요. 근무 시작!', 'happy', 2); setTimeout(nextQ, auto ? 200 : 1500); };
+/* ---------- 자동 ---------- */
+function autoStep(dt){ if ((aw += dt) < .6) return; aw = 0; if (choiceUI) choiceUI.querySelector(`[data-i="${choiceUI.dataset.a}"]`).click(); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say && say.life < 50) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoStep(dt); if (phase === 'ask' && choiceUI && choiceUI.timed) { left -= dt; if (left <= 0) answer(-1, Q, () => setTimeout(nextQ, 600)); } };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrapT(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+/* 위에서 본 반구: 북쪽 = 화면 위. 그림자 끝 = (시각 → 가로, 절기 → 세로: 하지 가운데쪽 · 동지 북쪽 테두리) */
+function tip(cx, cy, R, h, s){ const a = (h - 12) / 6 * 1.15; const yv = cy + R * (.45 - s * .9); const half = Math.sqrt(Math.max(0, R * R - (yv - cy) ** 2)) * .92; return [cx + Math.sin(a) * half, yv]; }
+app.draw = (g, W, H) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#bfe0ff'); sky.addColorStop(.55, '#f4e8c8'); sky.addColorStop(1, '#c8b088'); g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = '#5a3a22'; g.fillRect(0, H * .1, W, 18); for (let x = 0; x < W; x += 40) { g.fillStyle = '#7a2a1a'; g.fillRect(x, H * .1 + 18, 30, 8); } if (phase === 'idle') return; const nar = W < 720;
+  const cx = nar ? W / 2 : W * .42, cy = nar ? H * .4 : H * .48, R = Math.min(nar ? W * .4 : 210, H * .28);
+  /* 받침대 */ g.fillStyle = '#6a5a4a'; rr(g, cx - R * 1.15, cy + R * .95, R * 2.3, R * .28, 10); g.fill(); g.fillStyle = '#4a3a2a'; rr(g, cx - R * .9, cy + R * 1.2, R * 1.8, R * .2, 8); g.fill();
+  /* 솥(청동) */ const bz = g.createRadialGradient(cx - R * .3, cy - R * .3, R * .2, cx, cy, R * 1.1); bz.addColorStop(0, '#d8b870'); bz.addColorStop(.7, '#9a7a3a'); bz.addColorStop(1, '#5a4018'); g.fillStyle = bz; g.beginPath(); g.arc(cx, cy, R * 1.08, 0, 7); g.fill(); g.fillStyle = '#f4ecd0'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.stroke();
+  /* 절기선 */ SOL.forEach(([n, s], i) => { const yv = cy + R * (.45 - s * .9), half = Math.sqrt(Math.max(0, R * R - (yv - cy) ** 2)) * .92; g.strokeStyle = 'rgba(40,30,20,.55)'; g.lineWidth = i % 2 ? 1 : 2; g.beginPath(); g.moveTo(cx - half, yv); g.quadraticCurveTo(cx, yv + R * .06, cx + half, yv); g.stroke(); if (!nar || i % 2 === 0) { g.fillStyle = '#3a2410'; g.font = `800 ${nar ? 9 : 11}px sans-serif`; g.textAlign = 'left'; g.fillText(n, cx - half + 6, yv - 4); } });
+  /* 시각선 */ for (let h = 6; h <= 18; h++) { g.strokeStyle = h % 3 === 0 ? 'rgba(40,30,20,.7)' : 'rgba(40,30,20,.3)'; g.lineWidth = h % 3 === 0 ? 1.8 : 1; g.beginPath(); for (let s = 0; s <= 1.001; s += .1) { const [x, y] = tip(cx, cy, R, h, s); s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); if (h % 2 === 0 || !nar) { const [x, y] = tip(cx, cy, R, h, 1.05); g.fillStyle = '#3a2410'; g.font = `800 ${nar ? 9 : 10}px sans-serif`; g.textAlign = 'center'; g.fillText(h, x, y - 4); } }
+  g.fillStyle = '#3a2410'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('북', cx, cy - R * 1.08 - 6); g.fillText('서', cx - R * 1.08 - 16, cy + 4); g.fillText('동', cx + R * 1.08 + 16, cy + 4);
+  /* 영침과 그림자 */ g.strokeStyle = '#2a1a0a'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy); g.stroke(); if (phase === 'ask' || phase === 'ans') { const [sx, sy] = tip(cx, cy, R, hr, so); g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx + (sx - cx) * .2, cy - R + (sy - cy + R) * .1); g.lineTo(sx, sy); g.stroke(); g.fillStyle = '#e04a3c'; g.beginPath(); g.arc(sx, sy, 7 + Math.sin(tt * 5), 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  /* 손님 */ if (Q && (phase === 'ask' || phase === 'ans')) { const gi = GUESTS[Q.g]; if (gi.complete) g.drawImage(gi, nar ? 8 : W * .74, nar ? H * .62 : H * .4, nar ? 70 : 120, nar ? 76 : 130); if (phase === 'ask') { g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'right'; g.fillText(`⏱ ${Math.ceil(Math.max(0, left))}초`, W - 14, nar ? H * .62 - 6 : H * .38); } }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W * .56, 600), sx2 = 8, sy = nar ? 52 : 68; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 70).slice(0, 4), sh2 = Math.max(56, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,250,236,.97)'; rr(g, sx2, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1406'; g.lineWidth = 2; g.stroke(); const fi = KEEP[face]; if (fi.complete) g.drawImage(fi, sx2 + 4, sy + 3, 52, 52); g.fillStyle = '#2a1406'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx2 + 62, sy + 20 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#f4e8c8'; g.fillRect(0, 0, W, H); const cx = W * .62, cy = H * .5, R = Math.min(140, H * .3); g.fillStyle = '#9a7a3a'; g.beginPath(); g.arc(cx, cy, R * 1.08, 0, 7); g.fill(); g.fillStyle = '#f4ecd0'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); const [x, y] = tip(cx, cy, R, 12 + Math.sin(tm * .7) * 5, .5 + Math.sin(tm * .3) * .4); g.fillStyle = '#e04a3c'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); };
+app.demo = [
+  {say: '빨간 점이 <b>그림자 끝</b>이에요. 세로 곡선(시각선)으로 <b>몇 시</b>인지, 가로 곡선(절기선)으로 <b>절기</b>를 읽어요.', wait: 6000},
+  {say: '가운데(깊은 곳)에 가까우면 <b>하지</b>, 북쪽 테두리에 가까우면 <b>동지</b>! 손님이 떠나기 전에 답해요.', wait: 6000}];
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 다양한 문화 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u2">← 사회(일반사회 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>다양한 문화 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"trait": {"name": "문화의 특징", "q": "사례를 알맞은 특징으로 보내자.", "bins": [["공유성", ""], ["학습성", ""], ["변동성", ""]], "cards": [["같은 줄임말", 0], ["명절 풍습을 함께 지킴", 0], ["젓가락질 연습", 1], ["인사법 배우기", 1], ["혼례의 변화", 2], ["아파트 생활", 2]]}, "media": {"name": "미디어 리터러시", "q": "행동을 알맞은 질문으로 보내자.", "bins": [["사실일까?", ""], ["왜 만들었을까?", ""], ["어떤 영향을 줄까?", ""]], "cards": [["출처 확인", 0], ["다른 자료와 견주기", 0], ["광고 · 협찬인지 보기", 1], ["누가 이익을 볼까", 1], ["퍼뜨리면 누가 상처받을까", 2]]}, "attitude": {"name": "문화 이해 태도", "q": "말을 알맞은 태도로 보내자.", "bins": [["자문화 중심주의", ""], ["문화 사대주의", ""], ["문화 상대주의", ""]], "cards": [["“우리 것이 최고”", 0], ["“외국 것만 진짜”", 1], ["“그 사회 맥락에서 이해하자”", 2], ["“기후에 맞는 집이구나”", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

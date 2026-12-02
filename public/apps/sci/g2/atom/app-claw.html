@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원자 인형 뽑기 · 크레인 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.cq{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;user-select:none;-webkit-user-select:none}
+.cq button{font-family:inherit;font-weight:900;font-size:14px;min-height:52px;min-width:58px;padding:4px 12px;border-radius:14px;border:3px solid #2a0a3a;background:#fff0fb;color:#2a0a3a;box-shadow:0 4px 0 #2a0a3a;cursor:pointer;line-height:1.15;touch-action:none}
+.cq button small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.cq button.big{background:#ff5ab4;color:#fff}.cq button.ok{background:#7ae0a0}
+.cq button:active{transform:translateY(3px);box-shadow:0 1px 0 #2a0a3a}
+.cq button:disabled{opacity:.45}
+.cq button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.cq[hidden]{display:none!important}
+@media (max-width:560px){.cq button{font-size:12.5px;min-width:48px;padding:4px 8px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과11-02] 원소를 구성하는 입자인 원자는 양성자, 중성자, 전자로 구성되며, 양성자의 수에 따라 원소의 종류가 달라짐을 입자 모형을 활용하여 설명 — 2차시.
+     해설: 질량수나 동위 원소는 다루지 않는다 → 중성자 수는 주문서(모형 키트)에 적힌 대로만 쓰고, 그 의미는 다루지 않는다.
+     슬라이드 2차시 내용만: 원자 = 원자핵(양성자(+)·중성자(전하 없음)) + 원자핵 주위를 움직이는 전자(−), 양성자 수 = 전자 수 → 중성,
+     원자 번호 = 양성자 수 = 중성 원자의 전자 수, 양성자 수가 다르면 다른 원소(1 수소 2 헬륨 3 리튬 6 탄소 7 질소 8 산소 11 나트륨), 전자는 양성자보다 훨씬 가볍다(약 1/1840), 예제 리튬(양성자 3·중성자 4·전자 3).
+     원자 인형 뽑기(2026-11-06): 크레인(인형 뽑기) 게임 — 아이들이 즐기는 뽑기 기계의 조작 손맛에서 원리만 얻음. 규칙 = 원자의 구성.
+     - 기계 속 입자(빨강 양성자·회색 중성자·파랑 전자)를 집게로 뽑아 조립대로 보내고, 손님 주문(원자 모형 키트)과 같게 만들어 납품한다.
+     - 조립대는 양성자 수로 원소 이름을, 양성자−전자로 전체 전하를 바로 보여 준다. 1일차는 숫자가 다 적힌 주문, 2일차는 원소 이름만, 3일차는 실마리(원자 번호·원자핵의 전하)만.
+     모형 한계: 입자를 공으로, 원자핵을 아주 크게 그렸다. 실제 원자핵은 원자보다 약 10만 배 작고, 원자 속은 대부분 빈 공간이다. 전자는 정해진 길을 도는 것이 아니라 원자핵 주위를 움직이므로 구름처럼 흩어진 점으로 그렸다. 전자 공은 작게 그렸지만 실제 질량 차이(약 1840배)는 그림으로 나타내지 못한다. 중성자 수는 주문서(모형 키트)에 적힌 대로만 맞춘다. -->
+<script>
+const EL = ['', '수소', '헬륨', '리튬', '베릴륨', '붕소', '탄소', '질소', '산소', '플루오린', '네온', '나트륨', '마그네슘'], SYM = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg'];
+const DAYS = [
+  {n: '1일차 · 숫자가 적힌 주문', time: 150, show: 'all', orders: [[2, 2, 2], [3, 4, 3], [6, 6, 6]]},
+  {n: '2일차 · 원소 이름만', time: 150, show: 'name', orders: [[1, 0, 1], [7, 7, 7], [8, 8, 8]]},
+  {n: '3일차 · 실마리 주문', time: 160, show: 'clue', orders: [[6, 6, 6, '원자핵의 전하가 +6인 중성 원자'], [3, 4, 3, '원자 번호 3인 중성 원자'], [8, 8, 8, '전자가 8개인 중성 원자']]}];
+const ASK = {q: '양성자 3개, 전자 3개인 원자에 양성자 하나를 더 넣으면?', o: ['같은 원소, (+)전하만 늘어난다', '다른 원소가 된다(양성자 수가 원소를 정한다)', '전자가 저절로 하나 사라진다'], a: 1, ex: '원소의 종류는 양성자 수(원자 번호)로 정해져요. 리튬(3)에 양성자를 하나 더하면 4번 베릴륨 쪽이 되고, 전자도 4개여야 중성이에요.'};
+const app = AppKit({
+  id: 'claw', title: '원자 인형 뽑기', unit: '중2 · 04 물질의 구성 · 2차시', back: '../../index.html#g2', sim: 'sim.html#atom', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#ff5ab4', shirt: '#fff0fb', skin: '#f6d2b0', hair: '#2a1a2a', hairStyle: 'pony', hat: 'cap', hatColor: '#7a3ad8', face: 'happy', prop: 'none'}, say: ['어서 와요, 원자 뽑기 오락실!', '양성자·중성자·전자를 뽑아 주문한 원자를 완성해요.'], symbols: ['🕹', '🔴', '⚪', '🔵', '⚛', '🎁']},
+  modes: [{key: 'std', icon: '🕹', name: '사흘 영업', desc: '주문 9개 · 날마다 어려워져요'}, {key: 'free', icon: '🎈', name: '자유 뽑기', desc: '시간 제한 없이 원자 만들어 보기'}],
+  lead: '집게를 움직여 기계 속 <b>양성자(빨강, +)</b>·<b>중성자(회색)</b>·<b>전자(파랑, −)</b>를 뽑아요. 조립대에서 <b>양성자 수</b>가 원소를, <b>양성자 수 − 전자 수</b>가 전체 전하를 정해요. 주문한 원자 모형과 똑같이 만들어 납품!',
+  howto: ['◀ ▶ 누르고 있기(← → 키)로 집게를 옮기고 ⬇(스페이스)로 내려 집어요. 입자는 왼쪽 구멍으로 떨어져 조립대로 가요.', '많이 넣었으면 ↩ 단추로 마지막 입자를 기계로 돌려보내요.', '중성 원자: 전자 수 = 양성자 수. 원자 번호 = 양성자 수.', '하루가 끝나면 집게를 하나 업그레이드해요.'],
+  recap: '원자는 가운데의 <b>원자핵</b>(양성자 (+), 중성자(전하 없음))과 그 주위를 움직이는 <b>전자</b>(−)로 이루어져요. 양성자 하나와 전자 하나의 전하는 크기가 같고, 원자는 <b>양성자 수 = 전자 수</b>라서 전기적으로 <b>중성</b>이에요. <b>원소의 종류는 양성자 수</b>로 정해지고, 이것이 <b>원자 번호</b>예요(1 수소, 2 헬륨, 3 리튬, 6 탄소, 7 질소, 8 산소, 11 나트륨). 원자 속은 대부분 빈 공간이고 질량의 대부분은 아주 작은 원자핵에 있어요.',
+  startLabel: '오락실 문 열기', options: []
+});
+const {S, sfx, toast} = app;
+const OWN = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => OWN[f] = Person.img(Person.svg({outfit: 'apron', color: '#ff5ab4', shirt: '#fff0fb', skin: '#f6d2b0', hair: '#2a1a2a', hairStyle: 'pony', hat: 'cap', hatColor: '#7a3ad8', face: f, pose: f === 'wow' ? 'cheer' : 'point', size: 140})));
+const CUS = [{outfit: 'uniform', color: '#2a3a6a', skin: '#f2c49b', hair: '#1a1210', hairStyle: 'bob', ribbon: '#e84a6a'}, {outfit: 'lab', color: '#3a8ad8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'short', eyes: 'glasses', prop: 'flask'}, {outfit: 'tee', color: '#f0a020', skin: '#c88a5a', hair: '#6a3a1a', hairStyle: 'curly', hat: 'beanie', hatColor: '#3aa86a'}].map(o => Person.img(Person.svg(Object.assign({face: 'happy', pose: 'wave', size: 120}, o))));
+/* ---------- 기계(단위: 기계 폭 = 100) ---------- */
+const MW = 100, MH = 74, CH = 15, R = {p: 4.2, n: 4.2, e: 2.3};
+let balls = [], claw = null, phase = 'idle', di = 0, oi = 0, tLeft = 0, P = 0, N = 0, E = 0, hist = [], free = false, auto = false, aw = 0, say = null, face = 'happy', score = 0, done = 0, miss = 0, grip = .78, width = 6.5, speed = 38, keyL = false, keyR = false, holdL = false, holdR = false, flyer = [], tt = 0, eDots = [], pred = 0, fall = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const BIN = {p: [CH + 1.2, 42], n: [44, 70], e: [72, MW]}, DIV = 46;
+function spawn(k, x, y){ const B = BIN[k]; balls.push({k, x: x == null ? B[0] + 5 + Math.random() * (B[1] - B[0] - 10) : x, y: y == null ? 6 + Math.random() * 10 : y, vx: (Math.random() - .5) * 10, vy: 0, r: R[k], held: false}); }
+function fillUp(){ const c = {p: 0, n: 0, e: 0}; balls.forEach(b => c[b.k]++); for (const k of ['p', 'n', 'e']) while (c[k] < (k === 'e' ? 14 : 12)) { spawn(k); c[k]++; } }
+function physics(dt){ for (let s = 0; s < 3; s++) { const h = dt / 3; for (const b of balls) { if (b.held) continue; b.vy += 220 * h; b.vx *= .985; b.x += b.vx * h; b.y += b.vy * h;
+      const inChute = b.x < CH; if (b.y > MH - b.r) { if (inChute) { b.gone = true; continue; } b.y = MH - b.r; b.vy *= -.25; b.vx *= .8; } if (b.x < b.r) { b.x = b.r; b.vx *= -.4; } if (b.x > MW - b.r) { b.x = MW - b.r; b.vx *= -.4; }
+      if (!inChute && b.y > DIV - b.r) { const B = BIN[b.k]; if (b.x - b.r < B[0]) { b.x = B[0] + b.r; b.vx = Math.abs(b.vx) * .4; } if (b.x + b.r > B[1]) { b.x = B[1] - b.r; b.vx = -Math.abs(b.vx) * .4; } }
+      if (!inChute && b.y > 26 && b.x - b.r < CH + 1.2) { b.x = CH + 1.2 + b.r; b.vx = Math.abs(b.vx) * .4; } if (inChute && b.x + b.r > CH && b.y > 26) { b.x = CH - b.r; } }
+    for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) { const a = balls[i], c = balls[j]; if (a.held || c.held) continue; const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy), m = a.r + c.r; if (d > 0 && d < m) { const o = (m - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * o; a.y -= ny * o; c.x += nx * o; c.y += ny * o; const rv = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny; if (rv < 0) { a.vx += nx * rv * .5; a.vy += ny * rv * .5; c.vx -= nx * rv * .5; c.vy -= ny * rv * .5; } } } }
+  balls.filter(b => b.gone).forEach(b => add(b.k)); balls = balls.filter(b => !b.gone); }
+function add(k){ if (k === 'p') P++; else if (k === 'n') N++; else E++; hist.push(k); sfx.pop(); flyer.push({k, t: 0}); if (k === 'e') eDots.push({a: Math.random() * 7, r: .55 + Math.random() * .4, s: (Math.random() < .5 ? -1 : 1) * (.6 + Math.random())}); }
+function undo(){ if (!hist.length || phase !== 'play') return; const k = hist.pop(); if (k === 'p') P--; else if (k === 'n') N--; else { E--; eDots.pop(); } spawn(k, null, 4); sfx.click(); }
+/* ---------- 집게 ---------- */
+function clawReset(){ claw = {x: 55, y: 4, st: 'idle', open: 1, hold: [], t: 0}; }
+function drop(){ if (phase !== 'play' || claw.st !== 'idle') return; if (claw.x < CH + 4) return toast('기계 안쪽으로 옮긴 뒤 내려요'); claw.st = 'down'; sfx.whoosh(); }
+function stepClaw(dt){ const c = claw; c.t += dt; const mv = (keyL || holdL ? -1 : 0) + (keyR || holdR ? 1 : 0);
+  if (c.st === 'idle') { c.x = Math.max(4, Math.min(MW - 5, c.x + mv * speed * dt)); c.open = Math.min(1, c.open + dt * 3); }
+  else if (c.st === 'down') { c.y += 58 * dt; const tip = c.y + 6; const hit = balls.some(b => !b.held && Math.abs(b.x - c.x) < width * .8 && b.y - b.r <= tip); if (hit || tip > MH - 2) { c.st = 'close'; c.t = 0; } }
+  else if (c.st === 'close') { c.open = Math.max(0, 1 - c.t * 3.5); if (c.t > .3) { const tip = [c.x, c.y + 6]; const cand = balls.filter(b => !b.held && Math.hypot(b.x - tip[0], b.y - tip[1]) < width + b.r).sort((a, b) => Math.hypot(a.x - tip[0], a.y - tip[1]) - Math.hypot(b.x - tip[0], b.y - tip[1])); let cap = 3.2; for (const b of cand) { const w = b.k === 'e' ? .5 : 1; if (cap < w) continue; cap -= w; b.held = true; b.ox = b.x - c.x; b.oy = b.y - c.y; c.hold.push(b); } c.st = 'up'; c.t = 0; if (!c.hold.length) talk('허탕! 입자 바로 위에서 내려 보세요.', 'worry', 1.8); } }
+  else if (c.st === 'up') { c.y -= 52 * dt; for (const b of c.hold.slice()) { if (Math.random() < (1 - grip) * dt * 1.6) { b.held = false; b.vy = 10; const B = BIN[b.k]; if (b.x < B[0] + b.r || b.x > B[1] - b.r) b.x = (B[0] + B[1]) / 2; c.hold.splice(c.hold.indexOf(b), 1); sfx.bad(); } } if (c.y <= 4) { c.y = 4; c.st = c.hold.length ? 'carry' : 'idle'; } }
+  else if (c.st === 'carry') { c.x -= 95 * dt; if (c.x <= CH / 2) { c.x = CH / 2; c.st = 'open'; c.t = 0; } }
+  else if (c.st === 'open') { c.open = Math.min(1, c.t * 3); if (c.t > .12 && c.hold.length) { c.hold.forEach(b => { b.held = false; b.vx = 0; b.vy = 20; }); c.hold = []; } if (c.t > .35) c.st = 'idle'; }
+  c.hold.forEach(b => { b.x = c.x + b.ox * .6; b.y = c.y + 6 + Math.max(0, b.oy - 6) * .3; }); }
+/* ---------- 주문 ---------- */
+function order(){ return DAYS[di].orders[oi]; }
+function orderText(o){ const s = DAYS[di].show; if (s === 'all') return `${EL[o[0]]} 원자 모형 — 양성자 ${o[0]} · 중성자 ${o[1]} · 전자 ${o[2]}`; if (s === 'name') return `중성 ${EL[o[0]]} 원자 모형 (중성자 ${o[1]}개)`; return `${o[3]} (중성자 ${o[1]}개)`; }
+function deliver(){ if (phase !== 'play' || free) return; const o = order(); if (P === o[0] && N === o[1] && E === o[2]) { const pts = 100 + Math.round(tLeft / 4); score += pts; app.addScore(pts); done++; sfx.win(); app.confetti && app.confetti(30); talk(`납품 완료! ${EL[P]}(원자 번호 ${P}) — 양성자 ${P}개, 전자 ${E}개라 중성이에요. +${pts}`, 'wow', 3.4); P = N = E = 0; hist = []; eDots = []; oi++; if (oi >= DAYS[di].orders.length) return dayEnd(); return; }
+  miss++; sfx.bad(); let why; if (P !== o[0]) why = P ? `양성자가 ${P}개면 ${EL[P] || '다른 원소'}예요 — 양성자 수가 원소를 정해요!` : '양성자가 없어요 — 원자핵부터!'; else if (E !== P) why = `전체 전하가 ${P - E > 0 ? '+' : '−'}${Math.abs(P - E)} — 중성 원자는 전자 수가 양성자 수와 같아야 해요.`; else why = `중성자 수가 주문서(${o[1]}개)와 달라요.`; talk('반품! ' + why, 'worry', 4); }
+function dayStart(){ phase = 'play'; oi = 0; tLeft = DAYS[di].time; P = N = E = 0; hist = []; eDots = []; app.setLevel(di, DAYS.length); talk(DAYS[di].n + (DAYS[di].show === 'name' ? ' — 옆 패널의 원자 번호 표를 보세요!' : ''), 'happy', 3); controls(); }
+function dayEnd(){ phase = 'shop'; const left = DAYS[di].orders.length - oi; if (left) talk(`영업 끝! 못 끝낸 주문 ${left}개.`, 'worry', 3); di++; if (di >= DAYS.length) return finish();
+  cq.innerHTML = `<button type="button" data-u="g">🧲 단단한 집게<small>덜 미끄러져요</small></button><button type="button" data-u="w">🤲 넓은 집게<small>더 많이 잡아요</small></button><button type="button" data-u="s">⚡ 빠른 레일<small>빨리 움직여요</small></button>`; cq.hidden = false;
+  cq.querySelectorAll('button').forEach(b => b.onclick = () => { const u = b.dataset.u; if (u === 'g') grip = Math.min(.97, grip + .1); if (u === 'w') width += 1.5; if (u === 's') speed += 14; sfx.ok(); dayStart(); }); talk('집게를 하나 업그레이드해요!', 'happy', 4); }
+function finish(){ phase = 'over'; cq.hidden = true; const stars = done >= 9 ? 3 : done >= 6 ? 2 : 1; app.finish({stars, title: '오늘 영업 끝! 🕹', summary: `납품 ${done}/9 · 반품 ${miss}번 · 예측 ${pred}/1 · 점수 ${score}<br>과학 한 줄: 원자는 원자핵(양성자·중성자)과 전자로 이루어지고, 양성자 수가 원소(원자 번호)를 정해요. 양성자 수와 전자 수가 같아 원자는 중성이에요.`, best: score + '점', bestValue: score}); }
+/* ---------- 단추 ---------- */
+const cq = app.el('div', {class: 'cq', hidden: ''}); app.stage.appendChild(cq); cq.addEventListener('pointerdown', e => e.stopPropagation());
+function controls(){ cq.innerHTML = `<button type="button" data-h="L" aria-label="왼쪽">◀</button><button type="button" data-h="R" aria-label="오른쪽">▶</button><button type="button" class="big" data-a="drop">⬇ 집기<small>스페이스</small></button><button type="button" data-a="undo">↩<small>하나 빼기</small></button>${free ? '<button type="button" data-a="clear">🧹<small>비우기</small></button>' : '<button type="button" class="ok" data-a="go">📦 납품<small>Enter</small></button>'}`; cq.hidden = false;
+  cq.querySelectorAll('[data-h]').forEach(b => { const on = v => { if (b.dataset.h === 'L') holdL = v; else holdR = v; }; b.addEventListener('pointerdown', e => { on(true); b.setPointerCapture(e.pointerId); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => on(false))); });
+  cq.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'drop') drop(); else if (a === 'undo') undo(); else if (a === 'go') deliver(); else { P = N = E = 0; hist = []; eDots = []; } }); }
+addEventListener('keydown', e => { if (phase !== 'play') return; if (e.key === 'ArrowLeft') keyL = true; else if (e.key === 'ArrowRight') keyR = true; else if (e.key === ' ') { drop(); e.preventDefault(); } else if (e.key === 'Enter') deliver(); else if (e.key === 'Backspace') undo(); });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keyL = false; else if (e.key === 'ArrowRight') keyR = false; });
+app.onStart = o => { free = o.mode === 'free'; di = 0; score = 0; done = 0; miss = 0; pred = 0; grip = .78; width = 6.5; speed = 38; balls = []; fillUp(); clawReset();
+  app.panel('원자 번호 표', '<p>1 수소 H · 2 헬륨 He · 3 리튬 Li<br>6 탄소 C · 7 질소 N · 8 산소 O · 11 나트륨 Na</p><p>원자 번호 = 양성자 수 = 중성 원자의 전자 수</p>');
+  if (free) { phase = 'play'; P = N = E = 0; hist = []; eDots = []; tLeft = 0; controls(); talk('자유 뽑기! 양성자 수를 바꿔 보며 원소 이름이 어떻게 바뀌는지 보세요.', 'happy', 4); return; }
+  phase = 'ask'; cq.innerHTML = ASK.o.map((t2, i) => `<button type="button" data-i="${i}">${t2}</button>`).join(''); cq.hidden = false; cq.querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i === ASK.a) { pred = 1; score += 30; app.addScore(30); sfx.ok(); talk('예측 성공! ' + ASK.ex, 'wow', 6); } else { sfx.bad(); talk('땡! ' + ASK.ex, 'worry', 6.5); } dayStart(); }); talk('먼저 예측해 보세요!', 'focus', 3); };
+/* ---------- 자동(시범·점검) ---------- */
+function autoPlay(dt){ if (phase === 'ask' && (aw += dt) > .8) { aw = 0; cq.querySelector(`[data-i="${ASK.a}"]`).click(); return; } if (phase === 'shop' && (aw += dt) > .6) { aw = 0; cq.querySelector('button').click(); return; } if (phase !== 'play' || free) return;
+  const o = order(), need = {p: o[0] - P, n: o[1] - N, e: o[2] - E}; if (need.p < 0 || need.n < 0 || need.e < 0) { if ((aw += dt) > .3) { aw = 0; undo(); } return; }
+  if (!need.p && !need.n && !need.e) { if ((aw += dt) > .4) { aw = 0; deliver(); } return; } if (claw.st !== 'idle' || balls.some(b => b.x < CH)) return;
+  const want = ['p', 'n', 'e'].filter(k => need[k] > 0); const tg = balls.filter(b => b.k === want[0] && b.x > CH + 3).sort((a, b) => a.y - b.y)[0]; if (!tg) return; holdL = holdR = false; if (Math.abs(tg.x - claw.x) > 1) { if (tg.x < claw.x) holdL = true; else holdR = true; } else drop(); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto) autoPlay(dt); if (phase === 'idle' || phase === 'over') return;
+  physics(dt); if (claw) stepClaw(dt); if (balls.length < 30) fillUp(); flyer = flyer.filter(f => (f.t += dt) < .6); eDots.forEach(d => d.a += d.s * dt);
+  if (phase === 'play' && !free) { tLeft -= dt; if (tLeft <= 0) { tLeft = 0; dayEnd(); } } };
+app.onDemo = on => { auto = on; aw = 0; if (!on) holdL = holdR = false; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const COL = {p: ['#ff8a8a', '#d8283a', '#7a0a1a'], n: ['#e8e8ec', '#9a9aa4', '#4a4a54'], e: ['#9ad4ff', '#2a7ae8', '#0a2a7a']};
+function ball(g, x, y, r, k){ const c = COL[k], gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, c[0]); gr.addColorStop(.6, c[1]); gr.addColorStop(1, c[2]); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x - r * .35, y - r * .42, r * .28, r * .18, -.6, 0, 7); g.fill(); if (r > 6 && k !== 'n') { g.fillStyle = '#fff'; g.font = `900 ${Math.round(r * .9)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === 'p' ? '+' : '−', x, y + 1); g.textBaseline = 'alphabetic'; } }
+function layout(W, H){ const narrow = W < 720, top = narrow ? 112 : 70, bot = 76; if (narrow) { const mw = Math.min(W - 24, (H - top - bot) * .55 / (MH / MW + .12)); return {narrow, mx: (W - mw) / 2, my: top + mw * .1, ms: mw / MW, ax: 10, ay: top + mw * (MH / MW + .16), aw: W - 20, ah: H - bot - (top + mw * (MH / MW + .16)) - 6}; }
+  const mw = Math.min(W * .56, (H - top - bot) / (MH / MW + .14)); return {narrow, mx: 24, my: top + mw * .1, ms: mw / MW, ax: 24 + mw + 24, ay: top, aw: W - (24 + mw + 24) - 18, ah: H - top - bot}; }
+function drawMachine(g, L){ const {mx, my, ms} = L, w = MW * ms, h = MH * ms; /* 몸체 */ g.fillStyle = '#ff5ab4'; rr(g, mx - 12, my - w * .1 - 6, w + 24, h + w * .1 + 30, 18); g.fill(); g.fillStyle = '#c8288a'; rr(g, mx - 12, my + h + 2, w + 24, 22, [0, 0, 18, 18]); g.fill(); g.fillStyle = '#ffe14a'; g.font = `900 ${Math.round(w * .045)}px sans-serif`; g.textAlign = 'center'; g.fillText('⚛ 원자 뽑기 ⚛', mx + w / 2, my - w * .03);
+  for (let i = 0; i < 14; i++) { g.fillStyle = (Math.floor(tt * 4) + i) % 2 ? '#ffe14a' : '#fff'; g.beginPath(); g.arc(mx - 4 + i * (w + 8) / 13, my - w * .1, 3, 0, 7); g.fill(); }
+  const gr = g.createLinearGradient(0, my, 0, my + h); gr.addColorStop(0, '#2a1a4a'); gr.addColorStop(1, '#4a2a6a'); g.fillStyle = gr; g.fillRect(mx, my, w, h);
+  /* 구멍 */ g.fillStyle = '#120a20'; g.fillRect(mx, my + 26 * ms, CH * ms, h - 26 * ms); g.fillStyle = '#c8c8d8'; g.fillRect(mx + CH * ms, my + 26 * ms, 1.2 * ms, h - 26 * ms); g.fillStyle = '#ffe14a'; g.font = `800 ${Math.round(ms * 3)}px sans-serif`; g.fillText('조립대로', mx + CH * ms / 2, my + 24 * ms);
+  [[42, 44], [70, 72]].forEach(([a0, a1]) => { g.fillStyle = 'rgba(200,200,220,.85)'; g.fillRect(mx + a0 * ms, my + DIV * ms, (a1 - a0) * ms, h - DIV * ms); });
+  g.font = `900 ${Math.round(ms * 3.2)}px sans-serif`; [['p', '양성자 (+)', '#ff8a8a'], ['n', '중성자', '#d8d8e0'], ['e', '전자 (−)', '#9ad4ff']].forEach(([k, n, c]) => { g.fillStyle = c; g.fillText(n, mx + (BIN[k][0] + BIN[k][1]) / 2 * ms, my + (DIV - 3) * ms); });
+  for (const b of balls) ball(g, mx + b.x * ms, my + b.y * ms, b.r * ms, b.k);
+  /* 집게 */ const c = claw, cx = mx + c.x * ms, cy = my + c.y * ms; g.strokeStyle = '#d8d8e8'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, my + 2 * ms); g.lineTo(mx + w, my + 2 * ms); g.stroke(); g.strokeStyle = '#aaa'; g.beginPath(); g.moveTo(cx, my + 2 * ms); g.lineTo(cx, cy); g.stroke(); g.fillStyle = '#e8e8f4'; rr(g, cx - 3 * ms, cy - 2 * ms, 6 * ms, 4 * ms, 3); g.fill(); g.strokeStyle = '#4a4a5a'; g.lineWidth = 1.5; g.stroke();
+  const op = c.open, wd = width * ms; g.strokeStyle = '#c8c8d8'; g.lineWidth = Math.max(2.5, ms * 1.1); g.lineCap = 'round'; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(cx + s * ms, cy + 2 * ms); g.quadraticCurveTo(cx + s * (wd * (.6 + op * .5)), cy + 4 * ms, cx + s * wd * (.25 + op * .55), cy + 7.5 * ms); g.stroke(); });
+  if (c.st === 'idle') { g.strokeStyle = 'rgba(255,225,74,.25)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(cx, cy + 8 * ms); g.lineTo(cx, my + h); g.stroke(); g.setLineDash([]); }
+  /* 유리 반사 */ g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(mx + w * .6, my); g.lineTo(mx + w * .75, my); g.lineTo(mx + w * .45, my + h); g.lineTo(mx + w * .3, my + h); g.fill(); }
+function drawAssembly(g, L){ const {ax, ay, aw, ah, narrow} = L; g.fillStyle = 'rgba(255,240,251,.95)'; rr(g, ax, ay, aw, ah, 16); g.fill(); g.strokeStyle = '#2a0a3a'; g.lineWidth = 3; g.stroke();
+  /* 주문서 */ const o = free ? null : order(); g.textAlign = 'left'; g.fillStyle = '#2a0a3a'; if (o) { const im = CUS[(di * 3 + oi) % 3]; if (im.complete && !narrow) g.drawImage(im, ax + aw - 74, ay + 6, 64, 86); g.font = '900 12px sans-serif'; g.fillStyle = '#c8288a'; g.fillText(`주문 ${oi + 1}/${DAYS[di].orders.length} · ⏱ ${Math.ceil(tLeft)}초`, ax + 14, ay + 22); g.fillStyle = '#2a0a3a'; g.font = `900 ${narrow ? 13 : 15}px sans-serif`; wrap(g, orderText(o), aw - (narrow ? 28 : 100)).slice(0, 2).forEach((l, i) => g.fillText(l, ax + 14, ay + 44 + i * 19)); }
+  else { g.font = '900 15px sans-serif'; g.fillText('자유 뽑기 — 마음대로 원자를 만들어요', ax + 14, ay + 28); }
+  /* 원자 모형 */ const cy0 = ay + (narrow ? 86 : 104), sz = Math.min(aw * .5, ah - (narrow ? 150 : 200)), cx = ax + (narrow ? sz / 2 + 14 : aw / 2), cy = cy0 + sz / 2, nr = Math.max(9, sz * .068);
+  g.fillStyle = 'rgba(42,122,232,.08)'; g.beginPath(); g.arc(cx, cy, sz * .48, 0, 7); g.fill(); g.strokeStyle = 'rgba(42,122,232,.25)'; g.setLineDash([3, 5]); g.stroke(); g.setLineDash([]);
+  const nuc = []; for (let i = 0; i < P; i++) nuc.push('p'); for (let i = 0; i < N; i++) nuc.splice(Math.floor(i * 2 + 1) % (nuc.length + 1), 0, 'n'); nuc.forEach((k, i) => { const a = i * 2.4, r = Math.sqrt(i) * nr * .95; ball(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, nr, k); });
+  eDots.forEach((d, i) => { const r = sz * .48 * d.r, x = cx + Math.cos(d.a) * r, y = cy + Math.sin(d.a * 1.3 + i) * r * .8; ball(g, x, y, Math.max(4, nr * .45), 'e'); });
+  if (!P && !N && !E) { g.fillStyle = '#9a7aa8'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText('아직 비어 있어요', cx, cy); }
+  /* 계기 */ const ch = P - E, kx = narrow ? ax + sz + 30 : ax + 14, ky = narrow ? cy0 : cy + sz / 2 + 18; g.textAlign = 'left'; g.font = `800 ${narrow ? 12 : 13}px sans-serif`; g.fillStyle = '#d8283a'; g.fillText(`양성자 ${P} (+${P})`, kx, ky); g.fillStyle = '#5a5a64'; g.fillText(`중성자 ${N}`, kx + (narrow ? 0 : aw * .36), ky + (narrow ? 20 : 0)); g.fillStyle = '#2a7ae8'; g.fillText(`전자 ${E} (${E ? '−' + E : '0'})`, kx + (narrow ? 0 : aw * .62), ky + (narrow ? 40 : 0));
+  g.fillStyle = '#2a0a3a'; g.font = `900 ${narrow ? 15 : 18}px sans-serif`; g.fillText(P ? `${EL[P] || '(이 게임 밖의 원소)'} ${SYM[P] ? '· ' + SYM[P] : ''} · 원자 번호 ${P}` : '원소: 양성자를 넣어요', kx, ky + (narrow ? 64 : 28)); g.font = `800 ${narrow ? 12 : 14}px sans-serif`; g.fillStyle = ch === 0 ? '#1a8a4a' : '#c83a1a'; g.fillText(`전체 전하 ${ch > 0 ? '+' + ch : ch < 0 ? '−' + (-ch) : '0 → 중성 원자 ✓'}`, kx, ky + (narrow ? 84 : 52)); }
+function bubble(g, W, narrow){ if (!say) return; const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(W - 40, 560); g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 70).slice(0, 4), bh = Math.max(56, 12 + ls.length * fs * 1.45), bx = narrow ? 10 : 20, by = narrow ? 50 : H0 - 76 - bh - 8; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 14); g.fill(); g.strokeStyle = '#2a0a3a'; g.lineWidth = 2; g.stroke(); const im = OWN[face] || OWN.happy; if (im.complete) g.drawImage(im, bx + 4, by + 2, 48, Math.min(62, bh - 4)); g.fillStyle = '#2a0a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + 58, by + 6 + fs + i * fs * 1.45)); g.globalAlpha = 1; }
+let H0 = 0;
+app.draw = (g, W, H) => { H0 = H; const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#2a0a3a'); bg.addColorStop(1, '#4a1a5a'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,90,180,.08)'; for (let i = 0; i < 20; i++) { g.beginPath(); g.arc((i * 137) % W, (i * 89) % H, 30 + (i % 4) * 14, 0, 7); g.fill(); } if (phase === 'idle' || !claw) return; const L = layout(W, H); drawMachine(g, L); drawAssembly(g, L);
+  if (phase === 'ask') { const bw = Math.min(W - 24, 580), bx = (W - bw) / 2, by = H * .36; g.fillStyle = 'rgba(42,10,58,.94)'; rr(g, bx, by, bw, 92, 16); g.fill(); g.strokeStyle = '#ffe14a'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#ffe14a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🔮 먼저 예측', W / 2, by + 22); g.fillStyle = '#fff'; g.font = `900 ${L.narrow ? 14 : 17}px sans-serif`; wrap(g, ASK.q, bw - 30).slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, by + 50 + i * 22)); }
+  bubble(g, W, L.narrow); };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#2a0a3a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 26; i++) { const k = ['p', 'n', 'e'][i % 3], x = (i * 97 + tm * 30 * (i % 2 ? 1 : -1)) % W, y = H - ((i * 53 + tm * 40) % (H + 40)); ball(g, (x + W) % W, y, k === 'e' ? 8 : 16, k); } };
+app.demo = [
+  {say: '◀ ▶로 집게를 입자 위에 맞추고 <b>⬇ 집기</b>! 뽑은 입자는 왼쪽 구멍으로 떨어져 조립대에 쌓여요.', wait: 5200},
+  {say: '조립대: <b>양성자 수</b>가 원소 이름을, <b>양성자 − 전자</b>가 전체 전하를 정해요. 주문과 같으면 📦 납품!', wait: 5200}];
+</script>
+</body>
+</html>

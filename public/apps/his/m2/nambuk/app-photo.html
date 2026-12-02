@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 남북국 사진첩</title>
+<meta name="description" content="1인칭 3D로 불국사 마당, 석굴암 안, 발해 상경 터를 걸으며 임무 카드의 단서에 맞는 문화유산을 찾아 사진을 찍는 탐험 게임">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ph-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ph-ui > *{pointer-events:auto}
+.ph-card{position:absolute;left:10px;top:10px;width:min(320px,calc(100% - 20px));background:rgba(251,246,242,.95);border:2px solid #3a2a24;border-radius:12px;padding:8px 12px;color:#3a2a24;box-shadow:0 4px 0 rgba(58,42,36,.35);pointer-events:none!important}
+.ph-card b.t{font:700 15px var(--f-display);color:#b07a2a}
+.ph-card p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.ph-card small{color:#7a6058;font-size:12px}
+.ph-zones{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.ph-zones button{border:2px solid #3a2a24;border-radius:9px;background:#fbf6f2;font:700 13px var(--f-body);padding:6px 10px;min-height:40px;color:#3a2a24;box-shadow:0 3px 0 #3a2a24}
+.ph-zones button[aria-pressed="true"]{background:#b07a2a;color:#fff8f2}
+.ph-shut{position:absolute;right:16px;bottom:16px;width:84px;height:84px;border-radius:50%;border:5px solid #3a2a24;background:radial-gradient(circle,#fff 0 36%,#d0687a 38% 62%,#fff8f2 64%);box-shadow:0 5px 0 #3a2a24;font:700 0px var(--f-body)}
+.ph-shut:active{transform:translateY(3px);box-shadow:0 2px 0 #3a2a24}
+.ph-album{position:absolute;left:10px;bottom:10px;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 130px);pointer-events:none!important}
+.ph-album span{width:46px;height:36px;border-radius:5px;border:2px solid #3a2a24;background:#e6d6cf;display:grid;place-items:center;font:700 10px/1.1 var(--f-body);color:#7a6058;text-align:center;overflow:hidden}
+.ph-album span.got{background:#fff8f2;color:#3a2a24;border-color:#b07a2a}
+.ph-album span.now{outline:3px solid #d0687a}
+.ph-info{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,28,24,.55);z-index:5;padding:14px}
+.ph-info[hidden]{display:none}
+.ph-info .c{max-width:520px;width:100%;background:#fff8f2;border:3px solid #b07a2a;border-radius:6px;padding:14px 16px;color:#3a2a24;box-shadow:0 14px 30px rgba(0,0,0,.4);transform:rotate(-1deg)}
+.ph-info img{width:100%;border:8px solid #fff;outline:1px solid #c8b8b0;box-shadow:0 4px 10px rgba(0,0,0,.25);display:block}
+.ph-info h3{margin:10px 0 4px;font:700 19px var(--f-display);color:#b07a2a}
+.ph-info p{margin:0 0 8px;font-size:14px;line-height:1.6}
+.ph-info button{display:block;margin-left:auto;border:0;border-radius:9px;background:#3a2a24;color:#fff8f2;font:700 15px var(--f-body);padding:9px 18px;min-height:44px}
+.ph-joy{position:absolute;left:16px;bottom:62px;width:110px;height:110px;border-radius:50%;border:3px solid rgba(58,42,36,.5);background:rgba(251,246,242,.35);touch-action:none}
+.ph-joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(58,42,36,.55)}
+@media (min-width:900px) and (hover:hover){.ph-joy{display:none}}
+@media (max-width:600px){.ph-card{top:56px;font-size:13px}.ph-zones{left:10px;right:10px;justify-content:center}.ph-zones button{flex:1;padding:4px 6px;font-size:12px}.ph-album{top:150px;bottom:auto;max-width:calc(100% - 20px)}.ph-album span{width:38px;height:30px;font-size:9px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script type="module">
+/* ===================== 남북국 사진첩 (역사② 2단원 5차시 · 9역09-03) — 1인칭 3D 사진 임무 =====================
+   착안(원리만): 사진 찍기 게임의 '찾아서 잘 담아야 점수', 1인칭 탐험의 '내 눈으로 둘러보기', 도감 채우기의 '모으는 맛'.
+   역사 지식이 곧 규칙(지시 14): 임무 카드는 교과 내용의 단서이고, 알맞은 유산을 화면 가운데 알맞은 크기로 담아야 성공한다.
+   · 불국사: 석가탑(3층 석탑, 무구정광대다라니경 — 현재 전하는 가장 오래된 목판 인쇄물) · 다보탑(네모 · 팔각 · 원이 어우러진 탑) · 청운교 · 백운교, 성덕 대왕 신종.
+   · 석굴암: 네모난 전실 → 통로 → 둥근 주실, 가운데 본존불, 돌을 짜 맞춘 둥근 천장(돔).
+   · 발해: 상경 용천부의 큰 석등(현무암), 이불병좌상(두 부처가 나란히 — 고구려 불상 양식을 이음), 연꽃무늬 수막새(고구려 것과 닮음).
+   모형의 한계: 건물과 유물은 블록과 기본 도형으로 줄여 만든 것이며 크기 · 배치는 어림이다. 성덕 대왕 신종은 실제로 국립경주박물관에 있다. */
+import * as THREE from '../../assets/vendor/three.module.min.js';
+const D = Draw, TAU = Math.PI * 2;
+const MISSIONS = [
+  {id: 'seokga', zone: 0, name: '석가탑', clue: '탑 안에서 지금 전하는 가장 오래된 목판 인쇄물이 나왔다. 꾸밈이 적고 단정한 3층 석탑.', info: '불국사 3층 석탑(석가탑). 1966년 탑을 고치다 『무구정광대다라니경』이 나왔다 — 현재 전하는 세계에서 가장 오래된 목판 인쇄물로 꼽힌다.'},
+  {id: 'dabo', zone: 0, name: '다보탑', clue: '네모 · 팔각 · 동그라미 모양이 층층이 어우러진, 다른 데서 보기 어려운 탑.', info: '불국사 다보탑. 네모난 기단과 계단, 팔각 난간과 연꽃 받침이 어우러진 독창적인 탑으로, 통일신라 석공의 솜씨를 보여 준다.'},
+  {id: 'bridge', zone: 0, name: '청운교 · 백운교', clue: '속세에서 부처의 나라로 오르는 두 단 돌계단 다리.', info: '불국사 청운교 · 백운교. 아래 백운교, 위 청운교의 두 단 계단으로, 부처의 나라(불국)로 들어가는 길을 뜻한다.'},
+  {id: 'bell', zone: 0, name: '성덕 대왕 신종', clue: '맑고 긴 울림, 몸통에 하늘을 나는 여인(비천상)이 새겨진 큰 종.', info: '성덕 대왕 신종(에밀레종). 771년 완성. 우리나라에서 가장 큰 종 가운데 하나로, 비천상과 맑은 울림으로 이름 높다.'},
+  {id: 'buddha', zone: 1, name: '석굴암 본존불', clue: '둥근 방 한가운데, 동해 쪽을 바라보며 앉은 부처.', info: '석굴암 본존불. 인공으로 쌓은 석굴의 둥근 주실 가운데에 앉아 있다. 균형 잡힌 몸과 부드러운 얼굴로 통일신라 불교 미술의 꽃이라 불린다.'},
+  {id: 'dome', zone: 1, name: '석굴암 천장', clue: '돌을 하나하나 짜 맞춰 만든 둥근 천장 — 위를 올려다봐야 보인다.', info: '석굴암 주실의 둥근 천장(돔). 다듬은 돌을 짜 맞추고 쐐기돌로 고정했다. 수학과 건축 기술이 함께 쓰였다.'},
+  {id: 'lantern', zone: 2, name: '발해 석등', clue: '상경 용천부 절터에 우뚝 선, 현무암으로 만든 큰 석등.', info: '발해 석등(상경 용천부). 높이 6m가 넘는 현무암 석등으로, 힘차고 웅장한 발해 문화를 보여 준다.'},
+  {id: 'ibul', zone: 2, name: '이불병좌상', clue: '두 부처가 나란히 앉은 불상 — 고구려 불상 양식을 이었다.', info: '발해 이불병좌상. 석가불과 다보불이 나란히 앉은 모습으로, 고구려 불상의 양식을 이어받았다.'},
+  {id: 'tile', zone: 2, name: '연꽃무늬 수막새', clue: '지붕 기와 끝을 막는 둥근 기와 — 고구려 것과 무늬가 닮았다.', info: '발해 연꽃무늬 수막새. 꽃잎이 도톰한 연꽃무늬가 고구려 기와와 닮아, 발해가 고구려를 이었음을 보여 준다.'}];
+const ZONES = [{name: '불국사 마당', x: 0, start: [0, 10], yaw: 0}, {name: '석굴암 안', x: 70, start: [70, 10], yaw: 0}, {name: '발해 상경 터', x: 140, start: [140, 12], yaw: 0}];
+const GUIDE = {hat: 'none', hairStyle: 'bun', coat: 'po', robe: '#d0687a', trim: '#b07a2a', sash: '#5a8a6a', face: 'happy', prop: 'none'};
+const app = AppKit({
+  id: 'm2-photo', theme: 'lotus', immersive: true, dark: false, back: '../index.html#u2',
+  title: '남북국 사진첩', unit: '역사② 2단원 5차시 · 통일신라와 발해의 문화',
+  lead: '통일신라와 발해가 남긴 문화유산을 직접 걸어 다니며 찾아보세요. 임무 카드의 단서에 맞는 유산을 찾아, 화면 가운데에 알맞은 크기로 담아 사진을 찍으면 사진첩이 채워집니다.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 문화유산 사진사! 사진첩을 함께 채워 볼까?', '단서를 읽고, 그 유산을 찾아 가까이 가서 찰칵!', '석굴암 천장은… 위를 올려다봐야 보여.'],
+    symbols: ['佛國寺', '石窟庵', '多寶塔', '釋迦塔', '聖德大王神鍾', '渤海', '二佛竝坐']},
+  modes: [{key: 'mission', name: '사진 임무', desc: '단서 카드 순서대로 9장 · 시간 기록', icon: '📷'},
+          {key: 'free', name: '자유 탐방', desc: '아무 순서로나 찍어 사진첩 채우기', icon: '🏛️'}],
+  howto: ['<b>끌어서</b> 둘러보고, 바닥을 <b>누르면</b> 그곳으로 걸어가요(키보드 W A S D · 방향키도 돼요, 폰은 왼쪽 아래 조이스틱).', '위의 <b>단서 카드</b>에 맞는 유산을 찾아 화면 <b>가운데 네모</b> 안에 담고 <b>셔터</b>(또는 스페이스)!', '너무 멀거나 비켜 찍으면 다시 찍어요. 장소는 오른쪽 위 단추로 옮겨 가요.'],
+  recap: '<b>통일신라의 문화</b>: 불교가 크게 발달했다. <b>불국사</b>(석가탑 · 다보탑 · 청운교 · 백운교)와 인공 석굴 <b>석굴암</b>(둥근 주실 · 본존불 · 돌을 짜 맞춘 천장)은 불국토를 이 땅에 나타내려 한 것이다. 석가탑에서 나온 『<b>무구정광대다라니경</b>』은 현재 전하는 가장 오래된 목판 인쇄물로 꼽히며, <b>성덕 대왕 신종</b>은 뛰어난 주조 기술을 보여 준다.<br><b>발해의 문화</b>: 고구려 문화를 바탕으로 당의 문화를 받아들였다. <b>이불병좌상</b> · <b>연꽃무늬 수막새</b>에는 고구려의 모습이, 상경 용천부의 바둑판 도시와 <b>석등</b>에는 당과 발해의 웅장함이 담겼다.<br><small>모형의 한계: 건물과 유물은 기본 도형으로 줄여 만든 것이며 크기 · 배치는 어림입니다.</small>',
+  startLabel: '사진기를 들고'
+});
+const S = app.S;
+
+/* ---------- 3D ---------- */
+const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); R.shadowMap.enabled = true; R.domElement.setAttribute('aria-hidden', 'true'); app.stage.insertBefore(R.domElement, S.cv);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe0ea'); scene.fog = new THREE.Fog('#cfe0ea', 40, 110);
+const cam = new THREE.PerspectiveCamera(62, 1, .05, 300); cam.rotation.order = 'YXZ';
+scene.add(new THREE.HemisphereLight('#fff8f0', '#8a7a6a', 1.25)); const sun = new THREE.DirectionalLight('#fff2dc', 1.6); sun.position.set(-20, 30, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -30, right: 30, top: 30, bottom: -30}); scene.add(sun);
+const mats = {}; const mat = (c, o) => { const k = c + JSON.stringify(o || {}); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .9}, o || {}))); };
+function add(geo, c, x, y, z, parent, o){ const m = new THREE.Mesh(geo, mat(c, o)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || scene).add(m); return m; }
+const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d), CY = (a, b, h, s) => new THREE.CylinderGeometry(a, b, h, s || 16);
+const STONE = '#cfc8ba', STONE2 = '#bdb5a6', BASALT = '#5a5652';
+const TARGET = {};   /* id → {c: 중심, r: 반지름} */
+function target(id, x, y, z, r){ TARGET[id] = {c: new THREE.Vector3(x, y, z), r}; }
+/* 땅 */
+const groundTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#c9bea6'; g.fillRect(0, 0, 128, 128); const r = D.rng(9); for (let k = 0; k < 300; k++) { g.fillStyle = `rgba(${100 + r() * 60},${90 + r() * 50},70,.18)`; g.fillRect(r() * 128, r() * 128, 2, 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); return t; })();
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshStandardMaterial({map: groundTex, roughness: 1})); ground.rotation.x = -Math.PI / 2; ground.position.x = 70; ground.receiveShadow = true; scene.add(ground);
+/* 기와 건물 */
+function hall(x, z, w, d, h, rot, y){ const g = new THREE.Group(); g.position.set(x, y || 0, z); g.rotation.y = rot || 0; scene.add(g); add(BX(w + 1, .8, d + 1), STONE2, 0, .4, 0, g);
+  for (let i = 0; i <= 5; i++) { add(CY(.18, .2, h, 10), '#8a2a1c', -w / 2 + i * w / 5, .8 + h / 2, d / 2 - .2, g); add(CY(.18, .2, h, 10), '#8a2a1c', -w / 2 + i * w / 5, .8 + h / 2, -d / 2 + .2, g); }
+  add(BX(w, h * .8, d - .6), '#efe4cf', 0, .8 + h * .4, 0, g); add(BX(w + .4, .5, d + .4), '#3f8a6a', 0, .8 + h + .2, 0, g);
+  const roof = add(new THREE.ConeGeometry(1, 1, 4), '#4a4e56', 0, .8 + h + .45 + 1.3, 0, g); roof.rotation.y = Math.PI / 4; roof.scale.set((w + 3) * .72, 2.6, (d + 3) * .72); return g; }
+/* ===== 1. 불국사 마당 ===== */
+hall(0, -26, 16, 7, 4);   /* 대웅전 */
+add(BX(40, .8, 1.2), STONE2, 0, .4, -20, null);   /* 회랑 기단 */
+(() => { const wall = add(BX(26, 4.2, 2), '#b8b0a0', 0, 2.1, -4); const g = new THREE.Group(); g.position.set(-6, 0, -2.6); scene.add(g);   /* 석축과 청운교 · 백운교 */
+  for (let i = 0; i < 9; i++) add(BX(3, .45, .7), i < 5 ? '#e6e0d4' : '#d6d0c4', 0, .22 + i * .45, 2.4 - i * .62, g);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(.9, .18, 6, 14, Math.PI), mat(STONE2)); arch.position.set(0, .4, 1.4); arch.rotation.y = Math.PI / 2; g.add(arch);
+  target('bridge', -6, 2, -2, 2.6); hall(-6, -4.2, 6, 1.6, 2, 0, 4.2); })();   /* 계단 위 자하문 */
+/* 석가탑 */
+(() => { const x = -6, z = -13, g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); add(BX(4, .9, 4), STONE, 0, .45, 0, g); add(BX(3.2, .9, 3.2), STONE, 0, 1.35, 0, g);
+  let y = 1.8; [[2.2, 1.3], [1.9, .8], [1.65, .7]].forEach(([w, h]) => { add(BX(w, h, w), STONE, 0, y + h / 2, 0, g); y += h; const r = add(BX(w + 1.1, .26, w + 1.1), STONE2, 0, y + .13, 0, g); y += .26; add(BX(w * .7, .2, w * .7), STONE2, 0, y + .1, 0, g); y += .2; });
+  for (let k = 0; k < 4; k++) add(CY(.18 - k * .03, .2 - k * .03, .4, 10), '#9a9284', 0, y + .2 + k * .4, 0, g); target('seokga', x, 3.6, z, 2.6); })();
+/* 다보탑 */
+(() => { const x = 6, z = -13, g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); add(BX(4.2, 1, 4.2), STONE, 0, .5, 0, g);
+  [[0, 2.5], [Math.PI / 2, 2.5], [Math.PI, 2.5], [-Math.PI / 2, 2.5]].forEach(([a]) => { const s = new THREE.Group(); s.rotation.y = a; g.add(s); for (let i = 0; i < 3; i++) add(BX(1, .33, .4), STONE2, 0, .17 + i * .33, 2.3 + .4 - i * .3, s); });
+  [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3], [0, 0]].forEach(([px, pz]) => add(BX(.42, 1.6, .42), STONE, px, 1.8, pz, g));
+  add(BX(3.6, .3, 3.6), STONE2, 0, 2.75, 0, g);
+  add(CY(1.35, 1.35, .7, 8), STONE, 0, 3.25, 0, g); const rail = add(new THREE.TorusGeometry(1.5, .07, 4, 8), STONE2, 0, 3.75, 0, g); rail.rotation.x = Math.PI / 2;
+  for (let k = 0; k < 8; k++) add(BX(.1, .5, .1), STONE2, Math.cos(k / 8 * TAU) * 1.5, 3.55, Math.sin(k / 8 * TAU) * 1.5, g);
+  add(CY(.85, .85, .9, 8), STONE, 0, 4.25, 0, g); add(CY(1.1, .6, .4, 12), '#d8d0c0', 0, 4.9, 0, g);
+  for (let k = 0; k < 8; k++) { const p = add(new THREE.SphereGeometry(.28, 8, 6), '#d8d0c0', Math.cos(k / 8 * TAU) * .85, 4.95, Math.sin(k / 8 * TAU) * .85, g); p.scale.y = .6; }
+  add(CY(.5, .5, .6, 8), STONE, 0, 5.35, 0, g); const roof = add(CY(.2, 1.2, .35, 8), STONE2, 0, 5.8, 0, g); add(CY(.08, .1, 1.2, 8), '#9a9284', 0, 6.5, 0, g); target('dabo', x, 3.5, z, 2.8); })();
+/* 성덕 대왕 신종: 종각 */
+(() => { const x = -15, z = -2, g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); add(BX(5, .5, 5), STONE2, 0, .25, 0, g); [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => add(CY(.2, .22, 4, 10), '#8a2a1c', a, 2.5, b, g));
+  const roof = add(new THREE.ConeGeometry(1, 1, 4), '#4a4e56', 0, 5.2, 0, g); roof.rotation.y = Math.PI / 4; roof.scale.set(4.6, 1.8, 4.6); add(BX(4.4, .3, .3), '#6b4a2a', 0, 4.3, 0, g);
+  const pts = []; [[.0, 0], [1.05, 0], [1.0, .3], [.9, 1], [.85, 1.8], [.75, 2.3], [.4, 2.45], [0, 2.5]].forEach(([r, y]) => pts.push(new THREE.Vector2(r, y)));
+  const bell = add(new THREE.LatheGeometry(pts, 24), '#5a7a6a', 0, 1.6, 0, g, {metalness: .5, roughness: .5}); bell.rotation.x = Math.PI; bell.position.y = 4.1;
+  add(new THREE.TorusGeometry(.95, .06, 6, 24), '#4a6a5a', 0, 1.75, 0, g).rotation.x = Math.PI / 2; target('bell', x, 2.9, z, 1.4); })();
+/* 소나무 */ for (let k = 0; k < 10; k++) { const x = (k % 2 ? 1 : -1) * (19 + (k * 7) % 6), z = -24 + k * 4; add(CY(.25, .35, 3, 6), '#6b4a2a', x, 1.5, z); const l = add(new THREE.ConeGeometry(1.8, 3, 7), '#3f6a4a', x, 3.8, z); }
+/* ===== 2. 석굴암 ===== */
+(() => { const X = 70; const domeTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#d6cfc0'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#8a8274'; g.lineWidth = 3; for (let y = 0; y < 256; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let x = (y / 32) % 2 * 24; x < 512; x += 48) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const wallM = new THREE.MeshStandardMaterial({map: domeTex, side: THREE.BackSide, roughness: .95});
+  const wall = new THREE.Mesh(CY(7, 7, 5, 32, 1), wallM); wall.geometry = new THREE.CylinderGeometry(7, 7, 5, 32, 1, true); wall.position.set(X, 2.5, -1); scene.add(wall);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(7, 32, 12, 0, TAU, 0, Math.PI / 2), wallM); dome.position.set(X, 5, -1); scene.add(dome);
+  add(CY(7, 7, .1, 32), '#cfc8ba', X, .05, -1); add(CY(.9, .9, .3, 16), '#bfb7a8', X, 11.8, -1);   /* 천장 가운데 연꽃 돌 */
+  const lotus = add(CY(.8, .8, .12, 12), '#e6d6c6', X, 11.7, -1);
+  /* 통로(비도) · 전실 */ [-2.2, 2.2].forEach(dx => { add(BX(.6, 5, 9), '#cfc8ba', X + dx, 2.5, 10.2); }); add(BX(5, .6, 9), '#bdb5a6', X, 5.3, 10.2);
+  for (let k = 0; k < 2; k++) [-1.85, 1.85].forEach(dx => { const p = add(BX(.1, 2.6, 1.4), '#a89f8e', X + dx * (dx > 0 ? .97 : .97), 2, 7.5 + k * 3); });   /* 사천왕 부조 */
+  /* 둘레 부조(보살 · 나한) */ for (let k = 0; k < 12; k++) { const a = Math.PI * .25 + k / 11 * Math.PI * 1.5; if (Math.abs(Math.sin(a)) > .97 && Math.cos(a) > 0) continue; const px = X + Math.sin(a) * 6.85, pz = -1 + Math.cos(a) * 6.85; const p = add(BX(1, 2.8, .12), '#c2b9a8', px, 1.9, pz); p.lookAt(X, 1.9, -1);
+    const h = add(new THREE.SphereGeometry(.2, 8, 6), '#b5ac9a', px - Math.sin(a) * .1, 2.95, pz - Math.cos(a) * .1); }
+  /* 광배 */ const halo = add(new THREE.TorusGeometry(1.1, .18, 8, 28), '#c9c0ae', X, 5.2, -7.8); add(CY(1.0, 1.0, .1, 28), '#d6cfc0', X, 5.2, -7.9).rotation.x = Math.PI / 2;
+  /* 본존불 */ const b = new THREE.Group(); b.position.set(X, 0, -3.2); scene.add(b); const BU = '#e2dccf';
+  add(CY(1.9, 2.1, .6, 8), '#cfc8ba', 0, .3, 0, b); add(CY(1.6, 1.6, 1.2, 8), '#d6cfc0', 0, 1.2, 0, b); for (let k = 0; k < 16; k++) { const p = add(new THREE.SphereGeometry(.42, 8, 6), '#e2dccf', Math.cos(k / 16 * TAU) * 1.7, 1.95, Math.sin(k / 16 * TAU) * 1.7, b); p.scale.set(1, .5, .7); }
+  const legs = add(new THREE.SphereGeometry(1.6, 18, 10), BU, 0, 2.35, .2, b); legs.scale.set(1.15, .38, .75);
+  const torso = add(new THREE.SphereGeometry(1, 18, 12), BU, 0, 3.6, 0, b); torso.scale.set(1.05, 1.35, .72);
+  add(new THREE.SphereGeometry(.42, 10, 8), BU, -.75, 2.75, .65, b); add(new THREE.SphereGeometry(.38, 10, 8), BU, .55, 2.7, .7, b);   /* 손 */
+  add(CY(.32, .36, .4, 12), BU, 0, 4.95, 0, b); const head = add(new THREE.SphereGeometry(.68, 18, 14), BU, 0, 5.55, 0, b); head.scale.set(.95, 1.08, .95);
+  add(new THREE.SphereGeometry(.44, 14, 10), '#d6cfc0', 0, 6.2, -.05, b); [-1, 1].forEach(s => { const e = add(BX(.14, .6, .26), BU, s * .68, 5.4, 0, b); });
+  add(new THREE.SphereGeometry(.07, 6, 6), '#c9c0ae', 0, 5.75, .62, b);   /* 백호 */
+  const lamp = new THREE.PointLight('#ffe6c0', 30, 14); lamp.position.set(X, 6, 4); scene.add(lamp);
+  target('buddha', X, 3.6, -3.2, 2.6); target('dome', X, 10.5, -1, 4.5); })();
+/* ===== 3. 발해 상경 터 ===== */
+(() => { const X = 140;
+  add(BX(30, .9, 14), '#b8ae98', X, .45, -22); for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) add(CY(.55, .6, .3, 12), '#9a9284', X - 12 + i * 4, 1.05, -26 + j * 4);   /* 궁궐 주춧돌 */
+  /* 석등 */ const g = new THREE.Group(); g.position.set(X - 6, 0, -8); scene.add(g);
+  add(CY(1.5, 1.7, .6, 8), BASALT, 0, .3, 0, g); const lotusB = add(CY(1.3, .8, .6, 16), '#6a6560', 0, .9, 0, g); add(CY(.55, .55, 2.4, 8), BASALT, 0, 2.4, 0, g); add(CY(.8, 1.2, .5, 16), '#6a6560', 0, 3.85, 0, g);
+  const fire = add(CY(.95, .95, 1.4, 8), BASALT, 0, 4.8, 0, g); for (let k = 0; k < 8; k += 2) add(BX(.5, .8, .3), '#2a2826', Math.cos(k / 8 * TAU + Math.PI / 8) * .85, 4.8, Math.sin(k / 8 * TAU + Math.PI / 8) * .85, g);
+  add(CY(.3, 1.6, .7, 8), BASALT, 0, 5.85, 0, g); add(CY(.25, .3, .6, 8), BASALT, 0, 6.5, 0, g); add(new THREE.SphereGeometry(.3, 8, 6), BASALT, 0, 7, 0, g);
+  const glow = new THREE.PointLight('#ffb060', 6, 6); glow.position.set(X - 6, 4.8, -8); scene.add(glow); target('lantern', X - 6, 3.6, -8, 3.2);
+  /* 이불병좌상: 작은 전시대 */ const p = new THREE.Group(); p.position.set(X + 6, 0, -8); scene.add(p); add(BX(3.2, 1.2, 2), '#8a6a4a', 0, .6, 0, p); const BC = '#c8b89a';
+  add(CY(1.15, 1.15, .1, 24), '#bfae90', 0, 2.8, -.75, p).rotation.x = Math.PI / 2;
+  [-.55, .55].forEach(dx => { add(CY(.45, .5, .25, 10), BC, dx, 1.35, 0, p); const l = add(new THREE.SphereGeometry(.42, 10, 8), BC, dx, 1.55, .05, p); l.scale.set(1.1, .4, .8); const t = add(new THREE.SphereGeometry(.3, 10, 8), BC, dx, 1.95, 0, p); t.scale.set(1, 1.3, .8); add(new THREE.SphereGeometry(.2, 10, 8), BC, dx, 2.42, 0, p); add(new THREE.SphereGeometry(.4, 12, 8), '#bfae90', dx, 2.4, -.35, p); });
+  target('ibul', X + 6, 2, -8, 1.3);
+  /* 연꽃무늬 수막새 */ const tile = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g2 = c.getContext('2d'); g2.fillStyle = '#7a7470'; g2.beginPath(); g2.arc(128, 128, 124, 0, TAU); g2.fill(); g2.fillStyle = '#8e8884'; g2.beginPath(); g2.arc(128, 128, 104, 0, TAU); g2.fill();
+    for (let k = 0; k < 6; k++) { g2.save(); g2.translate(128, 128); g2.rotate(k / 6 * TAU); g2.fillStyle = '#a49e98'; g2.beginPath(); g2.ellipse(0, -58, 22, 40, 0, 0, TAU); g2.fill(); g2.strokeStyle = '#5a5450'; g2.lineWidth = 4; g2.stroke(); g2.restore(); }
+    g2.fillStyle = '#6a6460'; g2.beginPath(); g2.arc(128, 128, 22, 0, TAU); g2.fill(); for (let k = 0; k < 6; k++) { g2.fillStyle = '#a49e98'; g2.beginPath(); g2.arc(128 + Math.cos(k) * 11, 128 + Math.sin(k) * 11, 4, 0, TAU); g2.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  add(BX(.5, 2, .5), '#6b4a2a', X, 1, -2); const disc = new THREE.Mesh(CY(.75, .75, .14, 32), [mat('#7a7470'), new THREE.MeshStandardMaterial({map: tile, roughness: .9}), mat('#7a7470')]); disc.rotation.x = Math.PI / 2; disc.position.set(X, 2.5, -1.8); disc.castShadow = true; scene.add(disc);
+  target('tile', X, 2.5, -1.8, .8);
+  for (let k = 0; k < 8; k++) { const x = X + (k % 2 ? 1 : -1) * (18 + (k * 5) % 6), z = -26 + k * 5; add(CY(.25, .35, 3, 6), '#6b4a2a', x, 1.5, z); add(new THREE.ConeGeometry(1.6, 3.4, 7), '#4a7a5a', x, 4, z); } })();
+/* 부딪힘: 원 모양 */
+const COLL = [[-6, -13, 2.6], [6, -13, 2.9], [-15, -2, 2.8], [0, -4, 0], [0, -26, 9], [70, -3.2, 2.3], [134, -8, 1.9], [146, -8, 1.9], [140, -2, .5], [140, -22, 0]];
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'ph-ui'}); app.stage.appendChild(ui);
+const card = app.el('div', {class: 'ph-card'}); ui.appendChild(card);
+const zones = app.el('div', {class: 'ph-zones'}); ui.appendChild(zones);
+const album = app.el('div', {class: 'ph-album'}); ui.appendChild(album);
+const shut = app.el('button', {class: 'ph-shut', type: 'button', id: 'phShut', 'aria-label': '사진 찍기'}); ui.appendChild(shut);
+const joy = app.el('div', {class: 'ph-joy'}, '<i></i>'); ui.appendChild(joy);
+const info = app.el('div', {class: 'ph-info', hidden: ''}); ui.appendChild(info);
+[zones, shut, info, joy].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+shut.onclick = () => snap();
+zones.innerHTML = ZONES.map((z, i) => `<button type="button" data-z="${i}">${z.name}</button>`).join('');
+zones.querySelectorAll('[data-z]').forEach(b => b.onclick = () => goZone(+b.dataset.z));
+const keys = {}; addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G && !G.over) { e.preventDefault(); snap(); } }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+let J = null; joy.addEventListener('pointerdown', e => { joy.setPointerCapture(e.pointerId); J = {x: e.clientX, y: e.clientY, dx: 0, dy: 0}; });
+joy.addEventListener('pointermove', e => { if (!J) return; J.dx = D.clamp((e.clientX - J.x) / 45, -1, 1); J.dy = D.clamp((e.clientY - J.y) / 45, -1, 1); joy.querySelector('i').style.transform = `translate(${J.dx * 30}px,${J.dy * 30}px)`; });
+['pointerup', 'pointercancel'].forEach(k => joy.addEventListener(k, () => { J = null; joy.querySelector('i').style.transform = ''; }));
+function newGame(mode){ G = {mode, t: 0, got: {}, zone: 0, x: 0, z: 10, yaw: 0, pitch: 0, walk: null, over: false, idx: 0, tries: 0, pause: false, flash: 0}; goZone(0); renderUI(); buildSide(); }
+const cur = () => G.mode === 'mission' ? MISSIONS[G.idx] : null;
+function goZone(i){ if (!G) return; G.zone = i; const z = ZONES[i]; G.x = z.start[0]; G.z = z.start[1]; G.yaw = 0; G.pitch = i === 1 ? .05 : -.02; G.walk = null; app.sfx.whoosh();
+  scene.fog.far = i === 1 ? 40 : 110; scene.background = new THREE.Color(i === 1 ? '#2a2622' : i === 2 ? '#d6dde2' : '#cfe0ea'); renderUI(); }
+/* 둘러보기 · 걷기 */
+let drag = null;
+app.pointer({down(x, y){ drag = {x, y, yaw: G ? G.yaw : 0, pitch: G ? G.pitch : 0, moved: false}; }, move(x, y, d){ if (!d || !drag || !G) return; const dx = x - drag.x, dy = y - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true; G.yaw = drag.yaw + dx * .005; G.pitch = D.clamp(drag.pitch + dy * .005, -1.2, 1.35); },
+  tap(x, y){ if (!G || G.over || G.pause) return; const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / S.w * 2 - 1, -(y / S.h) * 2 + 1), cam); const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p) && p.distanceTo(cam.position) < 30) G.walk = [p.x, p.z]; }});
+function blocked(x, z){ if (G.zone === 1) { const dx = x - 70, dz = z + 1; if (z < 5.5 && Math.hypot(dx, dz) > 6.4) return true; if (z >= 5.5 && (Math.abs(dx) > 1.6 || z > 14.5)) return Math.hypot(dx, dz) > 6.4; } else { const zx = ZONES[G.zone].x; if (Math.abs(x - zx) > 24 || z > 16 || z < -30) return true; }
+  if (G.zone === 0 && z < -2.8 && z > -5.4 && Math.abs(x) < 13.6) return true;   /* 석축 — 양 끝으로 돌아 들어간다 */
+  return COLL.some(([cx, cz, r]) => r && Math.hypot(x - cx, z - cz) < r); }
+/* ---------- 사진 ---------- */
+const v3 = new THREE.Vector3();
+function judge(id){ const T = TARGET[id]; v3.copy(T.c).project(cam); if (v3.z > 1) return {ok: false, why: '뒤에 있어요'}; const dist = cam.position.distanceTo(T.c), frac = T.r / (dist * Math.tan(cam.fov * Math.PI / 360));
+  const off = Math.hypot(v3.x, v3.y); let ok = off < .32 && frac > .18 && frac < 1.6, why = off >= .32 ? '가운데에 담아요' : frac <= .18 ? '더 가까이 가요' : '너무 가까워요 — 조금 물러나요';
+  if (ok) { ray.set(cam.position, T.c.clone().sub(cam.position).normalize()); const hit = ray.intersectObjects(scene.children, true).find(h => h.object !== ground); if (hit && hit.distance < dist - T.r * .9 && hit.point.distanceTo(T.c) > T.r * 1.15) { ok = false; why = '무언가에 가려 있어요 — 자리를 옮겨요'; } }
+  return {off, frac, ok, why}; }
+const ray = new THREE.Raycaster();
+function snap(){ if (!G || G.over || G.pause) return; app.sfx.zap(); G.flash = 1; G.tries++;
+  const list = G.mode === 'mission' ? [cur()] : MISSIONS.filter(m => !G.got[m.id] && m.zone === G.zone); let best = null;
+  for (const m of list) { if (!m || m.zone !== G.zone) continue; const j = judge(m.id); if (j.ok) { best = m; break; } if (!best || (j.off != null && j.off < (best.j || {}).off)) { best = Object.assign({}, m, {j}); } }
+  if (!best || !best.zone && best.zone !== 0) { app.toast('여기에는 찾는 유산이 없어요 — 장소를 옮겨 봐요', 'info'); return; }
+  const m = MISSIONS.find(x => x.id === best.id), j = judge(m.id);
+  if (m.zone !== G.zone) { app.toast(`이 유산은 ‘${ZONES[m.zone].name}’에 있어요`, 'info'); return; }
+  if (!j.ok) { app.toast(G.mode === 'mission' ? `아쉬워요 — ${j.why}` : `찍을 만한 유산을 화면 가운데에 담아요 (${j.why})`, 'info'); app.sfx.bad(); return; }
+  if (m.id === 'dome' && G.pitch < .5) { app.toast('천장은 위를 올려다봐야 제대로 담겨요', 'info'); return; }
+  const url = (() => { try { const c = document.createElement('canvas'); c.width = 480; c.height = 300; const g = c.getContext('2d'); const src = R.domElement, sw = src.width, sh = src.height, a = 480 / 300, cw = Math.min(sw, sh * a), ch = cw / a; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, 480, 300); return c.toDataURL('image/jpeg', .8); } catch (e) { return ''; } })();
+  G.got[m.id] = {url, t: G.t}; app.sfx.win(); G.pause = true;
+  info.hidden = false; info.innerHTML = `<div class="c">${url ? `<img src="${url}" alt="${m.name} 사진">` : ''}<h3>📷 ${m.name}</h3><p>${m.info}</p><button type="button" id="phNext">사진첩에 넣기</button></div>`;
+  info.querySelector('#phNext').onclick = () => { info.hidden = true; G.pause = false; app.sfx.click(); if (G.mode === 'mission') G.idx++; renderUI(); if (Object.keys(G.got).length >= MISSIONS.length) end(); else if (G.mode === 'mission' && cur().zone !== G.zone) app.toast(`다음 유산은 ‘${ZONES[cur().zone].name}’에 있어요 — 오른쪽 위 단추로 옮겨 가요`, 'info'); }; }
+function end(){ G.over = true; const n = Object.keys(G.got).length, sec = Math.round(G.t), k = 'm2-photo:best-' + G.mode, prev = app.store.get(k, 0); if (G.mode === 'mission' && n === MISSIONS.length && (!prev || sec < prev)) app.store.set(k, sec);
+  const stars = n < MISSIONS.length ? 1 : G.tries <= MISSIONS.length + 4 && sec < 420 ? 3 : 2;
+  app.finish({stars, title: '사진첩을 다 채웠다', summary: `사진 ${n}/${MISSIONS.length}장 · 셔터 ${G.tries}번 · ${Math.floor(sec / 60)}분 ${sec % 60}초${prev ? ` (최고 ${Math.floor(prev / 60)}분 ${prev % 60}초)` : ''}<br><span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${MISSIONS.map(m => G.got[m.id] && G.got[m.id].url ? `<img src="${G.got[m.id].url}" alt="${m.name}" title="${m.name}" style="width:31%;border:3px solid #fff;outline:1px solid #c8b8b0">` : '').join('')}</span>`}); }
+/* ---------- 화면 글 ---------- */
+function renderUI(){ if (!G) return; const m = cur();
+  card.innerHTML = G.mode === 'mission' && m ? `<b class="t">임무 ${G.idx + 1}/${MISSIONS.length} · ${ZONES[m.zone].name}</b><p>${m.clue}</p><small>찾으면 화면 가운데 네모에 담고 셔터!</small>` : `<b class="t">자유 탐방 · ${ZONES[G.zone].name}</b><p>${MISSIONS.filter(x => x.zone === G.zone).map(x => (G.got[x.id] ? '✔ ' : '□ ') + x.name).join(' · ')}</p><small>사진첩 ${Object.keys(G.got).length}/${MISSIONS.length}</small>`;
+  zones.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.z === G.zone)));
+  album.innerHTML = MISSIONS.map((x, i) => `<span class="${G.got[x.id] ? 'got' : ''}${G.mode === 'mission' && i === G.idx ? ' now' : ''}" title="${x.name}">${G.got[x.id] ? x.name.split(' ')[0] : G.mode === 'mission' ? i + 1 : '?'}</span>`).join(''); }
+/* ---------- 진행 · 그리기 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const sp = 4.2 * dt; let mx = 0, mz = 0;
+  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - (J ? J.dy : 0), sd = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + (J ? J.dx : 0);
+  if (Math.abs(f) > .05 || Math.abs(sd) > .05) { G.walk = null; mx = (-Math.sin(G.yaw) * f + Math.cos(G.yaw) * sd) * sp; mz = (-Math.cos(G.yaw) * f - Math.sin(G.yaw) * sd) * sp; }
+  else if (G.walk) { const dx = G.walk[0] - G.x, dz = G.walk[1] - G.z, d = Math.hypot(dx, dz); if (d < .3) G.walk = null; else { mx = dx / d * sp; mz = dz / d * sp; } }
+  if (mx || mz) { if (!blocked(G.x + mx, G.z)) G.x += mx; else G.walk = null; if (!blocked(G.x, G.z + mz)) G.z += mz; else G.walk = null; }
+  G.flash = Math.max(0, G.flash - dt * 3); };
+let size = '', bob = 0;
+function render(w, h){ const k = Math.round(w) + 'x' + Math.round(h); if (k !== size) { size = k; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } R.render(scene, cam); }
+app.draw = (g, w, h) => { if (!G) return; const por = h > w * 1.05; cam.fov = por ? 72 : 62; bob += (G.walk || J ? .16 : 0); cam.position.set(G.x, 1.65 + Math.sin(bob) * .03, G.z); cam.rotation.set(G.pitch, G.yaw, 0); cam.updateProjectionMatrix(); render(w, h);
+  g.clearRect(0, 0, w, h); const fw = Math.min(w, h) * .64, fh = fw * .62, cx = w / 2, cy = h / 2;
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; const c = 22; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { g.beginPath(); g.moveTo(cx + sx * fw / 2, cy + sy * fh / 2 - sy * c); g.lineTo(cx + sx * fw / 2, cy + sy * fh / 2); g.lineTo(cx + sx * fw / 2 - sx * c, cy + sy * fh / 2); g.stroke(); });
+  g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.stroke();
+  const m = cur(); if (m && m.zone === G.zone) { if (!(G._jf = (G._jf || 0) + 1) || G._jf % 6 === 0) G._j = judge(m.id); const j = G._j || {}; if (j.ok) { g.strokeStyle = '#7fe0a0'; g.lineWidth = 4; g.strokeRect(cx - fw / 2, cy - fh / 2, fw, fh); D.text(g, '지금 찍어요!', cx, cy + fh / 2 + 20, {size: 15, weight: 900, color: '#fff', stroke: '#3a2a24', strokeW: 4}); } }
+  if (G.walk) { v3.set(G.walk[0], .05, G.walk[1]).project(cam); if (v3.z < 1) { const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h; g.strokeStyle = 'rgba(208,104,122,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 16, 7, 0, 0, TAU); g.stroke(); } }
+  if (G.flash > 0) { g.fillStyle = `rgba(255,255,255,${G.flash})`; g.fillRect(0, 0, w, h); } };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>불국사</b>: 석가탑 · 다보탑 · 청운교 · 백운교 — 부처의 나라를 이 땅에.</li><li><b>석굴암</b>: 둥근 주실 · 본존불 · 돌을 짜 맞춘 천장.</li><li><b>무구정광대다라니경</b>: 석가탑에서 나온 오래된 목판 인쇄물.</li><li><b>발해</b>: 고구려를 이음(이불병좌상 · 연꽃무늬 수막새), 당의 영향(상경 · 석등).</li></ul>`); }
+app.onStart = o => newGame(o.mode || 'mission');
+app.attract = (g, w, h, t) => { const a = t * .12; cam.position.set(Math.sin(a) * 18, 7, -10 + Math.cos(a) * 18); cam.lookAt(0, 3, -12); cam.fov = 55; cam.updateProjectionMatrix(); scene.background = new THREE.Color('#cfe0ea'); render(w, h); g.drawImage(R.domElement, 0, 0, w, h); };
+/* ---------- 시범 ---------- */
+app.demo = [
+  {say: '위 <b>단서 카드</b>를 읽어요: 가장 오래된 목판 인쇄물이 나온 3층 석탑!', wait: 2600},
+  {say: '화면을 <b>끌어서</b> 둘러봐요. 왼쪽 앞에 단정한 탑이 보이죠?', drag: () => [[S.w * .6, S.h * .5], [S.w * .78, S.h * .5]], ms: 1200},
+  {say: '바닥을 <b>누르면</b> 그곳으로 걸어가요. 석축은 양 끝으로 돌아 들어가요.', do: () => { G.walk = [-14.5, -1]; }, wait: 2600},
+  {say: '탑이 가운데 네모 안에 알맞게 들어오면 테두리가 <b>초록</b>으로! 그때 <b>셔터</b>.', wait: 2600}
+];
+window.__ph = {get G(){ return G; }, MISSIONS, TARGET, judge, snap, goZone, cam};   /* 점검용 */
+</script>
+</body>
+</html>

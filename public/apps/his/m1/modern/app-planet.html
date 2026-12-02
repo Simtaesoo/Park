@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 1.5℃를 지켜라</title>
+<meta name="description" content="2015~2023년, 세계 지도 위 여덟 지역에 폭염 · 태풍 · 감염병 · 난민이 연결된 길을 따라 번진다. 기금으로 재생 에너지 · 방재 · 의료 · 난민 지원 · 공정 무역을 놓아 지구의 기온이 1.5℃를 넘지 않게, 아무 지역도 무너지지 않게 — 온실가스를 적게 낸 곳이 더 큰 피해를 입는다(기후 정의).">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.pl-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.pl-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:70%}
+.pl-hud span{background:#fff;color:#1c2430;border:2px solid #1c2430;border-radius:20px;padding:2px 10px;font:800 13px var(--f-body)}
+.pl-hud b{font:400 15px var(--f-display);color:#e5243b}
+.pl-cards{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:center;pointer-events:auto;flex-wrap:wrap}
+.pl-cards button{border:2px solid #1c2430;border-radius:12px;background:#fff;color:#1c2430;font:800 12.5px var(--f-body);padding:5px 9px;min-height:48px;min-width:92px;box-shadow:0 3px 0 #1c2430;text-align:left;line-height:1.25}
+.pl-cards button small{display:block;font-weight:600;font-size:11px;color:#5a6470}
+.pl-cards button[aria-pressed="true"]{outline:4px solid #fcc30b;outline-offset:1px}
+.pl-cards button:disabled{opacity:.4}
+.pl-cards button[hidden]{display:none}
+.pl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,28,40,.55);z-index:6;padding:12px;pointer-events:auto}
+.pl-ev[hidden]{display:none}
+.pl-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#1c2430;border:3px solid #1c2430;border-radius:18px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff;box-shadow:0 8px 0 #1c2430}
+.pl-ev .art svg{width:110px;height:auto}
+.pl-ev .yr{font:400 30px/1 var(--f-display);color:#0a97d9}
+.pl-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.pl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.pl-ev small{color:#5a6470}
+.pl-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pl-ev button{border:2px solid #1c2430;border-radius:12px;background:#fff;color:#1c2430;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1c2430;text-align:left}
+.pl-ev button small{display:block;font-weight:500;font-size:12px}
+.pl-ev button.go2{background:#56c02b;color:#fff}
+#stage .toast{top:auto;bottom:96px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.pl-hud span{font-size:11.5px;padding:1px 7px}.pl-cards button{min-width:0;flex:1 1 30%;font-size:11.5px;padding:3px 6px}.pl-ev .c{grid-template-columns:1fr}.pl-ev .art{display:none}#stage .toast{bottom:130px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="world-board.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 1.5℃를 지켜라 (역사① 7단원 6차시 · 9역07-03 세계화의 성과와 과제) — 실시간 지구 지키기 =====================
+   착안(원리만): 방어 게임의 '정해진 자원으로 어디에 무엇을 놓을까' + 연결망 위로 번지는 위기(번짐을 끊으려면 길목에). 6-4 결의안(협상 퍼즐)과 겹치지 않게 실시간 배치로.
+   역사① 처음 쓰는 장르: 실시간 방어(카드를 골라 지역에 놓기, 기금이 차오른다).
+   역사 지식이 곧 규칙:
+   · 지구 기온은 여러 지역이 내는 온실가스의 합으로 오른다. 많이 내는 곳(동아시아 · 북아메리카 · 유럽)에 재생 에너지를 놓아야 느려진다 — 2015 파리 협정: 2℃보다 훨씬 아래, 되도록 1.5℃.
+   · 폭염 · 태풍은 기온이 높을수록 자주, 그리고 적게 낸 지역(아프리카 · 남아시아 · 태평양 섬 · 중남미)에 더 자주 온다 — 기후 정의(격차).
+   · 2020 감염병은 이어진 길을 따라 번진다(연결이 병을 빨리 옮긴다, 흑사병과 견주기). 백신을 나누면(공동 구매) 이웃도 줄어든다.
+   · 2022 전쟁 · 박해 · 재난으로 집을 떠난 사람 1억 명 — 난민은 이웃 지역으로 간다. 지원이 있는 곳은 받아들이고, 없는 곳은 긴장이 커진다.
+   · 공정 무역: 생산자에게 정당한 값 → 그 지역의 기금과 버티는 힘이 늘어난다.
+   모형의 한계: 지역 · 숫자는 크게 간추린 게임용 모형이다(온실가스 몫은 대강의 비율). 한 지역에 하나씩만 놓는 카드는 실제 정책을 상징한다. */
+const D = Draw, TAU = Math.PI * 2, WB = window.WORLD_BOARD;
+const P = {
+  greta: {hat: 'none', hair: '#8a5a2a', hairStyle: 'braid', coat: 'tunic', robe: '#e8c040', trim: '#3a5a8a', sash: '#3a5a8a', pants: '#2a3a5a', skin: '#f2d0b0', boots: '#1a1410', face: 'focus', prop: 'scroll'},
+  diplomat: {hat: 'none', hair: '#3a2a1a', hairStyle: 'short', glasses: true, coat: 'tunic', robe: '#2a3a5a', trim: '#f4f0e8', sash: '#0a97d9', pants: '#2a3a5a', skin: '#c89068', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  nurse: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'tunic', robe: '#f4f8fc', trim: '#0a97d9', sash: '#0a97d9', pants: '#3a5a8a', skin: '#e8b890', boots: '#1a1410', face: 'focus'},
+  refugee: {hat: 'none', hair: '#1a1210', hairStyle: 'bun', coat: 'caftan', robe: '#8a6a5a', trim: '#e8dcc8', sash: '#c84a2a', skin: '#c89068', boots: '#5a3a22', face: 'worry', prop: 'basket'},
+  farmer: {hat: 'brim', hatColor: '#c8a060', hair: '#1a1210', coat: 'tunic', robe: '#56c02b', trim: '#f4f0e8', sash: '#8a5a2a', pants: '#3a3a30', skin: '#7a4a2a', boots: '#2a1a12', face: 'happy', prop: 'basket'},
+  islander: {hat: 'none', hair: '#1a1210', hairStyle: 'curly', coat: 'tunic', robe: '#26bde2', trim: '#f4f0e8', sash: '#fcc30b', pants: '#2a3a5a', skin: '#a8724a', boots: '#2a1a12', face: 'worry'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 110, pose: 'point'}, P[k], o || {})));
+
+/* ---------- 지역 ---------- e: 온실가스 몫(대강) · v: 기후 피해를 받기 쉬움 · poor: 공정 무역이 힘이 되는 곳 */
+const R = {
+  na: {n: '북아메리카', ll: [-100, 42], e: 1.4, v: .7}, la: {n: '중남미', ll: [-62, -12], e: .5, v: 1.3, poor: 1}, eu: {n: '유럽', ll: [14, 50], e: 1, v: .7},
+  af: {n: '아프리카', ll: [20, 2], e: .3, v: 1.7, poor: 1}, wa: {n: '서아시아', ll: [46, 30], e: .7, v: 1.1}, sa: {n: '남아시아', ll: [79, 21], e: .8, v: 1.6, poor: 1},
+  ea: {n: '동아시아', ll: [114, 34], e: 1.6, v: .9}, oc: {n: '오세아니아 · 태평양 섬', ll: [140, -24], e: .2, v: 1.6, poor: 1}};
+const E = [['na', 'la'], ['na', 'eu'], ['na', 'ea'], ['eu', 'af'], ['eu', 'wa'], ['af', 'wa'], ['wa', 'sa'], ['sa', 'ea'], ['ea', 'oc'], ['sa', 'oc'], ['la', 'af'], ['eu', 'ea']];
+const ADJ = {}; E.forEach(([a, b]) => { (ADJ[a] = ADJ[a] || []).push(b); (ADJ[b] = ADJ[b] || []).push(a); });
+/* 카드 */
+const CARD = {
+  green: {n: '재생 에너지', d: '이 지역 온실가스 −65%', c: 14, col: '#56c02b', ic: '☀'},
+  shield: {n: '방재 · 조기 경보', d: '폭염 · 태풍 피해 −75%', c: 10, col: '#0a97d9', ic: '⛨'},
+  med: {n: '의료 · 백신', d: '감염병을 줄인다', c: 12, col: '#e5243b', ic: '✚', from: 1},
+  camp: {n: '난민 지원', d: '오는 사람을 받아들인다', c: 9, col: '#fd9d24', ic: '⌂', from: 2},
+  fair: {n: '공정 무역', d: '기금 +, 버티는 힘 +(가난한 지역)', c: 8, col: '#a21942', ic: '⚖', from: 0}};
+const ACTS = [
+  {key: 'paris', name: '2015~2019 파리 협정', who: 'diplomat', yr: '2015', dur: 80, T0: 1.1,
+    pre: ['diplomat', '1.5℃', '2015년 파리에서 거의 모든 나라가 약속했다 — 지구 평균 기온 상승을 산업화 이전보다 <b>2℃보다 훨씬 아래</b>로, 되도록 <b>1.5℃</b>로.<br>아래 <b>카드</b>를 누르고 <b>지역</b>을 누르면 놓여요(기금이 들어요). 위 온도계가 <b>1.5℃</b>에 닿거나 <b>지구 안녕</b>이 40 아래면 실패. 온실가스를 많이 내는 곳에 <b>☀ 재생 에너지</b>를, 폭풍이 잦은 곳에 <b>⛨ 방재</b>를!'],
+    ev: [{at: 40, who: 'greta', yr: '2018', t: '기후를 위한 학교 파업', b: '스웨덴의 한 학생이 금요일마다 국회 앞에 앉았다. “우리의 미래를 훔치지 마세요.” 이듬해 세계 곳곳의 학생 수백만 명이 함께했다 — 기금 +20.', fx: g => { g.coin += 20; }}],
+    post: ['islander', '적게 낸 곳이 먼저 잠긴다', '온실가스는 주로 산업이 발달한 지역이 많이 냈지만, 폭염 · 가뭄 · 해수면 상승의 피해는 아프리카 · 남아시아 · 태평양 섬나라가 먼저, 더 크게 입는다 — <b>기후 정의</b>. 극심한 가난은 크게 줄었지만 나라 사이 · 나라 안의 격차는 커졌다.']},
+  {key: 'covid', name: '2020~2021 연결이 병을 옮기다', who: 'nurse', yr: '2020', dur: 80, T0: 1.15,
+    pre: ['nurse', '세계적 대유행', '2019년 말 처음 보고된 새 감염병(코로나19)이 비행기 · 배 · 사람의 길을 따라 몇 달 만에 온 세계로 번졌다.<br>붉은 점이 <b>이어진 길</b>을 따라 이웃 지역으로 번져요. <b>✚ 의료 · 백신</b>으로 줄여요. 기후도 여전히!'],
+    ev: [{at: 3, who: 'nurse', yr: '2020', t: '코로나19 세계적 대유행', b: '감염병이 한 지역에서 시작해 이어진 길을 따라 번져요. 국경을 닫아도 완전히 막기는 어려웠다.', fx: g => { const ks = Object.keys(R); const k = ks[Math.floor(Math.random() * ks.length)]; g.S[k].inf = 25; }},
+      {at: 42, who: 'diplomat', yr: '2021', t: '백신을 나누다(공동 구매)', b: '여러 나라가 돈을 모아 백신을 함께 사서 가난한 나라에도 나누려 했다(코백스). 그러나 부유한 나라가 먼저 많이 가져가 격차가 드러났다 — 이제 <b>의료 · 백신</b>이 이웃 지역의 감염도 줄여요.', fx: g => { g.share = true; }}],
+    post: ['nurse', '함께가 아니면', '바이러스는 국경을 가리지 않았다. 한 나라만 막아서는 끝나지 않았다 — 기후 · 감염병 · 불평등은 여러 나라가 함께 풀어야 하는 과제다(4단원 흑사병과 견주기: 길이 이어질수록 빨리 번진다).']},
+  {key: 'refugee', name: '2022~ 1억 명', who: 'refugee', yr: '2022', dur: 85, T0: 1.18,
+    pre: ['refugee', '집을 떠나야 했던 사람들', '2022년, 전쟁 · 박해 · 재난으로 집을 떠나야 했던 사람이 <b>1억 명</b>을 넘었다(유엔 난민 기구).<br>피해가 큰 지역에서 사람들이 이웃으로 떠나요. <b>⌂ 난민 지원</b>이 있는 곳은 받아들이고, 없는 곳은 긴장이 커져요. <b>⚖ 공정 무역</b>은 가난한 지역에 힘이 돼요.'],
+    ev: [{at: 4, who: 'refugee', yr: '2022', t: '전쟁과 피란', b: '유럽 동쪽에서 전쟁이 일어나 수백만 명이 이웃 나라로 피란했다. 서아시아 · 아프리카의 오랜 분쟁도 이어지고 있다.', fx: g => { g.S.eu.war = 30; g.S.wa.war = 40; }},
+      {at: 50, who: 'farmer', yr: '2023', t: '가장 더웠던 해', b: '관측 이래 가장 더운 해 가운데 하나 — 폭염과 산불이 잦아요.', fx: g => { g.T += .05; }}],
+    post: ['greta', '세계 시민으로 한 걸음', '세계화는 누구에게 이익이었을까? “모두를 부유하게 했다”와 “소수만 부유하게 했다” — 두 주장은 각각 어떤 자료를 골랐을까? 파리 협정 · 문화 다양성 협약 같은 국제 협약, 공정 무역, 국경을 넘는 연대. 내가 쓰는 물건 하나의 여행을 조사하고, 우리 학교에서 할 수 있는 일 하나를 찾아봐요.']}];
+const UPG = [{k: 'fund', n: '녹색 기후 기금', d: '기금이 더 빨리 쌓여요'}, {k: 'warn', n: '위성 조기 경보', d: '폭풍이 오기 전에 지역이 깜박여요 · 방재 효과 +'}, {k: 'cheap', n: '함께 만들기', d: '모든 카드 값 −2'}];
+
+const app = AppKit({
+  id: 'm1-planet', theme: 'sdg', immersive: true, dark: false, back: '../index.html#u7', players: false,
+  title: '1.5℃를 지켜라', unit: '역사① 7단원 6차시 · 세계화의 성과와 과제',
+  lead: '2015~2023년, 세계 여덟 지역에 폭염 · 태풍 · 감염병 · 난민이 <b>연결된 길</b>을 따라 번져요. 기금으로 재생 에너지 · 방재 · 의료 · 난민 지원 · 공정 무역을 놓아 <b>1.5℃</b>를 넘지 않게, 아무 지역도 무너지지 않게! 온실가스를 적게 낸 곳이 더 큰 피해를 입어요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.greta)),
+    say: ['2015년 파리.\n1.5℃를 약속했어요.', '카드를 골라\n지역에 놓아요.', '세계화는\n누구에게 이익이었을까?'],
+    symbols: ['1.5℃', '파리 협정', '기후 정의', '2020', '백신', '1억 명', '공정 무역', '세계 시민']},
+  modes: [{key: 'story', name: '세 개의 과제', desc: '2015~2019 기후 → 2020~2021 감염병 → 2022~ 난민 · 격차', icon: '🌍'},
+          {key: 'endless', name: '끝없는 과제', desc: '기후 · 감염병 · 난민이 함께, 끝없이 — 얼마나 오래 지킬까', icon: '♾️'}],
+  howto: ['아래 <b>카드</b>를 누르고 <b>지역</b>(둥근 원)을 누르면 놓여요. 기금은 시간이 지나면 쌓여요. 한 지역에 같은 카드는 하나씩.', '위 <b>온도계</b>: 모든 지역 온실가스의 합으로 올라요. 1.5℃에 닿으면 실패 — 많이 내는 곳(굵은 연기)에 ☀.', '<b>폭풍</b>(소용돌이)이 앉은 지역은 피해를 입어요 — ⛨ 방재로 줄여요. 붉은 점(감염병)은 이어진 길로 번져요 — ✚.', '<b>지구 안녕</b>(모든 지역의 평균)이 40 아래면 실패. 시간이 끝날 때까지 지켜요.'],
+  recap: '<b>세계화의 성과</b>: 물건값이 싸지고 정보가 빨라졌으며, 극심한 가난이 크게 줄었다(수출로 성장한 나라들).<br><b>과제</b>: 나라 사이 · 나라 안의 <b>격차</b>(공장이 떠난 도시, 이익은 누구에게?) · <b>기후 변화</b>(온실가스 → 기온 상승 · 사나운 날씨, 2015 <b>파리 협정</b>: 2℃보다 훨씬 아래 · 1.5℃, 2018 기후를 위한 학교 파업) · <b>감염병</b>(2020 코로나19 — 연결이 병을 빨리 옮김) · <b>난민</b>(2022 집을 떠난 사람 1억 명 — 전쟁 · 박해 · 기후).<br><b>노력</b>: 국제 협약(파리 협정 · 문화 다양성 협약), 공정 무역(생산자에게 정당한 값), 국경을 넘는 연대 — 한 나라만으로는 풀기 어렵다. 세계화는 내 생활(먹는 것 · 입는 것 · 일자리)과도 이어져 있다.',
+  startLabel: '탁자에 앉기'
+});
+const S0 = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'pl-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="pl-hud"></div><div class="pl-cards"></div><div class="pl-ev" hidden></div>';
+const hudEl = ui.querySelector('.pl-hud'), cardsEl = ui.querySelector('.pl-cards'), evEl = ui.querySelector('.pl-ev');
+[cardsEl, evEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+
+/* ---------- 상태 ---------- */
+function newAct(A, up, ai){ G = {A, up, ai, t: 0, T: A.T0, coin: 26, sel: null, S: {}, storms: [], flows: [], over: false, pause: false, ev: (A.ev || []).slice(), share: ai >= 2, nextStorm: 5, endless: !!A.endless, fx: [], placed: 0, peak: A.T0};
+  Object.keys(R).forEach(k => G.S[k] = {dmg: 0, inf: 0, war: 0, tens: 0, t: {}}); renderCards(); }
+const cost = k => Math.max(3, CARD[k].c - (G.up.cheap ? 2 : 0));
+const well = () => Object.values(G.S).reduce((s, x) => s + Math.max(0, 100 - x.dmg - x.inf * .5 - x.tens * .5), 0) / 8;
+function emission(){ return Object.entries(R).reduce((s, [k, r]) => s + r.e * (G.S[k].t.green ? .35 : 1), 0); }
+function place(k, rk){ const S = G.S[rk]; if (S.t[k]) { app.toast(`${R[rk].n}에는 이미 ‘${CARD[k].n}’이 있어요`, 'info'); return false; } const c = cost(k); if (G.coin < c) { app.toast(`기금이 모자라요(${c} 필요)`, 'bad'); return false; }
+  if (k === 'fair' && !R[rk].poor) { app.toast('공정 무역은 생산자가 정당한 값을 받지 못하던 지역(중남미 · 아프리카 · 남아시아 · 태평양 섬)에 놓아요', 'info'); return false; }
+  G.coin -= c; S.t[k] = 1; G.placed++; app.sfx.ok(); G.fx.push({k: 'place', rk, t: 0, col: CARD[k].col}); app.toast(`${CARD[k].ic} ${R[rk].n}에 ${CARD[k].n}`, 'good'); renderCards(); return true; }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A;
+  if (G.ev.length && G.t >= G.ev[0].at) { const e = G.ev.shift(); if (e.fx) e.fx(G); return card(e.who, e.t, `<p>${e.b}</p>`, [['계속', () => {}]], e.yr); }
+  G.coin += dt * (1.6 + (G.up.fund ? .6 : 0) + Object.entries(G.S).filter(([k, s]) => s.t.fair).length * .35);
+  /* 기온 */ G.T += dt * .0024 * (emission() - (G.endless ? Math.max(.4, 3.1 - G.t * .003) : 3.1)); G.T = Math.max(1, G.T); G.peak = Math.max(G.peak, G.T);
+  /* 폭풍: 기온이 높을수록 자주, 피해를 받기 쉬운 곳에 */ G.nextStorm -= dt * (1 + (G.T - 1) * 2.2 + (G.endless ? G.t * .002 : 0)); if (G.nextStorm <= 0) { const ks = Object.keys(R), w = ks.map(k => R[k].v), sum = w.reduce((a, b) => a + b, 0); let x = Math.random() * sum, pick = ks[0]; for (let i = 0; i < ks.length; i++) { x -= w[i]; if (x <= 0) { pick = ks[i]; break; } }
+    G.storms.push({rk: pick, t: G.up.warn ? -2 : 0, dur: 7, kind: Math.random() < .5 ? '폭염' : '태풍'}); G.nextStorm = 6.5 + Math.random() * 3; }
+  G.storms.forEach(s => { s.t += dt; if (s.t > 0) { const S = G.S[s.rk], f = S.t.shield ? (G.up.warn ? .15 : .25) : 1, res = S.t.fair ? .7 : 1; S.dmg += dt * 5.2 * f * res * (R[s.rk].v > 1.2 ? 1.15 : 1); if (G.ai >= 2 && !S.t.shield && Math.random() < dt * .5) flow(s.rk, 'people'); } }); G.storms = G.storms.filter(s => s.t < s.dur);
+  /* 감염병 */ Object.entries(G.S).forEach(([k, S]) => { if (S.inf > 0) { if (S.t.med) S.inf = Math.max(0, S.inf - dt * 7); else S.inf = Math.min(100, S.inf + dt * (2 + S.inf * .05)); if (S.inf > 30 && Math.random() < dt * .35) flow(k, 'virus'); }
+    if (G.share && S.t.med) ADJ[k].forEach(n => { G.S[n].inf = Math.max(0, G.S[n].inf - dt * 2.5); });
+    /* 전쟁 → 피란 */ if (S.war > 0) { S.war -= dt * .4; if (Math.random() < dt * .9) flow(k, 'people'); S.dmg += dt * .6; }
+    S.tens = Math.max(0, S.tens - dt * (S.t.camp ? 4 : .6)); if (!G.storms.some(s => s.rk === k && s.t > 0)) S.dmg = Math.max(0, S.dmg - dt * (S.t.fair ? .9 : .5)); });
+  /* 흐름(사람 · 병) */ G.flows.forEach(f => { f.p += dt * .55; if (f.p >= 1 && !f.done) { f.done = true; const S = G.S[f.to]; if (f.kind === 'virus') { if (!S.t.med) S.inf = Math.max(S.inf, 8) + 6; } else { if (S.t.camp) { G.coin += .6; } else S.tens = Math.min(100, S.tens + 6); } } }); G.flows = G.flows.filter(f => !f.done);
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1);
+  if (G.T >= 1.5) return actEnd(false, '기온이 1.5℃에 닿았다'); if (well() < 40) return actEnd(false, '지구 안녕이 40 아래로');
+  if (!G.endless && G.t >= A.dur) return actEnd(true);
+  renderHud(); if (Math.floor(G.t * 4) !== G._cq) { G._cq = Math.floor(G.t * 4); renderCards(); } };
+function flow(from, kind){ const n = ADJ[from], to = n[Math.floor(Math.random() * n.length)]; G.flows.push({from, to, p: 0, kind}); }
+
+/* ---------- 카드 ---------- */
+function renderCards(){ if (!G) return; cardsEl.innerHTML = Object.entries(CARD).map(([k, c]) => `<button type="button" data-k="${k}" aria-pressed="${G.sel === k}" ${c.from != null && G.ai < c.from && !G.endless ? 'hidden' : ''} ${G.coin < cost(k) ? 'disabled' : ''} style="border-top:6px solid ${c.col}">${c.ic} ${c.n} · ${cost(k)}<small>${c.d}</small></button>`).join('');
+  cardsEl.querySelectorAll('button').forEach(b => b.onclick = () => { G.sel = G.sel === b.dataset.k ? null : b.dataset.k; app.sfx.click(); renderCards(); if (G.sel) app.toast(`${CARD[G.sel].n} — 놓을 지역을 눌러요`, 'info'); }); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 과제' : G.A.name}</b></span><span>기금 <b>${Math.floor(G.coin)}</b></span><span>지구 안녕 <b>${Math.round(well())}</b></span>${G.endless ? `<span>버틴 시간 <b>${Math.round(G.t)}초</b></span>` : `<span>남은 시간 <b>${Math.max(0, Math.ceil(G.A.dur - G.t))}초</b></span>`}`; }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok, why){ if (G.over) return; G.over = true; const A = G.A, w = well();
+  if (G.endless) { RES.push({endless: true, t: Math.round(G.t)}); return setTimeout(finishAll, 600); }
+  if (ok) { const stars = G.peak < 1.35 && w >= 75 ? 3 : G.peak < 1.45 && w >= 60 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, T: G.peak, w, stars}); app.addScore(Math.round(w * 3 + (1.5 - G.peak) * 400)); app.sfx.win(); app.confetti(80);
+    return setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><small>가장 높았던 기온 +${G.peak.toFixed(2)}℃ · 지구 안녕 ${Math.round(w)} · 놓은 카드 ${G.placed}</small></p>`, [['계속', () => nextAct()]], A.yr), 600); }
+  RES.push({key: A.key, name: A.name, ok: false, why}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card(A.who, why, '<p>온도계가 빨리 오르면 연기가 굵은 지역(동아시아 · 북아메리카 · 유럽)부터 <b>☀ 재생 에너지</b>. 폭풍이 잦은 지역(아프리카 · 남아시아 · 섬)에 <b>⛨ 방재</b>. 기금이 모이면 바로 써요.</p>', [['다시', () => startAct(CAMP.i)]]); }, 600); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>국제 협력에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up, i); app.setLevel(i, ACTS.length); layout(); card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p>`, [['시작', () => {}]], A.yr); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.t >= 240 ? 3 : r.t >= 120 ? 2 : r.t >= 40 ? 1 : 0, title: `${r.t}초 동안 지구를 지켰다`, best: `${r.t}초`, bestValue: r.t, summary: '기후 · 감염병 · 난민 · 격차 — 한 나라만으로는 풀 수 없는 과제들.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '함께 지킨 지구' : '과제가 남았다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `최고 +${r.T.toFixed(2)}℃ · 지구 안녕 ${Math.round(r.w)}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>세계화의 성과와 과제 — 함께 풀어야 할 기후 · 감염병 · 난민 · 격차.`}); }
+function card(who, t, html, acts, yr){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who)}</div><div>${yr ? `<div class="yr">${yr}</div>` : ''}<h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>기온</b> = 모든 지역 온실가스의 합으로 오름. 연기가 굵은 곳이 많이 내는 곳.</li><li><b>기후 정의</b>: 폭풍은 적게 낸 지역(아프리카 · 남아시아 · 섬 · 중남미)에 더 자주.</li><li><b>감염병</b>은 이어진 길을 따라 번짐 — 2021 뒤 백신을 나누면 이웃도 줄어요.</li><li><b>난민</b>: 피해 · 전쟁 지역에서 이웃으로. 지원이 있으면 받아들여요(기금 +).</li><li><b>공정 무역</b>: 가난한 지역의 기금과 버티는 힘 +.</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">지역 · 숫자는 크게 간추린 게임용 모형이에요(온실가스 몫은 대강의 비율, 실제로는 나라 · 사람마다 크게 다름). 기온 눈금은 산업화 이전보다 오른 정도(2015년 무렵 약 1.1℃). 카드는 실제 정책 · 노력을 상징해요.</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+const BB = [-150, 170, -48, 72];
+let L = {};
+function layout(){ const w = S0.w, h = S0.h, por = h > w * 1.05, top = por ? 92 : 46, bot = por ? 130 : 70, mw = w - 20 - (por ? 0 : 50), mh = h - top - bot; const s = Math.min(mw / (BB[1] - BB[0]), mh / (BB[3] - BB[2]) * (por ? 1.6 : 1)); L = {w, h, por, top, s, ox: 10 + (mw - (BB[1] - BB[0]) * s) / 2, oy: top, sy: Math.min(mh / (BB[3] - BB[2]), s), mh}; L.rr = por ? Math.max(30, Math.min(42, w * .1)) : Math.max(26, Math.min(48, Math.min(w, h) * .065)); }
+const P2 = (lo, la) => [L.ox + (lo - BB[0]) * L.s, L.oy + (BB[3] - la) * L.sy];
+const PP = {na: [.2, .1], eu: [.5, .08], ea: [.74, .26], wa: [.48, .3], sa: [.66, .5], af: [.34, .52], la: [.16, .36], oc: [.66, .78]};
+function rpos(k){ if (L.por) { const [fx, fy] = PP[k]; return [L.rr + 8 + fx * (L.w - 60 - 2 * L.rr) / .74, L.top + L.rr + 4 + fy * (L.mh - 2 * L.rr - 8) / .78]; } return P2(...R[k].ll); }
+function pick(x, y){ if (!G || G.over || G.pause || !evEl.hidden) return; let best = null, bd = 1e9; Object.keys(R).forEach(k => { const [px, py] = rpos(k), d = Math.hypot(x - px, y - py); if (d < L.rr * 1.25 && d < bd) { bd = d; best = k; } });
+  if (!best) return; if (G.sel) { if (place(G.sel, best)) { G.sel = null; renderCards(); } return; } const S = G.S[best]; app.toast(`${R[best].n}: 온실가스 ${R[best].e} · 피해 ${Math.round(S.dmg)}${S.inf ? ` · 감염 ${Math.round(S.inf)}` : ''}${S.tens ? ` · 긴장 ${Math.round(S.tens)}` : ''} — 카드를 먼저 골라요`, 'info'); }
+app.pointer({tap(x, y){ pick(x, y); }});
+
+/* ---------- 그리기 ---------- */
+const INK = '#1c2430';
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000, rr = L.rr;
+  g.fillStyle = '#f4f8fb'; g.fillRect(0, 0, w, h); const heat = D.clamp((G.T - 1) / .5, 0, 1); if (heat > .2) { g.fillStyle = `rgba(229,36,59,${(heat - .2) * .12})`; g.fillRect(0, 0, w, h); }
+  g.fillStyle = '#e2ebf2'; if (!L.por) WB.land.forEach(p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) { const [x, y] = P2(p[i] / 10, p[i + 1] / 10); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); });
+  /* 길 */ E.forEach(([a, b]) => { const [x0, y0] = rpos(a), [x1, y1] = rpos(b); g.strokeStyle = 'rgba(28,36,48,.22)'; g.lineWidth = 2; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 30, x1, y1); g.stroke(); g.setLineDash([]); });
+  /* 흐름 */ G.flows.forEach(f => { const [x0, y0] = rpos(f.from), [x1, y1] = rpos(f.to), cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 30, p = f.p, x = (1 - p) * (1 - p) * x0 + 2 * p * (1 - p) * cx + p * p * x1, y = (1 - p) * (1 - p) * y0 + 2 * p * (1 - p) * cy + p * p * y1; if (f.kind === 'virus') { g.fillStyle = '#e5243b'; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 2; g.fillRect(x + Math.cos(a) * 7 - 1.5, y + Math.sin(a) * 7 - 1.5, 3, 3); } } else { g.fillStyle = '#fd9d24'; g.beginPath(); g.arc(x, y - 6, 4, 0, TAU); g.fill(); g.fillRect(x - 3, y - 3, 6, 9); } });
+  /* 지역 */ Object.entries(R).forEach(([k, r]) => { const [x, y] = rpos(k), S = G.S[k], well2 = Math.max(0, 100 - S.dmg - S.inf * .5 - S.tens * .5), warned = G.storms.some(s => s.rk === k && s.t < 0);
+    if (G.sel && !S.t[G.sel] && (G.sel !== 'fair' || r.poor)) D.glow(g, x, y, rr * 1.7, '252,195,11', .5 + Math.sin(t * 6) * .15);
+    /* 연기(온실가스) */ const e = r.e * (S.t.green ? .35 : 1); for (let i = 0; i < Math.round(e * 3); i++) { const ph = (t * .5 + i * .37) % 1; g.fillStyle = `rgba(90,100,110,${.25 * (1 - ph)})`; g.beginPath(); g.arc(x + rr * .5 + Math.sin(i * 2 + t) * 4, y - rr - ph * 28, 5 + ph * 9 * e, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill(); g.lineWidth = warned ? 5 : 3; g.strokeStyle = warned && Math.sin(t * 12) > 0 ? '#e5243b' : INK; g.stroke();
+    g.strokeStyle = well2 > 60 ? '#56c02b' : well2 > 30 ? '#fcc30b' : '#e5243b'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, rr - 6, -Math.PI / 2, -Math.PI / 2 + TAU * well2 / 100); g.stroke();
+    if (S.inf > 0) { for (let i = 0; i < Math.ceil(S.inf / 12); i++) { const a = i * 2.4 + t; g.fillStyle = '#e5243b'; g.beginPath(); g.arc(x + Math.cos(a) * rr * .55, y + Math.sin(a) * rr * .55, 3.5, 0, TAU); g.fill(); } }
+    if (S.tens > 10) D.text(g, '⚠', x - rr * .55, y - rr * .55, {size: 16, color: '#fd9d24'});
+    const placed = Object.keys(S.t); placed.forEach((c, i) => { const a = -Math.PI / 2 + (i - (placed.length - 1) / 2) * .55; const ix = x + Math.cos(a) * (rr + 4), iy = y + Math.sin(a) * (rr + 4); g.fillStyle = CARD[c].col; g.beginPath(); g.arc(ix, iy, 10, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); D.text(g, CARD[c].ic, ix, iy + 1, {size: 11, weight: 900, color: '#fff'}); });
+    D.text(g, r.n, x, y - 4, {size: Math.max(9.5, Math.min(13, rr * .3 * 4 / Math.max(4, r.n.length * .6))), weight: 900, color: INK}); D.text(g, `피해 ${Math.round(S.dmg)}`, x, y + 12, {size: 10.5, weight: 700, color: '#5a6470'}); });
+  /* 폭풍 */ G.storms.forEach(s => { if (s.t < 0) return; const [x, y] = rpos(s.rk); g.save(); g.translate(x + rr * .7, y - rr * .7); g.rotate(t * 3); g.strokeStyle = s.kind === '폭염' ? '#fd6925' : '#0a97d9'; g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, 8 + i * 6, i * 2, i * 2 + 3.5); g.stroke(); } g.restore(); D.text(g, s.kind, x + rr * .7, y - rr * .7 - 26, {size: 11, weight: 900, color: s.kind === '폭염' ? '#fd6925' : '#0a97d9', stroke: '#fff', strokeW: 3}); if (G.S[s.rk].t.shield) { g.strokeStyle = 'rgba(10,151,217,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, rr + 10, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } });
+  G.fx.forEach(e => { const [x, y] = rpos(e.rk); g.strokeStyle = e.col; g.globalAlpha = 1 - e.t; g.lineWidth = 4; g.beginPath(); g.arc(x, y, rr + e.t * 30, 0, TAU); g.stroke(); g.globalAlpha = 1; });
+  /* 온도계 */ const tx = L.por ? w - 34 : w - 44, ty0 = L.top + 8, th = L.por ? Math.min(200, L.mh * .45) : Math.min(260, L.mh - 40); g.fillStyle = '#fff'; D.rr(g, tx - 12, ty0, 24, th, 12); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); const fr = D.clamp((G.T - 1) / .5, 0, 1); g.fillStyle = fr > .8 ? '#e5243b' : fr > .5 ? '#fd6925' : '#fcc30b'; D.rr(g, tx - 7, ty0 + th - 6 - (th - 12) * fr, 14, (th - 12) * fr + 2, 7); g.fill(); g.beginPath(); g.arc(tx, ty0 + th + 10, 14, 0, TAU); g.fill(); g.stroke();
+  [[1.5, '1.5℃'], [1.25, '1.25'], [1, '1.0']].forEach(([v, s]) => { const yy = ty0 + th - 6 - (th - 12) * (v - 1) / .5; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx - 16, yy); g.lineTo(tx - 10, yy); g.stroke(); D.text(g, s, tx - 18, yy, {size: 10.5, weight: 900, color: v === 1.5 ? '#e5243b' : INK, align: 'right'}); });
+  D.text(g, `+${G.T.toFixed(2)}℃`, tx, ty0 + th + 36, {size: 13, weight: 900, color: INK}); D.text(g, `온실가스 ${emission().toFixed(1)}`, tx, ty0 + th + 52, {size: 10.5, weight: 800, color: '#5a6470'}); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#f4f8fb'; g.fillRect(0, 0, w, h); const cols = ['#e5243b', '#dda63a', '#4c9f38', '#c5192d', '#ff3a21', '#26bde2', '#fcc30b', '#a21942', '#fd6925', '#dd1367', '#fd9d24', '#bf8b2e', '#3f7e44', '#0a97d9', '#56c02b', '#00689d', '#19486a']; const cx = w * .72, cy = h * .5, r = Math.min(w, h) * .22; cols.forEach((c, i) => { const a0 = i / cols.length * TAU + t * .2, a1 = (i + 1) / cols.length * TAU + t * .2; g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a0, a1); g.closePath(); g.fill(); }); g.fillStyle = '#f4f8fb'; g.beginPath(); g.arc(cx, cy, r * .62, 0, TAU); g.fill(); D.text(g, '🌍', cx, cy, {size: r * .7}); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '끝없는 과제', endless: true, T0: 1, ev: []}, {}, 2); G.share = true; G.S.wa.war = 20; Object.keys(R).forEach(k => { if (Math.random() < .2) G.S[k].inf = 12; }); layout(); renderCards(); card('diplomat', '끝없는 과제', '<p>기후 · 감염병 · 난민이 한꺼번에, 끝없이. 기온 1.5℃나 지구 안녕 40 아래면 끝. 얼마나 오래 지킬 수 있을까?</p>', [['시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}, 0); G.ev = []; layout(); G.storms.push({rk: 'af', t: 0, dur: 20, kind: '폭염'}); } };
+app.demo = [
+  {say: '세계 여덟 지역. 연기가 굵은 곳이 <b>온실가스</b>를 많이 내는 곳 — 오른쪽 <b>온도계</b>가 1.5℃에 닿으면 안 돼요.', wait: 2600},
+  {say: '<b>☀ 재생 에너지</b> 카드를 누르고…', click: '.pl-cards button[data-k="green"]', wait: 700},
+  {say: '가장 많이 내는 <b>동아시아</b>를 눌러 놓아요.', tap: () => rpos('ea'), wait: 1200},
+  {say: '폭염은 적게 낸 <b>아프리카</b>에 와요(기후 정의). <b>⛨ 방재</b>로 피해를 줄여요.', click: '.pl-cards button[data-k="shield"]', wait: 600},
+  {say: '아프리카를 눌러 놓아요. 기금은 시간이 지나면 쌓여요.', tap: () => rpos('af'), wait: 2400}];
+window.__pl = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, R, CARD, place, cost, well, emission, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

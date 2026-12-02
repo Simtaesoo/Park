@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 통신사 행렬</title>
+<meta name="description" content="장구 장단(덩·쿵·덕)에 맞춰 조선 통신사 행렬을 한양에서 에도까지 이끄는 두루마리 리듬 게임 — 필담 창화, 마상재, 국서 전달">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.ts-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.ts-ui > *{pointer-events:auto}
+.ts-hud{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none!important;max-width:calc(100% - 90px)}
+.ts-hud > div{background:#f8f0dc;color:#2a1f17;border:2px solid #2a1f17;border-radius:4px;padding:2px 10px;font:700 14px var(--f-body);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ts-hud small{font-weight:500;color:#6b5a48;font-size:12px}
+.ts-hud .gauge{width:80px;height:9px;border:1.5px solid #2a1f17;background:#eadcbd;position:relative}
+.ts-hud .gauge i{position:absolute;inset:0 auto 0 0;background:#b8322a;transition:width .2s}
+.pads{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:10px}
+.pad{width:96px;height:64px;border:3px solid #2a1f17;border-radius:50% / 40%;font:900 22px var(--f-display);color:#fff8ea;box-shadow:0 5px 0 #2a1f17;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center;line-height:1}
+.pad small{display:block;font:600 11px var(--f-body);opacity:.85;margin-top:2px}
+.pad.k{background:#2f5f8a}.pad.d{background:#b8322a;width:112px}.pad.t{background:#c8962a;color:#2a1f17}
+.pad.on{transform:translateY(4px);box-shadow:0 1px 0 #2a1f17}
+.ts-card{position:absolute;inset:0;display:grid;place-items:center;background:rgba(42,31,23,.35);padding:14px}
+.ts-card .box{max-width:560px;width:100%;background:#f8f0dc;color:#2a1f17;border:3px solid #2a1f17;box-shadow:0 8px 0 #2a1f17;padding:16px 18px;border-radius:4px;position:relative;max-height:calc(100% - 20px);overflow:auto}
+.ts-card .box::before,.ts-card .box::after{content:'';position:absolute;top:-3px;bottom:-3px;width:12px;background:linear-gradient(90deg,#6e3a1e,#a8683a,#6e3a1e);border:2px solid #2a1f17}
+.ts-card .box::before{left:-16px}.ts-card .box::after{right:-16px}
+.ts-card h3{margin:0 0 4px;font:900 24px var(--f-display);letter-spacing:2px}
+.ts-card .tag{display:inline-block;background:#b8322a;color:#fff8ea;padding:1px 8px;font:700 12.5px var(--f-body);margin-bottom:6px}
+.ts-card p{margin:0 0 8px;line-height:1.6;font-size:15px}
+.ts-card .jang{font:700 15px var(--f-body);background:#eadcbd;border:1.5px dashed #6b5a48;padding:6px 10px;margin:6px 0 10px;letter-spacing:1px}
+.ts-card .jang b{color:#b8322a}
+.ts-card button.go2{display:block;margin:8px auto 0;border:3px solid #2a1f17;background:#b8322a;color:#fff8ea;font:900 18px var(--f-display);padding:8px 26px;box-shadow:0 5px 0 #2a1f17;min-height:48px;letter-spacing:2px}
+.route{display:flex;align-items:center;gap:0;margin:6px 0 10px;flex-wrap:wrap;row-gap:6px}
+.route span{font:700 12.5px var(--f-body);padding:2px 7px;border:1.5px solid #2a1f17;background:#f8f0dc;white-space:nowrap}
+.route span.done{background:#2a1f17;color:#f8f0dc}.route span.now{background:#b8322a;color:#fff8ea}
+.route i{width:14px;height:0;border-top:2px dashed #2a1f17}
+.route i.sea{border-top-color:#3f6f8f}
+@media (max-width:600px){.pad{width:30vw;max-width:96px;height:58px;font-size:20px}.pad.d{width:32vw}.ts-hud > div{font-size:12.5px;padding:2px 7px}.ts-hud .gauge{width:50px}.ts-hud{top:18px}}
+@media (prefers-reduced-motion:reduce){.pad.on{transform:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 통신사 행렬 (역사② 4단원 6차시 · 9역11-03) — 두루마리 리듬 게임 =====================
+   착안(원리만): 북 리듬 게임의 '두 가지 치기(가운데·테두리)', 리듬 게임의 판정·연속(콤보)·환호 게이지, 따라 하기(부르고 받기).
+   역사 지식이 곧 규칙:
+   · 통신사: 조선이 일본(에도 막부)에 보낸 외교 사절. 1607~1811년 12번, 한 번에 300~500명. 쇼군이 바뀔 때 등.
+   · 길: 한양 → 부산(영가대에서 해신제, 배 6척) → 대마도(대마도주가 안내) → 바닷길 → 오사카(강배로 요도강) → 교토 → 에도(쇼군에게 국서).
+   · 행렬에는 취타대(북·장구·나발·태평소)가 앞장섰고, 구경꾼이 길을 메웠다.
+   · 필담 창화: 말이 통하지 않아 한자로 글을 써서 시를 주고받았다 → '부르고 받기' 구간.
+   · 마상재: 달리는 말 위의 재주를 에도에서 선보였다 → 빠른 굴림 구간.
+   모형의 한계: 장단은 게임을 위해 간추린 구음이며, 실제 통신사 음악(취타)은 장단·가락이 다르다. 그림의 옷·탈것은 행렬도를 참고한 어림이다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2, INK = '#2a1f17';
+
+/* ---------- 장단(간추린 구음): D 덩 · K 쿵 · T 덕 · . 쉼 — 한 장단을 소박으로 ---------- */
+const JANG = {
+  semachi: {name: '세마치', sub: 3, beats: 3, pat: 'D.DD.TKT.', say: '덩 - 덩 | 덩 - 덕 | 쿵 덕 -'},
+  gutgeori: {name: '굿거리', sub: 3, beats: 4, pat: 'D.TK.TK.TKTT', say: '덩 - 덕 | 쿵 - 덕 | 쿵 - 덕 | 쿵 덕 덕'},
+  jajin: {name: '자진모리', sub: 3, beats: 4, pat: 'D.TK.TK.TKT.', say: '덩 - 덕 | 쿵 - 덕 | 쿵 - 덕 | 쿵 덕 -'},
+  hwi: {name: '휘모리', sub: 2, beats: 4, pat: 'D.T.K.T.', say: '덩 - 덕 - | 쿵 - 덕 -'}
+};
+/* ---------- 길(마당) ---------- */
+const STAGES = [
+  {key: 'hanyang', name: '한양', jang: 'semachi', bpm: 66, bars: 14, sea: false, tag: '1단계 · 한양을 떠나다',
+    text: '임금에게 일본에 보낼 <b>국서</b>를 받았다. 정사·부사·종사관과 300~500명의 일행이 숭례문을 나선다. 앞에는 길을 여는 <b>청도기</b>와 <b>취타대</b>!'},
+  {key: 'busan', name: '부산', jang: 'gutgeori', bpm: 58, bars: 12, sea: true, tag: '2단계 · 부산 영가대',
+    text: '부산 영가대에서 바다의 신께 <b>해신제</b>를 지내고, 배 여섯 척에 나누어 탄다. 바닷길이 무사하기를!'},
+  {key: 'tsushima', name: '대마도', jang: 'jajin', bpm: 72, bars: 14, sea: true, tag: '3단계 · 대마도',
+    text: '대마도에 닿았다. <b>대마도주</b>가 마중 나와 일본 땅에서의 길 안내를 맡는다. 조선과 일본 사이를 이어 주던 곳이다.'},
+  {key: 'osaka', name: '오사카', jang: 'semachi', bpm: 80, bars: 16, sea: true, tag: '4단계 · 오사카와 요도강',
+    text: '큰 배에서 내려 화려한 <b>강배</b>로 갈아타고 요도강을 거슬러 오른다. 강가에 구경꾼이 가득하다.'},
+  {key: 'kyoto', name: '교토', jang: 'gutgeori', bpm: 64, bars: 16, call: true, sea: false, tag: '5단계 · 교토 — 필담 창화',
+    text: '숙소에 일본 학자들이 몰려왔다. 말은 통하지 않지만 <b>한자로 써서(필담)</b> 시를 주고받는다. <b>먹빛 장단</b>은 일본 학자의 시 — 듣고 나서 <b>똑같이 받아 치세요</b>.'},
+  {key: 'edo', name: '에도', jang: 'hwi', bpm: 92, bars: 18, roll: true, sea: false, tag: '6단계 · 에도 — 국서를 전하다',
+    text: '드디어 에도! 쇼군에게 <b>국서</b>를 전하고, 달리는 말 위에서 재주를 부리는 <b>마상재</b>를 선보인다. 빠른 휘모리로 마무리!'}
+];
+const JUDGE = {perfect: .055, good: .12};
+const CHU = {perfect: ['얼씨구!', '좋다!', '잘한다!', '얼쑤!'], good: ['그렇지', '좋아'], miss: ['어이쿠']};
+
+/* ---------- 앱 ---------- */
+const GUIDE = {hat: 'gat', coat: 'po', robe: '#f2ead8', trim: '#3f6f8f', sash: '#b8322a', face: 'happy', beard: 'short', prop: 'scroll'};
+const app = AppKit({
+  id: 'm2-tongsin', theme: 'scroll', immersive: true, dark: false, back: '../index.html#u4',
+  title: '통신사 행렬', unit: '역사② 4단원 · 조선과 일본, 통신사',
+  lead: '1607년부터 조선은 일본에 열두 번 통신사를 보냈습니다. 장구 장단에 맞춰 행렬을 이끌고 한양에서 에도까지 가요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 통신사 일행의 제술관이야. 글을 짓는 사람이지!', '행렬은 취타대의 장단에 맞춰 걸어. 장단이 흐트러지면 위엄이 떨어져.', '덩·쿵·덕! 장단을 맞춰 에도까지 국서를 전하자!'],
+    symbols: ['通', '信', '使', '덩', '쿵', '덕', '國書', '筆']},
+  modes: [{key: 'road', name: '통신사의 길', desc: '한양에서 에도까지 여섯 마당. 필담 창화와 마상재까지', icon: '📜'},
+          {key: 'jang', name: '장단 익히기', desc: '세마치·굿거리·자진모리·휘모리를 골라 연습', icon: '🥁'}],
+  options: [{key: 'lv', label: '난이도', def: 'mid', choices: [['easy', '쉬움'], ['mid', '보통'], ['hard', '어려움']]},
+            {key: 'pj', label: '연습 장단', def: 'semachi', choices: Object.entries(JANG).map(([k, j]) => [k, j.name])}],
+  howto: ['오른쪽에서 흘러오는 장단 알이 왼쪽 <b>장구</b>에 닿을 때 쳐요.', '<b>쿵</b>(파랑, 북편): F 키·왼쪽 단추 · <b>덕</b>(노랑, 채편): J 키·오른쪽 단추 · <b>덩</b>(빨강, 두 편 함께): 스페이스·가운데 단추(또는 F와 J를 함께)', '정확할수록 추임새가 나오고 구경꾼이 모여요. 놓치면 행렬의 <b>위엄</b>이 줄어요.', '교토의 <b>먹빛 알</b>은 일본 학자의 시 — 듣기만 하고, 이어지는 똑같은 장단을 받아 쳐요.'],
+  recap: '<b>조선 통신사</b>: 임진왜란 뒤 국교를 다시 연 조선이 일본 에도 막부에 보낸 외교 사절. 1607년부터 1811년까지 12번, 한 번에 300~500명이 한양에서 에도까지 오갔다(1811년에는 대마도까지). 일행에는 학자·화가·의원·악대가 있었고, 일본 곳곳에서 <b>필담 창화</b>(글로 시를 주고받음)와 <b>마상재</b> 공연 등 문화 교류가 이루어졌다. 관련 기록은 2017년 유네스코 세계기록유산이 되었다.<br><small>모형의 한계: 장단은 게임을 위해 간추린 구음이고, 실제 행렬 음악(취타)과는 다릅니다. 길·날수·인물 그림은 행렬도를 참고한 어림입니다.</small>',
+  startLabel: '행렬 출발!'
+});
+const S = app.S;
+
+/* ---------- 소리(장구·징·태평소 — 직접 합성) ---------- */
+let AC = null;
+const actx = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+const muted = () => app.store.get('muted', false);
+function noiseBuf(){ const a = actx(), b = a.createBuffer(1, a.sampleRate * .5, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+let NB = null;
+function hitSound(type, when, vol){ if (muted()) return; const a = actx(), t = when || a.currentTime; vol = vol == null ? 1 : vol; NB = NB || noiseBuf();
+  if (type === 'K' || type === 'D') { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(58, t + .22); g.gain.setValueAtTime(.55 * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .4); }
+  if (type === 'T' || type === 'D') { const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); n.buffer = NB; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.4; g.gain.setValueAtTime(.7 * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); n.connect(f).connect(g).connect(a.destination); n.start(t); n.stop(t + .12);
+    const o = a.createOscillator(), g2 = a.createGain(); o.type = 'triangle'; o.frequency.value = 760; g2.gain.setValueAtTime(.12 * vol, t); g2.gain.exponentialRampToValueAtTime(.001, t + .06); o.connect(g2).connect(a.destination); o.start(t); o.stop(t + .08); } }
+function jing(when, vol){ if (muted()) return; const a = actx(), t = when; [[196, .22], [301, .1], [412, .05]].forEach(([f, v]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(f * 1.02, t); o.frequency.linearRampToValueAtTime(f, t + .4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * (vol || 1), t + .03); g.gain.exponentialRampToValueAtTime(.001, t + 2.4); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 2.5); }); }
+const PENTA = [0, 2, 5, 7, 9, 12, 14, 17];   /* 평조풍 다섯 음 */
+function piri(freq, when, dur){ if (muted()) return; const a = actx(), t = when, o = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(freq * .97, t); o.frequency.linearRampToValueAtTime(freq, t + .06); lfo.frequency.value = 5.2; lg.gain.value = freq * .012; lfo.connect(lg).connect(o.frequency);
+  f.type = 'lowpass'; f.frequency.value = 1700; f.Q.value = 3; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .05); g.gain.setValueAtTime(.05, t + dur * .8); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(f).connect(g).connect(a.destination); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05); }
+
+/* ---------- 곡 만들기 ---------- */
+function makeSong(st, lv){ const J = JANG[st.jang], spb = 60 / (st.bpm * (lv === 'hard' ? 1.12 : lv === 'easy' ? .92 : 1)), step = spb / J.sub, barLen = step * J.pat.length, notes = [], R = D.rng(st.bpm * 7 + st.bars);
+  for (let b = 0; b < st.bars; b++) { const call = st.call && b % 4 < 2, t0 = 2 + b * barLen;   /* 2초 뒤 시작 */
+    for (let i = 0; i < J.pat.length; i++) { let c = J.pat[i]; if (c === '.') { if (lv === 'hard' && b > 1 && R() < .22 && i % J.sub) c = R() < .7 ? 'T' : 'K'; else continue; }
+      if (lv === 'easy' && c === 'T' && i % J.sub !== 0) continue;
+      if (st.call && !call) { /* 받는 구간: 바로 앞 부른 장단과 똑같이 */ }
+      notes.push({t: t0 + i * step, type: c, call, bar: b}); }
+    if (st.roll && b % 4 === 3 && b > 2 && lv !== 'easy') for (let k = 0; k < J.sub * 2; k++) notes.push({t: t0 + barLen - (J.sub * 2 - k) * step / 2, type: 'T', call: false, bar: b, roll: true});   /* 마상재: 더러러러 */
+  }
+  if (st.call) { /* 받는 마디는 바로 앞 부른 마디를 그대로 따라 한다 */ for (const n of notes.filter(n => n.call)) { const d = barLen * 2; if (!notes.some(m => !m.call && Math.abs(m.t - (n.t + d)) < .01)) notes.push({t: n.t + d, type: n.type, call: false, bar: n.bar + 2}); }
+    for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i]; if (!n.call && n.bar % 4 >= 2 && !notes.some(m => m.call && Math.abs(m.t + barLen * 2 - n.t) < .01)) notes.splice(i, 1); } }
+  notes.sort((a, b) => a.t - b.t); for (let i = notes.length - 1; i > 0; i--) if (notes[i].t - notes[i - 1].t < .03 && notes[i].call === notes[i - 1].call) notes.splice(i, 1);   /* 겹친 알 하나로 */
+  notes.forEach(n => { n.judged = false; n.res = null; });
+  const end = 2 + st.bars * barLen + 1.5;
+  /* 태평소 가락(새로 지은 평조풍): 박마다 한 음, 마디 끝은 길게 */
+  const mel = []; let deg = 3; const base = 440 * Math.pow(2, -9 / 12);
+  for (let b = 0; b < st.bars; b++) for (let k = 0; k < J.beats; k++) { deg = D.clamp(deg + [-1, 0, 1, 1, -2, 2][Math.floor(R() * 6)], 0, PENTA.length - 1); if (k === J.beats - 1) deg = b % 2 ? 0 : 3; mel.push({t: 2 + b * barLen + k * spb, f: base * Math.pow(2, PENTA[deg] / 12), d: spb * (k === J.beats - 1 ? 1.05 : .95)}); }
+  return {notes, end, barLen, spb, step, J, mel, jings: Array.from({length: Math.ceil(st.bars / 2)}, (_, i) => 2 + i * 2 * barLen)}; }
+
+/* ---------- 상태 ---------- */
+let G = null;
+const ui = app.el('div', {class: 'ts-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'ts-hud'}); ui.appendChild(hud);
+const pads = app.el('div', {class: 'pads'}); ui.appendChild(pads);
+pads.innerHTML = '<button class="pad k" id="padK" type="button" aria-label="쿵">쿵<small>F</small></button><button class="pad d" id="padD" type="button" aria-label="덩">덩<small>Space</small></button><button class="pad t" id="padT" type="button" aria-label="덕">덕<small>J</small></button>';
+[['padK', 'K'], ['padD', 'D'], ['padT', 'T']].forEach(([id, t]) => { const b = pads.querySelector('#' + id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(t); b.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => b.classList.remove('on'))); });
+let card = null;
+
+function newGame(o){ G = {mode: o.mode || 'road', lv: o.lv || 'mid', stage: 0, total: {p: 0, g: 0, m: 0, score: 0}, state: 'card', results: []};
+  if (G.mode === 'jang') { const j = JANG[o.pj || 'semachi']; G.list = [{key: 'practice', name: j.name + ' 연습', jang: o.pj || 'semachi', bpm: {semachi: 70, gutgeori: 60, jajin: 76, hwi: 90}[o.pj || 'semachi'], bars: 12, sea: false, tag: '장단 익히기', text: `<b>${j.name}</b> 장단을 익혀요. 한 장단은 ${j.beats}박, 한 박은 ${j.sub}소박.`}]; }
+  else G.list = STAGES;
+  buildSide(); showCard(); }
+function stageCard(st){ const J = JANG[st.jang];
+  return `<span class="tag">${st.tag}</span><h3>${st.name}</h3>${G.mode === 'road' ? routeHtml() : ''}<p>${st.text}</p>
+    <div class="jang">장단: <b>${J.name}</b> (${J.beats}박 × ${J.sub}소박) — ${J.say.replace(/덩/g, '<b>덩</b>')}</div>`; }
+function routeHtml(){ return `<div class="route" aria-label="통신사의 길">${STAGES.map((s, i) => `${i ? `<i class="${s.sea || STAGES[i - 1].sea ? 'sea' : ''}"></i>` : ''}<span class="${i < G.stage ? 'done' : i === G.stage ? 'now' : ''}">${s.name}</span>`).join('')}</div>`; }
+function showCard(){ const st = G.list[G.stage]; G.state = 'card'; card && card.remove(); card = app.el('div', {class: 'ts-card'});
+  card.innerHTML = `<div class="box">${stageCard(st)}<button class="go2" id="goStage" type="button">장단 시작 ▶</button></div>`; ui.appendChild(card);
+  card.addEventListener('pointerdown', e => e.stopPropagation()); card.querySelector('#goStage').onclick = () => beginStage(); renderHud(); }
+function beginStage(){ actx(); card && card.remove(); card = null; const st = G.list[G.stage];
+  G.st = st; G.song = makeSong(st, G.lv); G.t0 = actx().currentTime + .4; G.state = 'play'; G.combo = 0; G.maxCombo = 0; G.dignity = 100; G.res = {p: 0, g: 0, m: 0, score: 0}; G.fx = []; G.crowd = 0; G.sched = {n: 0, m: 0, j: 0}; G.lastKey = {}; G.stumble = 0; G.walk = 0;
+  app.sfx.ok(); renderHud(); }
+const songT = () => G && G.t0 != null && AC ? AC.currentTime - G.t0 : 0;
+
+/* ---------- 치기 ---------- */
+function press(type, auto){ if (!G || G.state !== 'play' || (app.demoOn && !auto)) { if (G && G.state === 'play' && !app.demoOn) {} return; }
+  const t = songT(); hitSound(type); G.fx.push({k: 'drum', type, t: 0, life: .18});
+  /* 덩: 덩 단추, 또는 쿵·덕을 거의 함께 */
+  let other = type === 'K' ? 'T' : type === 'T' ? 'K' : null; G.lastKey[type] = t;
+  let best = null; for (const n of G.song.notes) { if (n.judged || n.call) continue; const d = Math.abs(n.t - t); if (d > JUDGE.good) { if (n.t > t + JUDGE.good) break; continue; }
+    if (n.type === type || (n.type === 'D' && other && Math.abs((G.lastKey[other] ?? -9) - t) < .09)) { if (!best || d < Math.abs(best.t - t)) best = n; } }
+  if (!best) return;
+  const d = Math.abs(best.t - t), r = d <= JUDGE.perfect ? 'perfect' : 'good'; judge(best, r); }
+function judge(n, r){ n.judged = true; n.res = r; const R = G.res;
+  if (r === 'miss') { R.m++; G.combo = 0; G.dignity = Math.max(0, G.dignity - (G.lv === 'easy' ? 4 : 6)); G.stumble = .5; G.fx.push({k: 'chu', s: CHU.miss[0], c: '#6b5a48', t: 0, life: .7}); if (G.dignity <= 0) fail(); }
+  else { G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); const base = r === 'perfect' ? 100 : 50, fever = G.combo >= 20 ? 2 : 1; R.score += base * fever + Math.min(50, G.combo); r === 'perfect' ? R.p++ : R.g++; G.dignity = Math.min(100, G.dignity + (r === 'perfect' ? 1 : .4));
+    G.crowd = Math.min(40, G.crowd + (r === 'perfect' ? .45 : .2)); const L = CHU[r]; if (r === 'perfect' && (G.combo % 8 === 0 || Math.random() < .25)) G.fx.push({k: 'chu', s: L[Math.floor(Math.random() * L.length)], c: '#b8322a', t: 0, life: .8});
+    if (G.combo === 20) app.toast('구경꾼이 몰려든다! 점수 두 배', 'good'); G.fx.push({k: 'hit', r, t: 0, life: .3}); }
+  renderHud(); }
+addEventListener('keydown', e => { if (!G || e.repeat) return; const k = e.key.toLowerCase(), m = {f: 'K', d: 'K', j: 'T', k: 'T', ' ': 'D'}[k]; if (!m) return; if (G.state === 'play') { e.preventDefault(); press(m); const b = pads.querySelector('#pad' + m); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90); } });
+
+/* ---------- 진행 ---------- */
+app.step = () => { if (!G || G.state !== 'play' || !AC) return; const t = songT(), S2 = G.song, a = AC;
+  /* 소리 미리 걸어 두기(0.25초 앞) */
+  const ahead = t + .25;
+  while (G.sched.n < S2.notes.length && S2.notes[G.sched.n].t < ahead) { const n = S2.notes[G.sched.n++]; const when = G.t0 + n.t; if (n.call) hitSound(n.type, when, .8); else if (app.demoOn) { setTimeout(() => { if (G && !n.judged) { press(n.type, true); } }, Math.max(0, (when - a.currentTime) * 1000)); } else hitSound(n.type, when, G.lv === 'easy' ? .22 : .12); }
+  while (G.sched.m < S2.mel.length && S2.mel[G.sched.m].t < ahead) { const m = S2.mel[G.sched.m++]; piri(m.f, G.t0 + m.t, m.d); }
+  while (G.sched.j < S2.jings.length && S2.jings[G.sched.j] < ahead) jing(G.t0 + S2.jings[G.sched.j++], .9);
+  /* 놓침 */
+  for (const n of S2.notes) { if (n.t > t) break; if (!n.judged && !n.call && t - n.t > JUDGE.good) judge(n, 'miss'); if (n.call && !n.judged && t >= n.t) { n.judged = true; G.fx.push({k: 'brush', t: 0, life: .5}); } }
+  if (G.stumble > 0) G.stumble -= 1 / 60;
+  G.crowd = Math.max(0, G.crowd - .004);
+  for (const f of G.fx) f.t += 1 / 60; G.fx = G.fx.filter(f => f.t < f.life);
+  if (G.state === 'play' && t > S2.end) clearStage();
+  if ((Math.floor(t * 4) !== G._ht)) { G._ht = Math.floor(t * 4); renderHud(); } };
+function acc(R){ const n = R.p + R.g + R.m; return n ? Math.round((R.p + R.g * .6) / n * 100) : 0; }
+function clearStage(){ G.state = 'card'; const R = G.res, a = acc(R), st = G.st; G.results.push({name: st.name, acc: a, score: R.score}); ['p', 'g', 'm', 'score'].forEach(k => G.total[k] += R[k]); jing(AC.currentTime + .05, 1.2);
+  const last = G.stage >= G.list.length - 1; if (last) return done(true);
+  G.stage++; card = app.el('div', {class: 'ts-card'}); const fact = {hanyang: '행렬 맨 앞의 <b>청도기</b>(淸道旗)는 "길을 깨끗이 하라"는 뜻. 그 뒤로 악대와 국서 가마가 따랐다.', busan: '통신사선은 여섯 척 — 정사·부사·종사관이 탄 기선(騎船) 셋과 짐을 실은 복선(卜船) 셋.', tsushima: '대마도는 조선과 일본 사이 교역과 외교 문서를 맡아, 통신사를 에도까지 따라갔다.', osaka: '요도강 강가에는 행렬을 보려는 사람들이 몰려들었고, 통신사 그림과 기록이 일본에 많이 남았다.', kyoto: '통신사가 남긴 시와 글씨, 일본 학자와 주고받은 필담 기록은 오늘날 양국의 소중한 기록이다.'}[st.key] || '';
+  card.innerHTML = `<div class="box"><span class="tag">마당 끝 · ${st.name}</span><h3>${a >= 95 ? '얼씨구, 명창 장단!' : a >= 80 ? '좋다! 흐트러짐 없는 행렬' : '무사히 지나왔다'}</h3><p>정확도 <b>${a}%</b> · 최고 연속 ${G.maxCombo} · 점수 ${R.score}</p>${fact ? `<p>${fact}</p>` : ''}<hr style="border:none;border-top:2px dashed #6b5a48;margin:10px 0">${stageCard(G.list[G.stage])}<button class="go2" id="goStage" type="button">다음 마당 ▶</button></div>`;
+  ui.appendChild(card); card.addEventListener('pointerdown', e => e.stopPropagation()); card.querySelector('#goStage').onclick = () => beginStage(); app.sfx.win(); renderHud(); }
+function fail(){ if (G.state !== 'play') return; G.state = 'over'; done(false); }
+function done(ok){ const T = G.total, a = acc(T), n = G.results.length, stars = !ok ? 0 : a >= 92 ? 3 : a >= 78 ? 2 : 1;
+  if (ok) { const k = 'm2-tongsin:best-' + G.mode, prev = app.store.get(k, 0); if (T.score > prev) app.store.set(k, T.score); }
+  setTimeout(() => app.finish({stars, title: !ok ? `${G.st.name}에서 행렬이 흐트러졌어요` : G.mode === 'road' ? '국서를 무사히 전했다!' : `${G.st.name} 끝!`,
+    summary: (ok ? `정확도 <b>${a}%</b> · 점수 ${T.score}` : `위엄이 다 떨어졌어요. 난이도를 '쉬움'으로 하거나, 장단 익히기에서 ${JANG[G.st.jang].name}을 연습해 보세요.`) + (G.results.length ? `<br>${G.results.map(r => `${r.name} ${r.acc}%`).join(' · ')}` : '') + (ok && G.mode === 'road' ? '<br>한양에서 에도까지 — 실제 통신사는 왕복 1년 가까이 걸렸습니다.' : '')}), 600); }
+
+/* ---------- 머리 줄·서랍 ---------- */
+function renderHud(){ if (!G) return; const R = G.res || {score: 0}; const st = G.list[G.stage];
+  hud.innerHTML = `<div>${G.mode === 'road' ? `${G.stage + 1}/6 ` : ''}<b>${st.name}</b><small>${JANG[st.jang].name}</small></div><div>위엄 <span class="gauge"><i style="width:${G.dignity ?? 100}%"></i></span></div><div>점수 <b>${R.score || 0}</b></div>`; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0">
+    <li><b>통신사의 길</b>: 한양 → 부산 → 대마도 → (바닷길) → 오사카 → (요도강 강배) → 교토 → 에도.</li>
+    <li><b>취타대</b>: 행렬 앞에서 북·장구·나발·태평소를 울렸다. 장단이 맞아야 행렬이 위엄 있게 걷는다.</li>
+    <li><b>구경꾼</b>: 일본 곳곳에서 행렬을 보려고 사람들이 몰렸다 — 연속으로 잘 치면 구경꾼이 늘고 점수가 두 배.</li>
+    <li><b>필담 창화</b>(교토): 말 대신 한자를 써서 시를 주고받았다 — 먹빛 장단을 듣고 똑같이 받아 친다.</li>
+    <li><b>마상재</b>(에도): 말 위의 재주 — 빠른 '더러러러' 굴림.</li></ul>`);
+  app.panel('장구 장단 (간추린 구음)', `<p style="margin:0;font-size:14px;line-height:1.7">${Object.values(JANG).map(j => `<b>${j.name}</b> ${j.say}`).join('<br>')}</p><p class="note-c" style="margin-top:6px;font-size:12.5px">덩 = 북편·채편 함께, 쿵 = 북편(왼손), 덕 = 채편(오른손).</p>`); }
+
+/* ---------- 그리기: 두루마리 ---------- */
+const PAPER = '#f3e8cf';
+let paperPat = null;
+function paper(g){ if (paperPat) return paperPat; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = PAPER; x.fillRect(0, 0, 256, 256);
+  const R = D.rng(5); for (let i = 0; i < 900; i++) { x.strokeStyle = `rgba(150,120,70,${.05 + R() * .08})`; x.lineWidth = .6; x.beginPath(); const px = R() * 256, py = R() * 256, a = R() * TAU, l = 4 + R() * 14; x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+  for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(180,140,80,${R() * .06})`; x.beginPath(); x.arc(R() * 256, R() * 256, 6 + R() * 24, 0, TAU); x.fill(); }
+  return paperPat = g.createPattern(c, 'repeat'); }
+/* 청록 산수 봉우리 */
+function peaks(g, x0, w, base, hgt, col, seed, par){   /* 봉우리 너비·높이가 제각각인 청록 산수 */
+  const span = 90, off = x0 * par, k0 = Math.floor(off / span) - 2; g.beginPath(); g.moveTo(-10, base + 40); g.lineTo(-10, base);
+  for (let k = k0; k < k0 + Math.ceil(w / span) + 5; k++) { const r = D.rng(seed * 7919 + k * 131), a = r(), b = r(), c = r(), x = k * span - off, hh = hgt * (.3 + a * .75);
+    g.quadraticCurveTo(x + span * (.2 + b * .2), base - hh * .7, x + span * .45, base - hh); g.quadraticCurveTo(x + span * (.55 + c * .15), base - hh * .8, x + span * .7, base - hh * (.35 + c * .3)); g.quadraticCurveTo(x + span * .85, base - hgt * .2 * b, x + span, base - hgt * .12 * a); }
+  g.lineTo(w + 10, base + 40); g.closePath(); const gr = g.createLinearGradient(0, base - hgt, 0, base); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(42,31,23,.55)'; g.lineWidth = 1.6; g.stroke();
+  /* 준법(산 주름) 몇 줄 */
+  g.strokeStyle = 'rgba(42,31,23,.18)'; g.lineWidth = 1; for (let k = k0; k < k0 + Math.ceil(w / span) + 5; k++) { const x = k * span - off + span * .45, r = D.rng(seed * 7919 + k * 131), hh = hgt * (.3 + r() * .75); g.beginPath(); g.moveTo(x, base - hh + 6); g.quadraticCurveTo(x - 10, base - hh * .5, x - 4, base - 4); g.moveTo(x + 8, base - hh + 14); g.quadraticCurveTo(x + 2, base - hh * .45, x + 10, base - 6); g.stroke(); } }
+/* 상서로운 구름 */
+function cloud(g, x, y, s){ g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(255,250,236,.92)'; g.strokeStyle = 'rgba(184,140,60,.8)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-60, 10); g.bezierCurveTo(-70, -10, -40, -22, -26, -8); g.bezierCurveTo(-24, -30, 10, -32, 14, -10); g.bezierCurveTo(26, -26, 56, -16, 50, 4); g.bezierCurveTo(70, 6, 66, 20, 50, 20); g.lineTo(-56, 20); g.bezierCurveTo(-72, 20, -72, 10, -60, 10); g.fill(); g.stroke();
+  g.beginPath(); g.arc(-26, 2, 7, Math.PI, TAU * .9); g.arc(12, 0, 8, Math.PI, TAU * .9); g.stroke(); g.restore(); }
+function giwa(g, x, y, w, h, wall, roof){ g.fillStyle = wall; g.fillRect(x - w / 2, y - h, w, h); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(x - w / 2, y - h, w, h);
+  g.fillStyle = '#b8322a'; for (let k = -w / 2 + 6; k < w / 2; k += w / 4) g.fillRect(x + k, y - h, 3, h);
+  g.fillStyle = roof; g.beginPath(); g.moveTo(x - w * .72, y - h + 2); g.quadraticCurveTo(x - w * .55, y - h - 4, x - w * .38, y - h - h * .7); g.lineTo(x + w * .38, y - h - h * .7); g.quadraticCurveTo(x + w * .55, y - h - 4, x + w * .72, y - h + 2); g.quadraticCurveTo(x, y - h - 10, x - w * .72, y - h + 2); g.fill(); g.stroke(); }
+function tenshu(g, x, y, s){ /* 일본 성의 천수각: 흰 벽·여러 층 지붕 */ for (let k = 0; k < 3; k++) { const w = (70 - k * 16) * s, h = 22 * s, yy = y - k * 30 * s; g.fillStyle = '#f6f2ea'; g.fillRect(x - w / 2, yy - h, w, h); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x - w / 2, yy - h, w, h);
+    g.fillStyle = '#4a5560'; g.beginPath(); g.moveTo(x - w / 2 - 12 * s, yy - h + 2); g.lineTo(x - w / 2 + 6 * s, yy - h - 10 * s); g.lineTo(x + w / 2 - 6 * s, yy - h - 10 * s); g.lineTo(x + w / 2 + 12 * s, yy - h + 2); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = '#8f8a80'; g.fillRect(x - 46 * s, y, 92 * s, 14 * s); g.strokeRect(x - 46 * s, y, 92 * s, 14 * s); }
+function pagoda(g, x, y, s){ g.strokeStyle = INK; g.lineWidth = 1.4; for (let k = 0; k < 5; k++) { const w = (44 - k * 6) * s, yy = y - k * 18 * s; g.fillStyle = '#a8442a'; g.fillRect(x - w * .3, yy - 12 * s, w * .6, 12 * s); g.strokeRect(x - w * .3, yy - 12 * s, w * .6, 12 * s); g.fillStyle = '#3a3a40'; g.beginPath(); g.moveTo(x - w / 2, yy - 10 * s); g.lineTo(x, yy - 18 * s); g.lineTo(x + w / 2, yy - 10 * s); g.closePath(); g.fill(); g.stroke(); }
+  g.beginPath(); g.moveTo(x, y - 98 * s); g.lineTo(x, y - 120 * s); g.stroke(); }
+function ship(g, x, y, s, flag, t){ g.save(); g.translate(x, y + Math.sin(t * 1.4 + x) * 2); g.scale(s, s); g.fillStyle = '#7a4a2a'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(-60, -10); g.lineTo(60, -14); g.quadraticCurveTo(54, 10, 30, 12); g.lineTo(-40, 12); g.quadraticCurveTo(-58, 6, -60, -10); g.fill(); g.stroke();
+  g.fillStyle = '#b8322a'; g.fillRect(-20, -32, 30, 20); g.strokeRect(-20, -32, 30, 20); g.beginPath(); g.moveTo(0, -12); g.lineTo(0, -96); g.stroke(); g.fillStyle = '#efe6d0'; g.fillRect(-26, -92, 44, 56); g.strokeRect(-26, -92, 44, 56); g.strokeStyle = 'rgba(42,31,23,.4)'; for (let k = -82; k < -38; k += 10) { g.beginPath(); g.moveTo(-26, k); g.lineTo(18, k); g.stroke(); }
+  g.fillStyle = flag; g.beginPath(); g.moveTo(0, -96); g.lineTo(24, -90); g.lineTo(0, -84); g.fill(); g.restore(); }
+function fuji(g, x, y, s){ g.fillStyle = '#7a98b0'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 160 * s, y); g.lineTo(x - 26 * s, y - 120 * s); g.lineTo(x + 26 * s, y - 120 * s); g.lineTo(x + 160 * s, y); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fbf7ee'; g.beginPath(); g.moveTo(x - 26 * s, y - 120 * s); g.lineTo(x + 26 * s, y - 120 * s); g.lineTo(x + 52 * s, y - 80 * s); g.lineTo(x + 30 * s, y - 88 * s); g.lineTo(x + 10 * s, y - 76 * s); g.lineTo(x - 12 * s, y - 90 * s); g.lineTo(x - 50 * s, y - 80 * s); g.closePath(); g.fill(); g.stroke(); }
+
+/* 행렬 사람(행렬도처럼 옆모습 3.5등신, 먹선 + 광물 채색) */
+function walker(g, x, y, s, o, ph, wob){ g.save(); g.translate(x, y); g.scale(s, s); g.rotate(wob || 0); const step = Math.sin(ph * TAU), lift = Math.abs(Math.cos(ph * TAU));
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 2;
+  /* 다리 */
+  if (o.sit) { g.strokeStyle = INK; g.lineWidth = 5.5; g.beginPath(); g.moveTo(0, -22); g.lineTo(6, -14); g.lineTo(4, -2); g.stroke(); g.strokeStyle = '#e8e0cc'; g.lineWidth = 3.4; g.stroke(); g.fillStyle = INK; g.beginPath(); g.ellipse(6, -1, 4.4, 2.2, 0, 0, TAU); g.fill(); } else
+  [[step, '#e8e0cc'], [-step, '#f3ecd8']].forEach(([k, c], i) => { g.strokeStyle = INK; g.lineWidth = 5.5; g.beginPath(); g.moveTo(0, -22); g.lineTo(k * 7, -2 - (k > 0 ? lift * 3 : 0)); g.stroke(); g.strokeStyle = c; g.lineWidth = 3.4; g.stroke(); g.fillStyle = INK; g.beginPath(); g.ellipse(k * 7 + 2, -1 - (k > 0 ? lift * 3 : 0), 4.4, 2.2, 0, 0, TAU); g.fill(); });
+  /* 옷 */
+  const robe = o.robe, bob = -lift * 1.2; g.translate(0, bob);
+  g.fillStyle = robe; g.beginPath(); g.moveTo(-8, -48); g.quadraticCurveTo(-13, -30, -14 - step * 2, -16); g.lineTo(13 + step * 2, -16); g.quadraticCurveTo(12, -32, 8, -48); g.closePath(); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke();
+  g.strokeStyle = 'rgba(42,31,23,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -40); g.lineTo(-6, -18); g.moveTo(4, -40); g.lineTo(5, -18); g.stroke();
+  if (o.belt) { g.fillStyle = o.belt; g.fillRect(-10, -36, 20, 3.5); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(-10, -36, 20, 3.5); }
+  /* 팔·소품 */
+  g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(2, -45); g.quadraticCurveTo(10, -38, 12, -30); g.stroke(); g.strokeStyle = robe; g.lineWidth = 4; g.stroke(); g.fillStyle = '#f0c9a0'; g.beginPath(); g.arc(12.5, -29, 2.6, 0, TAU); g.fill(); g.lineWidth = 1; g.strokeStyle = INK; g.stroke();
+  if (o.flag) { g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(13, -20); g.lineTo(13, -98); g.stroke(); g.fillStyle = o.flag[0]; g.beginPath(); g.moveTo(13, -96); g.quadraticCurveTo(34, -92 + Math.sin(ph * TAU * 2) * 3, 42, -86); g.lineTo(42, -60); g.quadraticCurveTo(30, -62 + Math.sin(ph * TAU * 2) * 3, 13, -64); g.closePath(); g.fill(); g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = o.flag[1] || INK; g.font = "900 11px 'Noto Serif KR',serif"; g.textAlign = 'center'; g.fillText(o.flag[2] || '', 27, -82); g.fillText(o.flag[3] || '', 27, -69); }
+  if (o.drum) { g.fillStyle = '#b8322a'; g.beginPath(); g.ellipse(10, -30, 7, 9, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#f3e8cf'; g.beginPath(); g.ellipse(16, -30, 2.5, 8, 0, 0, TAU); g.fill(); g.stroke(); }
+  if (o.janggu) { g.fillStyle = '#b8322a'; g.beginPath(); g.moveTo(-2, -36); g.lineTo(5, -30); g.lineTo(-2, -24); g.closePath(); g.moveTo(22, -36); g.lineTo(15, -30); g.lineTo(22, -24); g.closePath(); g.fill(); g.stroke(); g.fillRect(5, -31, 10, 2); }
+  if (o.horn) { g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(5, -54); g.lineTo(o.horn === 'long' ? 40 : 22, o.horn === 'long' ? -66 : -50); g.stroke(); g.strokeStyle = '#c8962a'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = '#c8962a'; g.beginPath(); g.ellipse(o.horn === 'long' ? 41 : 23, o.horn === 'long' ? -66.5 : -49.5, 3, 5, -.4, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
+  if (o.parasol) { g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(12, -28); g.lineTo(12, -92); g.stroke(); g.fillStyle = o.parasol; g.beginPath(); g.moveTo(-14, -84); g.quadraticCurveTo(12, -104, 38, -84); g.lineTo(-14, -84); g.fill(); g.stroke(); g.strokeStyle = '#c8962a'; g.beginPath(); g.moveTo(-14, -84); g.lineTo(-14, -78); g.moveTo(38, -84); g.lineTo(38, -78); g.stroke(); }
+  /* 머리 */
+  g.fillStyle = '#f0c9a0'; g.beginPath(); g.ellipse(1, -58, 8.5, 9.5, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
+  g.fillStyle = INK; g.beginPath(); g.arc(6, -60, 1.4, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(6.4, -60.5, .5, 0, TAU); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -63.5); g.lineTo(8, -63); g.moveTo(5.5, -53.5); g.quadraticCurveTo(7, -52.5, 8, -54); g.stroke();
+  g.fillStyle = 'rgba(230,110,90,.35)'; g.beginPath(); g.arc(3, -55, 2.4, 0, TAU); g.fill();
+  if (o.beard) { g.fillStyle = INK; g.beginPath(); g.moveTo(3, -51); g.quadraticCurveTo(6, -42, 2, -40); g.quadraticCurveTo(0, -46, 0, -51); g.fill(); }
+  /* 모자 */
+  const H = o.hat; g.lineWidth = 1.6;
+  if (H === 'gat') { g.fillStyle = 'rgba(30,26,24,.88)'; g.beginPath(); g.ellipse(1, -64, 17, 3, 0, 0, TAU); g.fill(); g.stroke(); g.fillRect(-5, -76, 12, 12); g.strokeRect(-5, -76, 12, 12); g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(-14, -64); g.lineTo(14, -64); g.stroke(); g.strokeStyle = INK; g.beginPath(); g.moveTo(-3, -64); g.quadraticCurveTo(-5, -50, -2, -44); g.stroke(); }
+  else if (H === 'samo') { g.fillStyle = '#1e1a18'; g.beginPath(); g.ellipse(1, -68, 9, 7, 0, Math.PI, TAU); g.fill(); g.fillRect(-8, -69, 18, 6); g.beginPath(); g.ellipse(-10, -70, 6, 2.6, -.2, 0, TAU); g.ellipse(13, -70, 6, 2.6, .2, 0, TAU); g.fill(); }
+  else if (H === 'jeonrip') { g.fillStyle = '#26201c'; g.beginPath(); g.ellipse(1, -65, 14, 3, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(1, -67, 8.5, 6.5, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#c0392b'; g.beginPath(); g.arc(1, -74, 3, 0, TAU); g.fill(); g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(1, -74); g.quadraticCurveTo(-8, -72, -12, -64 + Math.sin(ph * TAU) * 2); g.stroke(); }
+  else { g.fillStyle = INK; g.beginPath(); g.ellipse(-1, -64, 8.5, 5, 0, Math.PI, TAU); g.fill(); g.beginPath(); g.arc(-2, -69, 3.2, 0, TAU); g.fill(); }
+  g.restore(); }
+function horseRider(g, x, y, s, o, ph){ g.save(); g.translate(x, y); g.scale(s, s); const run = Math.sin(ph * TAU);
+  g.strokeStyle = INK; g.lineCap = 'round'; [[-16, 0], [-10, Math.PI], [14, Math.PI * .5], [20, Math.PI * 1.5]].forEach(([hx, off]) => { const a = Math.sin(ph * TAU + off) * .5; g.lineWidth = 5; g.beginPath(); g.moveTo(hx, -24); g.lineTo(hx + Math.sin(a) * 10, -12); g.lineTo(hx + Math.sin(a) * 8, 0); g.stroke(); g.strokeStyle = '#d8c7a8'; g.lineWidth = 3; g.stroke(); g.strokeStyle = INK; });
+  g.fillStyle = '#d8c7a8'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(2, -30, 25, 10, 0, 0, TAU); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(20, -34); g.quadraticCurveTo(28, -50, 36, -48); g.lineTo(40, -42); g.quadraticCurveTo(32, -40, 26, -28); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(35, -45, 1.2, 0, TAU); g.fill();
+  g.fillStyle = '#5a4030'; g.beginPath(); g.moveTo(-22, -34); g.quadraticCurveTo(-34, -30, -32, -16); g.quadraticCurveTo(-26, -26, -22, -28); g.fill();
+  g.fillStyle = '#b8322a'; g.fillRect(-10, -42, 20, 8); g.strokeRect(-10, -42, 20, 8);
+  g.restore(); walker(g, x, y - 18 * s, s, Object.assign({sit: true}, o), .25, 0); }
+function gama(g, x, y, s, ph, label){ /* 국서 가마(국서여): 네 사람이 멘다 */ [-22, -8, 10, 24].forEach((dx, i) => walker(g, x + dx * s, y, s * .92, {hat: 'none', robe: '#e8dcc0', belt: '#3f6f8f'}, ph + i * .25));
+  g.save(); g.translate(x, y - 46 * s); g.scale(s, s); g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-40, 6); g.lineTo(40, 6); g.stroke();
+  g.fillStyle = '#c8962a'; g.fillRect(-18, -24, 36, 30); g.lineWidth = 1.6; g.strokeRect(-18, -24, 36, 30); g.fillStyle = '#b8322a'; g.fillRect(-14, -20, 28, 22); g.strokeRect(-14, -20, 28, 22);
+  g.fillStyle = '#3a3a40'; g.beginPath(); g.moveTo(-26, -22); g.quadraticCurveTo(0, -42, 26, -22); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c8962a'; g.beginPath(); g.arc(0, -38, 3, 0, TAU); g.fill();
+  g.fillStyle = '#fff8ea'; g.font = "900 9px 'Noto Serif KR',serif"; g.textAlign = 'center'; g.fillText(label, 0, -5); g.restore(); }
+/* 구경꾼(일본 사람들, 정면 작은 그림) */
+function onlooker(g, x, y, s, k, cheer){ const R = D.rng(k * 97 + 3), kimono = ['#3f6f8f', '#7a5a8a', '#8a6a3a', '#a8442a', '#4a6a4a', '#c8962a'][Math.floor(R() * 6)], woman = R() < .45, kid = R() < .25, sc = s * (kid ? .75 : 1);
+  g.save(); g.translate(x, y); g.scale(sc, sc); g.strokeStyle = INK; g.lineWidth = 1.5;
+  g.fillStyle = kimono; g.beginPath(); g.moveTo(-9, -30); g.lineTo(-11, 0); g.lineTo(11, 0); g.lineTo(9, -30); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f3ecd8'; g.beginPath(); g.moveTo(-4, -30); g.lineTo(0, -20); g.lineTo(4, -30); g.fill(); g.fillStyle = R() < .5 ? '#2a1f17' : '#c8962a'; g.fillRect(-9.5, -17, 19, 4);
+  const up = cheer ? -1 : 0; g.strokeStyle = INK; g.lineWidth = 4; [[-1], [1]].forEach(([d]) => { g.beginPath(); g.moveTo(d * 8, -27); g.lineTo(d * (cheer ? 14 : 11), cheer ? -44 : -12); g.stroke(); }); g.strokeStyle = kimono; g.lineWidth = 2.4; [[-1], [1]].forEach(([d]) => { g.beginPath(); g.moveTo(d * 8, -27); g.lineTo(d * (cheer ? 14 : 11), cheer ? -44 : -12); g.stroke(); });
+  g.fillStyle = '#f0c9a0'; g.beginPath(); g.arc(0, -38, 7.5, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+  g.fillStyle = INK; g.beginPath(); g.arc(-2.6, -38, 1, 0, TAU); g.arc(2.6, -38, 1, 0, TAU); g.fill(); g.beginPath(); g.lineWidth = 1; cheer ? g.arc(0, -34.5, 2, 0, Math.PI) : (g.moveTo(-1.5, -34), g.lineTo(1.5, -34)); g.stroke();
+  if (woman) { g.fillStyle = INK; g.beginPath(); g.ellipse(0, -46, 9, 5.5, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(0, -50, 4.5, 0, TAU); g.fill(); g.fillStyle = '#c8962a'; g.fillRect(4, -50, 6, 1.6); }
+  else { g.fillStyle = INK; g.beginPath(); g.arc(0, -40, 7.8, Math.PI * 1.05, TAU * .98); g.fill(); g.fillRect(-1.5, -50, 3, 5); }
+  g.restore(); }
+
+/* 행렬 구성(앞에서 뒤로) */
+const PROC = [
+  ['w', {hat: 'jeonrip', robe: '#3f6f8f', belt: '#c8962a', flag: ['#3f6f8f', '#fff8ea', '淸', '道']}],
+  ['w', {hat: 'jeonrip', robe: '#3f6f8f', belt: '#c8962a', flag: ['#3f6f8f', '#fff8ea', '淸', '道']}],
+  ['w', {hat: 'jeonrip', robe: '#c8962a', belt: '#b8322a', drum: true}], ['w', {hat: 'jeonrip', robe: '#c8962a', belt: '#b8322a', janggu: true}],
+  ['w', {hat: 'jeonrip', robe: '#c8962a', belt: '#b8322a', horn: 'short'}], ['w', {hat: 'jeonrip', robe: '#c8962a', belt: '#b8322a', horn: 'long'}],
+  ['w', {hat: 'jeonrip', robe: '#b8322a', flag: ['#b8322a', '#fff8ea', '令', '']}],
+  ['g', '國書'],
+  ['h', {hat: 'samo', robe: '#2f4f6f', belt: '#c8962a', beard: true}], ['w', {hat: 'none', robe: '#e8dcc0', parasol: '#3f6f8f'}],
+  ['h', {hat: 'samo', robe: '#3f6a4a', belt: '#c8962a', beard: true}], ['w', {hat: 'gat', robe: '#f2ead8', belt: '#3f6f8f', beard: true}], ['w', {hat: 'gat', robe: '#e8e0f0', belt: '#7a5a8a'}]
+];
+function scene(g, w, h, t, st, wx){ /* wx: 걸어온 거리 */
+  g.fillStyle = paper(g); g.save(); g.translate(-(wx * .15) % 256, 0); g.fillRect((wx * .15) % 256 - 256, 0, w + 512, h); g.restore();
+  const top = 16, bot = h - 16, laneY = h - (h < 600 ? 168 : 150), road = laneY - 30;
+  /* 먼 산 · 구름 */
+  peaks(g, wx, w, road - 70, Math.min(260, h * .36), ['#6f9a9c', '#d6dfcc'], 3 + G.stage, .12);
+  for (let k = 0; k < 4; k++) { const cx = ((k * 360 - wx * .25) % (w + 400) + w + 400) % (w + 400) - 200; cloud(g, cx, top + 60 + (k % 2) * 50 + (road - 300) * .25, .9 + (k % 3) * .2); }
+  /* 제발(그림 제목): 세로 글씨 + 붉은 낙관 */
+  const HJ = {hanyang: '漢陽', busan: '釜山', tsushima: '對馬島', osaka: '大坂', kyoto: '京都', edo: '江戶', practice: '長短'}[st.key] || '';
+  if (HJ) { const fs = Math.max(26, Math.min(54, h * .07)), tx = w - fs * 1.2, ty = top + 26 + fs; g.font = `900 ${fs}px 'Noto Serif KR',serif`; g.fillStyle = 'rgba(42,31,23,.82)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [...HJ].forEach((c, i) => g.fillText(c, tx, ty + i * fs * 1.1)); const sy = ty + HJ.length * fs * 1.1; g.fillStyle = '#b8322a'; g.fillRect(tx - fs * .32, sy - fs * .1, fs * .64, fs * .64); g.fillStyle = '#f8f0dc'; g.font = `900 ${fs * .26}px 'Noto Serif KR',serif`; g.fillText('通信', tx, sy + fs * .1); g.fillText('使行', tx, sy + fs * .38); }
+  /* 단계별 풍경(중경) */
+  const mid = road - 34, par = .5, R0 = Math.floor(wx * par / 260);
+  if (st.key === 'edo') fuji(g, w * .72 - (wx * .05) % 40, road - 100, Math.min(1.4, w / 900));
+  peaks(g, wx, w, road - 26, Math.min(150, h * .2), ['#4f7f62', '#a8c09a'], 11 + G.stage, .3);
+  if (st.sea) { g.fillStyle = '#9fbfcf'; g.fillRect(0, road - 40, w, 26); g.strokeStyle = 'rgba(63,111,143,.6)'; g.lineWidth = 1.4; for (let x = -((wx * .5) % 40); x < w; x += 40) { g.beginPath(); g.arc(x, road - 30 + Math.sin(t * 2 + x) * 2, 10, Math.PI, TAU); g.stroke(); } }
+  for (let k = R0 - 1; k < R0 + Math.ceil(w / 260) + 2; k++) { const x = k * 260 - wx * par, r = D.rng(k * 13 + G.stage * 101)();
+    if (st.key === 'hanyang' || st.key === 'practice') { if (r < .55) giwa(g, x, mid, 70, 22, '#efe6d0', '#4a5560'); else if (r < .7) giwa(g, x, mid, 110, 30, '#efe6d0', '#3a3a40'); }
+    else if (st.sea) { if (r < .5) ship(g, x, road - 30, .55, st.key === 'busan' ? '#b8322a' : '#2a1f17', t); else if (r < .7 && st.key === 'osaka') tenshu(g, x, mid - 10, .7); }
+    else if (st.key === 'kyoto') { if (r < .35) pagoda(g, x, mid, 1); else if (r < .75) giwa(g, x, mid, 80, 20, '#f6f2ea', '#4a5560'); }
+    else if (st.key === 'edo') { if (r < .35) tenshu(g, x, mid - 6, .85); else if (r < .7) giwa(g, x, mid, 80, 20, '#f6f2ea', '#4a5560'); } }
+  /* 길 */
+  g.fillStyle = '#e2cfa4'; g.fillRect(0, road - 6, w, 34); g.strokeStyle = 'rgba(42,31,23,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, road - 6); g.lineTo(w, road - 6); g.moveTo(0, road + 28); g.lineTo(w, road + 28); g.stroke();
+  /* 구경꾼(뒤 줄) */
+  const crowdN = Math.floor((G.crowd || 0) + (st.key === 'hanyang' || st.key === 'practice' ? 0 : 4)), japan = !['hanyang', 'busan', 'practice'].includes(st.key);
+  if (japan) for (let k = 0; k < crowdN; k++) { const x = ((k * 53 + 20 - wx * .9) % (w + 60) + w + 60) % (w + 60) - 30; onlooker(g, x, road - 8, .9, k + G.stage * 50, G.combo >= 20 && Math.sin(t * 6 + k) > 0); }
+  /* 행렬: 화면 왼쪽 1/3 부터 오른쪽으로 걷는다 */
+  const ph = (G.walk || 0), sc = Math.min(1.6, Math.max(.85, Math.min(h / 500, w / 560))), gap = 46 * sc; const x = Math.max(w * .78, Math.min(w - 40, 120 + PROC.length * gap * .6));
+  let xx = x + gap; PROC.forEach(([k, o], i) => { const pk = i ? PROC[i - 1][0] : 'w'; xx -= (k === 'g' || pk === 'g') ? gap * 1.7 : (k === 'h' || pk === 'h') ? gap * 1.3 : gap; const wob = G.stumble > 0 && i === Math.floor(G.stumble * 26) % PROC.length ? Math.sin(G.stumble * 30) * .2 : 0; if (xx < -60) return;
+    if (k === 'w') walker(g, xx, road + 20, sc, o, ph + i * .5, wob); else if (k === 'h') horseRider(g, xx, road + 20, sc, o, ph * 2 + i * .3); else gama(g, xx, road + 20, sc, ph, o); });
+  if (st.roll) { const mx = w * .9 - ((t * 60) % 80); horseRider(g, mx, road + 20, sc * 1.05, {hat: 'jeonrip', robe: '#b8322a', belt: '#c8962a'}, t * 3); D.text(g, '마상재', mx, road - 60 * sc, {size: 13, weight: 700, color: '#b8322a', stroke: '#f8f0dc', strokeW: 4}); }
+  /* 구경꾼(앞 줄) */
+  if (japan) for (let k = 0; k < crowdN * .6; k++) { const x = ((k * 71 - wx * 1.2) % (w + 60) + w + 60) % (w + 60) - 30; onlooker(g, x, laneY - 2, 1.05, k + 300 + G.stage * 50, G.combo >= 20 && Math.sin(t * 6 + k) > 0); }
+  return laneY; }
+function lane(g, w, h, t, laneY){ const S2 = G.song, jx = Math.min(130, w * .2), pps = Math.max(260, w * .36), lh = 64;
+  /* 비단 띠 */
+  g.fillStyle = '#f8f0dc'; g.fillRect(0, laneY, w, lh); const gr = g.createLinearGradient(0, laneY, 0, laneY + lh); gr.addColorStop(0, 'rgba(184,50,42,.12)'); gr.addColorStop(.5, 'rgba(184,50,42,0)'); gr.addColorStop(1, 'rgba(184,50,42,.12)'); g.fillStyle = gr; g.fillRect(0, laneY, w, lh);
+  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(-2, laneY, w + 4, lh);
+  /* 마디 선 */
+  const st0 = 2, cy = laneY + lh / 2; g.lineWidth = 1; for (let k = 0; k <= G.st.bars; k++) { const bt = st0 + k * S2.barLen, x = jx + (bt - t) * pps; if (x < 0 || x > w) continue; g.strokeStyle = 'rgba(42,31,23,.35)'; g.beginPath(); g.moveTo(x, laneY + 4); g.lineTo(x, laneY + lh - 4); g.stroke(); }
+  /* 장구(판정 자리) */
+  const fx = G.fx.find(f => f.k === 'drum'), pulse = fx ? 1 - fx.t / fx.life : 0; g.save(); g.translate(jx, cy); g.scale(1 + pulse * .12, 1 + pulse * .12);
+  g.fillStyle = '#b8322a'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(-34, -22); g.lineTo(-6, -6); g.lineTo(-6, 6); g.lineTo(-34, 22); g.closePath(); g.moveTo(34, -22); g.lineTo(6, -6); g.lineTo(6, 6); g.lineTo(34, 22); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f3e8cf'; [-34, 34].forEach(x => { g.beginPath(); g.ellipse(x, 0, 6, 24, 0, 0, TAU); g.fill(); g.stroke(); }); g.restore();
+  g.strokeStyle = 'rgba(42,31,23,.8)'; g.lineWidth = 2.5; g.beginPath(); g.arc(jx, cy, 24, 0, TAU); g.stroke();
+  /* 알 */
+  for (const n of S2.notes) { const x = jx + (n.t - t) * pps; if (x > w + 30) break; if (x < -30) continue; if (n.judged && !n.call && n.res !== 'miss') continue;
+    const r = n.type === 'D' ? 19 : n.type === 'K' ? 15 : 12, col = n.call ? '#4a4038' : n.type === 'D' ? '#b8322a' : n.type === 'K' ? '#2f5f8a' : '#c8962a';
+    g.globalAlpha = n.res === 'miss' ? .3 : n.call && n.judged ? .25 : 1; g.fillStyle = col; g.beginPath(); g.arc(x, cy, r, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    if (n.call) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x - 2, cy - 2, r * .6, 3.5, 5.5); g.stroke(); } else { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - r * .3, cy - r * .35, r * .3, 0, TAU); g.fill(); }
+    if (r > 12 || !n.call) D.text(g, n.type === 'D' ? '덩' : n.type === 'K' ? '쿵' : '덕', x, cy + 1, {size: n.type === 'T' ? 11 : 13, weight: 900, color: n.type === 'T' && !n.call ? INK : '#fff8ea'}); g.globalAlpha = 1; }
+  /* 부르고 받기 표시 */
+  if (G.st.call) { const bi = Math.floor((t - 2) / S2.barLen); if (bi >= 0 && bi < G.st.bars) D.text(g, bi % 4 < 2 ? '일본 학자의 시 — 들어요' : '받아 치세요!', w / 2, laneY - 14, {size: 15, weight: 900, color: bi % 4 < 2 ? '#4a4038' : '#b8322a', stroke: '#f8f0dc', strokeW: 5}); }
+  /* 추임새 */
+  G.fx.filter(f => f.k === 'chu').forEach(f => { const a = 1 - f.t / f.life; g.globalAlpha = Math.min(1, a * 2); D.text(g, f.s, jx + 40, laneY - 26 - f.t * 30, {size: 24, weight: 900, color: f.c, stroke: '#f8f0dc', strokeW: 6, display: false}); g.globalAlpha = 1; });
+  G.fx.filter(f => f.k === 'hit').forEach(f => { const a = 1 - f.t / f.life; g.strokeStyle = f.r === 'perfect' ? `rgba(184,50,42,${a})` : `rgba(200,150,42,${a})`; g.lineWidth = 4; g.beginPath(); g.arc(jx, cy, 26 + f.t * 60, 0, TAU); g.stroke(); });
+  if (G.combo >= 5) D.text(g, `${G.combo} 연속`, w - 70, laneY - 16, {size: 16, weight: 900, color: G.combo >= 20 ? '#b8322a' : INK, stroke: '#f8f0dc', strokeW: 5});
+  /* 먹 붓 자국(필담) */
+  G.fx.filter(f => f.k === 'brush').forEach(f => { const a = 1 - f.t / f.life; g.fillStyle = `rgba(42,31,23,${a * .25})`; g.beginPath(); g.ellipse(w / 2 + 60, laneY - 40, 30 + f.t * 30, 6, -.2, 0, TAU); g.fill(); }); }
+function frame(g, w, h){ /* 두루마리 비단 테두리와 축 */ const bw = 14; g.fillStyle = '#3f6f8f'; g.fillRect(0, 0, w, bw); g.fillRect(0, h - bw, w, bw); g.strokeStyle = '#c8962a'; g.lineWidth = 1.5; for (let x = 8; x < w; x += 22) { g.beginPath(); g.arc(x, bw / 2, 3.2, 0, TAU); g.stroke(); g.beginPath(); g.arc(x + 11, h - bw / 2, 3.2, 0, TAU); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(0, bw); g.lineTo(w, bw); g.moveTo(0, h - bw); g.lineTo(w, h - bw); g.stroke(); }
+
+let lastNow = performance.now();
+app.draw = (g, w, h) => { if (!G) return; const now = performance.now(), dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now; const t = G.state === 'play' ? songT() : -1;
+  if (G.state === 'play') { const S2 = G.song; G.walk = Math.max(0, t) / (S2.spb * 2); G.wx = (G.wx || 0) + dt * 40; } else G.wx = (G.wx || 0) + dt * 10;
+  const st = G.state === 'play' ? G.st : G.list[Math.min(G.stage, G.list.length - 1)];
+  const lY = scene(g, w, h, now / 1000, st, G.wx);
+  if (G.state === 'play') lane(g, w, h, t, lY); else { g.fillStyle = '#f8f0dc'; g.fillRect(0, lY, w, 64); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(-2, lY, w + 4, 64); }
+  if (G.state === 'play' && t < 2 && t > -.4) { const n = Math.ceil(2 - t); D.text(g, n >= 2 ? '하나' : '둘', w / 2, h * .32, {size: 40, weight: 900, color: '#b8322a', stroke: '#f8f0dc', strokeW: 8}); }
+  frame(g, w, h); };
+app.onStart = o => { lastNow = performance.now(); newGame(o); };
+document.addEventListener('visibilitychange', () => { if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });
+
+/* ---------- 살아 있는 타이틀: 걸어가는 행렬 ---------- */
+app.attract = (g, w, h, t) => { const keep = G; G = {stage: 0, crowd: 8, combo: 0, walk: t * .55, stumble: 0, fx: [], list: STAGES};
+  scene(g, w, h, t, STAGES[3], t * 40); frame(g, w, h); G = keep; };
+
+/* ---------- 시범 (유령 손) — 시범 동안은 저절로 친다 ---------- */
+const padAt = id => () => { const b = document.querySelector(id), r = b.getBoundingClientRect(), s = app.stage.getBoundingClientRect(); return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top]; };
+app.demo = [
+  {say: '<b>통신사 행렬</b>은 장단에 맞춰 걸어요. 마당마다 장단이 바뀌어요.', do: () => { if (G && G.state === 'card') beginStage(); }, wait: 2600},
+  {say: '오른쪽에서 흘러오는 알이 왼쪽 <b>장구</b>에 닿을 때 쳐요.', wait: 2400},
+  {say: '<b>쿵</b>(파랑) — 북편, 왼쪽 단추나 F 키', tap: padAt('#padK'), wait: 1800},
+  {say: '<b>덩</b>(빨강) — 두 편을 함께, 가운데 단추나 스페이스', tap: padAt('#padD'), wait: 1800},
+  {say: '<b>덕</b>(노랑) — 채편, 오른쪽 단추나 J 키', tap: padAt('#padT'), wait: 1800},
+  {say: '정확하면 "얼씨구!" 추임새와 함께 <b>구경꾼</b>이 모여요. 놓치면 행렬의 <b>위엄</b>이 줄어요.', wait: 3000}
+];
+window.__ts = {get G(){ return G; }, press, beginStage, makeSong, STAGES, clearStage};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

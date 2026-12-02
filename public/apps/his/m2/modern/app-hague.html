@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 헤이그 암호</title>
+<meta name="description" content="자음 암호 원판을 돌려 헤이그 특사의 비밀 전보를 풀며 서울에서 헤이그까지 가는 암호 퍼즐 — 을사늑약과 국권 수호 운동">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.hg-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.hg-ui > *{pointer-events:auto}
+.hg-tele{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(620px,calc(100% - 20px));background:#f6ecd8;border:3px solid #2e2418;border-radius:6px;box-shadow:0 6px 0 #2e2418;padding:10px 14px;color:#2e2418;pointer-events:none!important}
+.hg-tele .hd{display:flex;justify-content:space-between;font:700 12px var(--f-body);color:#6a5a44;border-bottom:2px dashed #6a5a44;padding-bottom:4px;margin-bottom:6px}
+.hg-tele .code{font:700 22px 'IBM Plex Sans KR',monospace;letter-spacing:4px;word-break:keep-all}
+.hg-tele .dec{font:900 26px var(--f-display);letter-spacing:4px;color:#a82a1e;min-height:36px}
+.hg-tele .dec.ok{color:#2e6a4a}
+.hg-ctl{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+.hg-ctl button{border:3px solid #2e2418;border-radius:12px;background:#f6ecd8;color:#2e2418;font:900 20px var(--f-body);min-width:60px;min-height:54px;box-shadow:0 4px 0 #2e2418}
+.hg-ctl button.send{background:#a82a1e;color:#fff6e6;font:700 16px var(--f-display);padding:0 16px}
+.hg-make{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));display:flex;gap:6px}
+.hg-make input{flex:1;font:700 18px var(--f-body);padding:8px 10px;border:3px solid #2e2418;border-radius:10px;background:#fff6e6;min-width:0}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 헤이그 암호 (역사② 6단원 3차시 · 9역13-01) — 암호 풀기 퍼즐 =====================
+   착안(원리만): 암호 원판의 '돌리면 뜻이 드러나는 순간', 방탈출의 '단서 하나가 다음 길을 연다'.
+   역사 지식이 곧 규칙:
+   · 1905년 을사늑약으로 외교권을 빼앗기자, 고종은 1907년 네덜란드 헤이그 만국 평화 회의에 이상설·이준·이위종을 특사로 보내 조약이 무효임을 알리려 했다.
+   · 특사는 블라디보스토크·시베리아 철도·상트페테르부르크를 거쳐 헤이그에 닿았으나, 일본과 영국 등의 반대로 회의장에 들어가지 못했다.
+     이위종은 기자 모임에서 '한국을 위한 호소'를 연설했고, 이준은 헤이그에서 순국했다.
+   · 일본은 이를 빌미로 고종을 강제로 물러나게 하고(1907) 군대를 해산시켰다 → 정미의병.
+   · 전보의 비밀을 지키기 위해 암호를 썼다 — 게임에서는 자음을 몇 칸씩 밀어 쓰는 간단한 암호(실제 암호와 다름).
+   모형의 한계: 암호 방식과 전보 내용은 게임을 위해 지어낸 것이다. 특사의 길과 사건은 기록을 따랐다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const CONS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+function shiftCh(ch, k){ const x = ch.charCodeAt(0) - 0xAC00; if (x < 0 || x >= 11172) return ch; let c = CHO[Math.floor(x / 588)], v = Math.floor(x % 588 / 28), j = JONG[x % 28];
+  const sh = a => { const i = CONS.indexOf(a); return i < 0 ? a : CONS[((i + k) % 14 + 14) % 14]; }; c = sh(c); if (j) j = sh(j); const ci = CHO.indexOf(c), ji = JONG.indexOf(j); if (ci < 0 || ji < 0) return ch; return String.fromCharCode(0xAC00 + (ci * 21 + v) * 28 + ji); }
+const enc = (s, k) => [...s].map(c => shiftCh(c, k)).join('');
+const STOPS = [
+  {n: '서울(경운궁)', x: .14, y: .62, msg: '헤이그로 가라', key: 3, from: '경운궁', note: '1907년 4월, 고종은 비밀리에 특사를 보낸다. 이준이 서울을 떠났다.'},
+  {n: '블라디보스토크', x: .26, y: .5, msg: '친서를 지켜라', key: 5, from: '고종', note: '연해주에서 이상설이 합류했다. 고종의 친서와 신임장을 지녔다.'},
+  {n: '시베리아 철도', x: .5, y: .34, msg: '조약은 무효다', key: 9, from: '이상설', note: '시베리아 철도로 유라시아를 가로질렀다. 을사늑약은 황제가 승인하지 않았다는 것이 특사의 주장.'},
+  {n: '상트페테르부르크', x: .72, y: .3, msg: '이위종과 만나라', key: 6, from: '이상설', note: '러시아 공사관에 있던 이위종이 합류 — 여러 나라 말을 할 줄 알았다.'},
+  {n: '헤이그', x: .86, y: .4, msg: '만국 평화 회의', key: 11, from: '이위종', note: '6월 말 헤이그 도착. 그러나 일본과 영국 등의 반대로 회의장에 들어갈 수 없었다.'}
+];
+const GUIDE = {hat: 'gat', coat: 'po', robe: '#2e2418', trim: '#a82a1e', sash: '#6a5a44', face: 'focus', beard: 'short', prop: 'scroll'};
+const app = AppKit({
+  id: 'm2-hague', theme: 'sepia', immersive: true, dark: false, back: '../index.html#u6',
+  title: '헤이그 암호', unit: '역사② 6단원 3차시 · 대한 제국과 국권 수호 운동',
+  lead: '1907년, 고종은 을사늑약이 무효임을 세계에 알리려고 헤이그로 특사를 보냈습니다. 일본의 눈을 피해 오가는 비밀 전보 — 암호 원판을 돌려 풀어 보세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, GUIDE)),
+    say: ['나는 특사 이준이오.', '일본의 눈을 피해 전보를 암호로 주고받아야 하오.', '자음 원판을 돌려 뜻이 통하는 글을 찾아 주시오!'],
+    symbols: ['密', '使', '電', '報', '暗', '號', 'ㄱ', 'ㅎ']},
+  modes: [{key: 'route', name: '특사의 길', desc: '전보 다섯 통을 풀며 서울에서 헤이그까지', icon: '🗝️'},
+          {key: 'make', name: '암호 만들기', desc: '내 문장을 암호로 바꿔 친구에게 풀게 하기', icon: '✉️'}],
+  howto: ['위의 <b>전보</b>는 자음을 몇 칸씩 밀어 쓴 암호예요(모음은 그대로).', '아래 <b>◀ ▶</b>(또는 원판을 끌어)로 원판을 돌리면 풀린 글이 바로 보여요.', '뜻이 통하는 문장이 되면 <b>보내기</b>! 틀리면 시간이 줄어요.', '각 도시에서 특사에게 무슨 일이 있었는지 알려 줘요.'],
+  recap: '<b>헤이그 특사(1907)</b>: 을사늑약(1905)으로 외교권을 빼앗긴 뒤, 고종은 네덜란드 헤이그에서 열린 만국 평화 회의에 <b>이상설·이준·이위종</b>을 보내 조약이 무효임을 알리려 했다. 그러나 일본과 영국 등의 방해로 회의에 참석하지 못했고, 이위종은 기자들 앞에서 ‘한국을 위한 호소’를 연설했으며 이준은 헤이그에서 순국했다. 일본은 이를 핑계로 <b>고종을 강제로 물러나게 하고</b> 한일 신협약을 맺어 대한 제국의 <b>군대를 해산</b>했다. 이에 맞서 해산 군인이 합류한 <b>정미의병</b>이 일어났다.<br><small>모형의 한계: 암호 방식과 전보 글은 게임을 위해 지어낸 것입니다.</small>',
+  startLabel: '전보를 받다'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'hg-ui'}); app.stage.appendChild(ui);
+const tele = app.el('div', {class: 'hg-tele', 'aria-live': 'polite'}), ctl = app.el('div', {class: 'hg-ctl'}); ui.append(tele, ctl);
+ctl.innerHTML = '<button type="button" id="rL" aria-label="원판을 왼쪽으로">◀</button><button type="button" class="send" id="send">보내기</button><button type="button" id="rR" aria-label="원판을 오른쪽으로">▶</button>';
+ctl.addEventListener('pointerdown', e => e.stopPropagation());
+ctl.querySelector('#rL').onclick = () => rot(-1); ctl.querySelector('#rR').onclick = () => rot(1); ctl.querySelector('#send').onclick = () => send();
+addEventListener('keydown', e => { if (!G || app.S.cv.closest('#sPlay').hidden || document.activeElement.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') rot(-1); else if (e.key === 'ArrowRight') rot(1); else if (e.key === 'Enter') send(); else return; e.preventDefault(); });
+let make = null;
+/* ---------- 상태 ---------- */
+let G = null;
+function newGame(mode){ G = {mode, si: 0, ring: 0, ringA: 0, t: 0, time: 150, wrong: 0, over: false, fx: [], texts: [], train: 0}; if (make) { make.remove(); make = null; }
+  if (mode === 'make') { make = app.el('div', {class: 'hg-make'}); make.innerHTML = '<input id="mkIn" maxlength="20" placeholder="암호로 바꿀 문장(한글)" value="우리는 하나다"><button type="button" class="send" id="mkGo" style="border:3px solid #2e2418;border-radius:10px;background:#a82a1e;color:#fff6e6;font:700 15px var(--f-display);padding:0 12px">암호로</button>'; ui.appendChild(make); make.addEventListener('pointerdown', e => e.stopPropagation());
+    make.querySelector('#mkGo').onclick = () => { const v = make.querySelector('#mkIn').value.trim(); if (!v) return; const k = 1 + Math.floor(Math.random() * 13); G.custom = {msg: v, key: k}; G.ring = 0; app.sfx.ok(); app.toast(`암호가 됐다! 친구에게 원판을 ${k}칸 돌리면 풀린다고 귀띔해 줘요`, 'info'); render(); }; G.custom = {msg: '우리는 하나다', key: 4}; }
+  buildSide(); render(); }
+const cur = () => G.mode === 'make' ? G.custom : STOPS[G.si];
+function rot(d){ if (!G || G.over) return; G.ring = ((G.ring + d) % 14 + 14) % 14; app.sfx.tick(); render(); }
+function render(){ const c = cur(), code = enc(c.msg, c.key), dec = enc(code, -G.ring), ok = dec === c.msg;
+  tele.innerHTML = `<div class="hd"><span>電報 · ${G.mode === 'make' ? '내가 만든 암호' : `${G.si + 1}/5 · 보낸 이: ${c.from}`}</span><span>${G.mode === 'route' ? `남은 시간 ${Math.max(0, Math.ceil(G.time))}초` : `원판 ${G.ring}칸`}</span></div><div class="code">${code}</div><div class="dec${ok ? ' ok' : ''}">${dec}</div>`; }
+function send(){ if (!G || G.over) return; const c = cur(), ok = enc(enc(c.msg, c.key), -G.ring) === c.msg;
+  if (G.mode === 'make') { app.toast(ok ? '정답! 원래 문장으로 풀렸어요' : '아직 뜻이 안 통해요', ok ? 'good' : 'bad'); ok ? app.sfx.win() : app.sfx.bad(); return; }
+  if (!ok) { G.wrong++; G.time -= 8; app.sfx.bad(); app.toast('뜻이 통하지 않는 글이에요 — 다시 돌려 봐요 (−8초)', 'bad'); render(); return; }
+  app.sfx.win(); const st = STOPS[G.si]; G.fx.push({k: 'stamp', t: 0, life: 1.2}); app.toast(`${st.n} — ${st.note}`, 'good');
+  if (G.si >= STOPS.length - 1) return setTimeout(finale, 900); G.si++; G.ring = 0; G.train = 0; render(); }
+function finale(){ G.over = true; const k = 'm2-hague:best', prev = app.store.get(k, 0), sc = Math.round(G.time); if (sc > prev) app.store.set(k, sc);
+  app.finish({stars: G.wrong === 0 ? 3 : G.wrong <= 2 ? 2 : 1, title: '헤이그에 닿았지만…', summary: `틀린 보내기 ${G.wrong}번 · 남은 시간 ${sc}초.<br>특사는 회의장에 들어가지 못했다. 이위종은 기자들 앞에서 ‘한국을 위한 호소’를 연설했고, 이준은 헤이그에서 순국했다. 일본은 고종을 강제로 물러나게 하고 군대를 해산했으며, 해산된 군인들이 의병에 합류했다(정미의병).`}); }
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; G.t += dt; G.ringA += (G.ring * TAU / 14 - G.ringA) * Math.min(1, dt * 10); if (G.mode === 'route') { G.time -= dt; if (Math.floor(G.time) !== G._tt) { G._tt = Math.floor(G.time); render(); } if (G.time <= 0) { G.over = true; app.finish({stars: 0, title: '시간이 다 됐어요', summary: `${G.si}통을 풀었어요. 모음은 그대로이니, 자주 쓰는 글자(다·라·이)가 나오도록 돌려 보세요.`}); } }
+  G.train = Math.min(1, G.train + dt * .5); for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); };
+/* 원판 끌기 */
+let dragA = null;
+app.pointer({down(x, y){ dragA = Math.atan2(y - geo.cy, x - geo.cx); }, move(x, y, held){ if (!held || dragA == null || !G) return; const a = Math.atan2(y - geo.cy, x - geo.cx), d = a - dragA; if (Math.abs(d) > TAU / 14 * .8) { rot(d > 0 ? 1 : -1); dragA = a; } }, up(){ dragA = null; }});
+/* ---------- 그리기 ---------- */
+let geo = {};
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000, por = h > w * 1.05;
+  g.fillStyle = '#e3d3b4'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,80,30,.06)'; for (let k = 0; k < 30; k++) { g.beginPath(); g.arc((k * 191) % w, (k * 113) % h, 30 + k % 5 * 10, 0, TAU); g.fill(); }
+  /* 유라시아 지도(약도) */ const mx = 20, my = por ? 150 : 140, mw = w - 40, mh = por ? h * .32 : h - my - 230;
+  if (G.mode === 'route' && mh > 80) { g.fillStyle = '#d6c29c'; g.strokeStyle = '#6a5a44'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx + mw * .05, my + mh * .7); g.bezierCurveTo(mx + mw * .2, my + mh * .2, mx + mw * .6, my, mx + mw * .95, my + mh * .2); g.lineTo(mx + mw * .97, my + mh * .65); g.bezierCurveTo(mx + mw * .7, my + mh * .9, mx + mw * .3, my + mh, mx + mw * .05, my + mh * .7); g.fill(); g.stroke();
+    g.strokeStyle = '#2e2418'; g.lineWidth = 3; g.setLineDash([10, 6]); g.beginPath(); STOPS.forEach((s, i) => { const x = mx + s.x * mw, y = my + s.y * mh * 1.3; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+    STOPS.forEach((s, i) => { const x = mx + s.x * mw, y = my + s.y * mh * 1.3; g.fillStyle = i < G.si ? '#2e6a4a' : i === G.si ? '#a82a1e' : '#f6ecd8'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.strokeStyle = '#2e2418'; g.lineWidth = 2; g.stroke(); D.text(g, s.n, x, y + 20, {size: 12, weight: 700, color: '#2e2418'}); });
+    /* 기차 */ const a = STOPS[Math.max(0, G.si - 1)], b = STOPS[G.si], f = G.si ? G.train : 1, tx = mx + D.lerp(a.x, b.x, f) * mw, ty = my + D.lerp(a.y, b.y, f) * mh * 1.3 - 16; g.fillStyle = '#2e2418'; g.fillRect(tx - 14, ty - 8, 28, 14); g.fillRect(tx + 6, ty - 16, 6, 8); g.fillStyle = 'rgba(46,36,24,.3)'; g.beginPath(); g.arc(tx + 10 - Math.sin(t * 3) * 3, ty - 22, 6, 0, TAU); g.fill(); }
+  /* 암호 원판 */ const R = Math.min(por ? w * .34 : 150, h * .22), cx = w / 2, cy = h - 90 - R - 10; geo = {cx, cy, R};
+  g.fillStyle = '#f6ecd8'; g.strokeStyle = '#2e2418'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.arc(cx, cy, R * .66, 0, TAU); g.stroke();
+  for (let k = 0; k < 14; k++) { const a = -Math.PI / 2 + k * TAU / 14; D.text(g, CONS[k], cx + Math.cos(a) * R * .83, cy + Math.sin(a) * R * .83, {size: R * .16, weight: 900, color: '#2e2418'}); g.strokeStyle = 'rgba(46,36,24,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + Math.cos(a + TAU / 28) * R * .66, cy + Math.sin(a + TAU / 28) * R * .66); g.lineTo(cx + Math.cos(a + TAU / 28) * R, cy + Math.sin(a + TAU / 28) * R); g.stroke(); }
+  g.save(); g.translate(cx, cy); g.rotate(G.ringA); g.fillStyle = '#a82a1e'; g.beginPath(); g.arc(0, 0, R * .64, 0, TAU); g.fill(); for (let k = 0; k < 14; k++) { const a = -Math.PI / 2 + k * TAU / 14; D.text(g, CONS[k], Math.cos(a) * R * .5, Math.sin(a) * R * .5, {size: R * .13, weight: 900, color: '#fff6e6'}); } g.fillStyle = '#f6ecd8'; g.beginPath(); g.arc(0, 0, R * .18, 0, TAU); g.fill(); g.restore();
+  D.text(g, `${G.ring}칸`, cx, cy, {size: R * .14, weight: 900, color: '#2e2418'}); D.text(g, '바깥: 암호 자음 · 안쪽: 풀린 자음', cx, cy + R + 16, {size: 12, color: '#6a5a44'});
+  G.fx.forEach(f => { if (f.k !== 'stamp') return; const a = 1 - f.t / f.life; g.save(); g.translate(w / 2 + 120, 110); g.rotate(-.25); g.scale(1.6 - f.t * .5, 1.6 - f.t * .5); g.globalAlpha = a; g.strokeStyle = '#a82a1e'; g.lineWidth = 4; g.strokeRect(-46, -20, 92, 40); D.text(g, '解讀', 0, 2, {size: 22, weight: 900, color: '#a82a1e'}); g.restore(); }); g.globalAlpha = 1; };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('특사의 길', `<ul class="rules" style="padding-left:18px;margin:0">${STOPS.map(s => `<li><b>${s.n}</b> — ${s.note}</li>`).join('')}</ul>`); }
+app.onStart = o => newGame(o.mode || 'route');
+app.attract = (g, w, h, t) => { const keep = G; G = {mode: 'route', si: Math.floor(t / 3) % 5, ring: 0, ringA: t * .6, t, fx: [], train: (t / 3) % 1}; app.draw(g, w, h); G = keep; };
+app.demo = [
+  {say: '위의 <b>전보</b>는 자음을 몇 칸 밀어 쓴 암호예요. 아래 빨간 줄이 지금 풀린 글.', wait: 2600},
+  {say: '<b>▶</b>로 원판을 한 칸씩 돌려 봐요.', click: '#rR', wait: 700}, {say: '', click: '#rR', wait: 700},
+  {say: '뜻이 통하는 글 — <b>헤이그로 가라</b>! 초록색이 되면 <b>보내기</b>.', click: '#rR', wait: 1200},
+  {say: '', click: '#send', wait: 2600}
+];
+window.__hg = {get G(){ return G; }, enc, rot, send};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

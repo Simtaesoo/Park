@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 환율 서핑</title>
+<meta name="description" content="원/달러 환율의 파도를 타며, 떠내려오는 거래 카드(수출 대금 환전 · 원자재 수입 · 해외여행 · 유학비 송금 · 외국인 관광객)를 알맞은 때 눌러 처리한다. 환율이 오르면 수출 기업이 유리하고, 수입 · 여행 · 유학은 불리하다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sf-ui{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--f-body)}
+.sf-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 16px)}
+.sf-hud span{background:rgba(250,254,255,.95);color:#0a2a3a;border:2px solid #0a2a3a;border-radius:6px;padding:2px 9px;font:800 13px var(--f-body)}
+.sf-hud b{font:400 15px var(--f-display);color:#0a7aa8}.sf-hud .bad b{color:#c8322a}
+.sf-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,26,40,.58);z-index:6;padding:12px}
+.sf-ev[hidden]{display:none}
+.sf-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:104px 1fr;gap:12px;color:#0a2a3a;border:3px solid #0a2a3a;border-radius:12px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fafeff;box-shadow:0 7px 0 #f0a02a}
+.sf-ev .art svg{width:104px;height:auto}
+.sf-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.sf-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.sf-ev small{color:#4a6070}
+.sf-ev table{border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;width:100%}.sf-ev td{border-bottom:1px dashed #b8ccd8;padding:3px 6px}.sf-ev td:last-child{text-align:right;font-weight:800}
+.sf-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sf-ev .acts.grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.sf-ev button{border:2px solid #0a2a3a;border-radius:10px;background:#fafeff;color:#0a2a3a;font:800 14px var(--f-body);padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #0a2a3a}
+.sf-ev button small{display:block;font-weight:600;font-size:11.5px;color:#4a6070;text-align:left}
+.sf-ev button.go2{background:#0a7aa8;color:#fff}
+#stage .toast{top:44px;bottom:auto;font-size:15px;max-width:min(92%,580px);white-space:normal;text-align:center}
+@media (max-width:640px){.sf-hud span{font-size:11.5px;padding:1px 6px}.sf-ev .c{grid-template-columns:1fr}.sf-ev .art{display:none}.sf-ev .acts.grid{grid-template-columns:1fr}#stage .toast{top:70px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+body .demo-bar{top:44px;bottom:auto}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 환율 서핑 (사회 일반사회 10단원 3차시 · 9사(일사)10-03 국제 거래와 환율) — 파도 위 때 맞춰 누르기 =====================
+   착안(원리만): 파도 타기 · 리듬 게임의 '물결이 오르내리는 때를 읽어 가장 좋은 순간에 누르기'.
+   사회 과목 처음 쓰는 조작: 오른쪽에서 떠내려오는 거래 카드를 '지금이다' 싶을 때 눌러 처리(놓치면 왼쪽 끝에서 저절로 처리).
+   교과 개념이 곧 규칙:
+   · 환율 = 1달러를 사는 데 드는 원화. 환율 상승 = 원화 가치 하락.
+   · 환율이 오르면: 수출 기업은 같은 달러를 받아도 원화가 늘어 유리 / 원자재 수입 · 수입품 · 해외여행 · 유학은 원화가 더 들어 불리 / 수입 물가가 올라 물가 상승 압력.
+   · 외국인 관광객(서비스 수출)은 환율이 높을 때 더 많이 옴.
+   · 국제 거래: 재화 · 서비스 · 자본(외국 기업의 공장 투자) · 노동(외국인 근로자 · 해외 취업)도 국경을 넘는다.
+   · 실제 자료: 원/달러 연말 종가 2023년 1,288.0원 → 2024년 1,472.5원(외환 위기 이후 연말 최고), 2024년 연평균 1,364.4원(서울 외환 시장).
+   모형의 한계: 1라운드 파도는 2024년의 큰 흐름을 줄여 흉내 낸 것(날마다의 값이 아님). 거래 금액 · 비용은 어림. */
+const D = Draw, TAU = Math.PI * 2;
+const SURFER = o => Figure.person(Object.assign({size: 120, pose: 'cheer', hat: 'none', hair: '#2a1a10', hairStyle: 'short', coat: 'tunic', robe: '#f0a02a', trim: '#fff', sash: '#0a7aa8', pants: '#0a2a3a', skin: '#e8c0a0', boots: '#e8c0a0', face: 'happy'}, o || {}));
+/* 거래: side +1 = 환율이 높을수록 좋음(달러를 원화로 받음), −1 = 낮을수록 좋음(원화로 달러를 삼) */
+const SURF_SVG = SURFER(); /* 캔버스용은 한 번만 만든다 — Figure.person 은 부를 때마다 다른 글(그라디언트 id)이라 매 프레임 부르면 그림이 끝내 안 뜬다 */
+const DEALS = [
+  {k: 'exp', n: '반도체 수출 대금 1만 달러 환전', usd: 10000, side: 1, ic: '🚢', why: '수출 기업은 달러를 원화로 바꾸니 환율이 높을수록 유리'},
+  {k: 'exp2', n: '라면 수출 대금 5천 달러 환전', usd: 5000, side: 1, ic: '🍜', why: '환율이 높으면 같은 달러로 원화를 더 받아요'},
+  {k: 'tour', n: '외국인 관광객 단체 맞이(서비스 수출)', usd: 6000, side: 1, ic: '🧳', why: '환율이 높으면 외국인에게 우리나라 여행이 싸져서 더 많이 와요'},
+  {k: 'imp', n: '원유 수입 대금 1만 달러 결제', usd: 10000, side: -1, ic: '🛢', why: '수입은 원화로 달러를 사서 내니 환율이 낮을수록 유리'},
+  {k: 'trip', n: '가족 해외여행 경비 3천 달러', usd: 3000, side: -1, ic: '✈', why: '해외여행은 환율이 낮을 때 싸요'},
+  {k: 'study', n: '언니 유학비 5천 달러 송금', usd: 5000, side: -1, ic: '🎓', why: '유학비 송금도 환율이 낮을 때 원화가 덜 들어요'},
+  {k: 'parts', n: '공장 부품(원자재) 수입 4천 달러', usd: 4000, side: -1, ic: '⚙', why: '원자재를 들여오는 기업은 환율이 오르면 불리'}];
+const ROUNDS = [
+  {key: 'r1', name: '1라운드 · 수출 회사', pick: d => d.side > 0, real: true, dur: 48, tip: '2024년 실제 흐름: 연초 1,288원 → 연말 1,472.5원. 수출 대금은 환율이 높을 때 바꾸면 원화를 더 받아요.'},
+  {key: 'r2', name: '2라운드 · 수입 · 여행 · 유학', pick: d => d.side < 0, dur: 48, tip: '이번엔 달러를 사야 하는 거래! 환율이 낮을 때가 유리해요.'},
+  {key: 'r3', name: '3라운드 · 섞인 거래', pick: () => true, dur: 56, tip: '수출과 수입이 섞여 와요. 카드마다 높을 때 · 낮을 때가 달라요!'}];
+const app = AppKit({
+  id: 'sc-surf', theme: 'surf', immersive: true, dark: false, back: '../index.html#u10', players: false,
+  title: '환율 서핑', unit: '사회(일반사회) 10단원 3차시 · 국제 거래와 환율',
+  lead: '원/달러 <b>환율의 파도</b>를 타요! 떠내려오는 <b>거래 카드</b>를 알맞은 때 눌러 처리해요. 수출은 환율이 <b>높을 때</b>, 수입 · 여행 · 유학은 <b>낮을 때</b>가 유리해요.',
+  intro: {art: s => SURFER({size: s}),
+    say: ['파도가 높다!\n수출 대금 환전!', '파도가 낮을 땐\n여행 · 유학', '환율 ↑ =\n원화 가치 ↓'],
+    symbols: ['환율', '원화 가치', '수출', '수입', '해외여행', '유학', '수입 물가', '국제 거래']},
+  modes: [{key: 'story', name: '세 바다', desc: '수출 → 수입 · 여행 → 섞인 거래', icon: '🏄'},
+          {key: 'storm', name: '거친 파도', desc: '파도가 크고 빠르게 — 섞인 거래', icon: '🌊'}],
+  howto: ['가운데 <b>파도 높이 = 환율</b>(1달러에 몇 원). 서퍼가 지금 환율 위에 있어요.', '오른쪽에서 <b>거래 카드</b>가 떠내려와요. 지금이 좋다 싶을 때 <b>눌러요</b>. 왼쪽 끝까지 가면 그때 환율로 저절로 처리돼요.', '<b>파랑 테두리</b>(수출 · 관광객) = 환율 높을 때 유리, <b>주황 테두리</b>(수입 · 여행 · 유학) = 낮을 때 유리.', '그 라운드 평균 환율보다 얼마나 이득 봤는지로 점수!'],
+  recap: '<b>환율</b>: 외국 돈 1단위(1달러)를 사는 데 드는 우리 돈. <b>환율 상승</b>(1,300원 → 1,400원) = 원화 가치 하락.<br><b>환율이 오르면</b>: 수출 기업 유리(같은 달러를 받아도 원화 ↑), 외국인 관광객 ↑ / 원자재 수입 기업 · 수입품 · 해외여행 · 유학 불리 / 수입 물가 ↑ → 국내 물가 상승 압력. 내리면 그 반대.<br>원/달러 연말 종가 2023년 1,288.0원 → 2024년 1,472.5원(외환 위기 이후 연말 최고). <b>국제 거래</b>: 재화 · 서비스 · 자본 · 노동이 국경을 넘는다 — 2021 수에즈 운하에 배 한 척이 막히자 세계 운송이 늦어졌다(서로 의존하는 세계 경제).',
+  startLabel: '파도 타러 가기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [], L = {w: 0, h: 0};
+const ui = app.el('div', {class: 'sf-ui'}); app.stage.appendChild(ui); ui.innerHTML = '<div class="sf-hud"></div>';
+const ev = app.el('div', {class: 'sf-ev', hidden: ''}); app.stage.appendChild(ev);
+const hudEl = ui.querySelector('.sf-hud'); ev.addEventListener('pointerdown', x => x.stopPropagation());
+function card(art, t, html, acts, grid){ if (G) G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${art}</div><div><h3>${t}</h3>${html}</div><div class="acts${grid ? ' grid' : ''}">${acts.map((a, i) => `<button type="button" class="${!grid && i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  ev.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); ev.hidden = true; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = ev.querySelector('.go2') || ev.querySelector('[data-i]'); b && b.focus(); }, 50); }
+const won = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+
+/* ---------- 파도(환율) ---------- */
+const RLO = 1150, RHI = 1550;
+function rateAt(t){ const R = G.R; if (R.real) { /* 2024 흐름을 줄여: 1,288 → 봄 1,380 → 여름 1,370 → 9월 1,310 → 12월 1,472.5 */ const K = [[0, 1288], [.25, 1385], [.5, 1375], [.7, 1310], [.85, 1400], [1, 1472.5]], f = D.clamp(t / R.dur, 0, 1); let i = 1; while (i < K.length - 1 && K[i][0] < f) i++; const [a, b] = [K[i - 1], K[i]], u = (f - a[0]) / (b[0] - a[0]); return D.lerp(a[1], b[1], D.ease(u)) + Math.sin(t * 2.3) * 12 + Math.sin(t * .9 + 1) * 10; }
+  const amp = CAMP.mode === 'storm' ? 1.5 : 1; return 1340 + amp * (Math.sin(t * .42 + G.ph) * 70 + Math.sin(t * 1.1 + G.ph * 2) * 28 + Math.sin(t * 2.7) * 9); }
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; L = {w, h, por}; L.top = 70; L.bot = h - (por ? 40 : 30); L.RY = r => L.top + 30 + (RHI - r) / (RHI - RLO) * (L.bot - L.top - 80); L.sx = w * (por ? .22 : .2); L.pxs = Math.max(60, w / 9); L.cw = D.clamp(Math.min(w, h) * .3, 130, 210); L.ch = 62; }
+const tAtX = x => G.t + (x - L.sx) / L.pxs;
+/* ---------- 라운드 ---------- */
+function startRound(i){ const R = CAMP.mode === 'storm' ? Object.assign({}, ROUNDS[2], {name: '거친 파도', dur: 60}) : ROUNDS[i]; if (CAMP.mode !== 'storm') app.setLevel(i, ROUNDS.length);
+  G = Object.assign(G || {total: 0}, {R, ri: i, t: 0, ph: Math.random() * 6, cards: [], next: 1.5, done: [], sum: 0, n: 0, pause: true, over: false, jump: 0, fx: []});
+  card(SURFER({pose: 'wave'}), R.name, `<p>${R.tip}</p><p><small>파도 높이 = 환율(1달러에 몇 원). 카드를 눌러 지금 환율로 처리해요.</small></p>`, [['파도 타기', () => { G.pause = false; }]]); }
+function spawn(){ const pool = DEALS.filter(G.R.pick); const d = pool[Math.floor(Math.random() * pool.length)]; const y = L.top + 40 + Math.random() * (L.bot - L.top - 140); G.cards.push({d, x: S.w + L.cw / 2, y: Math.min(y, L.bot - L.ch), vx: -(S.w - L.sx) / 9}); }
+function exec(c, auto){ if (c.done) return; c.done = 1; const r = rateAt(G.t), krw = c.d.usd * r; c.r = r; c.auto = auto; G.done.push({d: c.d, r, auto}); G.n++; G.jump = .5; app.sfx[auto ? 'drip' : 'pop'](); G.fx.push({x: c.x, y: c.y, t: 0, txt: `${Math.round(r).toLocaleString()}원`}); renderHud(); }
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; G.next -= dt; if (G.next <= 0 && G.t < G.R.dur - 8) { G.next = (CAMP.mode === 'storm' ? 2.2 : 2.9) * (.8 + Math.random() * .5); spawn(); }
+  G.cards.forEach(c => { if (c.done) { c.dt = (c.dt || 0) + dt; c.y -= dt * 30; return; } c.x += c.vx * dt; if (c.x <= L.sx) exec(c, true); }); G.cards = G.cards.filter(c => !c.done || c.dt < 1.2);
+  G.jump = Math.max(0, G.jump - dt); G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 1.4);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) renderHud(); if (G.t >= G.R.dur && !G.cards.some(c => !c.done)) endRound(); };
+app.pointer({down(x, y){ if (!G || G.pause || G.over || !ev.hidden) return; const c = G.cards.find(c => !c.done && Math.abs(x - c.x) < L.cw / 2 && Math.abs(y - c.y) < L.ch / 2); if (c) exec(c, false); }});
+function renderHud(){ if (!G) return; const r = rateAt(G.t); hudEl.innerHTML = `<span><b>${G.R.name}</b> ⏳ ${Math.max(0, Math.ceil(G.R.dur - G.t))}초</span><span>지금 환율 <b>1달러 = ${Math.round(r).toLocaleString()}원</b></span><span>처리 <b>${G.n}</b></span>`; }
+function endRound(){ G.over = true; G.pause = true; const R = G.R; let avg = 0; const N = 200; for (let i = 0; i <= N; i++) avg += rateAt(R.dur * i / N); avg /= N + 1;
+  let gain = 0; const rows = G.done.map(x => { const g = x.d.side * x.d.usd * (x.r - avg); gain += g; return `<tr><td>${x.d.ic} ${x.d.n}${x.auto ? ' <small>(저절로)</small>' : ''}</td><td>${Math.round(x.r).toLocaleString()}원 → ${g >= 0 ? '+' : ''}${won(g)}</td></tr>`; }).join('');
+  G.total += gain; RES.push({key: R.key, gain, n: G.done.length, manual: G.done.filter(x => !x.auto).length}); app.addScore(Math.max(0, Math.round(gain / 10000))); app.sfx[gain > 0 ? 'win' : 'bad'](); if (gain > 0) app.confetti(40);
+  const last = CAMP.mode === 'storm' || G.ri >= ROUNDS.length - 1;
+  card(SURFER({face: gain > 0 ? 'happy' : 'worry', pose: gain > 0 ? 'cheer' : 'stand'}), `${R.name} — ${gain >= 0 ? '이득' : '손해'} ${won(gain)}`, `<p>이 바다의 평균 환율 <b>${Math.round(avg).toLocaleString()}원</b>과 견준 결과예요.</p><table>${rows}</table><p><small>${R.key === 'r1' ? '2024년 말 환율은 1,472.5원 — 외환 위기 이후 연말 최고였어요. 수출 기업엔 유리했지만 수입 물가는 올랐어요.' : R.key === 'r2' ? '환율이 낮을수록(원화 가치가 높을수록) 달러를 싸게 사요 — 수입 · 여행 · 유학에 유리.' : '같은 환율도 누구에게는 이득, 누구에게는 손해예요.'}</small></p>`,
+    [[last ? '마지막 질문' : '다음 바다', () => last ? quiz() : startRound(G.ri + 1)]]); }
+function quiz(){ card(SURFER({pose: 'point', face: 'focus'}), '환율이 크게 오르면 우리 가족은?', '<p>1달러 = 1,300원에서 1,450원으로 올랐어요. 맞는 것을 골라요.</p>', [
+  ['✈ 여름 해외여행 비용이 늘어난다', () => qa(1, '맞아요 — 달러를 사는 데 원화가 더 들어요.')], ['🛒 수입 과일 · 기름값이 오를 수 있다', () => qa(1, '맞아요 — 수입 물가가 오르면 국내 물가도 오를 수 있어요.')], ['💪 원화 가치가 올라 해외 직구가 싸진다', () => qa(0, '환율 상승 = 원화 가치 하락 — 해외 직구는 비싸져요.')]], true); }
+function qa(ok, why){ G.qa = ok; app.sfx[ok ? 'ok' : 'bad'](); if (ok) app.addScore(20); app.toast((ok ? '✔ ' : '✗ ') + why, ok ? 'good' : 'bad'); setTimeout(finishAll, 1600); }
+function finishAll(){ const gain = G ? G.total : 0, pos = RES.filter(r => r.gain >= 1600000).length, n = CAMP.mode === 'storm' ? 1 : 3;
+  app.finish({stars: pos >= n && G.qa ? 3 : pos >= Math.ceil(n * .6) ? 2 : pos ? 1 : 0, title: pos >= n ? '환율의 파도를 탄 서퍼' : '파도에 휩쓸렸다', best: won(gain), bestValue: Math.round(gain), summary: RES.map(r => `${(ROUNDS.find(x => x.key === r.key) || {name: '거친 파도'}).name.split(' · ')[0]} ${r.gain >= 0 ? '+' : ''}${won(r.gain)}`).join(' · ') + ` · 합계 ${won(gain)}`}); }
+
+/* ---------- 그리기 ---------- */
+function sea(g, w, h, t){ const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6b0'); gr.addColorStop(.35, '#a8dcf0'); gr.addColorStop(1, '#2a8ab8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); D.glow(g, w * .82, L.top + 30, 70, '255,220,120', .8); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(w * .82, L.top + 30, 24, 0, TAU); g.fill();
+  if (!L.RY) return; /* 눈금 */ [1200, 1300, 1400, 1500].forEach(r => { const y = L.RY(r); g.strokeStyle = 'rgba(10,42,58,.15)'; g.lineWidth = 1; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); D.text(g, r.toLocaleString() + '원', 8, y - 8, {size: 11, weight: 800, color: 'rgba(10,42,58,.6)', align: 'left'}); });
+  if (!G) { const y = L.RY(1340 + Math.sin(t) * 60); g.fillStyle = '#1a7ab0'; g.fillRect(0, y, w, h - y); return; }
+  const avgY = null; /* 파도: 과거(왼쪽) ~ 앞으로(오른쪽 — 연하게) */ g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) { const tt = tAtX(x); g.lineTo(x, L.RY(rateAt(Math.max(0, tt)))); } g.lineTo(w, h); g.closePath(); const wg = g.createLinearGradient(0, L.top, 0, h); wg.addColorStop(0, '#3aaad8'); wg.addColorStop(1, '#0a5a8a'); g.fillStyle = wg; g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= L.sx; x += 6) { const y = L.RY(rateAt(Math.max(0, tAtX(x)))); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)'; for (let x = L.sx; x <= w; x += 18) g.fillRect(x, L.RY(rateAt(tAtX(x))) - 2, 8, 3); /* 앞으로의 물결은 흐린 점선(미리 보기) */
+  D.text(g, '지나온 환율', L.sx / 2, L.RY(rateAt(Math.max(0, tAtX(L.sx / 2)))) + 22, {size: 11, weight: 800, color: '#fff'}); D.text(g, '앞으로 올 물결 →', L.sx + 90, L.bot - 10, {size: 11, weight: 800, color: 'rgba(255,255,255,.85)'}); }
+function surfer(g, t){ if (!G) return; const r = rateAt(G.t), y = L.RY(r) - G.jump * 60 * Math.sin(G.jump / .5 * Math.PI), x = L.sx, ang = Math.atan2(L.RY(rateAt(G.t + .2)) - L.RY(r), L.pxs * .2);
+  g.save(); g.translate(x, y); g.rotate(ang * .8); g.fillStyle = '#f0a02a'; g.beginPath(); g.ellipse(0, 0, 38, 7, 0, 0, TAU); g.fill(); g.strokeStyle = '#0a2a3a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.fillRect(-30, -1.5, 60, 3);
+  const im = Figure.img(SURF_SVG), hh = Math.min(86, L.h * .12); if (im.complete) g.drawImage(im, -hh * .38, -hh - 2, hh * .76, hh); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.95)'; D.rr(g, x + 34, y - 64, 112, 28, 8); g.fill(); g.strokeStyle = '#0a2a3a'; g.lineWidth = 2; g.stroke(); D.text(g, `1달러 = ${Math.round(r).toLocaleString()}원`, x + 90, y - 50, {size: 12.5, weight: 800, color: '#0a2a3a'}); }
+function drawCard(g, c, t){ const a = c.done ? Math.max(0, 1 - c.dt / 1.2) : 1, x = c.x - L.cw / 2, y = c.y - L.ch / 2 + Math.sin(t * 2 + c.x * .02) * 4; g.globalAlpha = a; const col = c.d.side > 0 ? '#2a6ac8' : '#e07a2a';
+  g.fillStyle = 'rgba(0,0,0,.2)'; D.rr(g, x + 3, y + 4, L.cw, L.ch, 10); g.fill(); g.fillStyle = '#fffef8'; D.rr(g, x, y, L.cw, L.ch, 10); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+  D.text(g, c.d.ic, x + 18, y + L.ch / 2, {size: 20}); g.font = "800 12px 'IBM Plex Sans KR',sans-serif"; let line = '', lines = []; for (const ch of c.d.n) { if (g.measureText(line + ch).width > L.cw - 44) { lines.push(line); line = ch; } else line += ch; } lines.push(line);
+  lines.slice(0, 2).forEach((ln, i) => D.text(g, ln, x + 36, y + (lines.length > 1 ? 18 + i * 15 : 24), {size: 12, weight: 800, color: '#0a2a3a', align: 'left'})); D.text(g, c.d.side > 0 ? '높을 때 ↑' : '낮을 때 ↓', x + L.cw - 8, y + L.ch - 10, {size: 10.5, weight: 800, color: col, align: 'right'});
+  if (c.done) D.text(g, c.auto ? '저절로' : '✔', x + L.cw - 14, y + 12, {size: 13, weight: 800, color: col}); g.globalAlpha = 1; }
+app.onResize = () => layout();
+app.draw = (g, w, h) => { if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000; sea(g, w, h, t); if (!G) return; G.cards.forEach(c => drawCard(g, c, t)); surfer(g, t); G.fx.forEach(f => D.text(g, f.txt, f.x, f.y - 40 - f.t * 30, {size: 15, weight: 800, color: '#fff', stroke: '#0a2a3a', strokeW: 4})); };
+app.attract = (g, w, h, t) => { if (L.w !== w || L.h !== h) layout(); sea(g, w, h, t); };
+app.onStart = o => { RES = []; G = null; CAMP = {mode: o.mode || 'story'}; layout(); ev.hidden = true; [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('환율이 오르면', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>원화 가치 ↓</b>(1달러를 사는 데 원화가 더 듦)</li><li><b>유리</b>: 수출 기업, 외국인 관광객 맞이</li><li><b>불리</b>: 원자재 수입 · 수입품 · 해외여행 · 유학</li><li><b>물가</b>: 수입 물가 ↑ → 물가 상승 압력</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">1라운드 파도는 2024년의 큰 흐름(연초 1,288원 → 연말 1,472.5원)을 줄여 흉내 냈어요. 다른 바다의 파도는 꾸며 낸 것이고, 실제 환율은 미리 알 수 없어요.</p>');
+  startRound(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { ev.hidden = true; RES = []; G = null; CAMP = {mode: 'story'}; layout(); startRound(0); ev.hidden = true; G.pause = false; G.next = 99; G.cards.push({d: DEALS[0], x: S.w * .62, y: L.top + 60, vx: -6}); } };
+app.demo = [
+  {say: '파도 높이 = <b>환율</b>. 서퍼가 지금 환율(1달러에 몇 원) 위에 있어요. 오른쪽 흐린 점선은 앞으로 올 물결.', wait: 3000},
+  {say: '“반도체 수출 대금 1만 달러 환전” — 수출은 환율이 <b>높을 때</b> 바꾸면 원화를 더 받아요.', wait: 2600},
+  {say: '파도가 높아졌을 때 카드를 <b>눌러요</b>!', tap: () => [G.cards[0].x, G.cards[0].y], wait: 2600}];
+window.__sf = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, exec, rateAt: t => rateAt(t), evOpen: () => !ev.hidden};
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>안개 그물 농장 · 수확 타이밍</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.fq{position:absolute;left:50%;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+.fq button{font-family:inherit;font-weight:900;font-size:15px;min-height:56px;padding:4px 16px;border-radius:14px;border:3px solid #1a2a3a;background:#f2f8ff;color:#1a2a3a;box-shadow:0 4px 0 #1a2a3a;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.fq button small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.fq button.cool{background:#bfe4ff;min-width:150px}.fq button.cool.on{background:#7ac8ff;transform:translateY(3px);box-shadow:0 1px 0 #1a2a3a}
+.fq button.go{background:#c8f0b0}
+.fq button.no{background:#ffb0a0}
+.fq button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.fq[hidden]{display:none!important}
+@media (max-width:719px){.fq{left:0}}
+@media (max-width:560px){.fq button{font-size:13px;padding:3px 10px;flex:1 1 28%}}
+</style>
+</head>
+<body>
+<!-- 중3 [9과17-03] 포화 수증기량과 기온, 이슬점과 응결, 상대 습도 — 3차시(슬라이드 3차시 표: 0 ℃ 3.8 · 5 ℃ 5.4 · 10 ℃ 7.6 · 15 ℃ 10.6 · 20 ℃ 14.7 · 25 ℃ 20.0 · 30 ℃ 27.2 g/kg).
+     안개 그물 농장(2026-11-05): 수확 타이밍 농장 — 아이들이 즐기는 '눌렀다 떼는 순간을 맞히는' 타이밍 게임과 농장 키우기에서 원리만 얻음. 규칙 = 포화 수증기량 곡선.
+     - 공기를 식혀도 실제 수증기량은 그대로이고 포화 수증기량만 줄어 상대 습도가 높아진다. 이슬점(실제 수증기량 = 포화 수증기량인 기온)에서 응결이 시작된다.
+     - 이슬점보다 더 식히면 응결량 = 실제 수증기량 − 그 기온의 포화 수증기량. 상대 습도(%) = 실제 수증기량 ÷ 현재 기온의 포화 수증기량 × 100.
+     - 사막의 안개 그물(공기 속 수증기를 모으는 그물)은 실제로 쓰이는 방법이다. 게임에서는 공기 1 kg 묶음을 장치로 식힌다고 단순화했다.
+     모형 한계: 표 사이의 값은 직선으로 이어 대략 구했다(실제 곡선은 휘어 있다). 응결한 물을 모두 거둔다고 가정했고, 식히는 데 드는 에너지·바람은 단순화했다. -->
+<script>
+const TB = [[0, 3.8], [5, 5.4], [10, 7.6], [15, 10.6], [20, 14.7], [25, 20.0], [30, 27.2]];
+const sat = T => { if (T <= 0) return 3.8; for (let i = 1; i < TB.length; i++) if (T <= TB[i][0]) { const [a, sa] = TB[i - 1], [b, sb] = TB[i]; return sa + (sb - sa) * (T - a) / (b - a); } return 27.2; };
+const NIGHTS = [{n: '첫째 밤 · 이슬점 읽기', k: 4, ask: 'dp', sec: 90}, {n: '둘째 밤 · 상대 습도 읽기', k: 5, ask: 'rh', sec: 95}, {n: '셋째 밤 · 둘 다', k: 5, ask: 'both', sec: 95}];
+const PLANTS = [{n: '토마토', c: '#e04a3a'}, {n: '고추', c: '#d83a2a'}, {n: '상추', c: '#7ac84a'}, {n: '딸기', c: '#ff4a6a'}, {n: '선인장 꽃', c: '#ff8ad8'}, {n: '옥수수', c: '#ffd23f'}];
+const app = AppKit({
+  id: 'fog', title: '안개 그물 농장', unit: '중3 · 02 날씨와 기후변화 · 3차시', back: '../../index.html#g3', sim: 'sim.html#humid', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'apron', color: '#c88a3a', shirt: '#fff4d8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'pony', hat: 'straw', face: 'happy', prop: 'can'}, symbols: ['🌫', '💧', '❄', '%', '🌱', '🌙'],
+    say: ['사막 농부 다솜이에요!\n비가 거의 안 오는 이곳에선 공기에서 물을 얻어요.', '밤바람에 실려 온 공기를 식히면…\n이슬점부터 물방울이 맺혀요!', '화분마다 필요한 물만큼 딱 맞게!\n❄를 누르고 있다가 알맞을 때 떼요.']},
+  modes: [{key: 'farm', icon: '🌫', name: '세 밤 농사', desc: '이슬점 → 상대 습도 → 둘 다'}, {key: 'pro', icon: '🎯', name: '숫자 없는 그래프', desc: '현재 응결량이 안 보여요'}],
+  lead: '밤바람에 실려 온 공기 1 kg의 <b>기온과 수증기량</b>을 보고 먼저 <b>이슬점</b>(또는 <b>상대 습도</b>)을 골라요. 그다음 <b>❄를 누르고 있으면</b> 공기가 식어요 — 이슬점부터 물이 맺혀요. 화분에 필요한 물만큼 모였을 때 손을 떼고 <b>💧 수확</b>!',
+  howto: ['포화 수증기량 곡선(오른쪽 그래프)에서 공기 점은 식으면 왼쪽으로 가요. 곡선에 닿는 기온이 이슬점!', '응결량 = 실제 수증기량 − 그 기온의 포화 수증기량. 화분의 필요량과 같으면 만점.', '상대 습도(%) = 실제 수증기량 ÷ 현재 기온의 포화 수증기량 × 100.'],
+  recap: '<b>포화 수증기량</b>은 포화 상태의 공기 1 kg 속 수증기량(g/kg)으로, 기온이 높을수록 많아요. 공기를 식히면 실제 수증기량은 그대로인데 포화 수증기량이 줄어 <b>상대 습도</b>(= 실제 수증기량 ÷ 현재 기온의 포화 수증기량 × 100)가 높아지고, <b>이슬점</b>(포화에 이르러 응결이 시작되는 온도)에 이르면 물방울이 맺혀요. 더 식히면 <b>응결량</b> = 실제 수증기량 − 그 기온의 포화 수증기량. 실제 수증기량이 많을수록 이슬점이 높아요.',
+  startLabel: '밤 농사 시작', options: []
+});
+const {S, sfx, toast} = app;
+const DA = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => DA[f] = Person.img(Person.svg({outfit: 'apron', color: '#c88a3a', shirt: '#fff4d8', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'pony', hat: 'straw', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'can', size: 160})));
+let phase = 'idle', ni = 0, pro = false, P = null, pots = [], pi = 0, cooling = false, ct = 0, sub = 'ask', score = 0, perfect = 0, miss = 0, auto = false, aw = 0, say = null, face = 'happy', tLeft = 90, drops = [], t = 0;
+function talk(s, f, sec){ say = {t: s, life: sec || 3.2}; if (f) face = f; }
+const pick = a => a[Math.floor(Math.random() * a.length)], f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const fq = app.el('div', {class: 'fq', hidden: ''}); app.stage.appendChild(fq); fq.addEventListener('pointerdown', e => e.stopPropagation());
+function night(){ const N = NIGHTS[ni]; phase = 'play'; tLeft = N.sec; pi = 0; pots = []; const ps = PLANTS.slice().sort(() => Math.random() - .5); for (let i = 0; i < N.k; i++) pots.push({pl: ps[i % ps.length], need: 0, got: 0, done: false, grow: 0}); app.setLevel(ni, NIGHTS.length); talk(`${N.n} — 화분 ${N.k}개에 물을 줘요.`, 'focus', 3); parcel(); }
+/* 공기 1 kg: 이슬점 Td(표의 기온) · 처음 기온 T0 > Td · 필요한 물 = sat(Td) − sat(Te) */
+function parcel(){ const Td = pick([5, 10, 15, 20]), T0 = Math.min(30, Td + pick([5, 10])), Te = Td - pick([5, 5, 10].filter(d => Td - d >= 0)), need = Math.round((sat(Td) - sat(Te)) * 10) / 10; P = {T0, T: T0, v: sat(Td), Td, need, x: 0, in: 0}; pots[pi].need = need; cooling = false; ask(); }
+function ask(){ const N = NIGHTS[ni], kind = N.ask === 'both' ? pick(['dp', 'rh']) : N.ask; sub = 'ask'; let ans, opts;
+  if (kind === 'dp') { ans = P.Td + ' ℃'; opts = [P.Td, P.Td - 5, P.Td + 5, P.T0].filter((x, i, a) => x >= 0 && x <= 30 && a.indexOf(x) === i).slice(0, 3).map(x => x + ' ℃'); P.q = `이 공기의 이슬점은? (기온 ${P.T0} ℃, 수증기 ${f1(P.v)} g/kg)`; }
+  else { const rh = Math.round(P.v / sat(P.T0) * 100); ans = rh + ' %'; const c = 100 - rh; opts = [rh, 100, c === rh ? rh + 15 : c].map(x => x + ' %'); if (!opts.includes(ans)) opts[0] = ans; P.q = `이 공기의 상대 습도는? (기온 ${P.T0} ℃, 수증기 ${f1(P.v)} g/kg)`; }
+  P.ans = ans; P.kind = kind; opts.sort(() => Math.random() - .5);
+  fq.innerHTML = opts.map(o => `<button type="button" data-o="${o}">${o}<small>${kind === 'dp' ? '이슬점' : '상대 습도'}</small></button>`).join(''); fq.hidden = false; fq.querySelectorAll('button').forEach(b => b.onclick = () => answer(b.dataset.o, b)); }
+function answer(o, b){ if (sub !== 'ask' || phase !== 'play') return; if (o === P.ans) { score += 40; app.addScore(40); sfx.ok(); talk(P.kind === 'dp' ? `맞아요! 수증기 ${f1(P.v)} g/kg이 포화 수증기량과 같아지는 기온 = ${P.ans}.` : `맞아요! ${f1(P.v)} ÷ ${f1(sat(P.T0))} × 100 ≈ ${P.ans}.`, 'wow', 3); }
+  else { miss++; sfx.bad(); if (b) b.classList.add('no'); talk(P.kind === 'dp' ? `이슬점은 ${P.ans} — 표에서 포화 수증기량이 ${f1(P.v)} g/kg인 기온이에요.` : `상대 습도 = 실제 ${f1(P.v)} ÷ 그 기온의 포화 ${f1(sat(P.T0))} × 100 ≈ ${P.ans}.`, 'worry', 3.6); }
+  setTimeout(coolUI, auto ? 50 : (o === P.ans ? 700 : 1500)); }
+function coolUI(){ if (phase !== 'play') return; sub = 'cool'; fq.innerHTML = `<button type="button" class="cool">❄ 누르는 동안 식히기<small>손을 떼면 멈춰요</small></button><button type="button" class="go">💧 수확<small>${pots[pi].pl.n}에게</small></button>`; const c = fq.querySelector('.cool'), go = fq.querySelector('.go');
+  c.addEventListener('pointerdown', e => { e.preventDefault(); cooling = true; c.classList.add('on'); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => c.addEventListener(ev, () => { cooling = false; c.classList.remove('on'); })); go.onclick = harvest; }
+const water = () => Math.max(0, P.v - sat(P.T));
+function harvest(){ if (sub !== 'cool' || phase !== 'play') return; cooling = false; const w = Math.round(water() * 10) / 10, p = pots[pi], d = Math.abs(w - p.need); p.got = w; p.done = true; sub = 'wait'; fq.hidden = true;
+  const pts = d < .05 ? 150 : d <= .6 ? 90 : w > 0 ? 30 : 0; if (d < .05) perfect++; else if (d > .6) miss++; score += pts; app.addScore(pts); (pts >= 90 ? sfx.win : sfx.bad)();
+  talk(w === 0 ? `물이 한 방울도 없어요 — 이슬점(${P.Td} ℃)보다 더 식혀야 응결해요.` : d < .05 ? `딱 맞아요! ${f1(P.v)} − ${f1(sat(P.T))} = ${f1(w)} g. ${p.pl.n}가 쑥쑥!` : w > p.need ? `${f1(w)} g — 필요한 ${f1(p.need)} g보다 많아 넘쳤어요(너무 식힘).` : `${f1(w)} g — 필요한 ${f1(p.need)} g보다 모자라요(덜 식힘).`, pts >= 90 ? 'wow' : 'worry', 3.6);
+  setTimeout(() => { pi++; if (pi >= pots.length) return endNight(); parcel(); }, auto ? 300 : 2400); }
+function endNight(){ phase = 'pause'; fq.hidden = true; sfx.win(); app.confetti && app.confetti(40); talk(`${NIGHTS[ni].n} 끝! 해가 뜨면 기온이 올라 상대 습도가 낮아져요 — 그래서 이슬은 아침에 사라져요.`, 'wow', 4); setTimeout(() => { ni++; if (ni >= NIGHTS.length) return finish(); night(); }, auto ? 500 : 3600); }
+function finish(){ phase = 'over'; fq.hidden = true; app.finish({stars: miss <= 1 ? 3 : miss <= 4 ? 2 : 1, title: '농사 끝! 🌱', summary: `점수 ${score} · 딱 맞춘 수확 ${perfect}번 · 실수 ${miss}번<br>과학 한 줄: 공기를 식히면 포화 수증기량이 줄어 상대 습도가 높아지고, 이슬점에서 응결이 시작돼요. 더 식히면 응결량 = 실제 수증기량 − 그 기온의 포화 수증기량.`, best: score + '점', bestValue: score}); }
+app.onStart = () => { pro = app.opts.mode === 'pro'; ni = 0; score = 0; perfect = 0; miss = 0; drops = []; app.panel('포화 수증기량 (g/kg)', '<p>' + TB.map(([a, b]) => `${a} ℃ ${b}`).join(' · ') + '</p>'); app.panel('식으면', '<p>실제 수증기량 그대로 · 포화 수증기량 ↓ · 상대 습도 ↑ → 이슬점에서 응결</p>'); night(); };
+addEventListener('keydown', e => { if (phase !== 'play') return; if (e.code === 'Space' && sub === 'cool') { e.preventDefault(); cooling = true; } if (e.code === 'Enter' && sub === 'cool') { e.preventDefault(); harvest(); } }); addEventListener('keyup', e => { if (e.code === 'Space') cooling = false; });
+app.step = dt => { dt = Math.min(dt, .05); t += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } drops.forEach(d => { d.y += d.vy * dt; d.vy += 300 * dt; }); drops = drops.filter(d => d.y < 1.2);
+  pots.forEach(p => { if (p.done) p.grow = Math.min(1, p.grow + dt * .8); }); if (phase !== 'play' || !P) return; P.in = Math.min(1, P.in + dt * 1.5);
+  if (auto) { if (sub === 'ask' && (aw += dt) > .8) { aw = 0; const b = [...fq.querySelectorAll('button')].find(b => b.dataset.o === P.ans); answer(P.ans, b); } if (sub === 'cool') { cooling = water() < pots[pi].need - .05; if (!cooling && (aw += dt) > .4) { aw = 0; harvest(); } } }
+  if (sub === 'cool' && cooling && P.T > 0) { ct += dt; while (ct > .16) { ct -= .16; if (P.T > 0) { const w0 = water(); P.T -= 1; if (water() > w0) for (let i = 0; i < 3; i++) drops.push({x: Math.random(), y: .1, vy: 40 + Math.random() * 60}); sfx.click && P.T % 5 === 0 && sfx.click(); } } } else ct = 0; };
+app.onDemo = on => { auto = on; aw = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function plant(g, p, x, y, s, tm){ const k = p.done ? (p.got > 0 ? .35 + .65 * p.grow * Math.min(1.2, p.got / Math.max(.1, p.need)) / 1.2 : .25) : .3;
+  g.fillStyle = '#a8582a'; g.beginPath(); g.moveTo(x - 18 * s, y); g.lineTo(x + 18 * s, y); g.lineTo(x + 13 * s, y + 24 * s); g.lineTo(x - 13 * s, y + 24 * s); g.closePath(); g.fill(); g.strokeStyle = '#4a2410'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#c87040'; g.fillRect(x - 20 * s, y - 4 * s, 40 * s, 7 * s); g.strokeRect(x - 20 * s, y - 4 * s, 40 * s, 7 * s);
+  const h = 60 * s * k, sw = Math.sin(tm * 1.5 + x) * 2 * k; g.strokeStyle = '#3a7a2a'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(x, y - 4 * s); g.quadraticCurveTo(x + sw, y - h / 2, x + sw, y - h); g.stroke();
+  for (let i = 1; i <= 3; i++) { const ly = y - 4 * s - h * i / 3.6, d = i % 2 ? 1 : -1; g.fillStyle = p.done && p.got === 0 ? '#a8a060' : '#5aa83a'; g.beginPath(); g.ellipse(x + sw * i / 3 + d * 9 * s * k + d * 3, ly, 9 * s * Math.max(.4, k), 4.5 * s, d * .5, 0, 7); g.fill(); g.strokeStyle = '#2a5a1a'; g.lineWidth = 1.2; g.stroke(); }
+  if (p.done && p.got > 0 && Math.abs(p.got - p.need) <= .6) { g.fillStyle = p.pl.c; g.beginPath(); g.arc(x + sw, y - h - 2, 7 * s * p.grow, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.4)'; g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x + sw - 2 * s, y - h - 4 * s, 2 * s * p.grow, 0, 7); g.fill(); } }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000, narrow = W < 720; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a1430'); sky.addColorStop(.6, '#2a3a6a'); sky.addColorStop(1, '#6a5a6a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { g.globalAlpha = .3 + .5 * Math.abs(Math.sin(tm * .5 + i)); g.fillRect((i * 173) % W, (i * 71) % (H * .4), 1.6, 1.6); } g.globalAlpha = 1; g.fillStyle = '#fff8d8'; g.beginPath(); g.arc(W * .08 + 30, 100, 18, 0, 7); g.fill(); g.fillStyle = '#0e1838'; g.beginPath(); g.arc(W * .08 + 38, 95, 16, 0, 7); g.fill();
+  /* 사막 언덕 */ g.fillStyle = '#8a6a4a'; g.beginPath(); g.moveTo(0, H * .78); for (let i = 0; i <= 10; i++) g.lineTo(W * i / 10, H * .74 + Math.sin(i * 1.3) * 14); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = '#a88a5a'; g.fillRect(0, H * .84, W, H * .16);
+  const fw = narrow ? W - 20 : W * .5, fx = 10, fy = narrow ? 70 : 90, fh = narrow ? H * .28 : H * .5;
+  /* 안개 그물 장치 */ g.strokeStyle = '#3a2a1a'; g.lineWidth = 4; g.beginPath(); g.moveTo(fx + 20, fy + fh); g.lineTo(fx + 20, fy + 10); g.moveTo(fx + fw - 20, fy + fh); g.lineTo(fx + fw - 20, fy + 10); g.stroke(); g.strokeStyle = 'rgba(220,235,255,.55)'; g.lineWidth = 1; for (let i = 0; i <= 24; i++) { const x = fx + 20 + (fw - 40) * i / 24; g.beginPath(); g.moveTo(x, fy + 14); g.lineTo(x, fy + fh * .62); g.stroke(); } for (let j = 0; j <= 10; j++) { const y = fy + 14 + (fh * .62 - 14) * j / 10; g.beginPath(); g.moveTo(fx + 20, y); g.lineTo(fx + fw - 20, y); g.stroke(); }
+  /* 공기 덩어리(안개 구름) */ if (P) { const cool = (P.T0 - P.T) / Math.max(1, P.T0), op = Math.min(.9, .15 + (P.v / sat(P.T)) * .6), cx = fx + fw * (.15 + .7 * P.in * .5), cy = fy + fh * .35; for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(${230 - cool * 60},${240 - cool * 30},255,${op * .45})`; g.beginPath(); g.ellipse(cx + Math.cos(i * 1.7 + tm * .4) * fw * .2, cy + Math.sin(i * 2.3) * fh * .12, fw * .16, fh * .1, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#fff'; g.font = `900 ${narrow ? 13 : 15}px sans-serif`; g.textAlign = 'center'; g.fillText(`공기 1 kg · ${P.T} ℃ · 수증기 ${f1(P.v)} g/kg`, fx + fw / 2, fy + 2 - 8 + 0); }
+  drops.forEach(d => { g.fillStyle = 'rgba(160,220,255,.95)'; const x = fx + 24 + d.x * (fw - 48), y = fy + 14 + d.y * fh * .6; g.beginPath(); g.moveTo(x, y - 6); g.quadraticCurveTo(x + 4, y, x, y + 3); g.quadraticCurveTo(x - 4, y, x, y - 6); g.fill(); });
+  /* 물통 */ const w = P ? water() : 0, tx = fx + fw / 2 - 40, ty = fy + fh * .66, th = fh * .3; g.fillStyle = 'rgba(255,255,255,.2)'; rr(g, tx, ty, 80, th, 8); g.fill(); g.strokeStyle = '#dde'; g.lineWidth = 2; g.stroke(); const lvl = Math.min(1, w / 12); g.fillStyle = '#5ab8f0'; rr(g, tx + 3, ty + th - 3 - (th - 6) * lvl, 74, (th - 6) * lvl, 5); g.fill();
+  if (P && pots[pi]) { const need = pots[pi].need, ny = ty + th - 3 - (th - 6) * Math.min(1, need / 12); g.strokeStyle = '#ffd23f'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(tx - 8, ny); g.lineTo(tx + 88, ny); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd23f'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText(`필요 ${f1(need)} g`, tx + 92, ny + 4); g.fillStyle = '#fff'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(pro ? '💧 ?' : `💧 ${f1(w)} g`, tx + 40, ty - 6); }
+  /* 화분 줄 */ const s = narrow ? .8 : 1.1, py = narrow ? fy + fh + 40 : H * .86; pots.forEach((p, i) => { const x = (narrow ? 0 : 0) + fx + 30 * s + i * ((narrow ? W - 40 : fw) - 40 * s) / Math.max(1, pots.length - 1); plant(g, p, x, py, s, tm); g.fillStyle = i === pi && phase === 'play' ? '#ffd23f' : 'rgba(255,255,255,.8)'; g.font = `800 ${narrow ? 10.5 : 12}px sans-serif`; g.textAlign = 'center'; g.fillText(p.pl.n, x, py + 36 * s); if (p.need) g.fillText(`${f1(p.need)} g`, x, py + 36 * s + 13); if (i === pi && phase === 'play') { g.fillText('▼', x, py - 74 * s); } });
+  /* 포화 수증기량 그래프 */ const gx = narrow ? 52 : fx + fw + 70, gy = narrow ? py + 76 : 100, gW = narrow ? W - 70 : W - gx - 24, gH = narrow ? Math.max(110, H - gy - 122) : H * .58, X = T => gx + T / 32 * gW, Yv = v => gy + gH - v / 28 * gH;
+  g.fillStyle = 'rgba(255,255,255,.94)'; rr(g, gx - 44, gy - 26, gW + 58, gH + 60, 14); g.fill(); g.strokeStyle = '#ccd'; g.lineWidth = 1; g.font = '700 10.5px sans-serif'; g.fillStyle = '#556';
+  [0, 5, 10, 15, 20, 25, 30].forEach(T => { g.beginPath(); g.moveTo(X(T), gy); g.lineTo(X(T), gy + gH); g.stroke(); g.textAlign = 'center'; g.fillText(T, X(T), gy + gH + 13); }); [0, 5, 10, 15, 20, 25].forEach(v => { g.beginPath(); g.moveTo(gx, Yv(v)); g.lineTo(gx + gW, Yv(v)); g.stroke(); g.textAlign = 'right'; g.fillText(v, gx - 5, Yv(v) + 4); }); g.textAlign = 'center'; g.fillText('기온 (℃)', gx + gW / 2, gy + gH + 27); g.save(); g.translate(gx - 32, gy + gH / 2); g.rotate(-Math.PI / 2); g.fillText('수증기량 (g/kg)', 0, 0); g.restore();
+  g.fillStyle = 'rgba(90,180,240,.15)'; g.beginPath(); g.moveTo(X(0), Yv(0)); for (let T = 0; T <= 30; T += .5) g.lineTo(X(T), Yv(sat(T))); g.lineTo(X(30), Yv(0)); g.fill(); g.strokeStyle = '#2a7ac8'; g.lineWidth = 3; g.beginPath(); for (let T = 0; T <= 30; T += .5) T ? g.lineTo(X(T), Yv(sat(T))) : g.moveTo(X(T), Yv(sat(T))); g.stroke(); g.fillStyle = '#2a7ac8'; g.font = '800 11.5px sans-serif'; g.textAlign = 'left'; g.fillText('포화 수증기량 곡선', X(14), Yv(sat(30)) + 12);
+  if (P) { const vNow = Math.min(P.v, sat(P.T)); g.strokeStyle = '#c84a2a'; g.setLineDash([5, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(X(P.T0), Yv(P.v)); g.lineTo(X(Math.max(P.T, P.Td)), Yv(P.v)); if (P.T < P.Td) { for (let T = P.Td; T >= P.T; T -= .5) g.lineTo(X(T), Yv(sat(T))); } g.stroke(); g.setLineDash([]);
+    if (P.T < P.Td) { g.strokeStyle = '#5ab8f0'; g.lineWidth = 6; g.beginPath(); g.moveTo(X(P.T), Yv(sat(P.T))); g.lineTo(X(P.T), Yv(P.v)); g.stroke(); if (!pro) { g.fillStyle = '#2a7ac8'; g.font = '900 12px sans-serif'; g.textAlign = 'left'; g.fillText(`응결 ${f1(water())} g`, X(P.T) + 8, (Yv(sat(P.T)) + Yv(P.v)) / 2 + 4); } }
+    g.fillStyle = '#ff6a3a'; g.beginPath(); g.arc(X(P.T), Yv(vNow), 8, 0, 7); g.fill(); g.strokeStyle = '#4a1a0a'; g.lineWidth = 2; g.stroke();
+    const rh = Math.min(100, P.v / sat(P.T) * 100); g.fillStyle = '#1a2a3a'; g.font = `900 ${narrow ? 12.5 : 14}px sans-serif`; g.textAlign = 'left'; g.fillText(sub === 'ask' ? P.q : `지금 ${P.T} ℃ · 상대 습도 ${rh.toFixed(0)} %${P.T <= P.Td ? ' (포화)' : ''}`, gx - 36, gy - 8); }
+  g.fillStyle = '#fff'; g.font = '800 12.5px sans-serif'; g.textAlign = 'left'; if (NIGHTS[ni]) g.fillText(`${NIGHTS[ni].n} · 화분 ${Math.min(pi + 1, pots.length)}/${pots.length}`, fx + 8, fy - 30 + (narrow ? 0 : 0));
+  if (say) { const fs = narrow ? 12 : 13.5, bw = narrow ? W - 20 : Math.min(fw, 560), ms = narrow ? 0 : 56; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - ms - 22).slice(0, 3), bh = 10 + ls.length * fs * 1.45, bx = fx, by = narrow ? fy - 6 : py - 84 - bh; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, bx, by, bw, bh, 12); g.fill(); const im = DA[face]; if (ms && im.complete) g.drawImage(im, bx + 4, by + bh - ms * 1.31 + 2, ms, ms * 1.31); g.fillStyle = '#1a2a3a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, bx + ms + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a1430'); sky.addColorStop(1, '#6a5a6a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = '#a88a5a'; g.fillRect(0, H * .8, W, H * .2); for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(220,235,255,.25)'; g.beginPath(); g.ellipse(W * (.2 + i * .12) + Math.sin(tm + i) * 20, H * .45, 60, 24, 0, 0, 7); g.fill(); } for (let i = 0; i < 8; i++) { const y = ((tm * 80 + i * 40) % (H * .3)) + H * .5; g.fillStyle = '#9ad8ff'; g.beginPath(); g.arc(W * (.25 + i * .07), y, 3, 0, 7); g.fill(); } };
+app.demo = [
+  {say: '공기 1 kg의 기온·수증기량을 보고 먼저 <b>이슬점</b>(또는 상대 습도)을 골라요.', wait: 3800},
+  {say: '<b>❄를 누르고 있으면</b> 공기가 식어 그래프 점이 왼쪽으로 — 곡선에 닿으면 응결! 필요한 만큼 모이면 <b>💧 수확</b>.', wait: 6000}];
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>콩팥 지킴이 · 잡기 아케이드</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+</head>
+<body>
+<!-- 중2 [9과13-04] 배설계의 구조와 기능, 오줌의 생성 과정(여과·재흡수) — 4차시 배설.
+     콩팥 지킴이(2026-11-05): 잡기 아케이드 — 아이들이 즐기는 '흘러가는 것을 재빨리 골라 잡는' 아케이드에서 원리만 얻음. 규칙 = 오줌의 생성.
+     - 여과: 사구체 → 보먼주머니. 크기가 작은 물질(물·포도당·아미노산·무기염류·요소)은 여과되고, 혈구·단백질처럼 큰 것은 여과되지 않는다.
+     - 재흡수: 세뇨관 → 모세 혈관. 포도당·아미노산은 모두, 물·무기염류는 대부분 다시 흡수된다.
+     - 오줌: 여과된 것 가운데 재흡수되지 않고 남은 것.
+     - 요소(단백질이 분해될 때 생긴 암모니아가 간에서 바뀐 것)는 오줌으로 나간다.
+     모형 한계: 실제 콩팥 하나에는 네프론이 약 100만 개 있고 하루에 약 180 L가 여과되어 약 1.5 L만 오줌이 된다. 실제로는 요소도 일부 재흡수되지만 여기서는 '노폐물은 내보낸다'만 다룬다. 물질의 크기·개수·빠르기는 게임 값이다. -->
+<script>
+const IT = {water: {n: '물', c: '#5ab8f0', want: 'keep', i: '💧'}, glu: {n: '포도당', c: '#ffc83a', want: 'all', i: '⬡'}, amino: {n: '아미노산', c: '#7ad85a', want: 'all', i: '◆'}, salt: {n: '무기염류', c: '#c8ccd4', want: 'keep', i: '✦'}, urea: {n: '요소', c: '#b8864a', want: 'out', i: '●'}};
+const app = AppKit({
+  id: 'kidney', title: '콩팥 지킴이', unit: '중2 · 06 동물과 에너지 · 4차시', back: '../../index.html#g2', sim: 'sim.html#excr', theme: 'botanic', immersive: true,
+  intro: {person: {outfit: 'uniform', shirt: '#2a6a8a', skin: '#e8b890', hair: '#3a2a1a', hairStyle: 'bob', hat: 'cap', hatColor: '#c8402a', face: 'happy', prop: 'clipboard'}, symbols: ['🫘', '여과', '재흡수', '💧', '🚽'],
+    say: ['네프론 지킴이 새봄이에요!\n콩팥은 피를 걸러 오줌을 만들어요.', '사구체에서 걸러진 물질이 세뇨관을 흘러요.\n쓸모 있는 건 눌러서 핏속으로 되돌려요!', '요소 같은 노폐물은 재흡수하지 말고\n오줌으로 보내요!']},
+  modes: [{key: 'shift', icon: '🫘', name: '네프론 근무', desc: '세 교대 · 점점 빨라져요'}, {key: 'pro', icon: '🔬', name: '현미경 모드', desc: '이름표 없이 — 모양과 색으로만'}],
+  lead: '세뇨관(가운데 노란 관)을 흐르는 물질 중 <b>포도당·아미노산은 모두</b>, <b>물·무기염류는 대부분</b> 눌러서 옆 <b>모세 혈관으로 재흡수</b>! <b>요소</b>는 그냥 흘려보내 오줌으로.',
+  howto: ['가운데 세뇨관에서 내려오는 물질을 누르면 오른쪽 모세 혈관으로 재흡수돼요.', '포도당·아미노산이 오줌까지 가면 안 돼요(하트 −1). 물·무기염류는 많이 잡을수록 좋아요(몸의 물 막대).', '요소를 누르면 실수예요 — 노폐물은 오줌으로!', '맨 위 사구체에서 혈구·단백질은 여과되지 않는 모습도 봐요.'],
+  recap: '<b>오줌의 생성</b>: ① <b>여과</b> — 사구체에서 보먼주머니로 크기가 작은 물질(물·포도당·아미노산·무기염류·요소)이 걸러져요. 혈구·단백질은 크기가 커서 여과되지 않아요. ② <b>재흡수</b> — 세뇨관을 지나며 포도당·아미노산은 모두, 물·무기염류는 대부분 모세 혈관으로 다시 흡수돼요. 여과된 것 중 재흡수되지 않고 남은 것이 오줌이 되어 콩팥 깔때기 → 오줌관 → 방광 → 요도로 나가요.',
+  startLabel: '근무 시작', options: []
+});
+const {S, sfx, toast} = app;
+const KEEPER = {}; ['happy', 'wow', 'worry'].forEach(f => KEEPER[f] = Person.img(Person.svg({outfit: 'uniform', shirt: '#2a6a8a', skin: '#e8b890', hair: '#3a2a1a', hairStyle: 'bob', hat: 'cap', hatColor: '#c8402a', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'clipboard', size: 160})));
+const SHIFTS = [{n: '1교대 · 아침', len: 40, rate: .9, sp: 70, sec: 0}, {n: '2교대 · 점심 뒤', len: 45, rate: .65, sp: 95, sec: .25}, {n: '3교대 · 운동 뒤', len: 45, rate: .5, sp: 120, sec: .35}];
+let dry = false, si = 0, phase = 'idle', t = 0, items = [], blood = [], spawn = 0, hearts = 5, score = 0, water = 70, urine = {water: 0, glu: 0, amino: 0, salt: 0, urea: 0}, back = {water: 0, salt: 0}, auto = false, pro = false, say = null, face = 'happy', aw = 0, pops = [], L = null;
+function talk(s, f, sec){ say = {t: s, life: sec || 3}; if (f) face = f; }
+function layout(W, H){ const narrow = W < 600, top = narrow ? 70 : 60, bot = H - (narrow ? 70 : 40), tx = W * (narrow ? .42 : .45), cx = tx + (narrow ? 86 : 130); return {narrow, top, bot, tx, cx, gx: tx - (narrow ? 70 : 110), gy: top + 50, tw: narrow ? 46 : 60}; }
+app.onStart = () => { pro = app.opts.mode === 'pro'; si = 0; hearts = 5; score = 0; water = 70; urine = {water: 0, glu: 0, amino: 0, salt: 0, urea: 0}; back = {water: 0, salt: 0}; app.panel('오줌의 생성', '<p>① 여과: 사구체 → 보먼주머니(작은 물질만)<br>② 재흡수: 세뇨관 → 모세 혈관(포도당·아미노산 모두, 물·무기염류 대부분)<br>오줌 = 여과된 것 중 재흡수되지 않은 것</p>'); shift(); };
+function shift(){ phase = 'play'; t = 0; items = []; spawn = 0; app.setLevel(si, SHIFTS.length); talk(`${SHIFTS[si].n}! ${si === 2 ? '운동 뒤라 몸에 물이 부족해요 — 물을 더 많이 재흡수!' : '흘러오는 물질을 잘 봐요.'}`, 'happy', 3); }
+function newItem(){ const r = Math.random(), k = r < .42 ? 'water' : r < .56 ? 'glu' : r < .68 ? 'amino' : r < .82 ? 'salt' : 'urea'; items.push({k, y: 0, x: (Math.random() - .5) * .6, st: 'flow'}); }
+function hitTest(px, py){ if (!L) return; const it = items.filter(o => o.st === 'flow' && !o.small).find(o => Math.hypot(px - (L.tx + o.x * L.tw * .5), py - (L.gy + 70 + o.y)) < 24); if (it) return reabsorb(it); }
+function reabsorb(o){ o.st = 'back'; o.t = 0; if (o.k === 'urea') { hearts--; score -= 30; app.addScore(-30); sfx.bad(); talk('요소는 노폐물! 다시 핏속으로 넣으면 안 돼요 — 오줌으로 보내요.', 'worry', 3); if (hearts <= 0) end(false); return; }
+  const p = o.k === 'glu' || o.k === 'amino' ? 40 : 20; score += p; app.addScore(p); if (o.k === 'water') { water = Math.min(100, water + 4); back.water++; } if (o.k === 'salt') back.salt++; if (o.k === 'water' || o.k === 'salt') items.push({k: o.k, y: o.y, x: o.x, st: 'flow', small: true});   /* 물·무기염류는 '대부분'만 — 작은 일부는 오줌으로 */ sfx.pop(); pops.push({x: L.tx, y: L.gy + 70 + o.y, s: `${IT[o.k].n} 재흡수`, life: 1}); }
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(); hitTest(e.clientX - r.left, e.clientY - r.top); });
+app.step = dt => { dt = Math.min(dt, .05); if (say) { say.life -= dt; if (say.life <= 0) say = null; } pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0); if (phase !== 'play' || !L) return; t += dt; const S2 = SHIFTS[si], len = L.bot - L.gy - 120;
+  spawn -= dt; if (spawn <= 0 && t < S2.len) { newItem(); spawn = S2.rate * (.7 + Math.random() * .6); }
+  water = Math.max(0, water - dt * (si === 2 ? 1.6 : 1));
+  items.forEach(o => { if (o.st === 'flow') { o.y += S2.sp * dt; if (o.y > len) { o.st = 'out'; urine[o.k]++; if (o.k === 'glu' || o.k === 'amino') { hearts--; sfx.bad(); talk(`${IT[o.k].n}이(가) 오줌으로 빠져나갔어요! 쓸모 있는 영양소는 모두 재흡수해야 해요.`, 'worry', 3); if (hearts <= 0) end(false); } else if (o.k === 'urea') { score += 10; app.addScore(10); } } } else if (o.st === 'back') { o.t += dt; if (o.t > .5) o.st = 'gone'; } });
+  items = items.filter(o => o.st === 'flow' || o.st === 'back');
+  if (water < 15 && !dry) { dry = true; talk('몸의 물이 모자라요! 물을 더 재흡수해요.', 'worry', 2.5); } if (water > 30) dry = false;
+  if (auto) autoPlay(dt);
+  if (t >= S2.len && !items.length && phase === 'play') { si++; sfx.win(); app.confetti && app.confetti(40); if (si >= SHIFTS.length) return end(true); phase = 'pause'; talk('교대 끝! 다음 근무도 힘내요.', 'wow', 2.4); setTimeout(shift, auto ? 900 : 2400); } };
+function autoPlay(dt){ if ((aw += dt) < .12) return; aw = 0; const len = L.bot - L.gy - 120; const o = items.find(o => o.st === 'flow' && o.k !== 'urea' && !o.sec && !o.small && o.y > len * .3); if (o) return reabsorb(o); }
+function end(win){ phase = 'over'; const tot = urine.water + urine.salt; app.finish({stars: win ? (hearts >= 4 && water > 40 ? 3 : 2) : 1, title: win ? '오늘 근무 끝! 깨끗한 피 🫘' : '네프론이 지쳤어요… 다시!', summary: `점수 ${score} · 오줌에 나간 것: 요소 ${urine.urea} · 물 ${urine.water} · 무기염류 ${urine.salt} · 포도당 ${urine.glu} · 아미노산 ${urine.amino}<br>과학 한 줄: 사구체에서 작은 물질이 여과되고, 세뇨관에서 포도당·아미노산은 모두, 물·무기염류는 대부분 재흡수돼요. 요소 같은 노폐물은 재흡수되지 않고 오줌으로 나가요.`, best: score + '점', bestValue: score}); }
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function token(g, k, x, y, r, al){ const c = IT[k].c; g.globalAlpha = al == null ? 1 : al; g.fillStyle = c; g.strokeStyle = '#2a1a1a'; g.lineWidth = 2; g.beginPath();
+  if (k === 'water') { g.moveTo(x, y - r); g.quadraticCurveTo(x + r, y + r * .2, x, y + r); g.quadraticCurveTo(x - r, y + r * .2, x, y - r); } else if (k === 'glu') { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); } else if (k === 'amino') { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); } else if (k === 'salt') { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rr2 = i % 2 ? r * .55 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } g.closePath(); } else g.arc(x, y, r * .8, 0, 7);
+  g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .2, 0, 7); g.fill(); if (!pro && r > 9) { g.fillStyle = '#1a1a1a'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText(IT[k].n, x, y + r + 11); } g.globalAlpha = 1; }
+app.draw = (g, W, H) => { const tm = performance.now() / 1000; L = layout(W, H); const {narrow, top, bot, tx, cx, gx, gy, tw} = L; g.fillStyle = '#fbeef0'; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(230,160,170,.15)'; g.beginPath(); g.arc((i * 137) % W, (i * 71) % H, 30 + (i % 4) * 10, 0, 7); g.fill(); }
+  /* 모세 혈관(오른쪽 빨간 관, 위로 흐름) · 세뇨관(가운데 노란 관, 아래로) · 사구체·보먼주머니(위) · 방광(아래) */ g.fillStyle = '#e8606a'; rr(g, cx - 22, gy + 30, 44, bot - gy - 30, 22); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = gy + 40; y < bot; y += 24) { const yy = y - (tm * 40) % 24; g.beginPath(); g.ellipse(cx, yy, 8, 5, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#fff1b8'; rr(g, tx - tw / 2, gy + 50, tw, bot - gy - 90, tw / 2); g.fill(); g.strokeStyle = '#d8a83a'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#f4d8a8'; g.beginPath(); g.ellipse(gx + 40, gy, 64, 46, 0, 0, 7); g.fill(); g.strokeStyle = '#c89a5a'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#c8303a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(gx + 40 + Math.cos(i * 1.4) * 22, gy + Math.sin(i * 2.1) * 14, 11, 0, 7); g.fill(); }
+  g.strokeStyle = '#c8303a'; g.lineWidth = 10; g.beginPath(); g.moveTo(gx - 60, gy - 20); g.lineTo(gx + 20, gy - 6); g.stroke(); g.beginPath(); g.moveTo(gx + 60, gy - 12); g.quadraticCurveTo(cx, gy - 20, cx, gy + 40); g.stroke(); g.strokeStyle = '#d8a83a'; g.lineWidth = 12; g.beginPath(); g.moveTo(gx + 90, gy + 20); g.quadraticCurveTo(tx, gy + 20, tx, gy + 60); g.stroke();
+  /* 여과 장면: 혈구·단백질은 사구체 안에 머물고 작은 물질만 보먼주머니로 */ for (let i = 0; i < 5; i++) { const u = (tm * .5 + i / 5) % 1; g.fillStyle = '#a82030'; g.beginPath(); g.ellipse(gx - 60 + u * 100, gy - 20 + u * 14 + Math.sin(u * 9) * 3, 7, 4, 0, 0, 7); g.fill(); } g.fillStyle = '#8a5ac8'; g.beginPath(); g.arc(gx + 34 + Math.sin(tm * 2) * 6, gy - 4, 6, 0, 7); g.fill();
+  if (!narrow) { g.fillStyle = '#6a2a3a'; g.font = '800 12px sans-serif'; g.textAlign = 'center'; g.textAlign = 'right'; g.fillText('사구체 · 보먼주머니 = 여과', gx - 30, gy + 56); g.font = '700 10px sans-serif'; g.fillText('혈구(빨강)·단백질(보라)은 커서 여과 안 됨', gx - 30, gy + 72); g.textAlign = 'center'; }
+  g.fillStyle = '#8a6a1a'; g.font = `800 ${narrow ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText('세뇨관 ↓', tx, gy + 44 + (narrow ? 0 : 0)); g.fillStyle = '#a82030'; g.fillText('모세 혈관 ↑', cx, gy + 24);
+  g.fillStyle = '#f0e070'; rr(g, tx - 50, bot - 46, 100, 44, 12); g.fill(); g.strokeStyle = '#b8a030'; g.stroke(); g.fillStyle = '#6a5a1a'; g.font = `800 ${narrow ? 11 : 12}px sans-serif`; g.fillText(`오줌 → 방광`, tx, bot - 28); g.font = '700 10px sans-serif'; g.fillText(`요소 ${urine.urea} · 물 ${urine.water}`, tx, bot - 12);
+  /* 재흡수 화살표 안내 */ g.strokeStyle = 'rgba(80,140,200,.5)'; g.lineWidth = 3; g.setLineDash([6, 5]); for (let k = 0; k < 3; k++) { const y = gy + 140 + k * (bot - gy - 220) / 2; g.beginPath(); g.moveTo(tx + tw / 2 + 4, y); g.lineTo(cx - 26, y); g.stroke(); } g.setLineDash([]);
+  /* 물질 */ items.forEach(o => { const x0 = tx + o.x * tw * .5, y0 = gy + 70 + o.y; if (o.st === 'flow') token(g, o.k, x0, y0, (narrow ? 12 : 14) * (o.small ? .5 : 1)); else if (o.st === 'back') { const u = Math.min(1, o.t / .5); token(g, o.k, x0 + (cx - x0) * u, y0 - u * 10, narrow ? 12 : 14, 1 - u * .6); } });
+  pops.forEach(p => { g.globalAlpha = p.life; g.fillStyle = '#2a6a3a'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText(p.s, p.x + 40, p.y - (1 - p.life) * 24); g.globalAlpha = 1; });
+  /* 상태판 */ const px = narrow ? 10 : 16, py = narrow ? 8 : 16, pw = narrow ? W - 20 : Math.min(300, tx - tw - 140); g.fillStyle = 'rgba(255,255,255,.94)'; rr(g, px, py, pw, narrow ? 56 : 110, 12); g.fill(); g.fillStyle = '#3a1a2a'; g.textAlign = 'left'; g.font = `900 ${narrow ? 12.5 : 15}px sans-serif`; g.fillText(`${SHIFTS[Math.min(si, 2)].n} · ${'❤'.repeat(Math.max(0, hearts))} · ${score}점`, px + 10, py + (narrow ? 18 : 24));
+  g.font = `700 ${narrow ? 10.5 : 12}px sans-serif`; g.fillText('몸의 물', px + 10, py + (narrow ? 38 : 50)); g.fillStyle = 'rgba(0,0,0,.1)'; rr(g, px + 64, py + (narrow ? 29 : 41), pw - 80, 12, 6); g.fill(); g.fillStyle = water < 30 ? '#e8413a' : '#5ab8f0'; rr(g, px + 64, py + (narrow ? 29 : 41), (pw - 80) * water / 100, 12, 6); g.fill();
+  if (!narrow) { g.fillStyle = '#3a1a2a'; g.fillText(`재흡수한 물 ${back.water} · 무기염류 ${back.salt}`, px + 10, py + 74); g.fillText(`오줌으로 나간 포도당 ${urine.glu} · 아미노산 ${urine.amino}`, px + 10, py + 94); }
+  if (say) { const im = KEEPER[face], fs = narrow ? 12 : 13, bw = narrow ? W - 20 : Math.min(300, tx - tw - 140), ms = narrow ? 0 : 76; g.font = `700 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 22 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line);
+    const bh = 10 + ls.length * fs * 1.45, bx = narrow ? 10 : 16, by = narrow ? H - bh - 8 : 140; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.97)'; rr(g, bx, by, bw, bh, 12); g.fill(); g.fillStyle = '#3a1a2a'; ls.forEach((l, i) => g.fillText(l, bx + 11, by + 5 + fs + i * fs * 1.45)); g.globalAlpha = 1; if (ms && im.complete) g.drawImage(im, bx, by + bh + 10, ms, ms * 1.31); }
+  if (!narrow) { const lx = cx + 60; ['water', 'glu', 'amino', 'salt', 'urea'].forEach((k, i) => { token(g, k, lx + 14, 80 + i * 52, 13); g.fillStyle = '#3a1a2a'; g.font = '700 11px sans-serif'; g.textAlign = 'left'; g.fillText(IT[k].want === 'all' ? '모두 재흡수' : IT[k].want === 'keep' ? '대부분 재흡수' : '오줌으로', lx + 34, 84 + i * 52); }); } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#fbeef0'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff1b8'; rr(g, W / 2 - 30, H * .2, 60, H * .6, 30); g.fill(); ['water', 'glu', 'amino', 'salt', 'urea'].forEach((k, i) => { const y = H * .2 + ((tm * 60 + i * 50) % (H * .6)); token(g, k, W / 2, y, 14); }); };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '위의 <b>사구체</b>에서 작은 물질만 걸러져 세뇨관으로 내려와요. 혈구·단백질은 못 내려와요.', wait: 3500},
+  {say: '포도당·아미노산·물·무기염류를 <b>누르면</b> 모세 혈관으로 재흡수! (시범은 자동)', wait: 4500},
+  {say: '갈색 <b>요소</b>는 누르지 말고 오줌으로. 요소는 재흡수하지 않고 그대로 오줌으로 보내요!', wait: 4000}];
+</script>
+</body>
+</html>

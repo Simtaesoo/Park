@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>에너지 자립 섬 · 신재생 에너지와 지속가능한 발전</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bar5{position:absolute;left:0;right:0;bottom:10px;z-index:5;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px;pointer-events:none}
+.bar5 button{pointer-events:auto;font:inherit;font-weight:900;font-size:14px;min-height:54px;padding:4px 14px;border-radius:14px;border:3px solid #0f2a3a;background:#fffdf4;color:#0f2a3a;box-shadow:0 3px 0 #0f2a3a;cursor:pointer;touch-action:none;user-select:none}
+.bar5 button[aria-pressed=true]{background:#ffd23f}
+.bar5 button.on{background:#7ee0a8}
+.bar5 button:disabled{opacity:.45;cursor:not-allowed}
+.bar5 button:focus-visible{outline:3px solid #2e86de;outline-offset:2px}
+.bar5 .cost{font:700 11px sans-serif;display:block;opacity:.75}
+</style>
+</head>
+<body>
+<!-- 통합과학2 [10통과2-02-06] 신재생 에너지 기술을 활용하는 방안 탐색 · 지속가능한 발전 — 에너지와 발전 5차시(슬라이드 slides5, 시뮬레이션 sim#mix 와 같은 규칙).
+     규칙(값은 sim#mix 와 같게): 수요 = 55 + 18·exp(−((h−14)/4)²) + 10·exp(−((h−19.5)/2.5)²) − 8·exp(−((h−4)/3)²) 를 섬 크기로 0.6배(MW).
+       태양광 출력 = 용량 × sin((h−6)/(18.5−6)·π) (봄, 밤 0) × 구름(흐림 0.3). 풍력 출력 = 용량 × (0.35 + 0.25 sin(4πh/24 + 1) + 0.1 sin 1.7h) × 자리(해안·바다 1, 내륙 0.45), 태풍 때는 날개를 멈춤(차단 풍속).
+       조력(해협 자리만) = 용량 × |sin(2π(h−1)/12.42)| (밀물·썰물 흐름이 셀 때 크고 바뀔 때 0 — 미리 알 수 있음). 지열(화산 자리만) = 일정.
+       ESS: 충전 효율 0.9, 최대 출력 10 MW. 모자라면 LNG 예비 발전기(최대 35 MW)가 자동으로 채움 → 온실가스. 그래도 모자라면 정전.
+       생애 주기 온실가스 g/kWh(sim#mix 와 같은 IPCC 중앙값 근사): 태양광 48, 풍력 11, LNG 490. 조력·지열은 대표값 약 10·38 로 둠(근사).
+     에너지 자립 섬(2026-11-07): 섬 건설 + 실시간 저울 균형(전력 수급) 장르에서 원리만 얻음(베끼지 않음). 규칙 = 지형에 맞는 발전(바람 센 해안, 해협, 화산), 시간에 따라 변하는 출력, 저장으로 보완.
+     모형 한계: 섬·발전소·날씨·비용은 가상이고 값은 대표값(약)이다. 실제 전력망은 주파수·예비력·송전 제약 등 훨씬 복잡하며, 하루를 2분 30초로 줄였다. 특정 발전 방식이 옳다고 정하지 않는다. -->
+<script>
+const TILES = [
+  '~~~~~~~~~~',
+  '~~cccccc~~',
+  '~cpppppvc~',
+  '~cpptpppc~',
+  '~cpppppps~',
+  '~~cccccc~~',
+  '~~~~~~~~~~'];   // ~ 바다 · c 해안 · p 평지 · t 마을 · v 화산 · s 해협
+const KIND = {
+  solar: {name: '태양광 단지', icon: '☀️', cost: 12, cap: 10, where: 'pt', co2: 48, col: '#2a4a8a'},
+  wind: {name: '풍력 발전기', icon: '🌬', cost: 15, cap: 8, where: 'cp~', co2: 11, col: '#e8eef4'},
+  tidal: {name: '조력 발전', icon: '🌊', cost: 24, cap: 12, where: 's', co2: 10, col: '#3a8ab8'},
+  geo: {name: '지열 발전', icon: '🌋', cost: 20, cap: 6, where: 'v', co2: 38, col: '#c8643a'},
+  ess: {name: '에너지 저장 장치', icon: '🔋', cost: 16, cap: 20, where: 'pt', co2: 0, col: '#2ecc71'}};
+const BUDGET = 160, HOURS_SEC = 150, LNG_CAP = 35;   // 시험(같은 규칙 계산): 잘 고른 조합(태양광 2·풍력 5(해안)·조력·지열·저장 1)이면 봄날 신재생 약 83 %·태풍 약 71 %, 정전 없음
+const demand = h => .6 * (55 + 18 * Math.exp(-(((h - 14) / 4) ** 2)) + 10 * Math.exp(-(((h - 19.5) / 2.5) ** 2)) - 8 * Math.exp(-(((h - 4) / 3) ** 2)));
+const solarF = h => Math.max(0, Math.sin((h - 6) / (18.5 - 6) * Math.PI)) * .9;
+const windF = h => Math.max(0, .35 + .25 * Math.sin(h / 24 * Math.PI * 4 + 1) + .1 * Math.sin(h * 1.7));
+const tideF = h => Math.abs(Math.sin(2 * Math.PI * (h - 1) / 12.42));
+const app = AppKit({
+  id: 'island', title: '에너지 자립 섬', unit: '통합과학2 · 에너지와 발전 · 5차시', back: '../../index.html#hi2', sim: 'sim.html#mix', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'vest', color: '#2ecc71', shirt: '#fff', skin: '#a8683e', hair: '#1a1210', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffd23f', face: 'happy', prop: 'tablet'}, say: ['어서 와요, 바람섬 에너지 팀장님!', '우리 섬은 육지에서 전기를 받지 않아요. 섬의 바람·햇빛·바닷물·땅속 열로 하루를 버텨야 해요.', '발전소를 섬 지형에 맞게 짓고, 하루 동안 남는 전기는 저장하고 모자라면 꺼내 쓰세요!'], symbols: ['☀️', '🌬', '🌊', '🔋']},
+  modes: [{key: 'std', icon: '🏝', name: '봄날의 하루', desc: '맑다가 오후에 구름 · 저녁에 바람이 약해짐'}, {key: 'storm', icon: '🌀', name: '태풍 오는 날', desc: '낮에 태풍 — 풍력은 멈추고 비구름 · 어려움'}],
+  lead: '1) 예산 안에서 섬 지형에 맞게 발전소를 지어요(바람 센 <b>해안</b>, 물살 센 <b>해협</b>, 땅속 열이 있는 <b>화산</b>). 2) 하루(2분 30초) 동안 전기가 <b>남으면 ⬇ 저장</b>, <b>모자라면 ⬆ 꺼내 쓰기</b>를 눌러 균형을 지켜요. 모자라면 LNG 예비 발전기가 돌아가 온실가스가 나오고, 그것도 모자라면 정전!',
+  howto: ['아래 단추에서 발전소를 고르고, 섬의 알맞은 칸을 눌러 지어요(예산 160).', '[하루 시작]을 누르면 시간이 흘러요. 가운데 저울 바늘을 보세요.', '전기가 남으면 [⬇ 저장]을, 모자라면 [⬆ 꺼내 쓰기]를 누르고 있어요(키보드 ↓ ↑).', '하루가 끝나면 신재생 비율·온실가스·정전 시간으로 별을 받아요.'],
+  recap: '태양광은 <b>낮에만</b>, 풍력은 <b>바람에 따라</b> 출력이 변하고, 조력은 밀물·썰물 흐름이 셀 때 커져서 <b>미리 알 수 있어요</b>. 지열은 날씨와 상관없지만 쓸 수 있는 곳이 제한돼요. 신재생 에너지는 고갈되지 않고 온실가스가 적지만 들쭉날쭉해서, <b>에너지 저장 장치</b>와 여러 에너지를 섞어 쓰는 것으로 보완해요. 그래도 모자라는 전기는 화석 연료 발전이 채우므로 온실가스가 나와요.',
+  startLabel: '섬으로 출발', options: []
+});
+const {S, sfx, toast} = app;
+const MAYOR = {}; ['happy', 'wow', 'worry', 'focus'].forEach(f => MAYOR[f] = Person.img(Person.svg({outfit: 'vest', color: '#2ecc71', shirt: '#fff', skin: '#a8683e', hair: '#1a1210', hairStyle: 'bun', hat: 'hardhat', hatColor: '#ffd23f', face: f, prop: 'tablet', size: 140})));
+/* ---------- 상태 ---------- */
+let phase = 'idle', mode = 'std', built = [], money = BUDGET, pick = 'solar', h = 0, soc = 0, essCap = 0, hold = 0, stats = null, auto = false, aw = 0, say = null, face = 'happy', tt = 0, needle = 0, W0 = 900, H0 = 600, events = [], cloud = 1, storm = 0, quizI = -1, ok = 0, flash = 0, hist = [];
+function talk(s, f, sec){ say = {t: s, life: sec || 3.8}; if (f) face = f; }
+const bar = app.el('div', {class: 'bar5'}); app.stage.appendChild(bar);
+function renderBar(){ if (phase === 'build') { bar.innerHTML = Object.entries(KIND).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${pick === k}" ${money < v.cost ? 'disabled' : ''}>${v.icon} ${v.name}<span class="cost">${v.cost} · ${k === 'ess' ? v.cap + ' MWh' : v.cap + ' MW'}</span></button>`).join('') + `<button type="button" id="goDay" ${built.length ? '' : 'disabled'}>▶ 하루 시작</button>`;
+    bar.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { pick = b.dataset.k; sfx.click(); renderBar(); talk(`${KIND[pick].icon} ${KIND[pick].name}: ${({solar: '평지·마을 지붕에 지어요. 낮에만 전기를 만들어요.', wind: '바람이 센 해안이나 바다에 지으면 내륙의 두 배쯤 돌아요.', tidal: '물살이 센 해협 칸(파란 줄무늬)에만 지을 수 있어요.', geo: '화산 칸에만. 날씨와 상관없이 늘 같은 양.', ess: '평지·마을에. 남는 전기를 담아 두었다가 꺼내 써요.'})[pick]}`, 'focus', 5); });
+    const gd = bar.querySelector('#goDay'); if (gd) gd.onclick = startDay; }
+  else if (phase === 'day') { bar.innerHTML = `<button type="button" id="bCh" ${essCap ? '' : 'disabled'}>⬇ 저장(충전)<span class="cost">남는 전기 담기 · ↓</span></button><button type="button" id="bDis" ${essCap ? '' : 'disabled'}>⬆ 꺼내 쓰기(방전)<span class="cost">모자랄 때 · ↑</span></button><button type="button" id="bFast" aria-pressed="false">⏩ 빠르게</button>`;
+    [['bCh', -1], ['bDis', 1]].forEach(([id, v]) => { const b = bar.querySelector('#' + id); const dn = e => { e.preventDefault(); hold = v; b.classList.add('on'); }, up = () => { if (hold === v) hold = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); });
+    bar.querySelector('#bFast').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); fast = on ? 2.5 : 1; }; }
+  else bar.innerHTML = ''; }
+let fast = 1;
+addEventListener('keydown', e => { if (phase !== 'day') return; if (e.code === 'ArrowDown') { hold = -1; e.preventDefault(); } if (e.code === 'ArrowUp') { hold = 1; e.preventDefault(); } });
+addEventListener('keyup', e => { if ((e.code === 'ArrowDown' && hold === -1) || (e.code === 'ArrowUp' && hold === 1)) hold = 0; });
+/* ---------- 섬 배치 ---------- */
+function grid(W, H){ const nar = W < 720, cols = 10, rows = 7, top = nar ? 150 : 110, bottom = nar ? 210 : 170, ts = Math.min((W - 24) / cols, (H - top - bottom) / rows), ox = (W - ts * cols) / 2, oy = top + ((H - top - bottom) - ts * rows) / 2; return {ts, ox, oy, cols, rows}; }
+function tileAt(x, y){ const G = grid(W0, H0), c = Math.floor((x - G.ox) / G.ts), r = Math.floor((y - G.oy) / G.ts); if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return null; return {c, r, t: TILES[r][c]}; }
+function place(c, r){ const t = TILES[r][c], K = KIND[pick]; if (built.some(b => b.c === c && b.r === r)) return talk('이미 지은 칸이에요.', 'worry', 2.4);
+  if (!K.where.includes(t)) { sfx.bad(); return talk(`${K.name}은(는) 그 칸에 지을 수 없어요 — ${({solar: '평지·마을', wind: '해안·평지·바다', tidal: '해협', geo: '화산', ess: '평지·마을'})[pick]}에만!`, 'worry', 3.4); }
+  if (money < K.cost) { sfx.bad(); return talk('예산이 모자라요.', 'worry', 2.4); }
+  money -= K.cost; built.push({k: pick, c, r, t, rot: 0}); sfx.pop(); app.addScore(0); if (pick === 'wind') talk(t === 'p' ? '내륙은 바람이 약해 해안의 절반쯤만 돌아요. 그래도 괜찮다면!' : '해안·바다는 바람이 세고 일정해요 — 좋은 자리!', t === 'p' ? 'worry' : 'happy', 3.4);
+  renderBar(); }
+app.pointer({tap: (x, y) => { if (phase !== 'build') return; const T = tileAt(x, y); if (T) place(T.c, T.r); }});
+/* ---------- 하루 ---------- */
+function out(b, hh){ const K = KIND[b.k]; if (b.k === 'solar') return K.cap * solarF(hh) * cloud; if (b.k === 'wind') return storm ? 0 : K.cap * windF(hh) * (b.t === 'p' ? .45 : 1) * (mode === 'std' && hh > 18 ? .55 : 1); if (b.k === 'tidal') return K.cap * tideF(hh); if (b.k === 'geo') return K.cap; return 0; }
+function startDay(){ phase = 'day'; h = 0; soc = 0; essCap = built.filter(b => b.k === 'ess').length * KIND.ess.cap; stats = {re: 0, lng: 0, cut: 0, black: 0, co2: 0, dem: 0}; hist = []; events = mode === 'std' ? [[13.5, 'cloud'], [17, 'clear'], [18, 'calm']] : [[9, 'stormIn'], [15, 'stormOut']]; app.setLevel(1, 2); sfx.whoosh(); renderBar(); talk('하루 시작! 가운데 저울 바늘이 초록 칸에 있게 지켜요. 왼쪽으로 기울면 전기가 남는 것, 오른쪽은 모자라는 것.', 'happy', 5); }
+function supply(hh){ return built.reduce((a, b) => a + out(b, hh), 0); }
+function dayStep(dt){ const dh = dt * 24 / HOURS_SEC * fast, d = demand(h), sp = supply(h); let bal = sp - d, ch = 0, dis = 0;
+  if (hold === -1 && bal > 0 && essCap) { ch = Math.min(bal, 10, (essCap - soc) / .9 / Math.max(dh, 1e-6)); soc = Math.min(essCap, soc + ch * dh * .9); bal -= ch; }
+  if (hold === 1 && essCap) { dis = Math.min(10, soc / Math.max(dh, 1e-6), Math.max(0, -bal + (bal < 0 ? 0 : 0))); if (bal >= 0) dis = 0; soc = Math.max(0, soc - dis * dh); bal += dis; }
+  if (hold === -1 && bal < -.5 && essCap) { if (Math.floor(tt * 2) !== Math.floor((tt - dt) * 2)) talk('지금은 전기가 모자라요! 저장이 아니라 ⬆ 꺼내 쓰기!', 'worry', 2); }
+  let lng = 0, cut = 0, black = 0; if (bal < 0) { lng = Math.min(-bal, LNG_CAP); black = -bal - lng; } else cut = bal;
+  const reUse = sp - cut - ch + dis * 0; stats.dem += d * dh; stats.lng += lng * dh; stats.cut += cut * dh; if (black > .3) stats.black += dh;
+  stats.co2 += (built.reduce((a, b) => a + out(b, h) * KIND[b.k].co2, 0) * (sp ? (sp - cut) / sp : 0) + lng * 490) * dh / 1000;   // 톤 (MWh × g/kWh ÷ 1000)
+  needle += ((Math.max(-1, Math.min(1, (lng > 0 ? lng : -cut) / 12)) + (black > .3 ? 1.4 : 0)) - needle) * Math.min(1, dt * 4);
+  if (black > .3) flash = Math.min(1, flash + dt * 2); else flash = Math.max(0, flash - dt);
+  if (Math.floor(h) !== Math.floor(h + dh)) { hist.push({h: Math.floor(h + dh), d, sp: sp - cut, lng, soc}); if (black > .3) { sfx.bad(); talk('⚠ 정전! 예비 발전기로도 모자라요. 저장해 둔 전기를 꺼내거나… 다음엔 발전소를 더 고르게!', 'worry', 3); } }
+  events = events.filter(([eh, k]) => { if (h + dh < eh) return true; if (k === 'cloud') { cloud = .3; talk('☁ 오후에 구름이 몰려와요 — 태양광 출력이 뚝!', 'worry', 3.6); } if (k === 'clear') { cloud = 1; talk('☀ 구름이 걷혔어요. 곧 해가 지니 저녁을 대비해 저장해 두었나요?', 'focus', 4); } if (k === 'calm') talk('🌬 저녁에 바람이 잦아들어요. 저녁엔 전기 수요가 가장 많을 때예요!', 'worry', 4); if (k === 'stormIn') { storm = 1; cloud = .25; talk('🌀 태풍! 풍력 발전기는 망가지지 않도록 날개를 멈춰요(차단 풍속). 비구름으로 태양광도 약해져요.', 'wow', 5); sfx.zap(); } if (k === 'stormOut') { storm = 0; cloud = 1; talk('태풍이 지나갔어요. 조력과 지열은 태풍에도 꿋꿋했죠?', 'happy', 4); } return false; });
+  h += dh; if (h >= 24) endDay(); }
+function endDay(){ phase = 'quiz'; hold = 0; renderBar(); const re = Math.max(0, 1 - stats.lng / stats.dem); stats.reP = re; app.setLevel(2, 2); talk(`하루 끝! 신재생으로 채운 비율 ${Math.round(re * 100)} %, 온실가스 ${stats.co2.toFixed(0)} t, 버린 전기 ${stats.cut.toFixed(0)} MWh, 정전 ${stats.black.toFixed(1)}시간.`, re > .7 && stats.black < .5 ? 'happy' : 'focus', 6); setTimeout(quiz, 1800); }
+const QS = [{q: '태양광 발전의 약점을 보완하는 방법으로 가장 알맞은 것은?', o: ['낮에 남는 전기를 저장 장치에 담아 밤에 쓴다', '태양 전지를 그늘에 둔다', '밤에 조명을 켜서 발전한다'], a: 0, ex: '태양광은 밤에 0이에요. 낮의 남는 전기를 저장하거나 다른 발전과 함께 써요.'},
+  {q: '조력 발전이 풍력 발전과 다른 점으로 옳은 것은?', o: ['밀물·썰물 때를 알 수 있어 발전량을 미리 예측하기 쉽다', '온실가스를 아주 많이 낸다', '어디에나 지을 수 있다'], a: 0, ex: '조석은 달과 태양의 인력으로 규칙적으로 일어나 예측할 수 있어요. 대신 조수 간만의 차가 큰 곳에만 지을 수 있고 갯벌 생태계에 영향을 줘요.'}];
+function quiz(){ quizI++; if (quizI >= QS.length) return finish(); const Q = QS[quizI]; talk('📝 ' + Q.q, 'focus', 60); bar.innerHTML = Q.o.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join(''); bar.querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.i === Q.a; if (k) { ok++; sfx.ok(); app.addScore(50); } else sfx.bad(); talk(`${k ? '정답!' : '아쉬워요.'} ${Q.ex}`, k ? 'happy' : 'worry', 4.5); bar.innerHTML = ''; setTimeout(quiz, 3200); }); }
+function finish(){ phase = 'over'; const re = stats.reP, th = mode === 'storm' ? [.65, .45] : [.75, .55], st = stats.black < .3 && re >= th[0] ? 3 : stats.black < 1.5 && re >= th[1] ? 2 : 1, pts = Math.round(re * 300) - Math.round(stats.black * 60) + ok * 50; app.addScore(Math.max(0, pts));
+  app.finish({stars: st, title: st === 3 ? '에너지 자립 성공 🏝' : st === 2 ? '거의 자립!' : '다시 설계해 볼까요?', summary: `${mode === 'storm' ? '🌀 태풍 오는 날' : '🏝 봄날의 하루'} · 신재생으로 채운 비율 <b>${Math.round(re * 100)} %</b> · 온실가스 ${stats.co2.toFixed(0)} t · 버린 전기 ${stats.cut.toFixed(0)} MWh · 정전 ${stats.black.toFixed(1)}시간 · 문항 ${ok}/2<br>지은 발전소: ${Object.keys(KIND).map(k => { const n = built.filter(b => b.k === k).length; return n ? KIND[k].icon + '×' + n : ''; }).filter(Boolean).join(' ')}<br>과학 한 줄: 신재생 에너지는 시간·날씨에 따라 들쭉날쭉해서, 지형에 맞는 여러 에너지와 저장 장치를 함께 써야 지속가능해요.`, best: Math.round(re * 100) + ' %', bestValue: re}); }
+app.onStart = o => { mode = o.mode || 'std'; phase = 'build'; built = []; money = BUDGET; pick = 'solar'; h = 10; soc = 0; essCap = 0; hold = 0; cloud = 1; storm = 0; quizI = -1; ok = 0; flash = 0; needle = 0; fast = 1; app.setLevel(0, 2); renderBar(); talk('먼저 발전소를 지어요. 아래에서 고르고 섬의 칸을 눌러요. 예산은 160!', 'happy', 5); };
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase === 'day') dayStep(dt); if (auto) autoStep(dt); };
+/* 시범·자동 운영: 해안에 풍력, 평지에 태양광, 해협 조력, 화산 지열, 저장 장치 → 남으면 저장, 모자라면 꺼내기 */
+const PLAN = [['tidal', 8, 4], ['geo', 7, 2], ['wind', 2, 1], ['wind', 4, 1], ['wind', 6, 1], ['wind', 1, 3], ['wind', 3, 5], ['solar', 3, 2], ['solar', 5, 3], ['ess', 5, 4]];
+function autoStep(dt){ if ((aw += dt) < .5) return; aw = 0; if (phase === 'build') { const p = PLAN.find(([k, c, r]) => !built.some(b => b.c === c && b.r === r)); if (p && money >= KIND[p[0]].cost) { pick = p[0]; place(p[1], p[2]); } else startDay(); }
+  else if (phase === 'day') { const bal = supply(h) - demand(h); hold = bal > 1 ? -1 : bal < -1 && soc > 0 ? 1 : 0; } }
+app.onDemo = on => { auto = on; aw = 0; if (!on) hold = 0; };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, hh, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, r) : g.rect(x, y, w, hh); }
+function wrap(g, s, w){ const ls = []; let ln = ''; [...s].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+const dayLight = hh => Math.max(0, Math.min(1, Math.sin((hh - 5.5) / 13.5 * Math.PI) * 1.4));
+function sky(g, W, H, hh){ const L = dayLight(hh), top = `rgb(${Math.round(20 + 90 * L)},${Math.round(30 + 130 * L)},${Math.round(70 + 160 * L)})`, bot = `rgb(${Math.round(40 + 170 * L)},${Math.round(60 + 160 * L)},${Math.round(100 + 130 * L)})`; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (L < .5) for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${(.5 - L) * 1.4 * (.4 + .6 * Math.abs(Math.sin(tt + i)))})`; g.fillRect((i * 131) % W, (i * 71) % (H * .5), 2, 2); }
+  const a = (hh - 6) / 12.5 * Math.PI, sx = W / 2 - Math.cos(a) * W * .42, sy = H * .55 - Math.sin(a) * H * .45; if (hh > 5.5 && hh < 19) { g.fillStyle = cloud < 1 ? 'rgba(255,240,180,.5)' : '#ffe27a'; g.beginPath(); g.arc(sx, sy, 26, 0, 7); g.fill(); g.fillStyle = 'rgba(255,230,140,.25)'; g.beginPath(); g.arc(sx, sy, 46, 0, 7); g.fill(); }
+  else { const ma = ((hh + 6) % 24) / 12.5 * Math.PI, mx = W / 2 - Math.cos(ma) * W * .42, my = H * .5 - Math.sin(ma) * H * .4; g.fillStyle = '#f4f0dc'; g.beginPath(); g.arc(mx, my, 18, 0, 7); g.fill(); } }
+function drawIsland(g, W, H, hh){ const G = grid(W, H), L = dayLight(hh), ts = G.ts;
+  for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) { const t = TILES[r][c], x = G.ox + c * ts, y = G.oy + r * ts;
+    let col = {'~': '#2a6aa8', c: '#e8d29a', p: '#7ab85a', t: '#8ac46a', v: '#7a5a4a', s: '#3a8ac8'}[t]; g.fillStyle = col; g.fillRect(x, y, ts + 1, ts + 1);
+    if (t === '~' || t === 's') { g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < 2; k++) { const yy = y + ts * (.35 + k * .35) + Math.sin(tt * 2 + c + k) * 2; g.moveTo(x + 4, yy); g.quadraticCurveTo(x + ts / 2, yy - 4, x + ts - 4, yy); } g.stroke(); }
+    if (t === 's') { g.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 3; k++) g.fillRect(x + ((tt * 30 * (tideF(hh) + .1) + k * ts / 3) % ts), y + ts * .5, 6, 2); }
+    if (t === 'v') { g.fillStyle = '#5a3a2a'; g.beginPath(); g.moveTo(x + ts * .1, y + ts * .9); g.lineTo(x + ts * .4, y + ts * .25); g.lineTo(x + ts * .6, y + ts * .25); g.lineTo(x + ts * .9, y + ts * .9); g.fill(); g.fillStyle = 'rgba(240,240,240,.6)'; g.beginPath(); g.arc(x + ts * .5 + Math.sin(tt) * 3, y + ts * .15 - (tt * 6 % 8), ts * .12, 0, 7); g.fill(); }
+    if (t === 't') { [[.15, .45], [.55, .35], [.35, .65]].forEach(([dx, dy], k) => { g.fillStyle = '#f4e8d8'; g.fillRect(x + dx * ts, y + dy * ts, ts * .3, ts * .22); g.fillStyle = '#c84a3a'; g.beginPath(); g.moveTo(x + dx * ts - 2, y + dy * ts); g.lineTo(x + dx * ts + ts * .15, y + dy * ts - ts * .14); g.lineTo(x + dx * ts + ts * .32, y + dy * ts); g.fill(); g.fillStyle = L < .4 ? (flash > .2 && (tt * 4 | 0) % 2 ? '#333' : '#ffd23f') : '#6a8ab8'; g.fillRect(x + dx * ts + ts * .1, y + dy * ts + ts * .07, ts * .08, ts * .08); }); }
+    g.strokeStyle = 'rgba(0,0,0,.08)'; g.strokeRect(x + .5, y + .5, ts, ts); }
+  if (phase === 'build') { const T = hover && tileAt(hover[0], hover[1]); if (T) { const okp = KIND[pick].where.includes(T.t) && !built.some(b => b.c === T.c && b.r === T.r); g.strokeStyle = okp ? '#ffd23f' : '#ff5a5a'; g.lineWidth = 3; g.strokeRect(G.ox + T.c * ts + 2, G.oy + T.r * ts + 2, ts - 4, ts - 4); } }
+  built.forEach(b => { const x = G.ox + b.c * ts, y = G.oy + b.r * ts, K = KIND[b.k], o = phase === 'day' ? out(b, h) / (K.cap || 1) : 0;
+    if (b.k === 'solar') { for (let k = 0; k < 4; k++) { const px = x + ts * (.1 + (k % 2) * .42), py = y + ts * (.15 + Math.floor(k / 2) * .4); g.fillStyle = '#1f3a7a'; g.fillRect(px, py, ts * .36, ts * .3); g.strokeStyle = '#8ab0e8'; g.lineWidth = 1; g.strokeRect(px, py, ts * .36, ts * .3); g.beginPath(); g.moveTo(px + ts * .18, py); g.lineTo(px + ts * .18, py + ts * .3); g.stroke(); if (o > .3) { g.fillStyle = `rgba(255,255,255,${o * .5})`; g.fillRect(px + 2, py + 2, ts * .1, 2); } } }
+    if (b.k === 'wind') { const cx = x + ts / 2, cy = y + ts * .35; g.strokeStyle = '#e8eef4'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, y + ts * .95); g.stroke(); b.rot += (phase === 'day' ? o * 8 : .3) * (1 / 60); g.save(); g.translate(cx, cy); g.rotate(b.rot); g.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.ellipse(0, -ts * .2, ts * .05, ts * .2, 0, 0, 7); g.fill(); } g.restore(); g.fillStyle = '#c8d0dc'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill(); if (storm && phase === 'day') { g.fillStyle = '#ff5a5a'; g.font = '900 11px sans-serif'; g.fillText('멈춤', cx - 12, y + ts); } }
+    if (b.k === 'tidal') { const cx = x + ts / 2, cy = y + ts / 2; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, ts * .3, 0, 7); g.stroke(); b.rot += (phase === 'day' ? o * 6 : .2) / 60; g.save(); g.translate(cx, cy); g.rotate(b.rot); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(-ts * .25, 0); g.lineTo(ts * .25, 0); g.moveTo(0, -ts * .25); g.lineTo(0, ts * .25); g.stroke(); g.restore(); }
+    if (b.k === 'geo') { g.fillStyle = '#d8dce4'; g.fillRect(x + ts * .2, y + ts * .55, ts * .6, ts * .35); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x + ts * .3, y + ts * .45 - (tt * 10 % 10), ts * .1, 0, 7); g.fill(); }
+    if (b.k === 'ess') { g.fillStyle = '#1f5a3a'; g.fillRect(x + ts * .2, y + ts * .25, ts * .6, ts * .55); g.fillStyle = '#7ee0a8'; const f = essCap ? soc / essCap : 0; g.fillRect(x + ts * .26, y + ts * .75 - ts * .45 * f, ts * .48, ts * .45 * f); g.fillStyle = '#1f5a3a'; g.fillRect(x + ts * .42, y + ts * .18, ts * .16, ts * .08); } }); }
+let hover = null; app.pointer({move: (x, y) => { hover = [x, y]; }});
+function gauge(g, W, H){ const nar = W < 720, cx = W / 2, cy = nar ? 118 : 86, r = nar ? 50 : 58; g.fillStyle = 'rgba(15,42,58,.85)'; rr(g, cx - r - 14, cy - r - 10, r * 2 + 28, r + 34, 14); g.fill();
+  [[-1, -.33, '#5ab0e8'], [-.33, .33, '#2ecc71'], [.33, 1, '#ff8a3a']].forEach(([a, b, c]) => { g.strokeStyle = c; g.lineWidth = 10; g.beginPath(); g.arc(cx, cy + 10, r, Math.PI + (a + 1) / 2 * Math.PI, Math.PI + (b + 1) / 2 * Math.PI); g.stroke(); });
+  const n = Math.max(-1, Math.min(1.2, needle)), a = Math.PI + (n + 1) / 2 * Math.PI; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy + 10); g.lineTo(cx + Math.cos(a) * (r - 6), cy + 10 + Math.sin(a) * (r - 6)); g.stroke();
+  g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('남음', cx - r + 4, cy + 26); g.fillText('균형', cx, cy - r + 14); g.fillText('모자람', cx + r - 6, cy + 26); g.textAlign = 'left'; }
+function panel(g, W, H){ const nar = W < 720, x = 10, y = nar ? H - 200 : H - 160, w = nar ? W - 20 : 300; g.fillStyle = 'rgba(15,42,58,.85)'; rr(g, x, y, w, nar ? 128 : 96, 12); g.fill(); g.fillStyle = '#fff'; g.font = '900 13px sans-serif';
+  const d = demand(h), sp = phase === 'day' ? supply(h) : 0; g.fillText(`🕒 ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}   수요 ${d.toFixed(0)} MW · 발전 ${sp.toFixed(0)} MW`, x + 10, y + 20);
+  const bx = x + 10, bw = w - 20; g.fillStyle = '#2a4a5a'; g.fillRect(bx, y + 30, bw, 10); g.fillStyle = '#ffd23f'; g.fillRect(bx, y + 30, Math.min(bw, bw * sp / 60), 10); g.fillStyle = '#fff'; g.fillRect(bx + bw * d / 60 - 1, y + 26, 3, 18);
+  g.fillText(`🔋 저장 ${soc.toFixed(0)}/${essCap} MWh`, x + 10, y + 60); g.fillStyle = '#2a4a5a'; g.fillRect(x + 150, y + 51, w - 160, 9); g.fillStyle = '#7ee0a8'; g.fillRect(x + 150, y + 51, (w - 160) * (essCap ? soc / essCap : 0), 9);
+  if (stats) { g.fillStyle = '#fff'; g.fillText(`🏭 LNG ${stats.lng.toFixed(0)} MWh · CO₂ ${stats.co2.toFixed(0)} t · 정전 ${stats.black.toFixed(1)} h`, x + 10, y + 82); } }
+app.draw = (g, W, H) => { W0 = W; H0 = H; const nar = W < 720; sky(g, W, H, phase === 'idle' ? 12 : h); drawIsland(g, W, H, phase === 'idle' ? 12 : h);
+  if (phase === 'build') { g.fillStyle = 'rgba(15,42,58,.85)'; rr(g, 10, nar ? 52 : 50, nar ? W - 20 : 320, 30, 12); g.fill(); g.fillStyle = '#fff'; g.font = '900 14px sans-serif'; g.fillText(`🏗 예산 ${money} / ${BUDGET} · 지은 발전소 ${built.length}개`, 22, (nar ? 52 : 50) + 20); }
+  if (phase === 'day' || phase === 'quiz') { gauge(g, W, H); panel(g, W, H); if (flash > 0) { g.fillStyle = `rgba(0,0,0,${flash * .35})`; g.fillRect(0, 0, W, H); } }
+  const fs = nar ? 12 : 13.5; if (say) { const bw = nar ? W - 16 : Math.min(W - 360, 700), bx = nar ? 8 : W - bw - 16, by = nar ? (phase === 'build' ? 88 : 180) : 100; g.font = `700 ${fs}px sans-serif`; const ls = wrap(g, say.t, bw - 80).slice(0, 5), bh = Math.max(60, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3);
+    g.fillStyle = 'rgba(255,253,244,.94)'; rr(g, bx, by, bw, bh, 14); g.fill(); g.strokeStyle = '#0f2a3a'; g.lineWidth = 2; g.stroke(); const im = MAYOR[face]; if (im && im.complete) g.drawImage(im, bx + 6, by + 4, 56, 70); g.fillStyle = '#0f2a3a'; ls.forEach((l, i) => g.fillText(l, bx + 68, by + 22 + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { tt = tm; W0 = W; H0 = H; const hh = 6 + (tm * 1.2) % 18; sky(g, W, H, hh); if (!built.length) { built = PLAN.map(([k, c, r]) => ({k, c, r, t: TILES[r][c], rot: 0})); } drawIsland(g, W, H, hh); };
+app.demo = [
+  {say: '아래에서 발전소를 고르고 섬의 <b>알맞은 칸</b>을 눌러 지어요. 풍력은 <b>해안</b>, 조력은 <b>해협</b>, 지열은 <b>화산</b>!', wait: 6000},
+  {say: '하루가 시작되면 가운데 <b>저울 바늘</b>을 봐요. 전기가 남으면 <b>⬇ 저장</b>, 모자라면 <b>⬆ 꺼내 쓰기</b>를 누르고 있어요.', wait: 8000},
+  {say: '모자라는 전기는 LNG 예비 발전기가 채우지만 <b>온실가스</b>가 나와요. 신재생 비율을 높이고 정전 없이 하루를 버텨요!', wait: 6000}];
+</script>
+</body>
+</html>

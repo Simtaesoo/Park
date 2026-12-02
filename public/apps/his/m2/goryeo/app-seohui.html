@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 서희의 담판</title>
+<meta name="description" content="근거 카드를 챙겨 거란 장수 소손녕의 주장에 맞서 말로 강동 6주를 얻어 내는 토론·설득 게임(993)">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.sh-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.sh-ui > *{pointer-events:auto}
+.sh-talk{position:absolute;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 20px));bottom:12px;display:flex;flex-direction:column;gap:8px}
+.sh-say{background:rgba(246,236,224,.97);color:#241a2a;border:3px solid #120b16;border-radius:14px;padding:10px 14px;font:700 16px var(--f-body);line-height:1.55;box-shadow:0 5px 0 #120b16;min-height:58px}
+.sh-say b.who{display:inline-block;background:#46324f;color:#e6b85a;border-radius:6px;padding:0 8px;margin-right:6px;font-size:13px}
+.sh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.sh-cards button{border:3px solid #120b16;border-radius:12px;background:#33243c;color:#f6ece0;font:600 14px var(--f-body);text-align:left;padding:8px 10px;min-height:58px;box-shadow:0 4px 0 #120b16;line-height:1.4}
+.sh-cards button b{display:block;color:#e6b85a;font-size:12.5px;margin-bottom:2px}
+.sh-cards button.pick{background:#e6b85a;color:#241a2a}.sh-cards button.pick b{color:#7a3a1a}
+.sh-cards button[disabled]{opacity:.4}
+.sh-go{border:3px solid #120b16;border-radius:12px;background:#e6b85a;color:#241a2a;font:700 17px var(--f-display);padding:8px 20px;box-shadow:0 4px 0 #120b16;align-self:center;min-height:48px}
+.sh-bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));pointer-events:none!important}
+.sh-bar .lbl{display:flex;justify-content:space-between;font:700 13px var(--f-body);color:#f6ece0;margin-bottom:3px}
+.sh-bar .track{height:16px;border-radius:8px;background:#120b16;border:2px solid #120b16;overflow:hidden;display:flex}
+.sh-bar .track i{display:block;height:100%;background:linear-gradient(90deg,#8fcfb8,#5fa68f);transition:width .4s}
+.sh-bar .track em{display:block;height:100%;margin-left:auto;background:linear-gradient(90deg,#c0503a,#e0705a);transition:width .4s}
+.sh-time{height:5px;background:#e6b85a;border-radius:3px;margin-top:4px;transition:width .1s linear}
+@media (max-width:600px){.sh-say{font-size:14.5px}.sh-cards{grid-template-columns:1fr 1fr}.sh-cards button{font-size:12.5px;min-height:52px;padding:6px 8px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 서희의 담판 (역사② 3단원 4차시 · 9역10-02) — 토론·설득 =====================
+   착안(원리만): 법정 추리 게임의 '상대 주장의 빈틈에 알맞은 증거 내밀기', 대화 선택 게임의 '말 한마디의 무게', 줄다리기 게이지.
+   역사 지식이 곧 규칙(『고려사』 서희전 요약):
+   · 993년 거란(요)의 1차 침입. 조정에서는 서경 북쪽 땅을 떼어 주자는 의견(할지론)도 나왔으나 서희가 반대하고 담판에 나섰다.
+   · 소손녕: "고려는 신라 땅에서 일어났고 고구려 땅은 우리 것이다. 또 국경을 맞댄 우리를 두고 바다 건너 송을 섬긴다."
+   · 서희: "우리는 고구려를 이어 나라 이름을 고려라 하고 평양을 도읍(서경)으로 삼았다. 압록강 안팎을 여진이 막고 있어 거란과 통하지 못한 것이니,
+     여진을 몰아내고 옛 땅을 되찾아 성을 쌓으면 어찌 국교를 맺지 않겠는가." → 거란군이 물러가고 고려는 강동 6주를 얻었다.
+   모형의 한계: 대화는 기록을 바탕으로 쉽게 고쳐 쓴 것이며, 실제 담판의 말과 순서는 이보다 길고 복잡했다. */
+(() => {
+const D = Draw, TAU = Math.PI * 2;
+const EVID = [
+  {k: 'name', t: '나라 이름 "고려"', d: '고구려를 잇는다는 뜻으로 나라 이름을 고려라 했다', good: true},
+  {k: 'seogyeong', t: '서경(평양)', d: '고구려의 옛 도읍 평양을 서경으로 삼아 중히 여긴다', good: true},
+  {k: 'jurchen', t: '압록강의 여진', d: '압록강 안팎을 여진이 차지해 거란과 오가는 길을 막고 있다', good: true},
+  {k: 'deal', t: '국교 제안', d: '여진을 몰아내고 옛 땅에 성을 쌓으면 거란과 국교를 맺을 수 있다', good: true},
+  {k: 'army', t: '고려군의 수', d: '고려군이 거란군보다 많다(사실과 다름)', good: false},
+  {k: 'song', t: '송과 끊기', d: '지금 당장 송과의 관계를 모두 끊겠다고 약속한다', good: false},
+  {k: 'insult', t: '꾸짖기', d: '거란은 오랑캐이니 말이 통하지 않는다', good: false},
+  {k: 'tribute', t: '은을 바치기', d: '은과 비단을 잔뜩 바쳐 돌려보낸다', good: false}
+];
+const ROUNDS = [
+  {claim: '너희 고려는 신라 땅에서 일어났다. 고구려의 옛 땅은 우리 거란의 것인데 너희가 차지하고 있지 않느냐!', answer: ['name', 'seogyeong'], hit: '"아니오. 우리는 고구려를 이었기에 나라 이름을 고려라 하고, 평양을 도읍으로 삼았소. 땅의 경계로 따지면 거란의 동경(요양)도 본디 고구려 땅이오!"'},
+  {claim: '그렇다면 어찌하여 국경을 맞댄 우리를 두고, 바다 건너 송나라를 섬기는가!', answer: ['jurchen'], hit: '"압록강 안팎은 여진이 차지하고 있어 길이 막혔소. 우리가 귀국과 오가지 못한 것은 여진 때문이오."'},
+  {claim: '…그 말이 사실이라면, 우리는 무엇을 얻고 돌아가야 하는가?', answer: ['deal'], hit: '"여진을 몰아내고 옛 땅을 되찾아 성을 쌓고 길을 통하게 하면, 어찌 국교를 맺지 않겠소?"'}
+];
+const SEOHUI = {hat: 'samo', coat: 'po', robe: '#2f4f6f', trim: '#e6b85a', sash: '#c0503a', face: 'focus', beard: 'long', prop: 'scroll'};
+const SOSON = {hat: 'mongol', hatColor: '#4a3a5a', hatFur: '#3a2a1d', coat: 'deel', robe: '#7a2a2a', trim: '#e6b85a', sash: '#2a1a12', face: 'focus', beard: 'short'};
+const PIMG = {}; const pimg = (k, o) => PIMG[k] || (PIMG[k] = Figure.img(Figure.person(Object.assign({size: 200}, o))));
+const app = AppKit({
+  id: 'm2-seohui', theme: 'tent', immersive: true, dark: true, back: '../index.html#u3',
+  title: '서희의 담판', unit: '역사② 3단원 4차시 · 거란·여진과의 관계',
+  lead: '993년 거란의 80만 대군(이라 큰소리친 군대)이 쳐들어왔습니다. 땅을 떼어 주자는 말까지 나온 그때, 서희가 적진으로 걸어 들어갑니다. 말로 나라를 지켜 보세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, SEOHUI, {face: 'happy'})),
+    say: ['나는 고려의 서희요.', '싸우지 않고도 이길 수 있는 길이 있소 — 상대의 속뜻을 읽는 것이오.', '근거를 챙겨 가겠소. 엉뚱한 말은 오히려 기세를 내줄 뿐!'],
+    symbols: ['談', '判', '徐', '熙', '江', '東', '六', '州']},
+  modes: [{key: 'story', name: '담판의 날', desc: '근거 카드 셋을 챙겨 소손녕과 세 번의 말 겨루기', icon: '🗣️'},
+          {key: 'quick', name: '빠른 겨루기', desc: '근거를 다 들고 가는 대신 생각할 시간이 짧다', icon: '⏳'}],
+  howto: ['먼저 조정에서 들고 갈 <b>근거 카드 셋</b>을 골라요. 사실과 다르거나 굴복하는 카드는 쓸모없어요.', '소손녕의 주장을 읽고, <b>그 주장에 꼭 맞는</b> 근거를 내밀어요.', '틀린 카드를 내면 상대의 <b>기세</b>가 올라가요. 기세가 끝까지 차면 땅을 내주게 돼요.', '빨리 맞출수록 설득이 크게 늘어요.'],
+  recap: '<b>서희의 외교 담판(993)</b>: 거란이 1차로 침입하자 고려 조정에는 서경 북쪽 땅을 떼어 주자는 의견도 있었다. 서희는 소손녕과 담판하여, 고려가 고구려를 이은 나라이며 여진 때문에 거란과 교류하지 못했다고 밝히고, 여진을 몰아내면 국교를 맺겠다고 했다. 거란군은 물러갔고 고려는 압록강 동쪽에 <b>강동 6주</b>를 얻었다. 이후 거란의 2·3차 침입이 있었고, <b>강감찬</b>은 1019년 <b>귀주 대첩</b>에서 크게 이겼다. 12세기에는 여진이 강해져 <b>윤관</b>이 <b>별무반</b>을 만들어 동북 9성을 쌓았다.<br><small>모형의 한계: 대화는 『고려사』 서희전을 바탕으로 쉽게 고쳐 쓴 것입니다. 소손녕의 모습은 어림으로 그렸습니다.</small>',
+  startLabel: '적진으로'
+});
+const S = app.S;
+const ui = app.el('div', {class: 'sh-ui'}); app.stage.appendChild(ui);
+const bar = app.el('div', {class: 'sh-bar'}); bar.innerHTML = '<div class="lbl"><span>서희의 설득</span><span>소손녕의 기세</span></div><div class="track"><i id="pers" style="width:20%"></i><em id="mom" style="width:30%"></em></div><div class="sh-time" id="tbar"></div>'; ui.appendChild(bar);
+const talk = app.el('div', {class: 'sh-talk'}); ui.appendChild(talk);
+talk.addEventListener('pointerdown', e => e.stopPropagation());
+
+/* ---------- 진행 ---------- */
+let G = null;
+function newGame(mode){ G = {mode, phase: 'prep', picks: new Set(), ri: 0, pers: 20, mom: 30, t: 0, limit: mode === 'quick' ? 12 : 22, left: 0, over: false, fx: [], speaker: 'seo', face: {seo: 'focus', so: 'focus'}, wrong: 0, typed: '', typing: '', typeT: 0};
+  if (mode === 'quick') { EVID.forEach(e => G.picks.add(e.k)); startRound(); } else prep(); buildSide(); }
+function prep(){ G.phase = 'prep'; G.speaker = 'court'; say('조정', '땅을 떼어 주자는 말도 나왔지만, 서희는 담판을 하겠다고 나섰다. 들고 갈 근거를 <b>셋</b> 골라라.');
+  const box = app.el('div', {class: 'sh-cards'}); EVID.forEach(e => { const b = app.el('button', {type: 'button', 'data-k': e.k}, `<b>${e.t}</b>${e.d}`); b.onclick = () => { if (G.picks.has(e.k)) G.picks.delete(e.k); else if (G.picks.size < 3) G.picks.add(e.k); app.sfx.click(); box.querySelectorAll('button').forEach(x => x.classList.toggle('pick', G.picks.has(x.dataset.k))); go.disabled = G.picks.size !== 3; }; box.appendChild(b); });
+  const go = app.el('button', {class: 'sh-go', type: 'button', disabled: ''}, '이 근거로 담판에 나선다 ▶'); go.onclick = () => { const bad = [...G.picks].filter(k => !EVID.find(e => e.k === k).good); if (bad.length) app.toast(`${bad.map(k => EVID.find(e => e.k === k).t).join(', ')} — 쓸모가 있을까? 들고 가 보자`, 'info'); startRound(); };
+  talk.append(box, go); }
+function say(who, html){ talk.innerHTML = ''; const s = app.el('div', {class: 'sh-say'}); s.innerHTML = `<b class="who">${who}</b><span class="tx"></span>`; talk.appendChild(s); G.typing = html; G.typed = ''; G.typeT = 0; G.typeEl = s.querySelector('.tx'); }
+function startRound(){ const R = ROUNDS[G.ri]; G.phase = 'claim'; G.speaker = 'so'; G.face.so = 'focus'; say('소손녕', R.claim); app.sfx.pop();
+  setTimeout(() => { if (!G || G.over) return; G.phase = 'answer'; G.left = G.limit; const box = app.el('div', {class: 'sh-cards'});
+    EVID.filter(e => G.picks.has(e.k)).forEach(e => { const b = app.el('button', {type: 'button', 'data-k': e.k}, `<b>${e.t}</b>${e.d}`); b.onclick = () => answer(e, b); box.appendChild(b); });
+    talk.appendChild(box); }, Math.min(2600, R.claim.length * 45 + 600)); }
+function answer(e, b){ if (G.phase !== 'answer') return; const R = ROUNDS[G.ri];
+  if (R.answer.includes(e.k)) { G.phase = 'hit'; const bonus = Math.round(G.left / G.limit * 10); G.pers = Math.min(100, G.pers + 18 + bonus); G.mom = Math.max(0, G.mom - 14); G.face.so = 'worry'; G.face.seo = 'happy'; G.speaker = 'seo'; app.sfx.win(); G.fx.push({k: 'clash', t: 0, life: .7, good: true});
+    say('서희', R.hit); setTimeout(() => { G.ri++; G.face.seo = 'focus'; if (G.ri >= ROUNDS.length) win(); else startRound(); }, Math.min(5200, R.hit.length * 40 + 1800)); }
+  else { G.wrong++; b.disabled = true; G.mom = Math.min(100, G.mom + (e.good ? 12 : 20)); G.pers = Math.max(0, G.pers - 5); G.face.so = 'happy'; G.face.seo = 'worry'; app.sfx.bad(); G.fx.push({k: 'clash', t: 0, life: .7, good: false});
+    const reply = e.k === 'army' ? '"하하, 거짓을 말하는구나!"' : e.k === 'song' ? '"하하, 겁을 먹었구나. 그럼 땅도 내놓아라!"' : e.k === 'insult' ? '"무엄하다! 군사를 몰아 쳐들어가리라!"' : e.k === 'tribute' ? '"재물로 우리를 달래려 하느냐? 땅이 먼저다!"' : '"그 말은 지금 내 물음과 상관이 없다!"';
+    G.texts = G.texts || []; app.toast(`소손녕: ${reply}`, 'bad'); if (!G.picks.has(ROUNDS[G.ri].answer[0]) && !ROUNDS[G.ri].answer.some(k => G.picks.has(k))) app.toast('이 물음에 맞는 근거를 챙겨 오지 않았다… 다른 카드로 버텨 보자', 'info');
+    if (G.mom >= 100) lose(); } updBar(); }
+function win(){ G.over = true; G.phase = 'end'; G.speaker = 'so'; G.face.so = 'smile'; say('소손녕', '"…좋소. 군사를 물리겠소. 압록강 동쪽 여진의 땅을 고려가 차지해도 좋소."'); app.confetti(120); app.sfx.win();
+  const k = 'm2-seohui:best-' + G.mode, prev = app.store.get(k, 0); if (G.pers > prev) app.store.set(k, G.pers);
+  setTimeout(() => app.finish({stars: G.wrong === 0 ? 3 : G.wrong <= 2 ? 2 : 1, title: '말로 강동 6주를 얻었다!', summary: `설득 ${G.pers} · 틀린 근거 ${G.wrong}번.<br>거란군은 물러갔고, 고려는 압록강 동쪽의 여진을 몰아내고 강동 6주(흥화진·용주·통주·철주·구주·곽주)에 성을 쌓았다. 싸우지 않고 땅을 넓힌 외교였다.`}), 3800); }
+function lose(){ G.over = true; G.phase = 'end'; G.speaker = 'so'; G.face.so = 'happy'; say('소손녕', '"말이 막혔구나. 서경 북쪽 땅을 내놓아라!"'); app.sfx.bad();
+  setTimeout(() => app.finish({stars: 0, title: '기세에 밀렸어요', summary: '상대의 물음에 꼭 맞는 근거를 내밀어야 해요. 고려가 고구려를 이었다는 증거, 여진이 길을 막았다는 사정, 그리고 국교라는 상대의 진짜 바람!'}), 2400); }
+function updBar(){ ui.querySelector('#pers').style.width = G.pers + '%'; ui.querySelector('#mom').style.width = G.mom + '%'; }
+app.step = dt => { if (!G) return; G.t += dt;
+  if (G.typeEl && G.typed.length < G.typing.length) { G.typeT += dt; const n = Math.min(G.typing.length, Math.floor(G.typeT * 40)); if (n > G.typed.length) { let s = G.typing.slice(0, n); const lt = s.lastIndexOf('<'), gt = s.lastIndexOf('>'); if (lt > gt) s = s.slice(0, lt); G.typed = s; G.typeEl.innerHTML = s; if (n % 4 === 0) app.sfx.tick(); } }
+  if (G.phase === 'answer') { G.left -= dt; ui.querySelector('#tbar').style.width = Math.max(0, G.left / G.limit * 100) + '%'; if (G.left <= 0) { G.left = G.limit; G.mom = Math.min(100, G.mom + 15); app.toast('머뭇거리자 소손녕의 기세가 오른다!', 'bad'); updBar(); if (G.mom >= 100) lose(); } } else ui.querySelector('#tbar').style.width = '0%';
+  for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); };
+/* ---------- 그리기: 막사 안, 두 사람이 마주 앉음 ---------- */
+app.draw = (g, w, h) => { if (!G) return; const t = performance.now() / 1000, por = h > w * 1.05;
+  const bg = g.createRadialGradient(w / 2, h * .35, 40, w / 2, h * .4, Math.max(w, h)); bg.addColorStop(0, '#5a3e60'); bg.addColorStop(1, '#1a1220'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  /* 막사 천과 기둥 */ g.strokeStyle = 'rgba(230,184,90,.12)'; g.lineWidth = 2; for (let k = 0; k < 14; k++) { g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(k * w / 13, h * .6); g.stroke(); }
+  [w * .12, w * .88].forEach(x => { g.fillStyle = '#5a3a22'; g.fillRect(x - 8, 0, 16, h); });
+  /* 등잔 */ [w * .3, w * .7].forEach((x, i) => { D.glow(g, x, h * .2, 120, '255,200,120', .28 + Math.sin(t * 3 + i) * .04); g.fillStyle = '#e6b85a'; g.beginPath(); g.ellipse(x, h * .2, 10, 6, 0, 0, TAU); g.fill(); g.fillStyle = '#ffd88a'; g.beginPath(); g.moveTo(x - 3, h * .2 - 4); g.quadraticCurveTo(x, h * .2 - 18 - Math.sin(t * 9 + i) * 3, x + 3, h * .2 - 4); g.fill(); });
+  /* 바닥 깔개 */ g.fillStyle = '#6a3a2a'; g.beginPath(); g.ellipse(w / 2, h * .68, w * .42, h * .1, 0, 0, TAU); g.fill(); g.strokeStyle = '#e6b85a'; g.lineWidth = 3; g.stroke(); g.setLineDash([10, 8]); g.beginPath(); g.ellipse(w / 2, h * .68, w * .36, h * .075, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+  /* 인물 */ const ph = Math.min(por ? h * .3 : h * .46, 340), yb = por ? h * .52 : h * .66, sp = G.speaker;
+  const seo = pimg('seo' + G.face.seo, Object.assign({}, SEOHUI, {face: G.face.seo, pose: G.speaker === 'seo' && G.phase === 'hit' ? 'point' : 'stand'})), so = pimg('so' + G.face.so, Object.assign({}, SOSON, {face: G.face.so, pose: G.speaker === 'so' && G.phase === 'claim' ? 'point' : 'stand'}));
+  const sx = w * (por ? .26 : .27), ox = w * (por ? .74 : .73);
+  [[seo, sx, 'seo', false, '고려 · 서희'], [so, ox, 'so', true, '거란 · 소손녕']].forEach(([im, x, k, flip, name]) => { const s = sp === k ? 1.05 : .95, bob = sp === k ? Math.sin(t * 3) * 2 : 0; if (sp === k) D.glow(g, x, yb - ph * .5, ph * .7, k === 'seo' ? '143,207,184' : '224,112,90', .22);
+    g.save(); g.translate(x, yb + bob); if (flip) g.scale(-1, 1); g.globalAlpha = sp === k || sp === 'court' ? 1 : .75; if (im.complete) g.drawImage(im, -ph * .38 * s, -ph * s, ph * .76 * s, ph * s); g.restore(); g.globalAlpha = 1; D.text(g, name, x, yb + 18, {size: 14, weight: 700, color: '#f6ece0', stroke: '#120b16', strokeW: 4}); });
+  G.fx.forEach(f => { if (f.k !== 'clash') return; const a = 1 - f.t / f.life; g.save(); g.translate(w / 2, h * .38); g.scale(1 + f.t * 2, 1 + f.t * 2); g.globalAlpha = a; g.fillStyle = f.good ? '#8fcfb8' : '#e0705a'; g.beginPath(); for (let k = 0; k < 12; k++) { const r = k % 2 ? 22 : 48, an = k / 12 * TAU; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath(); g.fill(); D.text(g, f.good ? '옳소!' : '흥!', 0, 2, {size: 18, weight: 900, color: '#241a2a'}); g.restore(); }); g.globalAlpha = 1;
+  if (G.phase !== 'prep') D.text(g, `${Math.min(G.ri + 1, 3)} / 3 번째 말 겨루기`, w / 2, 136, {size: 14, weight: 700, color: '#e6b85a'}); };
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', `<ul class="rules" style="padding-left:18px;margin:0"><li><b>할지론</b>: 서경 북쪽을 떼어 주자는 조정의 의견 — 서희는 반대했다.</li><li><b>고구려 계승</b>: 나라 이름 고려, 서경(평양) 중시 → 첫 주장에 맞선다.</li><li><b>여진</b>: 압록강 안팎을 막아 거란과 통하지 못한 까닭.</li><li><b>국교</b>: 거란이 진짜로 바란 것 — 송과 가까운 고려를 끌어들이기.</li><li><b>결과</b>: 강동 6주 획득(994년 무렵 성을 쌓음).</li></ul>`); }
+app.onStart = o => { talk.innerHTML = ''; newGame(o.mode || 'story'); updBar(); };
+app.attract = (g, w, h, t) => { const keep = G; G = {speaker: Math.sin(t * .6) > 0 ? 'seo' : 'so', face: {seo: 'focus', so: 'focus'}, phase: 'claim', fx: [], ri: 0}; app.draw(g, w, h); G = keep; };
+/* ---------- 시범 ---------- */
+const btnOf = k => () => { const b = talk.querySelector(`[data-k="${k}"]`); if (!b) return [S.w / 2, S.h * .8]; const r = b.getBoundingClientRect(), s = app.stage.getBoundingClientRect(); return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top]; };
+app.demo = [
+  {say: '먼저 조정에서 <b>근거 셋</b>을 골라요. 사실이고, 물러서지 않는 근거로!', tap: btnOf('name'), do: () => setTimeout(() => talk.querySelector('[data-k="name"]') && talk.querySelector('[data-k="name"]').click(), 700), wait: 900},
+  {say: '', do: () => { ['jurchen', 'deal'].forEach((k, i) => setTimeout(() => talk.querySelector(`[data-k="${k}"]`) && talk.querySelector(`[data-k="${k}"]`).click(), 300 + i * 400)); }, wait: 1300},
+  {say: '담판에 나서요!', click: '.sh-go', wait: 3400},
+  {say: '소손녕: "고구려 땅은 우리 것!" — 고려가 고구려를 이었다는 근거를 내밀어요.', until: () => talk.querySelector('[data-k="name"]'), tap: btnOf('name'), do: () => setTimeout(() => talk.querySelector('[data-k="name"]') && talk.querySelector('[data-k="name"]').click(), 4200), wait: 4600},
+  {say: '맞는 근거를 내면 <b>설득</b>이 오르고, 틀리면 상대의 <b>기세</b>가 올라요.', wait: 2600}
+];
+window.__sh = {get G(){ return G; }, answer, EVID, startRound};   /* 점검용 */
+})();
+</script>
+</body>
+</html>

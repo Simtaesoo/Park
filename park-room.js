@@ -9,7 +9,7 @@ import { cleanLook, cleanNick, NICKS } from './public/look.js';
 
 export const ROOM_SIZE = 100;
 export const FLUSH = 500;                       // 위치 묶어 보내기 간격(ms)
-export const BOUND = { x: 70, z: 52 };          // 공원 끝(이 밖의 위치는 버림)
+export const BOUND = { x: 240, z: 104 };        // 체험관 끝(이 밖의 위치는 버림) — public/world.js 의 BX · BZ 보다 조금 넓게
 export const NEAR = 9;                          // 말이 들리는 거리(화면의 바닥 원과 같게)
 export const SAY_LEN = 80, SAY_GAP = 1000;       // 한 번에 80자 · 1초에 한 번
 const cleanSay = v => typeof v === 'string' ? [...v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, SAY_LEN).join('') : '';

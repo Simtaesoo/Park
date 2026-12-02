@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 문명의 강</title>
+<meta name="description" content="나일강 범람의 때를 읽어 밭 · 수로 · 둑을 놓고, 남는 곡식(잉여)으로 서기와 문자를 얻어 피라미드를 세우는 복셀 3D 도시 건설 게임. 메소포타미아의 봄 홍수와 비교하는 모드도 있다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.nl-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.nl-ui > *{pointer-events:auto}
+.nl-hud{position:absolute;left:10px;top:10px;width:min(340px,calc(100% - 92px));pointer-events:none!important;color:#2a1d10;border:2px solid #4a3218;border-radius:6px;padding:7px 11px 8px;font-size:13px;line-height:1.4;
+  background:repeating-linear-gradient(0deg,rgba(120,90,40,.07) 0 2px,transparent 2px 7px),repeating-linear-gradient(90deg,rgba(120,90,40,.06) 0 1px,transparent 1px 9px),linear-gradient(#f1e4c2,#e2cf9f);box-shadow:0 4px 0 rgba(40,24,8,.45)}
+.nl-hud h4{margin:0;font:400 19px var(--f-display);letter-spacing:1px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.nl-hud h4 small{font:700 12px var(--f-body);color:#6a4a22}
+.nl-cal{display:flex;height:9px;border:1.5px solid #4a3218;border-radius:5px;overflow:hidden;margin:4px 0 2px;position:relative}
+.nl-cal i{flex:1;opacity:.85}.nl-cal i+i{border-left:1.5px solid #4a3218}
+.nl-cal b{position:absolute;top:-4px;width:3px;height:15px;background:#2a1d10;border-radius:2px;box-shadow:0 0 0 1.5px #f1e4c2}
+.nl-cal-l{display:flex;font-size:10.5px;color:#6a4a22;font-weight:700}.nl-cal-l span{flex:1;text-align:center}
+.nl-res{display:flex;gap:10px;flex-wrap:wrap;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.nl-res .lo{color:#b2381e}
+.nl-lad{display:flex;gap:3px;margin-top:5px;font-size:11px;font-weight:700}
+.nl-lad span{flex:1;text-align:center;padding:2px 0;border-radius:4px;background:rgba(74,50,24,.12);color:#7a6040;white-space:nowrap}
+.nl-lad span.on{background:#2f6aa8;color:#f4ead2}.nl-lad span.now{background:#e8b54a;color:#2a1d10}
+.nl-tip{margin-top:5px;font-size:12.5px;font-weight:700;color:#3a5a2a;border-top:1.5px dashed rgba(74,50,24,.35);padding-top:4px}
+.nl-tip.warn{color:#b2381e}
+.nl-gauge{position:absolute;right:10px;top:10px;width:70px;pointer-events:none!important;background:rgba(23,48,71,.88);border:2px solid #e8b54a;border-radius:8px;padding:5px 4px 6px;color:#f4ead2;text-align:center;font-size:10.5px;line-height:1.25}
+.nl-gauge b{display:block;font:400 12px var(--f-display);color:#e8b54a;white-space:nowrap}
+.nl-col{position:relative;height:150px;margin:8px auto 2px 12px;width:22px;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,#cfc3a4,#efe5cc 45%,#b9ad8c)}
+.nl-col i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(95,168,216,.85),rgba(47,106,168,.95));border-radius:0 0 2px 2px;transition:height .2s}
+.nl-col em{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed #ffd36a}
+.nl-col s{position:absolute;left:24px;font-size:9.5px;text-decoration:none;color:#f4ead2;white-space:nowrap;transform:translateY(-50%)}
+.nl-col u{position:absolute;left:0;width:9px;height:0;border-top:1.5px solid #4a3218;text-decoration:none}
+.nl-gauge .gl{font-weight:700;color:#ffd36a;min-height:26px}
+.nl-tools{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:center;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:thin}
+.nl-tool{flex:none;width:74px;min-height:66px;border:2px solid #2a1d10;border-radius:8px;background:linear-gradient(#f1e4c2,#e2cf9f);color:#2a1d10;font:700 12.5px var(--f-body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;box-shadow:0 3px 0 #2a1d10;line-height:1.15}
+.nl-tool svg{width:30px;height:24px}
+.nl-tool small{font-weight:500;font-size:10.5px;color:#5a4020}
+.nl-tool[aria-pressed="true"]{background:linear-gradient(#ffd36a,#e8b54a);transform:translateY(2px);box-shadow:0 1px 0 #2a1d10}
+.nl-tool:disabled{opacity:.42}
+.nl-tool.lock small{color:#8a2a1c}
+.nl-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,18,28,.55);z-index:6;padding:14px}
+.nl-ev[hidden]{display:none}
+.nl-ev .c{position:relative;max-width:560px;width:100%;display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start;color:#2a1d10;border:3px solid #4a3218;border-radius:10px;padding:16px 18px;
+  background:repeating-linear-gradient(0deg,rgba(120,90,40,.07) 0 2px,transparent 2px 7px),linear-gradient(#f4e8c8,#e4d2a4);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.nl-ev .c::before{content:"";position:absolute;left:0;right:0;top:-3px;height:7px;background:repeating-linear-gradient(90deg,#e8b54a 0 12px,#2f6aa8 12px 24px,#c0442e 24px 36px);border-radius:8px 8px 0 0}
+.nl-ev .art svg{width:120px;height:auto}
+.nl-ev h3{margin:0 0 6px;font:400 22px var(--f-display);color:#7a2a14;letter-spacing:1px}
+.nl-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.nl-ev .glyph{font:900 15px var(--f-display);letter-spacing:2px;background:#2a1d10;color:#f4ead2;border-radius:6px;padding:6px 10px;margin:4px 0 8px;display:inline-block}
+.nl-ev button{grid-column:1/-1;justify-self:end;border:0;border-radius:9px;background:#2f6aa8;color:#f4ead2;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #173047}
+@media (max-width:640px){.nl-hud{font-size:12px;padding:6px 9px;width:calc(100% - 88px)}.nl-hud h4{font-size:16px}.nl-tip{font-size:11.5px}.nl-gauge{width:64px}.nl-col{height:96px}
+  .nl-tools{justify-content:flex-start}.nl-tool{width:62px;min-height:58px;font-size:11.5px}.nl-tool svg{width:26px;height:20px}
+  .nl-ev .c{grid-template-columns:1fr;padding:14px}.nl-ev .art{display:none}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+.side .ledger{width:100%;border-collapse:collapse;font-size:13px}.side .ledger td,.side .ledger th{border-bottom:1px solid rgba(244,234,210,.15);padding:3px 4px;text-align:left}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script type="module">
+/* ===================== 문명의 강 — 범람을 읽어라 (역사① 2단원 2차시 · 9역02-01) — 복셀 3D 강가 도시 건설 =====================
+   착안(원리만): 블록 건설 게임의 '칸에 놓고 끌어서 길게 잇기', 도시 경영 게임의 '자원이 쌓이면 다음 단계가 열린다(성장)',
+   농사 게임의 '때를 놓치면 못 거둔다'. 상대는 강 — 해마다 높이가 다른 범람과 굶주림.
+   역사 지식이 곧 규칙(지시 14):
+   · 이집트의 한 해는 나일강을 따라 세 철 — 아케트(범람, 대략 7~10월) · 페레트(씨 뿌리기 · 자람, 11~2월) · 셰무(거두기, 3~6월).
+     새벽 동쪽 하늘에 시리우스(소프데트)가 다시 보이는 무렵 범람이 시작되어 새해로 여겼다. 범람 철에는 밭이 물에 잠겨 농사일이 없다.
+   · 범람이 남긴 검은 흙(케메트 = '검은 땅', 이집트의 옛 이름)은 기름지고, 그 밖은 사막(데셰레트 = '붉은 땅'). 둑으로 물을 가두고 수로로 먼 밭까지 물을 보냈다(유역 관개).
+   · 범람 높이를 재는 나일로미터. 로마 시대 플리니우스(『박물지』 5권)는 12큐빗이면 굶주림, 13큐빗이면 아직 배고픔, 14큐빗 기쁨, 15큐빗 안심, 16큐빗 기쁨이 넘침이라 적었다.
+     고왕국 연대기(팔레르모 돌)에도 해마다의 나일 수위가 적혀 있다 — 기록 = 비교 = 예측.
+   · 남는 곡식(잉여)을 창고에 모으면 누가 얼마나 내고 받았는지 적어야 한다 → 서기 · 문자(상형 문자, 파피루스) · 관리(관료) → 왕(파라오)의 큰 공사.
+   · 피라미드는 나일강 서쪽(해가 지는 쪽) 사막 가장자리에 세웠다. 범람 철에 농사일이 없는 농민과 기술자가 동원되어 빵 · 맥주를 받으며 일했다는 연구가 있다(기자 일꾼 마을) — '노예만' 쌓았다는 것은 오개념.
+   · 메소포타미아(모드 '두 강 사이'): 비가 적어 늘 수로로 물을 끌어와야 했고, 티그리스 · 유프라테스강은 북쪽 산의 눈이 녹는 봄(곡식을 거둘 때)에 언제 얼마나 넘칠지 몰라 둑이 더 중요했다.
+     문자는 신전 창고의 곡식 · 가축을 적던 쐐기 문자 점토판에서 시작(우루크), 신전은 진흙 벽돌로 쌓은 지구라트.
+   모형의 한계: 플리니우스의 큐빗 기준은 로마 시대 기록을 빌려 온 것이며, 17큐빗 이상이 마을을 덮친다는 것은 게임 규칙이다. 나일로미터가 올해 범람 높이를 미리 정확히 알려 주는 것,
+     한 철 16초, 밭 하나에 일손 한 명, 곡식 · 사람 수치, 메소포타미아의 공사 철(겨울)은 게임을 위해 단순하게 정한 것이다. 샤두프(물 긷는 장대) · 토지 다시 재기(측량) · 염분 쌓임은 넣지 않았다. */
+import * as THREE from '../../assets/vendor/three.module.min.js';
+const D = Draw, TAU = Math.PI * 2;
+const SCRIBE = {hat: 'wig', coat: 'kilt', robe: '#f3eee0', trim: '#e0b24a', sash: '#efe6d0', skin: '#c68a5a', prop: 'scroll', boots: '#a57a44'};
+const PHARAOH = {hat: 'nemes', coat: 'kilt', robe: '#f3eee0', trim: '#e0b24a', sash: '#e0b24a', skin: '#b97a4a', face: 'focus', boots: '#e0b24a'};
+const SUMER = {hat: 'none', hair: '#2b1d16', beard: 'long', coat: 'kaunakes', robe: '#e8dcc0', trim: '#e8dcc0', sash: '#8a5a2a', skin: '#c99266', collar: false, boots: '#8a5a2a', prop: 'scroll'};
+const PRIEST = {hat: 'none', hair: '#c99266', coat: 'kaunakes', robe: '#d8c49a', trim: '#d8c49a', sash: '#2f6aa8', skin: '#c99266', collar: false, boots: '#8a5a2a', face: 'focus'};
+const FOLK = [   /* 농민 · 장인: 피부 · 머리 · 옷을 여러 가지로 */
+  {hat: 'wig', coat: 'kilt', robe: '#f3eee0', trim: '#c0442e', sash: '#efe6d0', skin: '#c68a5a', boots: '#a57a44', collar: false},
+  {hat: 'none', hair: '#1b1712', coat: 'kilt', robe: '#ece4cf', trim: '#2f8a7a', sash: '#ece4cf', skin: '#a8703f', boots: '#a57a44', collar: false, face: 'happy'},
+  {hat: 'wig', band: '#2f8a7a', coat: 'caftan', robe: '#f6f1e4', trim: '#2f8a7a', sash: '#c0442e', skin: '#d29a6a', boots: '#a57a44', collar: '#2f6aa8'},
+  {hat: 'none', hair: '#2b1d16', beard: 'short', coat: 'kilt', robe: '#e6dcc2', trim: '#e0b24a', sash: '#e6dcc2', skin: '#8f5a32', boots: '#7a5a34', collar: false},
+  {hat: 'wig', band: '#e0b24a', coat: 'caftan', robe: '#efe8d6', trim: '#c0442e', sash: '#2f6aa8', skin: '#b97a4a', boots: '#a57a44', collar: '#c0442e', face: 'wink'}];
+const FOLK_M = [   /* 수메르 사람들 */
+  {hat: 'none', hair: '#2b1d16', beard: 'long', coat: 'kaunakes', robe: '#e8dcc0', trim: '#e8dcc0', sash: '#8a5a2a', skin: '#c99266', collar: false, boots: '#8a5a2a'},
+  {hat: 'none', hair: '#c99266', coat: 'kaunakes', robe: '#d8c49a', trim: '#d8c49a', sash: '#6a4a2a', skin: '#b5814f', collar: false, boots: '#8a5a2a', face: 'happy'},
+  {hat: 'none', hair: '#1b1712', hairStyle: 'bun', coat: 'caftan', robe: '#c9a878', trim: '#2f6aa8', sash: '#8a5a2a', skin: '#d29a6a', boots: '#8a5a2a'},
+  {hat: 'none', hair: '#2b1d16', beard: 'short', coat: 'kaunakes', robe: '#efe3c6', trim: '#efe3c6', sash: '#c0442e', skin: '#a8703f', collar: false, boots: '#7a5a34'}];
+
+/* ---------- 두 강의 규칙 ---------- */
+const MD = {
+  nile: {river: '나일강', black: '케메트 · 검은 땅', red: '데셰레트 · 붉은 땅', write: '상형 문자', mat: '파피루스', scribe: '서기의 집', mon: '피라미드', guide: SCRIBE, ruler: PHARAOH, rulerName: '파라오', folk: FOLK,
+    seasons: [{n: '아케트', sub: '범람기', mo: '7~10월 무렵', col: '#3f86b8'}, {n: '페레트', sub: '씨 뿌리기 · 자람', mo: '11~2월 무렵', col: '#5aa05a'}, {n: '셰무', sub: '거두기', mo: '3~6월 무렵', col: '#d9a43a'}],
+    sow: 1, harvest: 2, labor: 0, canalAlways: false, nilo: true, elev: i => i <= 8 ? .3 + (i - 2) * .25 : i === 9 ? 1.85 : 2.6, river0: '#3f7fa6', sky: ['#a9cbe0', '#c5dcc6', '#f2dcaa']},
+  meso: {river: '유프라테스강', black: '강가 충적지', red: '도시 언덕', write: '쐐기 문자', mat: '점토판', scribe: '점토판 기록소', mon: '지구라트', guide: SUMER, ruler: PRIEST, rulerName: '신관', folk: FOLK_M,
+    seasons: [{n: '가을', sub: '씨 뿌리기', mo: '10~12월 무렵', col: '#b5813a'}, {n: '겨울', sub: '자람', mo: '1~3월 무렵', col: '#5aa05a'}, {n: '봄', sub: '거두기 · 홍수', mo: '4~6월 무렵', col: '#d9a43a'}],
+    sow: 0, harvest: 2, labor: 1, canalAlways: true, nilo: false, elev: i => i <= 8 ? .3 + (i - 2) * .18 : 2.2, river0: '#6b7f6a', sky: ['#d6cdb4', '#bccbd0', '#e6d8b0']}};
+const cubToLv = c => .45 + (c - 12) * .25, lvToCub = l => 12 + (l - .45) / .25;
+const PLINY = {12: '굶주림', 13: '아직 배고픔', 14: '기쁨', 15: '안심', 16: '넘치는 기쁨', 17: '너무 많음!', 18: '마을이 잠김!'};
+
+const app = AppKit({
+  id: 'm1-nile', theme: 'kemet', immersive: true, dark: true, back: '../index.html#u2',
+  title: '문명의 강', unit: '역사① 2단원 2차시 · 강가의 문명들: 4대 문명 비교',
+  lead: '강은 해마다 넘쳐 기름진 흙을 주지만, 너무 적게 넘치면 굶주리고 너무 많이 넘치면 마을이 잠깁니다. 범람의 때를 읽어 밭 · 수로 · 둑을 놓고, 남는 곡식으로 서기 · 문자를 얻어 큰 공사를 이루세요.',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, SCRIBE)),
+    say: ['나는 나일강 가 마을의 서기 메리트. 갈대 붓으로 곡식을 적지.', '시리우스가 새벽에 뜨면 강물이 넘쳐 — 그때가 새해야!', '물이 닿는 땅은 검은 땅, 닿지 않는 땅은 붉은 사막.\n범람을 읽고, 남는 곡식을 모아 보자!'],
+    symbols: ['나일', '범람', '시리우스', '큐빗', '잉여', '문자', '서기', '케메트']},
+  modes: [{key: 'nile', name: '나일의 여섯 해', desc: '이집트 · 범람을 미리 재고 피라미드까지', icon: '🌾'},
+          {key: 'meso', name: '두 강 사이', desc: '메소포타미아 · 언제 올지 모르는 봄 홍수', icon: '🌊'}],
+  howto: ['<b>도구</b>를 고르고 땅을 누르거나 <b>끌면</b> 밭 · 수로 · 둑을 놓아요. 곡식이 들어요.', '<b>범람</b> 때 물이 닿거나 <b>수로</b>와 맞닿은 밭만 젖어요. 물이 빠지면 <b>✋ 일하기</b>로 젖은 밭을 문질러 씨를 뿌리고, 금빛으로 익으면 문질러 거둬요.', '집 · 창고가 물에 잠기면 무너져요 — <b>높은 모래땅</b>에 짓거나 <b>둑</b>으로 막아요. 사람은 철마다 곡식을 먹어요.', '곡식이 70 넘게 남으면(<b>잉여</b>) 서기의 집 → <b>문자</b> → 큰 공사가 열려요. 여섯 해 안에 완성!'],
+  recap: '<b>문명은 왜 강가에서?</b> 큰 강은 해마다 넘쳐 기름진 흙을 날라 왔다(이집트는 자기 땅을 ‘검은 땅’ 케메트라 불렀다). 그러나 물은 때를 맞춰 다스려야 했다 — <b>둑</b>으로 가두고 <b>수로</b>로 나누는 일(관개)에는 많은 사람의 협동과 지도자가 필요했다.<br><b>잉여 생산 → 문자 · 관료 · 왕</b>: 농사가 잘되어 남는 곡식이 생기자 창고에 모으고, 누가 얼마를 내고 받았는지 적으려 <b>문자</b>가 쓰였다(이집트 상형 문자 · 메소포타미아 쐐기 문자). 곡식을 거두고 나누는 <b>관리</b>, 신을 모시는 신관, 장인이 생겼고, 왕은 그 힘으로 피라미드 · 지구라트 같은 큰 공사를 일으켰다. 신분의 차이도 커졌다.<br><b>두 강 비교</b>: 나일강은 해마다 비슷한 때(여름) 넘쳐 미리 재고 대비할 수 있었다(나일로미터 · 365일 달력). 티그리스 · 유프라테스강은 거둘 무렵인 봄에 언제 얼마나 넘칠지 몰라 둑과 수로가 더 중요했다.<br><b>4대 문명</b>: 메소포타미아(쐐기 문자) · 이집트(상형 문자) · 인더스(아직 못 읽은 문자, 계획 도시) · 중국 황허(갑골 문자). 다만 아메리카처럼 큰 강이 없는 곳에서도 문명이 생겼다.<br><small>오개념 점검: 피라미드는 노예만 쌓은 것이 아니다 — 범람 철에 동원된 농민과 기술자가 빵 · 맥주를 받으며 일했다는 연구가 있다. 모형의 한계: 큐빗 기준은 로마 시대 기록(플리니우스), 나일로미터의 정확한 예보 · 수치 · 한 철 길이는 게임용.</small>',
+  startLabel: '강가로 가자'
+});
+const S = app.S;
+let M = MD.nile, MK = 'nile';
+
+/* ---------- 3D 무대 ---------- */
+const R = new THREE.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.domElement.setAttribute('aria-hidden', 'true'); app.stage.insertBefore(R.domElement, S.cv);
+const scene = new THREE.Scene(), SKY = new THREE.Color('#a9cbe0'); scene.background = SKY; scene.fog = new THREE.Fog(SKY, 60, 140);
+const cam = new THREE.PerspectiveCamera(38, 1, .1, 400);
+const hemi = new THREE.HemisphereLight('#fff6e2', '#7a6040', 1.2); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0d0', 2.1); sun.position.set(22, 36, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -36, right: 36, top: 30, bottom: -30, near: 1, far: 120}); sun.shadow.bias = -.0006; scene.add(sun);
+const mats = {}; const mat = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .9}, o || {}))); };
+const UB = new THREE.BoxGeometry(1, 1, 1), UC = new THREE.CylinderGeometry(1, 1, 1, 8), UCone = new THREE.ConeGeometry(1, 1, 8), USph = new THREE.SphereGeometry(1, 12, 8, 0, TAU, 0, Math.PI / 2);
+function bx(g, w, h, d, c, x, y, z, o){ const m = new THREE.Mesh(UB, typeof c === 'string' ? mat(c, o) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+function cy(g, r, h, c, x, y, z){ const m = new THREE.Mesh(UC, mat(c)); m.scale.set(r, h, r); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }
+function canvasTex(w, h, fn){ const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+/* 많이 쓰는 작은 것들(야자 · 파피루스 · 피라미드 돌)은 InstancedMesh 로 */
+function instMesh(geo, material, list, shadow){ const m = new THREE.InstancedMesh(geo, material, Math.max(1, list.length)); list.forEach((o, i) => { m.setMatrixAt(i, o.m); if (o.c) m.setColorAt(i, new THREE.Color(o.c)); }); m.count = list.length; m.castShadow = !!shadow; m.receiveShadow = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); return m; }
+const tmpO = new THREE.Object3D(), tmpP = new THREE.Object3D(); tmpP.add(tmpO);
+function mtx(px, py, pz, ry, rz, sx, sy, sz, ox){ tmpP.position.set(px, py, pz); tmpP.rotation.set(0, ry || 0, rz || 0); tmpO.position.set(ox || 0, 0, 0); tmpO.scale.set(sx, sy, sz); tmpO.rotation.set(0, 0, 0); tmpP.updateMatrixWorld(true); return tmpO.matrixWorld.clone(); }
+
+/* ---------- 땅: 놀이 칸(12×10) + 둘레 꾸밈 칸 ---------- */
+const GW = 12, GH = 10, C = 2, HS = .8, SEASON = 16, PREP = 14, YEARS = 6, MON_W = 800;
+const cx = i => (i - 5.5) * C, cz = j => (j - 4.5) * C, Yt = e => e * HS;
+const I0 = -3, I1 = 15, J0 = -5, J1 = 15;   /* 꾸밈 포함 범위 */
+const cells = [], grid = {}; const rnd = D.rng(7);
+for (let j = J0; j < J1; j++) for (let i = I0; i < I1; i++) { const play = i >= 0 && i < GW && j >= 0 && j < GH; const c = {k: cells.length, i, j, play, river: i === 0 || i === 1, n: (rnd() - .5) * .1, b: null, st: 'dry', moist: 0, under: false, cw: false, g: 0, h: 0}; cells.push(c); grid[i + ',' + j] = c; }
+const cellAt = (i, j) => grid[i + ',' + j];
+const nb4 = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => cellAt(c.i + a, c.j + b)).filter(Boolean);
+const isPlain = c => !c.river && c.i >= 2 && c.i <= 8, isDesert = c => c.i >= 9;
+function elevAll(){ cells.forEach(c => { if (c.river) c.e = -.45; else if (c.i < 0) c.e = [1.25, .85, .45][c.i + 3] + c.n * .6; else if (c.i === -4) c.e = 2.2; else c.e = M.elev(c.i) + (isPlain(c) ? c.n : c.n * 1.5); }); }
+const landMesh = new THREE.InstancedMesh(UB, new THREE.MeshStandardMaterial({color: '#ffffff', roughness: .95}), cells.length); landMesh.receiveShadow = true; landMesh.castShadow = true; scene.add(landMesh);
+const waterMat = new THREE.MeshStandardMaterial({color: '#3f7fa6', roughness: .18, metalness: .15, transparent: true, opacity: .84});
+const waterMesh = new THREE.InstancedMesh(UB, waterMat, cells.length); waterMesh.receiveShadow = true; scene.add(waterMesh);
+/* 강: 놀이 칸 바깥 위아래로 길게 + 서쪽 사막 고원 */
+const riverBed = bx(scene, 4, 1, 220, '#4a3a2a', -10, -.95, 0); riverBed.castShadow = false;
+const riverWater = bx(scene, 4.04, 1, 220, waterMat, -10, 0, 0); riverWater.castShadow = false;
+const westPlateau = bx(scene, 40, 3.2, 220, '#d7b37a', -38, 1.76 - 1.6, 0);
+const eastFar = bx(scene, 40, 3.2, 220, '#dcb984', 38, Yt(2.6) - 1.6, 0);
+[[-58, 9, '#d9c49a'], [-64, 13, '#cdb58a'], [68, 7, '#e0c89a']].forEach(([x, h, c]) => { const m = bx(scene, 8, h, 220, c, x, h / 2, 0); m.castShadow = false; });   /* 나일 골짜기 양쪽 석회암 절벽 */
+const pickG = new THREE.Group(); scene.add(pickG);
+cells.forEach(c => { if (!c.play) return; const m = new THREE.Mesh(UB, new THREE.MeshBasicMaterial()); m.visible = false; m.userData.c = c; c.pick = m; pickG.add(m); });
+function furrowTex(base, line){ return canvasTex(64, 64, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 10) { g.fillStyle = line; g.fillRect(0, y, w, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, y + 3, w, 2); } }); }
+const furWet = new THREE.MeshStandardMaterial({map: furrowTex('#3a2e24', '#221a14'), roughness: .55}), furDry = new THREE.MeshStandardMaterial({map: furrowTex('#93795a', '#6e5840'), roughness: .95});
+const COL = {sand: '#dcb984', sand2: '#d3ad76', dry: '#8f7656', wet: '#3c3026', green: '#5f8a3e', bank: '#6e5a40'};
+function landColor(c){ if (c.river) return '#4a3a2a'; if (c.i >= 9 || c.i === -4) return c.n > 0 ? COL.sand : COL.sand2;
+  if (!c.play && c.st === 'decor') { const s = G ? G.si : 1; return MK === 'nile' ? (s === 1 ? COL.green : s === 2 ? '#b89a52' : s === 0 ? COL.wet : COL.dry) : (s === 0 ? COL.dry : s === 1 ? COL.green : '#b89a52'); }
+  const col = new THREE.Color(COL.dry).lerp(new THREE.Color(COL.wet), D.clamp(c.moist, 0, 1)); return '#' + col.getHexString(); }
+function paintLand(){ cells.forEach(c => { const top = Yt(c.e); tmpO.position.set(cx(c.i), (top - 2) / 2, cz(c.j)); tmpO.scale.set(C, top + 2, C); tmpO.rotation.set(0, 0, 0); tmpO.updateMatrix(); landMesh.setMatrixAt(c.k, tmpO.matrix); landMesh.setColorAt(c.k, new THREE.Color(landColor(c))); });
+  landMesh.instanceMatrix.needsUpdate = true; landMesh.instanceColor.needsUpdate = true; }
+function recolor(){ cells.forEach(c => landMesh.setColorAt(c.k, new THREE.Color(landColor(c)))); landMesh.instanceColor.needsUpdate = true; }
+
+/* ---------- 꾸밈: 야자 · 파피루스 · 배 ---------- */
+let decoMeshes = [];
+function buildDeco(){ decoMeshes.forEach(m => scene.remove(m)); decoMeshes = []; const r = D.rng(11), trunks = [], fronds = [], stems = [], umb = [];
+  const palm = (x, z) => { const y0 = groundY(x, z), H = 2.6 + r() * 1.4, lean = (r() - .5) * .25; for (let k = 0; k < 6; k++) trunks.push({m: mtx(x + lean * k * .5, y0 + H / 6 * (k + .5), z, 0, lean, .16 - k * .01, H / 6 * 1.02, .16 - k * .01), c: k % 2 ? '#8a6a44' : '#7a5c3a'});
+    const tx = x + lean * 3; for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + r(); fronds.push({m: mtx(tx, y0 + H, z, -a, -.42 - r() * .25, 1.5, .05, .34, .75), c: k % 2 ? '#4f8a3a' : '#628f3e'}); } };
+  const papyrus = (x, z) => { const y0 = groundY(x, z); for (let k = 0; k < 7; k++) { const px = x + (r() - .5) * .9, pz = z + (r() - .5) * .9, h = 1.1 + r() * .7; stems.push({m: mtx(px, y0 + h / 2, pz, 0, (r() - .5) * .2, .035, h, .035)}); umb.push({m: (() => { tmpP.position.set(px, y0 + h + .12, pz); tmpP.rotation.set(Math.PI, 0, 0); tmpO.position.set(0, 0, 0); tmpO.scale.set(.26, .3, .26); tmpP.updateMatrixWorld(true); return tmpO.matrixWorld.clone(); })()}); } };
+  for (let z = -60; z <= 60; z += 3.2 + r() * 2) { if (r() > .35) papyrus(-7.4 - r() * .4, z); if (r() > .35) papyrus(-12.6 + r() * .4, z); }
+  for (let z = -56; z <= 56; z += 5 + r() * 4) { if (Math.abs(z) > 10 || r() > .6) palm(-13.4 - r() * 2.5, z); if (Math.abs(z) > 11) palm(-6.8 + r() * 1.5, z); }
+  for (let z = -40; z <= 40; z += 6 + r() * 5) if (Math.abs(z) > 11) palm(7.5 + r() * 3, z);
+  [[13, -6], [14, 3], [12.5, 8.5], [16, -1]].forEach(([x, z]) => palm(x, z));
+  decoMeshes.push(instMesh(UC, mat('#ffffff'), trunks, true), instMesh(UB, mat('#ffffff'), fronds, true), instMesh(UC, mat('#5a8a3a'), stems), instMesh(UCone, mat('#7aa84a'), umb)); }
+function groundY(x, z){ const i = Math.round(x / C + 5.5), j = Math.round(z / C + 4.5); const c = cellAt(D.clamp(i, I0, I1 - 1), D.clamp(j, J0, J1 - 1)); if (x < -18 - 1) return 1.76; if (x > (I1 - 6) * C) return Yt(2.6); return c ? Math.max(0, Yt(c.e)) : 0; }
+/* 배: 남쪽(화면 왼쪽)으로 갈 때는 북풍에 돛을 올리고, 북쪽으로는 돛을 내리고 물살을 탄다 */
+const boats = [0, 1].map(k => { const g = new THREE.Group(); bx(g, 3.6, .35, .9, '#8a5a32', 0, .2, 0); bx(g, .7, .5, .8, '#7a4c2a', 1.6, .45, 0).rotation.z = .5; bx(g, .7, .5, .8, '#7a4c2a', -1.6, .45, 0).rotation.z = -.5; bx(g, .9, .5, .7, '#e8dcc0', -.6, .6, 0);
+  cy(g, .06, 3.2, '#5a3a22', .3, 1.9, 0); const sail = bx(g, .05, 2.2, 1.9, '#f4efe2', .3, 2.2, 0); sail.rotation.y = Math.PI / 2; g.userData = {sail, dir: k ? -1 : 1, z: k ? 30 : -30}; g.rotation.y = Math.PI / 2; scene.add(g); return g; });
+
+/* ---------- 건물 ---------- */
+const TOOLS = [
+  {k: 'hand', name: '일하기', cost: 0, note: '씨 뿌리기 · 거두기'},
+  {k: 'field', name: '밭', cost: 4, note: '강가 흙에'},
+  {k: 'canal', name: '수로', cost: 2, note: '강과 이어요'},
+  {k: 'dike', name: '둑', cost: 2, note: '물을 막아요'},
+  {k: 'house', name: '집', cost: 12, note: '사람 +4'},
+  {k: 'granary', name: '창고', cost: 15, note: '곡식 +80'},
+  {k: 'nilo', name: '나일로미터', cost: 15, note: '범람 미리 재기', only: 'nile'},
+  {k: 'scribe', name: '서기의 집', cost: 30, note: '잉여가 생기면'},
+  {k: 'clear', name: '허물기', cost: 0, note: '되돌려 받지 못해요'}];
+const ICON = {
+  hand: '<path d="M8 20c-2-3-3-6-1-7s3 1 4 3V6c0-2 3-2 3 0v6V4c0-2 3-2 3 0v8V6c0-2 3-2 3 0v9c1-2 3-3 4-2s0 4-1 6c-2 4-4 6-8 6s-5-2-7-5z" fill="#e8c49a" stroke="#2a1d10" stroke-width="1.6" stroke-linejoin="round"/>',
+  field: '<rect x="2" y="9" width="26" height="13" rx="2" fill="#3c3026" stroke="#2a1d10" stroke-width="1.6"/>' + [6, 12, 18, 24].map(x => `<path d="M${x} 20V11" stroke="#e2b84a" stroke-width="2.2"/><ellipse cx="${x}" cy="9" rx="1.6" ry="3" fill="#e2b84a" stroke="#2a1d10" stroke-width=".8"/>`).join(''),
+  canal: '<path d="M1 14h28" stroke="#6e5a40" stroke-width="12"/><path d="M1 14h28" stroke="#4f9ad0" stroke-width="6"/><path d="M4 13q3-2 6 0t6 0 6 0" stroke="#d8f0ff" stroke-width="1.4" fill="none"/>',
+  dike: '<path d="M1 21l7-11h14l7 11z" fill="#8d6b46" stroke="#2a1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h12" stroke="#b08a5a" stroke-width="2"/>',
+  house: '<path d="M5 10h20v12H5z" fill="#b8875a" stroke="#2a1d10" stroke-width="1.6"/><path d="M4 8h22v3H4z" fill="#9a6e44" stroke="#2a1d10" stroke-width="1.4"/><rect x="12" y="14" width="5" height="8" fill="#3a2414"/><path d="M18 8l5-4h3" stroke="#6a8a3a" stroke-width="2" fill="none"/>',
+  granary: '<path d="M3 22h24v-5H3z" fill="#d9c9a2" stroke="#2a1d10" stroke-width="1.4"/>' + [8, 15, 22].map(x => `<path d="M${x - 5} 17q0-10 5-10t5 10" fill="#f1e8d0" stroke="#2a1d10" stroke-width="1.4"/>`).join(''),
+  nilo: '<path d="M3 22h7v-4h5v-4h5v-4" fill="none" stroke="#a89878" stroke-width="3"/><rect x="21" y="2" width="6" height="20" rx="1" fill="#efe5cc" stroke="#2a1d10" stroke-width="1.4"/><path d="M21 7h3M21 11h3M21 15h3M21 19h3" stroke="#2a1d10" stroke-width="1.2"/><path d="M1 20h28" stroke="#4f9ad0" stroke-width="2.4"/>',
+  scribe: '<rect x="3" y="6" width="18" height="15" rx="1" fill="#f1e4c2" stroke="#2a1d10" stroke-width="1.5"/><path d="M6 10h4M6 14h8M6 18h6M12 10l2 2 2-2" stroke="#2a1d10" stroke-width="1.4" fill="none"/><path d="M28 3L17 18" stroke="#8a5a2a" stroke-width="2.4" stroke-linecap="round"/>',
+  clear: '<path d="M4 20l4-6 5 3 3-7 5 4 4-5" fill="none" stroke="#8a2a1c" stroke-width="2.4" stroke-linejoin="round"/><rect x="5" y="19" width="6" height="3" fill="#b8875a" stroke="#2a1d10"/><rect x="15" y="17" width="7" height="4" fill="#b8875a" stroke="#2a1d10" transform="rotate(14 18 19)"/>'};
+function makeBuilding(c){ const g = new THREE.Group(), x = cx(c.i), z = cz(c.j), y = Yt(c.e); g.position.set(x, y, z);
+  if (c.b === 'house') { const w = MK === 'nile' ? '#b8875a' : '#a8794e'; bx(g, 1.5, 1.05, 1.4, w, 0, .52, 0); bx(g, 1.6, .14, 1.5, '#9a6e44', 0, 1.1, 0); bx(g, .38, .62, .06, '#3a2414', 0, .31, .71); bx(g, .22, .18, .06, '#3a2414', .48, .78, .71); bx(g, .22, .18, .06, '#3a2414', -.48, .78, .71);
+    bx(g, 1.52, .12, 1.42, '#e9dfc6', 0, .9, 0); const sh = bx(g, .8, .06, .9, '#a8934a', -.3, 1.42, -.1); sh.rotation.z = .25; cy(g, .04, .5, '#6a4a2a', .05, 1.32, -.5); cy(g, .04, .5, '#6a4a2a', .05, 1.32, .35);
+    [0, 1, 2].forEach(k => bx(g, .3, .12, .28, '#9a6e44', .9, .12 + k * .26, -.3 + k * .22)); }
+  else if (c.b === 'granary') { bx(g, 1.8, .42, 1.8, '#d9c9a2', 0, .21, 0); [[-.45, -.4], [.45, -.4], [0, .42]].forEach(([a, b]) => { const d = new THREE.Mesh(USph, mat('#f1e8d0')); d.scale.set(.48, .9, .48); d.position.set(a, .42, b); d.castShadow = true; g.add(d); bx(g, .16, .16, .05, '#3a2414', a, 1.05, b + .4); }); }
+  else if (c.b === 'nilo') { [0, 1, 2, 3].forEach(k => bx(g, .5, .26, 1.4, '#b8ab8a', -.6 - k * .42 + .6, -.13 - k * .28, .1)); const col = cy(g, .26, 2.4, '#ebe2c8', .4, .2, -.45); for (let k = 0; k < 7; k++) { const r = cy(g, .27, .04, '#2a1d10', .4, -.9 + k * .34, -.45); r.castShadow = false; } }
+  else if (c.b === 'scribe') { bx(g, 1.8, 1.25, 1.4, '#ebe0c4', 0, .62, -.1); bx(g, 1.9, .16, 1.55, '#d8c8a2', 0, 1.3, -.05); bx(g, 1.86, .14, .06, '#2f6aa8', 0, 1.14, .62); bx(g, 1.86, .08, .07, '#c0442e', 0, 1.03, .62); bx(g, .4, .8, .05, '#3a2414', 0, .4, .61);
+    [-.62, .62].forEach(a => { cy(g, .13, 1.1, '#e4d8b8', a, .55, .82); const cap = new THREE.Mesh(UCone, mat('#4f9a6a')); cap.scale.set(.2, .26, .2); cap.rotation.x = Math.PI; cap.position.set(a, 1.18, .82); g.add(cap); }); bx(g, 1.5, .1, .3, '#d8c8a2', 0, 1.28, .82);
+    if (MK === 'meso') { g.children.forEach(m => { if (m.material && m.material.color && m.material.color.getHexString() === 'ebe0c4') m.material = mat('#b08a5e'); }); } }
+  else if (c.b === 'dike') { bx(g, 2, .62, 2, '#8d6b46', 0, .31, 0); bx(g, 1.5, .22, 1.5, '#9e7c52', 0, .7, 0); }
+  else if (c.b === 'ruin') { const r = D.rng(c.k + 3); for (let k = 0; k < 5; k++) { const m = bx(g, .4 + r() * .4, .2 + r() * .3, .3 + r() * .3, '#8a6a4a', (r() - .5) * 1.2, .15, (r() - .5) * 1.2); m.rotation.set(r(), r(), r() * .5); } }
+  else if (c.b === 'field') { const p = new THREE.Mesh(UB, furDry); p.scale.set(1.86, .06, 1.86); p.position.y = .03; p.receiveShadow = true; g.add(p); g.userData.soil = p;
+    [[0, .97], [0, -.97], [.97, 0], [-.97, 0]].forEach(([a, b]) => bx(g, a ? .1 : 2, .14, a ? 2 : .1, '#6e5a40', a, .07, b)); }
+  else if (c.b === 'canal') { /* canal 은 canalMesh 로 따로 */ }
+  scene.add(g); return g; }
+function setB(c, b){ if (c.mesh) { scene.remove(c.mesh); c.mesh = null; } c.b = b; c.clog = false; c.st = 'dry'; c.g = 0; if (b && b !== 'canal') c.mesh = makeBuilding(c);
+  c.pick.scale.set(C, Yt(c.e) + 2 + (b && b !== 'field' && b !== 'canal' ? 1.4 : .2), C); c.pick.position.set(cx(c.i), (Yt(c.e) - 2 + (b && b !== 'field' && b !== 'canal' ? 1.4 : .2)) / 2, cz(c.j)); rebuildCanals(true); G && (G.dirty = true); }
+/* 수로: 이웃 수로 · 강 쪽으로 팔을 뻗는 도랑 + 물 */
+let canalG = new THREE.Group(), canalSig = ''; scene.add(canalG);
+function rebuildCanals(force){ const sig = cells.filter(c => c.b === 'canal').map(c => c.k + (c.cw ? 'w' : '') + (c.clog ? 'x' : '')).join(); if (!force && sig === canalSig) return; canalSig = sig; scene.remove(canalG); canalG = new THREE.Group(); scene.add(canalG);
+  cells.forEach(c => { if (c.b !== 'canal') return; const y = Yt(c.e), x = cx(c.i), z = cz(c.j); const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => { const n = cellAt(c.i + a, c.j + b); return n && (n.b === 'canal' || n.river); });
+    const seg = (w, d, ox, oz) => { bx(canalG, w + .3, .16, d + .3, '#6e5a40', x + ox, y + .05, z + oz); const ch = bx(canalG, w, c.clog ? .14 : .08, d, c.cw ? waterMat : c.clog ? mat('#9a8058') : mat('#4a3a2a'), x + ox, y + .1, z + oz); ch.castShadow = false; };
+    seg(.7, .7, 0, 0); arms.forEach(([a, b]) => seg(a ? .9 : .7, b ? .9 : .7, a * .62, b * .62)); }); }
+/* 곡식 줄기: 밭마다 15포기 */
+const STALK = new THREE.BoxGeometry(.13, 1, .13); STALK.translate(0, .5, 0);
+const cropMesh = new THREE.InstancedMesh(STALK, new THREE.MeshStandardMaterial({color: '#fff', roughness: .8}), GW * GH * 15); cropMesh.castShadow = true; cropMesh.count = 0; scene.add(cropMesh);
+function paintCrops(t){ let n = 0; const col = new THREE.Color();
+  cells.forEach(c => { if (c.b !== 'field' || !c.play) return; let h = 0, cc = '#7fbf4a', tilt = 0;
+    if (c.st === 'sown') { h = .12 + .7 * c.g; cc = c.g < .5 ? '#86c04e' : '#5a9a3a'; } else if (c.st === 'ripe') { h = .95; cc = '#e2b84a'; } else if (c.st === 'done') { h = .1; cc = '#c2a466'; } else if (c.st === 'lost') { h = .3; cc = '#6a5a40'; tilt = 1.1; }
+    if (c.mesh && c.mesh.userData.soil) c.mesh.userData.soil.material = (c.moist > .45) ? furWet : furDry;
+    if (!h) return; const y = Yt(c.e) + .06; for (let a = 0; a < 3; a++) for (let b = 0; b < 5; b++) { const sw = c.st === 'ripe' ? Math.sin(t * 2 + a + b * .7 + c.k) * .08 : 0; tmpO.position.set(cx(c.i) - .6 + a * .6 + ((b * 7 + a * 3) % 5 - 2) * .03, y, cz(c.j) - .72 + b * .36); tmpO.rotation.set(tilt * (b % 2 ? 1 : -1) * .6 + sw, 0, sw * .5 + tilt * .4); tmpO.scale.set(1, h * (.85 + ((a + b) % 3) * .08), 1); tmpO.updateMatrix(); cropMesh.setMatrixAt(n, tmpO.matrix); cropMesh.setColorAt(n, col.set(cc)); n++; } });
+  cropMesh.count = n; cropMesh.instanceMatrix.needsUpdate = true; if (cropMesh.instanceColor) cropMesh.instanceColor.needsUpdate = true; }
+
+/* ---------- 큰 공사: 피라미드(서쪽 사막) · 지구라트(도시 북쪽) ---------- */
+const monG = new THREE.Group(); scene.add(monG); let monMesh = null, monBlocks = [];
+function buildMonument(){ scene.remove(monG); monG.clear(); scene.add(monG); monBlocks = [];
+  if (MK === 'nile') { const X = -27, Z = -2, Y0 = 1.76; [13, 11, 9, 7, 5, 3, 1].forEach((s, t) => { for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) monBlocks.push({x: X + a - (s - 1) / 2, y: Y0 + t + .5, z: Z + b - (s - 1) / 2, c: t === 6 ? '#e0b24a' : (a + b + t) % 3 ? '#e4d4a8' : '#dccb9c'}); }); }
+  else { const X = 3, Z = -20, Y0 = Yt(2.2); [[13, 11], [9, 7], [5, 4]].forEach(([w, d], t) => { for (let h = 0; h < 2; h++) for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) monBlocks.push({x: X + a - (w - 1) / 2, y: Y0 + t * 2 + h + .5, z: Z + b - (d - 1) / 2, c: t === 2 ? '#e8dcc0' : (a + b + h) % 4 ? '#b0835a' : '#a07450'}); }); }
+  monMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.98, .98, .98), new THREE.MeshStandardMaterial({color: '#fff', roughness: .9}), monBlocks.length);
+  monBlocks.forEach((b, i) => { tmpO.position.set(b.x, b.y, b.z); tmpO.rotation.set(0, 0, 0); tmpO.scale.set(1, 1, 1); tmpO.updateMatrix(); monMesh.setMatrixAt(i, tmpO.matrix); monMesh.setColorAt(i, new THREE.Color(b.c)); });
+  monMesh.castShadow = monMesh.receiveShadow = true; monMesh.count = 0; monG.add(monMesh);
+  /* 공사장 표시: 터 닦은 자리 + 끌썰매 길 */
+  const site = MK === 'nile' ? [-27, 1.78, -2, 15, 15] : [3, Yt(2.2) + .02, -20, 15, 13]; const p = new THREE.Mesh(UB, mat('#cdb183')); p.scale.set(site[3], .05, site[4]); p.position.set(site[0], site[1], site[2]); p.receiveShadow = true; monG.add(p);
+  if (MK === 'nile') { const ramp = new THREE.Mesh(UB, mat('#c9a878')); ramp.scale.set(6, .3, 2); ramp.position.set(-17.5, 1.5, -2); ramp.rotation.z = .12; monG.add(ramp); } }
+function paintMon(p){ if (!monMesh) return; monMesh.count = Math.floor(D.clamp(p, 0, 1) * monBlocks.length); }
+
+/* ---------- 사람(종이 인형) ---------- */
+const ptex = {};
+function personTex(look){ const key = JSON.stringify(look); if (ptex[key]) return ptex[key];
+  const c = document.createElement('canvas'); c.width = 200; c.height = 262; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 200, 262); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.person(Object.assign({size: 200}, look)).replace(/<style>.*?<\/style>/s, ''));
+  return ptex[key] = t; }
+const blobGeo = new THREE.CircleGeometry(.4, 14), blobMat = new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: .22, depthWrite: false});
+let folk = [];
+function makeFolk(){ folk.forEach(f => scene.remove(f.g)); folk = []; for (let k = 0; k < 20; k++) { const look = M.folk[k % M.folk.length], g = new THREE.Group(), h = 1.45;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: personTex(look), transparent: true, alphaTest: .1})); sp.center.set(.5, .02); sp.scale.set(h * 200 / 262, h, 1); g.add(sp);
+  const b = new THREE.Mesh(blobGeo, blobMat); b.rotation.x = -Math.PI / 2; b.position.y = .03; g.add(b); scene.add(g); g.visible = false; folk.push({g, x: 18, z: (k - 10) * .8, tx: 18, tz: 0, ph: k * 1.7, wait: 0}); } }
+let scribeSp = null;
+function scribeSprite(on){ if (!scribeSp) { scribeSp = new THREE.Sprite(new THREE.SpriteMaterial({map: personTex(M.guide), transparent: true, alphaTest: .1})); scribeSp.center.set(.5, .02); scribeSp.scale.set(1.25, 1.6, 1); scene.add(scribeSp); }
+  scribeSp.material.map = personTex(M.guide); const c = cells.find(x => x.b === 'scribe'); scribeSp.visible = !!(on && c); if (c) scribeSp.position.set(cx(c.i) + .2, Yt(c.e), cz(c.j) + 1.25); }
+
+/* ---------- 게임 상태 ---------- */
+let G = null, tool = 'hand';
+const ui = app.el('div', {class: 'nl-ui'}); app.stage.appendChild(ui);
+const hud = app.el('div', {class: 'nl-hud'}); ui.appendChild(hud);
+const gauge = app.el('div', {class: 'nl-gauge', 'aria-hidden': 'true'}); ui.appendChild(gauge);
+const tbar = app.el('div', {class: 'nl-tools', role: 'toolbar', 'aria-label': '도구'}); ui.appendChild(tbar);
+const ev = app.el('div', {class: 'nl-ev', hidden: ''}); ui.appendChild(ev);
+[tbar, ev].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+function shuffle(a, r){ for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+function newGame(mode, quiet){ MK = mode in MD ? mode : 'nile'; M = MD[MK]; elevAll(); cells.forEach(c => { if (c.mesh) scene.remove(c.mesh); c.mesh = null; c.b = null; c.st = c.play ? 'dry' : 'decor'; c.moist = c.i < 0 && !c.river ? .6 : 0; c.under = c.cw = false; c.g = 0; c.wet = c.silt = c.irr = false; });
+  cells.forEach(c => { if (c.pick) setB(c, null); });
+  const sd = +(new URLSearchParams(location.search).get('seed') || 0), r = D.rng((sd || (Date.now() % 9973) + 1) * 7919 + 17); for (let k = 0; k < 6; k++) r();
+  G = {mode: MK, t: -PREP, si: -1, f: 0, year: 0, grain: 60, pop: 6, level: .12, peak: .12, fore: null, stage: 0, work: 0, monOn: false, over: false, pause: false, fx: [], dirty: true, events: new Set(), ledger: [], yearHarvest: 0, rot: 0, lostN: 0, famine: 0, ate: 0, autoT: 0, tipT: 0, r,
+    peaks: MK === 'nile' ? (() => { const two = r() < .5 ? 13 : 16; return [15, two, ...shuffle([two === 13 ? 16 : 13, 12, 18, 16], r)]; })() : [.6, ...shuffle([.95, 1.6, .7, 1.3, 1.85], r)], floodAt: .5, warned: false};
+  setB(cellAt(10, 3), 'house'); setB(cellAt(10, 6), 'house');
+  if (MK === 'nile') { [[3, 4], [3, 5], [4, 4]].forEach(([i, j]) => setB(cellAt(i, j), 'field')); }
+  else { [[2, 4], [3, 4], [4, 4], [5, 4]].forEach(([i, j]) => setB(cellAt(i, j), 'canal')); [[3, 3], [4, 3], [3, 5]].forEach(([i, j]) => setB(cellAt(i, j), 'field')); }
+  riverWater.material = waterMat; waterMat.color.set(M.river0); paintLand(); buildDeco(); buildMonument(); paintMon(0); makeFolk(); scribeSprite(false); flood(); paintCrops(0);
+  tool = 'hand'; if (!quiet) { renderTools(); renderHud(); buildSide(); app.toast(MK === 'nile' ? '범람 전 준비 철 — 밭을 일구고, 먼 밭은 수로로 강과 이어요' : '비가 적은 땅 — 수로와 맞닿은 밭만 씨를 뿌릴 수 있어요', 'info'); } }
+const capPop = () => cells.filter(c => c.b === 'house').length * 4 + (cells.some(c => c.b === 'scribe') ? 2 : 0);
+const capGrain = () => 40 + cells.filter(c => c.b === 'house').length * 10 + cells.filter(c => c.b === 'granary').length * 80;
+const fields = () => cells.filter(c => c.b === 'field');
+const busy = () => fields().filter(c => c.st === 'sown' || c.st === 'ripe').length;
+const seasonName = () => G.si < 0 ? {n: '준비', sub: MK === 'nile' ? '물이 가장 낮은 때' : '여름 · 메마른 때', mo: ''} : M.seasons[G.si];
+
+/* ---------- 물: 강에서 퍼져 나감(둑은 막고, 수로는 높은 곳까지 물을 나름) ---------- */
+function flood(){ const L = G.level, seen = new Set(), q = [], canalOn = M.canalAlways || L >= .35;
+  cells.forEach(c => { if (c.river) { seen.add(c); q.push(c); } });
+  /* 둑은 물을 막고, 수로는 둑 쌓은 도랑 — 물을 수로끼리만 나르고(넘치지 않음) 둘레의 땅을 넘쳐흐르는 물도 막는다 */
+  while (q.length) { const c = q.pop(), chan = c.b === 'canal'; for (const n of nb4(c)) { if (seen.has(n) || n.river) continue; if (n.b === 'dike') continue; if (n.play && !c.play && !c.river) continue;   /* 놀이 칸에는 강에서만 물이 든다(둘레를 돌아 들어오지 않음) */
+      if (n.b === 'canal') { if (canalOn && !n.clog) { seen.add(n); q.push(n); } } else if (!chan && n.e < L) { seen.add(n); q.push(n); } } }
+  const fresh = [];
+  cells.forEach(c => { if (c.river) return; const was = c.under; c.under = seen.has(c) && c.e < L && c.b !== 'canal'; c.cw = seen.has(c) && c.b === 'canal'; if (c.under && !was) fresh.push(c); });
+  cells.forEach(c => { if (c.b !== 'field') return; const byCanal = nb4(c).some(n => n.cw);
+    if (MK === 'nile') { if (G.si === 0 && (c.under || byCanal)) { c.wet = true; c.moist = 1; if (c.under) c.silt = true; } }
+    else { c.irr = byCanal; c.moist = c.under ? 1 : byCanal ? .75 : Math.min(c.moist, .2); } });
+  fresh.forEach(onFlooded);
+  if (MK === 'meso' && fresh.length) cells.forEach(c => { if (c.b === 'canal' && !c.clog && nb4(c).some(n => n.under && n.play)) { c.clog = true; G.clogN = (G.clogN || 0) + 1; } });   /* 홍수가 실어 온 흙이 수로를 메운다 */
+  /* 물 칸 그리기 */ let n = 0; cells.forEach(c => { if (!c.under) return; const b = Yt(c.e) - .04, t = Yt(L); tmpO.position.set(cx(c.i), (b + t) / 2, cz(c.j)); tmpO.scale.set(C * 1.001, Math.max(.02, t - b), C * 1.001); tmpO.rotation.set(0, 0, 0); tmpO.updateMatrix(); waterMesh.setMatrixAt(n++, tmpO.matrix); });
+  waterMesh.count = n; waterMesh.instanceMatrix.needsUpdate = true; riverWater.scale.y = Yt(L) + .95; riverWater.position.y = (Yt(L) - .95) / 2;
+  rebuildCanals(); recolor(); }
+function onFlooded(c){ c.moist = 1; if (!c.play) return; const nm = {house: '집', granary: '창고', scribe: M.scribe}[c.b];
+  if (nm) { const lostG = c.b === 'granary' ? Math.min(G.grain, 40) : 0; G.grain -= lostG; setB(c, 'ruin'); app.sfx.bad(); fxAt(c, `${nm}이 물에 잠겼다!`, '#ffb59a'); if (!G.events.has('wreck' + G.year)) { G.events.add('wreck' + G.year); app.toast(`${nm}이(가) 물에 잠겨 무너졌다${lostG ? ` — 곡식 ${lostG} 잃음` : ''}. 높은 땅에 짓거나 둑으로 막아요`, 'bad'); } G.wreck = (G.wreck || 0) + 1; }
+  if (c.b === 'field' && MK === 'meso' && (c.st === 'sown' || c.st === 'ripe')) { c.st = 'lost'; G.lostN++; fxAt(c, '휩쓸림', '#ffb59a'); } }
+function levelAt(si, f){ const base = .12, pk = G.peak;
+  if (MK === 'nile') { if (si === 0) return base + (pk - base) * D.ease(Math.min(1, f / .55)); if (si === 1) return pk + (base - pk) * D.ease(Math.min(1, f / .3)); return base; }
+  if (si !== 2) return base; const a = G.floodAt; if (f < a) return base; if (f < a + .1) return base + (pk - base) * D.ease((f - a) / .1); if (f < a + .3) return pk; if (f < a + .42) return pk + (base - pk) * D.ease((f - a - .3) / .12); return base; }
+
+/* ---------- 놓기 · 일하기 ---------- */
+let lastErr = 0; function err(msg){ const n = performance.now(); if (n - lastErr > 900) { lastErr = n; app.toast(msg, 'info'); app.sfx.bad(); } }
+function place(c, k, loud){ const T = TOOLS.find(t => t.k === k); if (!c || !c.play) return false;
+  if (c.river) return loud && err('강에는 지을 수 없어요'), false;
+  if (c.under) return loud && err('물에 잠긴 땅에는 지을 수 없어요 — 물이 빠질 때까지'), false;
+  if (c.b && c.b !== 'ruin') return loud && err('이미 무언가 있어요 — 허물기로 비울 수 있어요'), false;
+  if ((k === 'field' || k === 'canal' || k === 'dike') && !isPlain(c) && !(k === 'dike' && c.i === 9)) return loud && err(k === 'field' ? '밭은 강가 흙에만 — 사막(붉은 땅)에서는 농사를 못 지어요' : '수로 · 둑은 강가 흙에 놓아요'), false;
+  if (k === 'nilo' && (c.i !== 2 || cells.some(x => x.b === 'nilo'))) return loud && err(cells.some(x => x.b === 'nilo') ? '나일로미터는 하나면 돼요' : '나일로미터는 강과 맞닿은 첫 줄에 놓아요'), false;
+  if (k === 'scribe' && (G.stage < 1 || cells.some(x => x.b === 'scribe'))) return loud && err(G.stage < 1 ? '아직 남는 곡식(잉여)이 없어요 — 곡식 70을 모아요' : `${M.scribe}은 하나면 돼요`), false;
+  if (G.grain < T.cost) return loud && err(`곡식이 모자라요 (${T.name} ${T.cost})`), false;
+  G.grain -= T.cost; setB(c, k); app.sfx[k === 'canal' ? 'drip' : 'pop'](); G.dirty = true;
+  if (k === 'scribe') unlockWriting(); if (k === 'nilo' && G.si === 0) G.fore = G.peak; return true; }
+function clearCell(c){ if (!c || !c.play || !c.b) return; if (c.b === 'scribe') return err('서기의 집은 허물 수 없어요'); setB(c, null); app.sfx.whoosh(); G.dirty = true; }
+const canSow = c => c.b === 'field' && c.st === 'dry' && G.si === M.sow && !c.under && (MK === 'nile' ? c.wet : c.irr);
+function work(c, loud){ if (c && c.b === 'canal' && c.clog) { if (G.level > .3) return loud && err('홍수가 빠진 뒤에 다시 파요'), false; c.clog = false; G.dirty = true; app.sfx.drip(); fxAt(c, '수로를 다시 팠다', '#bfe6ff'); return true; }
+  if (!c || c.b !== 'field') return loud && c && c.play && err('✋ 일하기는 밭에서 — 젖은 밭은 씨 뿌리기, 금빛 밭은 거두기'), false;
+  if (c.st === 'ripe') return harvest(c), true;
+  if (c.st === 'dry') { if (G.si !== M.sow) return loud && err(`씨는 ${M.seasons[M.sow].n}(${M.seasons[M.sow].sub})에 뿌려요`), false;
+    if (c.under) return loud && err('아직 물이 다 빠지지 않았어요'), false;
+    if (!(MK === 'nile' ? c.wet : c.irr)) return loud && err(MK === 'nile' ? '이 밭은 범람 때 물을 받지 못해 말랐어요 — 다음 범람 전에 수로로 이어요' : '수로와 맞닿지 않은 밭은 마른 땅 — 비가 적어 물을 끌어와야 해요'), false;
+    if (busy() >= G.pop) return loud && err(`일손이 모자라요 — 사람 ${G.pop}명이 밭 ${G.pop}개까지`), false;
+    c.st = 'sown'; c.g = 0; c.sowT = G.t; app.sfx.tick(); fxAt(c, '씨', '#cde8a0'); return true; }
+  if (c.st === 'sown') return loud && err('자라는 중 — 거두기는 ' + M.seasons[M.harvest].n), false; return false; }
+function harvest(c){ const y = MK === 'nile' ? (c.silt ? 14 : 10) : 11, cap = capGrain(), over = Math.max(0, G.grain + y - cap); G.grain = Math.min(cap, G.grain + y); G.yearHarvest += y; c.st = 'done';
+  if (over > 0) { G.rot += over; if (!G.events.has('rot' + G.year)) { G.events.add('rot' + G.year); app.toast('곡식을 둘 곳이 없어 썩는다 — 창고를 지어요', 'bad'); } }
+  app.sfx.ok(); fxAt(c, `+${y - over}`, '#ffe39a'); checkSurplus(); }
+function checkSurplus(){ if (G.stage < 1 && G.grain >= 70) { G.stage = 1; renderTools(); showEvent('남는 곡식 — 잉여가 생겼다!', `<p>모두가 먹고도 곡식이 <b>${Math.floor(G.grain)}</b>이나 남았다. 이제 모든 사람이 농사만 짓지 않아도 된다 — 곡식을 세고 나누는 사람, 도구를 만드는 사람이 생긴다.</p><p>그런데 누가 얼마나 냈고 누가 받았는지, 머릿속 기억만으로는 헷갈린다…</p><p><b>${M.scribe}</b>을 지을 수 있다(곡식 30).</p>`, M.guide); } }
+function unlockWriting(){ G.stage = Math.max(G.stage, 2); G.monOn = true; scribeSprite(true); renderTools();
+  showEvent(MK === 'nile' ? '문자 — 서기가 파피루스에 적는다' : '문자 — 점토판에 쐐기를 새긴다', MK === 'nile' ? `<p>서기는 갈대 붓으로 <b>파피루스</b>에 곡식과 범람 높이를 적는다(그림 글자인 <b>상형 문자</b>). 해마다의 기록을 견주면 다음 범람도 가늠할 수 있다. 365일 달력도 강과 별을 지켜본 기록에서 나왔다.</p><p><b>관리</b>들이 거둘 때를 맞춰 익은 밭을 거둔다(자동 거두기).</p>` : `<p>신전 창고의 곡식 · 가축을 적으려 젖은 <b>점토판</b>에 갈대 끝으로 쐐기 모양을 눌러 새긴다(<b>쐐기 문자</b>). 세계에서 가장 이른 문자 기록은 이런 장부였다.</p><p><b>관리</b>들이 익은 밭을 거둔다(자동 거두기).</p>`, M.guide,
+    () => showEvent(MK === 'nile' ? '파라오의 명령' : '신관의 명령', MK === 'nile' ? '<p>“서기들이 곡식과 사람을 셀 수 있으니, 해가 지는 <b>서쪽 사막</b>에 내 무덤을 세워라. 밭이 물에 잠기는 <b>범람 철</b>에 농민들을 모아 빵과 맥주를 먹이며 일하게 하라.”</p><p>아케트마다 사람들이 피라미드로 가요. 일하는 동안 곡식이 줄어요.</p>' : '<p>“점토판에 적힌 곡식으로 일꾼을 먹여, 도시의 신을 모실 <b>지구라트</b>를 진흙 벽돌로 쌓아라.”</p><p>겨울(곡식이 자라는 동안)마다 사람들이 공사에 가요. 일하는 동안 곡식이 줄어요.</p>', M.ruler)); }
+
+/* ---------- 철 바뀜 ---------- */
+function enterSeason(si, yr){ const prev = G.si; G.si = si;
+  if (prev >= 0) eat();
+  if (G.over) return;
+  if (prev === M.harvest) { const lost = fields().filter(c => c.st === 'ripe').length; if (lost) { G.lostN += lost; app.toast(`거두지 못한 밭 ${lost}곳의 곡식을 잃었다`, 'bad'); }
+    if (G.stage >= 2) G.ledger.push({y: G.year, lv: G.peak, h: G.yearHarvest}); G.yearHarvest = 0;
+    const cap = capPop(); if (G.pop > cap) { app.toast(`집이 모자라 ${G.pop - cap}명이 마을을 떠났다`, 'bad'); G.pop = cap; }
+    else if (G.grain >= G.pop * 2 && G.pop < cap) { const add = Math.min(cap - G.pop, 2 + Math.floor(G.pop / 4)); G.pop += add; app.toast(`곡식이 넉넉해 사람이 ${add}명 늘었다`, 'good'); }
+    if (G.year >= YEARS) return end(); }
+  if (si === 0) { G.year = yr; cells.forEach(c => { if (c.b === 'field') { c.st = 'dry'; c.wet = c.silt = false; c.g = 0; } if (c.play && !c.river && c.b !== 'canal') c.moist = Math.min(c.moist, .15); }); G.peak = MK === 'nile' ? cubToLv(G.peaks[yr - 1]) : G.peaks[yr - 1]; G.warned = false;
+    if (MK === 'nile') { G.fore = cells.some(c => c.b === 'nilo') ? G.peak : null; fxStar(); app.toast(G.fore ? `시리우스가 새벽에 떴다 — 새해! 나일로미터 예측: ${Math.round(lvToCub(G.peak))}큐빗(${PLINY[Math.round(lvToCub(G.peak))]})` : '시리우스가 새벽 동쪽 하늘에 떴다 — 새해, 범람이 온다!', 'info'); }
+    else { G.floodAt = .2 + G.r() * .4; app.toast('가을 — 수로와 맞닿은 밭에 보리 씨를 뿌려요', 'info'); } }
+  if (si === M.labor && G.monOn) app.toast(MK === 'nile' ? '밭이 물에 잠긴 범람 철 — 사람들이 피라미드 공사에 간다' : '곡식이 자라는 겨울 — 사람들이 지구라트 공사에 간다', 'info');
+  if (si === M.sow && MK === 'nile') app.toast('페레트 — 물이 빠지면 젖은 검은 밭에 씨를 뿌려요', 'info');
+  if (si === M.harvest) app.toast(MK === 'nile' ? '셰무 — 곡식이 익으면 문질러 거둬요' : '봄 — 보리가 익는다. 북쪽 산의 눈이 녹으면 강물이 불어날지도!', 'info');
+  recolor(); G.dirty = true; }
+function eat(){ const need = G.pop; if (G.grain >= need) { G.grain -= need; return; } const short = need - G.grain; G.grain = 0; const lose = Math.ceil(short / 2); G.pop -= lose; G.famine++; app.sfx.bad(); app.toast(`굶주림! 곡식이 모자라 ${lose}명을 잃었다`, 'bad'); if (G.pop < 3) lose_('사람들이 굶주려 마을이 흩어졌다'); }
+
+/* ---------- 진행 ---------- */
+app.step = dt => { if (!G || G.over) return; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); if (G.pause) return;
+  G.t += dt; const si = G.t < 0 ? -1 : Math.floor(G.t / SEASON) % 3, yr = G.t < 0 ? 0 : Math.floor(G.t / (3 * SEASON)) + 1; G.f = G.t < 0 ? (G.t + PREP) / PREP : (G.t % SEASON) / SEASON;
+  if (si !== G.si) { enterSeason(si, yr); if (G.over) return; }
+  const L = levelAt(G.si, G.f); if (Math.abs(L - G.level) > .003 || G.dirty) { G.level = L; G.dirty = false; flood(); }
+  if (MK === 'meso' && G.si === 2 && !G.warned && G.f > G.floodAt - .16) { G.warned = true; app.sfx.whoosh(); app.toast('북쪽 산의 눈이 녹아 강물이 불어난다! 서둘러 거두고 둑을 쌓아요', 'bad'); }
+  /* 자라기 · 익기 */ const ripeF = M.harvest === G.si ? (MK === 'nile' ? .18 : .2) : 9, spread = MK === 'nile' ? .015 : .035;
+  cells.forEach(c => { if (c.b !== 'field' || c.st !== 'sown') return; const ripeAt = (G.year - 1) * 3 * SEASON + (M.harvest + (MK === 'nile' ? .18 : .2)) * SEASON; c.g = D.clamp((G.t - c.sowT) / Math.max(4, ripeAt - c.sowT), 0, 1); if (G.si === M.harvest && G.f >= ripeF + (c.k % 5) * spread) { c.st = 'ripe'; c.g = 1; } });
+  if (MK === 'nile' && G.si === 2) cells.forEach(c => { if (c.play && isPlain(c) && c.b !== 'canal') c.moist = Math.max(.2, c.moist - dt * .04); });
+  /* 관리의 자동 거두기 */ if (G.stage >= 2 && cells.some(c => c.b === 'scribe')) { G.autoT += dt; if (G.autoT > .7) { const c = fields().find(x => x.st === 'ripe'); if (c) { G.autoT = 0; harvest(c); } } }
+  /* 큰 공사 */ if (G.monOn && G.si === M.labor && G.work < MON_W) { if (G.grain > G.pop * 2 + 2) {   /* 관리는 다음 두 철 먹을 곡식은 남긴다 */ G.work += G.pop * 1.2 * dt; G.grain = Math.max(0, G.grain - G.pop * dt * .06); paintMon(G.work / MON_W); if (G.work >= MON_W) return victory(); } else if (!G.events.has('ration' + G.year)) { G.events.add('ration' + G.year); app.toast('일꾼에게 줄 빵 · 맥주가 모자라 공사를 멈췄다 — 다음 두 철 먹을 곡식은 남겨 둔다', 'bad'); } }
+  if (G.pop < 3) return lose_('사람들이 굶주려 마을이 흩어졌다');
+  G.tipT += dt; if (G.tipT > .25) { G.tipT = 0; renderHud(); renderToolState(); recolor(); } };
+function victory(){ G.monDone = true; G.stage = 3; app.sfx.win(); app.confetti(140); paintMon(1);
+  showEvent(MK === 'nile' ? '피라미드 완성!' : '지구라트 완성!', MK === 'nile' ? `<p>${G.year}년째 범람 철, 맨 위 금빛 머릿돌(피라미디온)이 올라갔다. 강이 준 곡식 → 남는 곡식 → 기록하는 서기 → 사람을 모으는 관리 → 왕의 큰 공사.</p><p>강가의 마을이 <b>문명</b>이 되었다.</p>` : `<p>${G.year}년째, 도시의 신을 모실 신전이 꼭대기에 올라갔다. 수로 → 남는 보리 → 점토판 장부 → 관리와 신관 → 지구라트.</p><p>두 강 사이 마을이 <b>도시 국가</b>가 되었다.</p>`, M.ruler, end); }
+function lose_(why){ if (G.over) return; G.over = true; G.fail = why; app.sfx.bad(); app.toast(why, 'bad'); setTimeout(end, 1500); }
+function end(){ G.over = true; app._ag = 0; const pct = Math.round(Math.min(1, G.work / MON_W) * 100), done = pct >= 100 && !G.fail;
+  const stars = G.fail ? 0 : done ? (G.pop >= 18 ? 3 : 2) : G.stage >= 2 ? 1 : 0, score = Math.round(G.pop * 10 + pct * 5 + G.grain + (done ? (YEARS * 3 * SEASON - G.t) : 0));
+  const k = 'm1-nile:best-' + MK, prev = app.store.get(k, 0); if (score > prev) app.store.set(k, score);
+  const led = G.ledger.length ? '<br>서기의 기록: ' + G.ledger.map(l => `${l.y}년 ${MK === 'nile' ? Math.round(lvToCub(l.lv)) + '큐빗' : '홍수 ' + (l.lv > 1.2 ? '큼' : l.lv > .8 ? '보통' : '작음')} · 거둔 곡식 ${l.h}`).join(' / ') : '';
+  app.finish({stars, title: G.fail ? '마을이 흩어졌다' : done ? (MK === 'nile' ? '나일강의 문명' : '두 강 사이의 도시') : `${M.mon}는 아직…`, best: score, bestValue: score,
+    summary: `${G.fail ? G.fail + '.<br>' : ''}${YEARS}년 중 ${Math.max(1, G.year)}년째 · 사람 ${G.pop}명 · 곡식 ${Math.floor(G.grain)} · ${M.mon} ${pct}% · 점수 ${score}${prev ? ` (이 모드 최고 ${prev})` : ''}<br>단계: ${['마을', '잉여', '문자', M.mon][G.stage]}${G.lostN ? ` · 놓친 밭 ${G.lostN}` : ''}${G.rot ? ` · 썩은 곡식 ${Math.round(G.rot)}` : ''}${G.wreck ? ` · 물에 잠긴 건물 ${G.wreck}` : ''}${led}<br>${G.stage < 2 ? '남는 곡식(잉여)을 모아 서기를 두어야 문자 · 관료 · 큰 공사로 이어져요.' : '남는 곡식이 문자와 관리를 낳고, 왕의 큰 공사로 이어졌어요.'}`}); }
+
+/* ---------- 화면 글 ---------- */
+function renderHud(){ if (!G) return; const sn = seasonName(), cap = capGrain(), pc = capPop(), mk = G.t < 0 ? 0 : ((G.t % (3 * SEASON)) / (3 * SEASON)) * 100;
+  const tip = tipText();
+  hud.innerHTML = `<h4>${G.t < 0 ? '첫해 앞' : `${G.year}년째`} · ${sn.n}<small>${sn.sub}${sn.mo ? ' · ' + sn.mo : ''}</small></h4>
+    <div class="nl-cal">${M.seasons.map(s => `<i style="background:${s.col}"></i>`).join('')}${G.t >= 0 ? `<b style="left:calc(${mk}% - 1.5px)"></b>` : ''}</div><div class="nl-cal-l">${M.seasons.map(s => `<span>${s.n}</span>`).join('')}</div>
+    <div class="nl-res"><span class="${G.grain < G.pop * 2 ? 'lo' : ''}">곡식 ${Math.floor(G.grain)}/${cap}</span><span>사람 ${G.pop}/${pc}</span><span>밭 일손 ${busy()}/${G.pop}</span>${G.monOn ? `<span>${M.mon} ${Math.floor(Math.min(1, G.work / MON_W) * 100)}%</span>` : ''}</div>
+    <div class="nl-lad">${['마을', '잉여', '문자', M.mon].map((s, i) => `<span class="${i < G.stage ? 'on' : i === G.stage ? 'now' : ''}">${s}</span>`).join('')}</div>
+    <div class="nl-tip${tip[1] ? ' warn' : ''}">${tip[0]}</div>`;
+  const lo = .12, hi = MK === 'nile' ? cubToLv(18.4) : 2.0, pct = v => D.clamp((v - lo) / (hi - lo), 0, 1) * 100;
+  gauge.innerHTML = `<b>${MK === 'nile' ? '나일로미터' : '강물 높이'}</b><div class="nl-col"><i style="height:${pct(G.level)}%"></i>${MK === 'nile' ? [12, 14, 16, 18].map(c => `<u style="bottom:${pct(cubToLv(c))}%"></u><s style="bottom:${pct(cubToLv(c))}%">${c}</s>`).join('') : ''}${G.fore != null ? `<em style="bottom:${pct(G.fore)}%"></em>` : ''}</div>
+    <div class="gl">${MK === 'nile' ? (G.level > .4 ? `${Math.round(lvToCub(G.level))}큐빗<br>${PLINY[D.clamp(Math.round(lvToCub(G.level)), 12, 18)]}` : G.fore != null ? `예측 ${Math.round(lvToCub(G.fore))}` : '낮은 물') : G.level > .3 ? '홍수!' : '낮은 물'}</div>`; }
+function tipText(){ const s = G.si;
+  if (G.t < 0) return [MK === 'nile' ? '범람 전에: 밭을 일구고, 물이 덜 닿는 먼 밭은 <b>수로</b>로 강과 이어요' : '수로를 강과 잇고, 수로 옆에 밭을 일궈요'];
+  if (MK === 'nile') { if (s === 0) return [G.monOn ? '물이 차오른다 — 사람들은 피라미드로. 마을이 잠기지 않게 <b>둑</b>!' : '물이 차오른다 — 집이 잠기지 않게 <b>둑</b>, 먼 밭엔 <b>수로</b>', G.level > cubToLv(16.5)];
+    if (s === 1) { if (G.level > .2) return ['물이 빠지는 중… 젖은 검은 밭이 드러나요']; const n = fields().filter(canSow).length; return [n ? `✋ 일하기로 <b>젖은 밭</b>을 문질러 씨를 뿌려요 (뿌릴 곳 ${n})` : '씨를 다 뿌렸어요 — 곡식이 자라요. 사이에 집 · 창고를 지어요']; }
+    const r = fields().filter(c => c.st === 'ripe').length; return [r ? `금빛 밭 <b>${r}곳</b>을 문질러 거둬요! 셰무가 끝나면 못 거둬요` : busy() ? '곡식이 익는 중…' : '다 거뒀어요 — 다음 범람 전에 수로 · 집 · 창고를 준비해요', r > 0 && G.f > .8]; }
+  const clog = cells.filter(c => c.b === 'canal' && c.clog).length; if (clog && G.level < .3) return [`홍수 흙에 <b>메워진 수로 ${clog}곳</b> — ✋ 일하기로 문질러 다시 파요`, true];
+  if (s === 0) { const n = fields().filter(canSow).length; return [n ? `수로와 맞닿은 밭을 문질러 보리 씨를 뿌려요 (뿌릴 곳 ${n})` : '씨를 다 뿌렸어요 — 수로를 늘려 밭을 넓혀도 좋아요']; }
+  if (s === 1) return [G.monOn ? '보리가 자라는 겨울 — 사람들은 지구라트 공사에' : '보리가 자라요 — 집 · 창고 · 둑을 준비해요'];
+  const r = fields().filter(c => c.st === 'ripe').length; return [G.level > .3 ? '홍수다! 둑 뒤만 안전해요' : r ? `익은 밭 <b>${r}곳</b> — 홍수가 오기 전에 빨리 거둬요!` : '보리가 익는 중… 강물을 지켜봐요', G.warned || G.level > .3]; }
+function renderTools(){ tbar.innerHTML = TOOLS.filter(t => !t.only || t.only === MK).map(t => { const name = t.k === 'scribe' ? M.scribe : t.name;
+  return `<button type="button" class="nl-tool" data-tool="${t.k}" aria-pressed="${tool === t.k}"><svg viewBox="0 0 30 24" aria-hidden="true">${ICON[t.k]}</svg>${name}<small>${t.cost ? '곡식 ' + t.cost : t.note}</small></button>`; }).join('');
+  tbar.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; app.sfx.click(); renderToolState(); const T = TOOLS.find(t => t.k === tool); if (tool !== 'hand' && tool !== 'clear') app.toast(`${tool === 'scribe' ? M.scribe : T.name} — ${T.note}. 땅을 누르거나 끌어 놓아요`, 'info'); }); renderToolState(); }
+function renderToolState(){ if (!G) return; tbar.querySelectorAll('[data-tool]').forEach(b => { const k = b.dataset.tool, T = TOOLS.find(t => t.k === k); b.setAttribute('aria-pressed', String(tool === k));
+  const locked = k === 'scribe' && (G.stage < 1 || cells.some(c => c.b === 'scribe')) || k === 'nilo' && cells.some(c => c.b === 'nilo'); b.disabled = locked; b.classList.toggle('lock', locked);
+  const sm = b.querySelector('small'); if (k === 'scribe') sm.textContent = cells.some(c => c.b === 'scribe') ? '지었어요' : G.stage < 1 ? '잉여가 생기면' : '곡식 30'; else if (k === 'nilo' && locked) sm.textContent = '지었어요'; else if (T.cost) sm.textContent = '곡식 ' + T.cost; }); }
+function showEvent(t, html, art, next){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 120, pose: 'point'}, art))}</div><div><h3>${t}</h3>${html}</div><button type="button" id="nlOk">계속</button></div>`;
+  const ok = ev.querySelector('#nlOk'); ok.onclick = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); }; setTimeout(() => ok.focus(), 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', MK === 'nile' ? `<ul class="rules" style="padding-left:18px;margin:0"><li><b>세 철</b>: 아케트(범람) → 페레트(씨 뿌리기) → 셰무(거두기). 시리우스가 새벽에 다시 보이면 새해.</li><li><b>검은 땅 · 붉은 땅</b>: 범람이 닿은 흙은 기름져 더 많이 거둠(14), 수로로 물만 받은 밭은 10.</li><li><b>둑 · 수로</b>: 둑은 물을 막고, 수로는 범람 물을 먼 밭까지 나름.</li><li><b>나일로미터</b>: 범람 높이를 미리 잼. 12큐빗 굶주림 ~ 16큐빗 넘치는 기쁨(플리니우스).</li><li><b>잉여 → 서기 · 문자 → 관리 → 피라미드</b>(서쪽 사막, 범람 철에 일함).</li></ul>`
+    : `<ul class="rules" style="padding-left:18px;margin:0"><li><b>비가 적은 땅</b>: 수로와 맞닿은 밭에만 씨를 뿌릴 수 있음.</li><li><b>봄 홍수</b>: 북쪽 산의 눈이 녹아 거둘 무렵 갑자기 넘침 — 언제, 얼마나 올지 모름. 잠긴 밭의 보리는 휩쓸림.</li><li><b>둑</b>이 마을과 밭을 지킴. 수로는 둑 쌓은 도랑이라 넘치지 않지만, 둘레가 잠기면 흙에 <b>메워져</b> 다시 파야 함(✋).</li><li><b>잉여 → 쐐기 문자 점토판 → 관리 · 신관 → 지구라트</b>.</li></ul>`);
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">큐빗 기준은 로마 시대 플리니우스의 기록을 빌려 왔고, 17큐빗 이상이 마을을 덮치는 것은 게임 규칙이에요. 나일로미터가 그해 높이를 정확히 알려 주는 것, 한 철 16초, 밭 하나에 일손 한 명, 곡식 · 사람 수치, 메소포타미아의 공사 철(겨울)은 단순하게 정한 것입니다. 샤두프(물 긷는 장대) · 범람 뒤 땅 다시 재기(측량) · 메소포타미아의 염분 쌓임은 넣지 않았어요.</p>');
+  app.panel('비교: 두 강', '<p style="margin:0;font-size:13.5px;line-height:1.6">나일강: 해마다 비슷한 때 넘쳐 <b>미리 대비</b>(달력 · 나일로미터).<br>티그리스 · 유프라테스강: 거둘 무렵 봄에 <b>갑자기</b> 넘침 → 둑 · 수로 공사가 더 중요.<br>두 모드를 다 해 보고 무엇이 달랐는지 적어 보세요.</p>'); }
+
+/* ---------- 누르기 · 끌기 ---------- */
+const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let painting = false, lastK = -1, hover = null;
+function pick(x, y){ v2.set(x / S.w * 2 - 1, -(y / S.h) * 2 + 1); ray.setFromCamera(v2, cam); const h = ray.intersectObjects(pickG.children, false); return h[0] ? h[0].object.userData.c : null; }
+function act(c, loud){ if (!c) return; if (tool === 'hand') work(c, loud); else if (tool === 'clear') clearCell(c); else place(c, tool, loud); }
+app.pointer({down(x, y){ if (!G || G.over || G.pause) return; painting = true; const c = pick(x, y); lastK = c ? c.k : -1; act(c, true); },
+  move(x, y, d){ if (!G) return; const c = pick(x, y); hover = c; if (d && painting && c && c.k !== lastK && !G.pause) { lastK = c.k; act(c, false); } }, up(){ painting = false; }});
+/* 키보드: 숫자로 도구 */ addEventListener('keydown', e => { if (!G || G.over) return; const n = +e.key; const list = TOOLS.filter(t => !t.only || t.only === MK); if (n >= 1 && n <= list.length) { tool = list[n - 1].k; renderToolState(); } });
+
+/* ---------- 그리기 ---------- */
+let size = '', lastT = performance.now();
+const CAMP = {L: {tx: -3, dist: 57, fov: 36, el: .8, oy: -.015}, P: {tx: -1.5, dist: 62, fov: 44, el: .9, oy: .07}};
+function setCam(w, h, t, attract){ const por = h > w * 1.05, P = CAMP[por ? 'P' : 'L'], a = attract ? Math.sin(t * .1) * .25 : 0, hz = Math.sqrt(1 - P.el * P.el);
+  cam.fov = P.fov; cam.position.set(P.tx + Math.cos(a) * P.dist * hz, P.dist * P.el, Math.sin(a) * P.dist * hz); cam.lookAt(P.tx, 0, 0); if (P.oy) cam.setViewOffset(w, h, 0, -P.oy * h, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+function render(w, h){ const k = Math.round(w) + 'x' + Math.round(h); if (k !== size) { size = k; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } R.render(scene, cam); }
+const v3 = new THREE.Vector3(); function toScr(x, y, z, w, h){ v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * w, (1 - v3.y) / 2 * h, v3.z < 1]; }
+function fxAt(c, txt, col){ G.fx.push({x: cx(c.i), y: Yt(c.e) + 1, z: cz(c.j), txt, col, t: 0, life: 1.3}); }
+function fxStar(){ G.fx.push({star: true, t: 0, life: 4}); }
+function cellPoly(g, c, w, h, lift){ const y = Yt(Math.max(c.e, 0)) + (lift || .08), x = cx(c.i), z = cz(c.j), p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => toScr(x + a * C / 2, y, z + b * C / 2, w, h)); g.beginPath(); p.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); }
+function skyFor(){ const s = G ? Math.max(0, G.si) : 1, f = G ? G.f : 0, a = new THREE.Color(M.sky[s]), b = new THREE.Color(M.sky[(s + 1) % 3]); return a.lerp(b, Math.max(0, f - .8) / .2 * .6); }
+let sproutImg = null;
+app.draw = (g, w, h) => { if (!G) return; const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000), t = now / 1000; lastT = now;
+  setCam(w, h, t); SKY.copy(skyFor()); scene.fog.color.copy(SKY);
+  waterMat.color.set(M.river0).offsetHSL(0, 0, Math.sin(t * 1.3) * .015);
+  boats.forEach(b => { const d = b.userData; d.z += d.dir * dt * (d.dir > 0 ? 2.2 : 1.4); if (d.z > 70) d.z = -70; if (d.z < -70) d.z = 70; b.position.set(-10 + (d.dir > 0 ? .6 : -.6), Yt(G.level) + .05, d.z); b.rotation.y = d.dir > 0 ? -Math.PI / 2 : Math.PI / 2; d.sail.visible = d.dir > 0; });
+  paintCrops(t); moveFolk(dt, t); render(w, h); g.clearRect(0, 0, w, h);
+  /* 놀이 칸 경계: 측량 밧줄 */ g.save(); g.setLineDash([6, 5]); g.strokeStyle = 'rgba(255,240,200,.55)'; g.lineWidth = 1.5; const corners = [[2, 0], [GW, 0], [GW, GH], [2, GH]].map(([i, j]) => toScr((i - 6) * C, Yt(M.elev(Math.min(i, 11))) + .1, (j - 5) * C, w, h)); g.beginPath(); corners.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.restore();
+  /* 예측된 범람선 */ if (G.fore != null && G.si === 0 && G.level < G.fore - .02) { g.save(); g.setLineDash([4, 4]); g.strokeStyle = 'rgba(120,200,255,.9)'; g.lineWidth = 2; cells.forEach(c => { if (c.play && !c.river && c.e < G.fore && c.b !== 'dike') { cellPoly(g, c, w, h, .05); g.stroke(); } }); g.restore(); }
+  cells.forEach(c => { if (c.b === 'canal' && c.clog) { const [x, y, ok] = toScr(cx(c.i), Yt(c.e) + .6, cz(c.j), w, h); if (ok) D.text(g, '메워짐', x, y, {size: 11.5, weight: 700, color: '#ffd9a0', stroke: '#2a1d10', strokeW: 3}); } });
+  /* 고를 수 있는 밭 표시 */ cells.forEach(c => { if (c.b !== 'field') return; const [x, y, ok] = toScr(cx(c.i), Yt(c.e) + 1.3, cz(c.j), w, h); if (!ok) return; const pu = 1 + Math.sin(t * 5 + c.k) * .12;
+    if (canSow(c) && busy() < G.pop) { g.fillStyle = 'rgba(42,29,16,.75)'; g.beginPath(); g.arc(x, y, 11 * pu, 0, TAU); g.fill(); g.strokeStyle = '#cde8a0'; g.lineWidth = 2; g.stroke(); g.strokeStyle = '#9be36a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x, y - 2); g.moveTo(x, y); g.quadraticCurveTo(x - 6, y - 4, x - 6, y - 7); g.moveTo(x, y - 1); g.quadraticCurveTo(x + 6, y - 5, x + 6, y - 8); g.stroke(); }
+    else if (c.st === 'ripe') { g.fillStyle = 'rgba(42,29,16,.75)'; g.beginPath(); g.arc(x, y, 12 * pu, 0, TAU); g.fill(); g.strokeStyle = '#ffd36a'; g.lineWidth = 2.2; g.stroke(); g.fillStyle = '#ffd36a'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.ellipse(x + k * 4.5, y - 1 - Math.abs(k) * -2, 2.4, 5, k * .3, 0, TAU); g.fill(); } }
+    else if (G.si === M.sow && c.st === 'dry' && !c.under && !(MK === 'nile' ? c.wet : c.irr) && (MK === 'meso' || G.level < .2)) { D.text(g, '마름', x, y, {size: 12, weight: 700, color: '#ffcf9a', stroke: '#2a1d10', strokeW: 3}); } });
+  /* 마우스 칸 */ if (hover && hover.play && !hover.river && tool !== 'hand' && !G.pause) { cellPoly(g, hover, w, h, .1); g.strokeStyle = '#ffd36a'; g.lineWidth = 2.4; g.stroke(); }
+  /* 이름표 */ const lab = (txt, x, y, z, o) => { const [sx, sy, ok] = toScr(x, y, z, w, h); if (ok && sx > -50 && sx < w + 50) D.text(g, txt, D.clamp(sx, txt.length * 7 + 8, w - txt.length * 7 - 8), sy, Object.assign({size: 13, weight: 700, color: '#f4ead2', stroke: '#2a1d10', strokeW: 4}, o)); };
+  lab(M.river + ' →' + (MK === 'nile' ? ' 북쪽 바다로' : ''), -10, Yt(G.level) + .3, 13, {color: '#e6f4ff'}); lab(M.black, cx(4.5), 2.4, cz(-0.4)); lab(M.red, cx(10), 3.4, cz(-0.4), {color: '#ffe3b0'});
+  if (G.monOn || G.work > 0) lab(`${M.mon} ${Math.floor(Math.min(1, G.work / MON_W) * 100)}%`, MK === 'nile' ? -27 : 3, (MK === 'nile' ? 1.8 : 2) + 8, MK === 'nile' ? -2 : -20, {size: 14, color: '#ffe39a'});
+  else lab(MK === 'nile' ? '서쪽 사막 · 왕의 무덤 터' : '신전 터', MK === 'nile' ? -27 : 3, 3, MK === 'nile' ? -2 : -20, {size: 12, color: '#f4ead2'});
+  for (const f of G.fx) { if (f.star) { const a = Math.sin(Math.min(1, f.t / f.life) * Math.PI); g.save(); g.globalAlpha = a; const sx = w * .82, sy = h * .2; D.glow(g, sx, sy, 60, '200,230,255', .6); g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? 4 : 16, an = k / 8 * TAU - Math.PI / 2; g.lineTo(sx + Math.cos(an) * r, sy + Math.sin(an) * r); } g.fill(); D.text(g, '시리우스(소프데트)', sx, sy + 28, {size: 13, weight: 700, color: '#e6f4ff', stroke: '#1a2a40', strokeW: 4}); g.restore(); continue; }
+    const [x, y, ok] = toScr(f.x, f.y + f.t * 1.2, f.z, w, h); if (ok) { g.globalAlpha = 1 - f.t / f.life; D.text(g, f.txt, x, y, {size: 15, weight: 900, color: f.col, stroke: '#2a1d10', strokeW: 4}); g.globalAlpha = 1; } } };
+/* 사람 움직임: 철마다 밭 · 집 · 공사장으로 */
+function moveFolk(dt, t){ const n = Math.min(folk.length, G ? G.pop : 6), fl = fields(), houses = cells.filter(c => c.b === 'house');
+  folk.forEach((p, k) => { p.g.visible = k < n; if (k >= n) return; p.wait -= dt;
+    const labor = G && G.monOn && G.si === M.labor && G.grain > G.pop * 2 + 2 && G.work < MON_W;
+    if (p.wait <= 0) { p.wait = 2 + (k % 4); let tg;
+      if (labor) tg = MK === 'nile' ? [-19.6 - (k % 3) * .8, -8 + (k * 1.3) % 12] : [3 + ((k * 37) % 13) - 6, -12.6 - (k % 3) * .7];
+      else if (fl.length && G.t >= 0 && !(MK === 'nile' && G.si === 0)) { const c = fl[(k * 7 + Math.floor(t / 6)) % fl.length]; tg = [cx(c.i) + ((k % 3) - 1) * .5, cz(c.j) + .5]; }
+      else { const c = houses[k % Math.max(1, houses.length)] || cellAt(10, 4); tg = [cx(c.i) + ((k % 3) - 1) * .8 + .9, cz(c.j) + ((k % 2) ? .9 : -.9)]; }
+      p.tx = tg[0]; p.tz = tg[1]; }
+    /* 강 건너기: 강가에서 나룻배로 건너편에 닿는다 */
+    const west = p.x < -8, wantWest = p.tx < -8; let gx = p.tx, gz = p.tz; if (west !== wantWest) { gx = west ? -12.6 : -7.4; if (Math.abs(p.x - gx) < .3) { p.x = west ? -7.4 : -12.6; } }
+    const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz), sp = 3.2 * dt; if (d > .05) { p.x += dx / d * Math.min(sp, d); p.z += dz / d * Math.min(sp, d); }
+    const gy = groundY(p.x, p.z), c = cellAt(Math.round(p.x / C + 5.5), Math.round(p.z / C + 4.5)); const wet = c && c.under ? Yt(G.level) - .3 : 0;
+    p.g.position.set(p.x, Math.max(gy, wet) + (d > .1 ? Math.abs(Math.sin(t * 9 + k)) * .08 : 0), p.z); }); }
+app.onStart = o => { newGame(o.mode || 'nile'); lastT = performance.now(); folk.forEach((p, k) => { p.x = cx(10) + (k % 3) - 1; p.z = cz(3 + (k % 4)); }); };
+/* 살아 있는 타이틀: 강물이 오르내리는 마을 */
+app.attract = (g, w, h, t) => { if (!app._ag) { app._ag = 1; newGame(app.opts.mode || 'nile', true); [[5, 6], [5, 7], [6, 6], [4, 6], [4, 7]].forEach(([i, j]) => setB(cellAt(i, j), 'field')); [[2, 8], [3, 8], [4, 8], [5, 8], [6, 8]].forEach(([i, j]) => setB(cellAt(i, j), 'canal')); setB(cellAt(9, 2), 'granary'); setB(cellAt(2, 1), 'nilo'); setB(cellAt(9, 8), 'house'); G.work = MON_W * .45; paintMon(.45);
+    fields().forEach(c => { c.st = 'ripe'; c.g = 1; }); folk.forEach((p, k) => { p.x = cx(4 + (k % 4)); p.z = cz(3 + (k % 5)); }); }
+  G.level = .12 + (Math.sin(t * .35) * .5 + .5) * .9; flood(); paintCrops(t); moveFolk(1 / 60, t); setCam(w, h, t, true); SKY.set(M.sky[2]); scene.fog.color.copy(SKY); render(w, h); g.drawImage(R.domElement, 0, 0, w, h); };
+/* ---------- 시범 ---------- */
+const scr = (i, j) => () => { const c = cellAt(i, j); const [x, y] = toScr(cx(i), Yt(c.e) + .1, cz(j), S.w, S.h); return [x, y]; };
+app.onDemo = on => { if (on) { newGame('nile'); tool = 'hand'; renderTools(); } };
+app.demo = [
+  {say: '나일강 가 마을이에요. 강가의 <b>검은 땅</b>은 해마다 범람이 남긴 흙, 오른쪽은 <b>붉은 사막</b>.', wait: 2600},
+  {say: '<b>밭</b> 도구를 고르고 강가 흙을 누르면 밭을 일궈요.', click: '[data-tool="field"]', wait: 500},
+  {say: '<b>밭</b> 도구를 고르고 강가 흙을 누르면 밭을 일궈요.', tap: scr(6, 6), wait: 900},
+  {say: '범람이 덜 닿는 먼 밭은 <b>수로</b>로 강과 이어요 — 끌면 길게!', click: '[data-tool="canal"]', wait: 400},
+  {say: '범람이 덜 닿는 먼 밭은 <b>수로</b>로 강과 이어요 — 끌면 길게!', drag: () => [scr(2, 7)(), scr(6, 7)()], ms: 1400, wait: 900},
+  {say: '시리우스가 새벽에 뜨면 새해 — <b>범람(아케트)</b>! 물이 닿거나 수로 옆인 밭이 젖어요.', do: () => { G.t = 0; }, wait: 1200},
+  {say: '시리우스가 새벽에 뜨면 새해 — <b>범람(아케트)</b>! 물이 닿거나 수로 옆인 밭이 젖어요.', do: () => { G.t = SEASON * .55; }, wait: 2600},
+  {say: '물이 빠지면 <b>✋ 일하기</b>로 젖은 밭을 문질러 <b>씨를 뿌려요</b>.', do: () => { G.t = SEASON * 1.32; }, click: '[data-tool="hand"]', wait: 300},
+  {say: '물이 빠지면 <b>✋ 일하기</b>로 젖은 밭을 문질러 <b>씨를 뿌려요</b>.', drag: () => [scr(3, 4)(), scr(3, 5)()], ms: 900, wait: 300},
+  {say: '물이 빠지면 <b>✋ 일하기</b>로 젖은 밭을 문질러 <b>씨를 뿌려요</b>.', drag: () => [scr(4, 4)(), scr(6, 6)()], ms: 900, wait: 900},
+  {say: '<b>셰무</b>에 금빛으로 익으면 문질러 거둬요. 곡식이 남으면(<b>잉여</b>) 서기 · 문자 · 큰 공사가 열려요!', do: () => { G.t = SEASON * 2.32; }, wait: 1200},
+  {say: '<b>셰무</b>에 금빛으로 익으면 문질러 거둬요. 곡식이 남으면(<b>잉여</b>) 서기 · 문자 · 큰 공사가 열려요!', drag: () => [scr(3, 4)(), scr(4, 4)()], ms: 900, wait: 400},
+  {say: '<b>셰무</b>에 금빛으로 익으면 문질러 거둬요. 곡식이 남으면(<b>잉여</b>) 서기 · 문자 · 큰 공사가 열려요!', drag: () => [scr(3, 5)(), scr(6, 6)()], ms: 900, wait: 1600}];
+window.__nl = {CAMP, get G(){ return G; }, cells, cellAt, place, work, clearCell, TOOLS, MON_W, SEASON, PREP, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, setTool: k => { tool = k; renderToolState(); }, scr: (i, j) => scr(i, j)(), canSow, capGrain, capPop};   /* 점검용 */
+</script>
+</body>
+</html>

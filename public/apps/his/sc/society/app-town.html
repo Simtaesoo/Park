@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 모두의 동네</title>
+<meta name="description" content="휠체어 이용자 · 흰지팡이를 쓰는 사람 · 유모차를 민 부모 · 노인 · 이주 노동자가 저마다 가고 싶은 곳으로 걷는다. 계단 · 높은 버스 · 한국어뿐인 안내 · 채용 차별 앞에서 멈추면, 경사로 · 승강기 · 저상 버스 · 점자 블록 · 여러 언어 안내 · 공정 채용 제도를 놓아 길을 연다. 편견 말풍선에는 공감 · 관용으로.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.tw-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.tw-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:72%}
+.tw-hud span{background:#fff;color:#22303c;border:2px solid #22303c;border-radius:8px;padding:2px 9px;font:800 13px var(--f-body)}
+.tw-hud b{font:400 15px var(--f-display);color:#e0603a}
+.tw-cards{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.tw-cards button{border:2px solid #22303c;border-radius:10px;background:#fff;color:#22303c;font:800 12.5px var(--f-body);padding:4px 9px;min-height:48px;box-shadow:0 3px 0 #22303c;text-align:left;line-height:1.25}
+.tw-cards button small{display:block;font-weight:600;font-size:10.5px;color:#5a6a76}
+.tw-cards button[aria-pressed="true"]{outline:4px solid #ffc43a;outline-offset:1px}
+.tw-cards button:disabled{opacity:.4}
+.tw-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(22,32,42,.55);z-index:6;padding:12px;pointer-events:auto}
+.tw-ev[hidden]{display:none}
+.tw-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#22303c;border:3px solid #22303c;border-radius:14px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:#fff;box-shadow:0 8px 0 #22303c}
+.tw-ev .art svg{width:110px;height:auto}
+.tw-ev h3{margin:2px 0 6px;font:400 21px var(--f-display)}
+.tw-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.tw-ev small{color:#5a6a76}
+.tw-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tw-ev button{border:2px solid #22303c;border-radius:10px;background:#fff;color:#22303c;font:800 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #22303c;text-align:left}
+.tw-ev button small{display:block;font-weight:500;font-size:12px}
+.tw-ev button.go2{background:#3ab07a;color:#fff}
+#stage .toast{top:auto;bottom:96px;font-size:15px;max-width:min(92%,560px);white-space:normal;text-align:center}
+@media (max-width:640px){.tw-hud span{font-size:11.5px;padding:1px 6px}.tw-cards button{flex:1 1 30%;font-size:11px;padding:3px 5px}.tw-ev .c{grid-template-columns:1fr}.tw-ev .art{display:none}#stage .toast{bottom:150px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 모두의 동네 (사회 일반사회 1단원 3차시 · 9사(일사)01-03 갈등과 차별에 대처하는 시민) — 길을 여는 실시간 퍼즐 =====================
+   착안(원리만): 길 찾기 · 방어 게임의 '지나가는 이들이 막히는 곳에 알맞은 것을 놓기' + 도시 만들기의 '모두가 쓰는 길'.
+   사회 과목 처음 쓰는 장르 · 시점: 위에서 본 동네 지도, 걷는 사람들, 막힌 자리에 바꿀 것 놓기(카드 → 자리).
+   교과 개념이 곧 규칙:
+   · 장벽 = 정당한 이유 없이 누군가를 불리하게 하는 것(차별): 계단(휠체어 · 유모차), 높은 버스 계단(휠체어), 점자 블록 · 소리 신호 없음(시각 장애인), 한국어뿐인 안내(이주 노동자), 채용에서 성별 · 출신 · 장애로 가르기(공정 채용).
+   · 바꿀 것 = 모두에게 편리한 설계와 제도: 경사로 · 승강기 · 저상 버스 · 점자 블록과 소리 신호 · 여러 언어 안내 · 공정 채용 제도. 하나로 여러 사람이 편해진다(승강기는 노인 · 유모차 · 무거운 짐도).
+   · 붉은 말풍선 = 편견(충분한 근거 없는 부정적 생각). 눌러서 공감 · 관용으로 답하지 않으면 그 동네의 차별이 커진다(편견이 차별로 이어짐).
+   · 기금은 주민 참여(목소리)로 늘어난다 — 시민이 제도 개선을 요구하면 바뀐다.
+   모형의 한계: 동네 · 사람 · 장벽의 짝은 대표적인 예. 실제 장애 · 이주민의 처지는 사람마다 다르고, 바꿀 것도 하나로 끝나지 않는다. */
+const D = Draw, TAU = Math.PI * 2;
+/* 사람: blk = 막히는 장벽 종류 */
+const PPL = {
+  wheel: {n: '휠체어 이용자', blk: ['stairs', 'bus', 'sub'], o: {hairStyle: 'short', robe: '#3a7ad8', face: 'focus'}, ic: '♿'},
+  blind: {n: '시각 장애인', blk: ['tactile'], o: {hairStyle: 'bun', robe: '#8a5ad8', glasses: true, face: 'smile'}, ic: '🦯'},
+  stroll: {n: '유모차를 민 부모', blk: ['stairs', 'sub'], o: {hairStyle: 'braid', robe: '#e86a9a', face: 'smile'}, ic: '👶'},
+  elder: {n: '노인', blk: ['sub'], o: {hairStyle: 'bun', hair: '#d8d0c8', robe: '#8a6a5a', face: 'happy'}, ic: '🦳'},
+  migr: {n: '이주 노동자', blk: ['lang', 'hire'], o: {hairStyle: 'short', robe: '#e0a030', skin: '#b8825a', face: 'focus'}, ic: '🌏'},
+  woman: {n: '일자리를 찾는 여성', blk: ['hire'], o: {hairStyle: 'bun', robe: '#3ab07a', face: 'focus', prop: 'scroll'}, ic: '👩'}};
+const FIX = {
+  ramp: {n: '경사로', d: '건물 앞 계단', fixes: 'stairs', c: 6, ic: '⟋'}, lift: {n: '승강기', d: '지하철역 계단', fixes: 'sub', c: 9, ic: '⇅'}, low: {n: '저상 버스', d: '버스 정류장', fixes: 'bus', c: 8, ic: '🚌'},
+  tact: {n: '점자 블록 · 소리 신호', d: '건널목 · 역', fixes: 'tactile', c: 5, ic: '⠿'}, lang: {n: '여러 언어 안내', d: '시청 · 병원', fixes: 'lang', c: 5, ic: '🗣', from: 1}, hire: {n: '공정 채용 제도', d: '일터', fixes: 'hire', c: 10, ic: '⚖', from: 1}};
+/* 동네 자리: x · y(0~1), bar(이 자리의 장벽들), kind */
+const SPOTS = {
+  home: {n: '아파트', x: .1, y: .2, bar: []}, home2: {n: '주택가', x: .1, y: .8, bar: []},
+  cross: {n: '큰 건널목', x: .32, y: .5, bar: ['tactile']}, bus: {n: '버스 정류장', x: .5, y: .18, bar: ['bus']}, sub: {n: '지하철역', x: .5, y: .82, bar: ['sub', 'tactile']},
+  lib: {n: '도서관', x: .72, y: .18, bar: ['stairs']}, hosp: {n: '병원', x: .9, y: .42, bar: ['stairs', 'lang']}, city: {n: '시청', x: .72, y: .62, bar: ['stairs', 'lang']}, work: {n: '일터', x: .9, y: .86, bar: ['hire']}};
+const ROUTES = {lib: ['cross', 'bus', 'lib'], hosp: ['cross', 'bus', 'hosp'], city: ['cross', 'sub', 'city'], work: ['cross', 'sub', 'work'], lib2: ['cross', 'lib'], city2: ['cross', 'city']};
+const BIAS = [
+  {t: '장애인은 혼자서는 못 해', who: 'wheel', ans: ['공감: 불편한 건 몸이 아니라 계단이야', '그래, 도와줄 사람이 늘 있어야지'], ok: 0},
+  {t: '외국인 노동자는 위험해', who: 'migr', ans: ['몇몇 사례로 다 그렇다고 할 수 있을까?', '맞아, 조심하는 게 좋아'], ok: 0},
+  {t: '여자는 그 일을 못 해', who: 'woman', ans: ['그 사람이 할 수 있는지 보고 판단하자', '원래 그렇잖아'], ok: 0},
+  {t: '유모차는 민폐야', who: 'stroll', ans: ['아이와 함께 다닐 권리도 있어', '집에 있으면 되지'], ok: 0},
+  {t: '노인은 느려서 답답해', who: 'elder', ans: ['나도 언젠가 노인이 돼 — 함께 쓰는 길', '빨리 비켜 달라고 하자'], ok: 0},
+  {t: '말이 서툴면 일도 못 할 거야', who: 'migr', ans: ['말과 일하는 능력은 달라 — 안내를 여러 말로', '한국어부터 배워 오라고 해'], ok: 0}];
+const ACTS = [
+  {key: 'street', name: '1막: 동네 길', dur: 80, coin: 14, gap: 4.2, ppl: ['wheel', 'blind', 'stroll', 'elder'], dests: ['lib', 'hosp', 'city', 'lib2', 'city2'], bias: [0, 3, 4], need: 10,
+    pre: '동네 사람들이 도서관 · 병원 · 시청으로 걸어가요. <b>장벽</b>(붉은 ⚠) 앞에서 막히면 기다리며 속상해해요(차별을 겪음).<br>아래 <b>바꿀 것</b> 카드를 누르고 그 <b>자리</b>를 누르면 놓여요 — 경사로(건물 앞 계단) · 승강기(지하철역) · 저상 버스(정류장) · 점자 블록 · 소리 신호(건널목 · 역).<br>붉은 말풍선은 <b>편견</b> — 눌러서 답해요.'},
+  {key: 'work', name: '2막: 일터와 관공서', dur: 85, coin: 12, gap: 3.6, ppl: ['wheel', 'blind', 'migr', 'woman', 'stroll'], dests: ['work', 'city', 'hosp', 'city2', 'work'], bias: [1, 2, 5, 0], need: 12,
+    pre: '이번에는 일터 · 시청 · 병원. 다른 나라에서 일하러 온 <b>이주 노동자</b>는 한국어뿐인 안내에 막히고, 일자리를 찾는 사람은 성별 · 출신 · 장애로 가르는 <b>채용 차별</b>에 막혀요.<br>새 카드: 🗣 <b>여러 언어 안내</b> · ⚖ <b>공정 채용 제도</b>.'}];
+const app = AppKit({
+  id: 'sc-town', theme: 'town', immersive: true, dark: false, back: '../index.html#u1', players: false,
+  title: '모두의 동네', unit: '사회(일반사회) 1단원 3차시 · 갈등과 차별에 대처하는 시민',
+  lead: '휠체어 이용자 · 시각 장애인 · 유모차를 민 부모 · 노인 · 이주 노동자가 저마다 가고 싶은 곳으로 걸어요. 장벽 앞에서 멈추면 <b>모두에게 편리한 설계와 제도</b>로 길을 열어요. 편견 말풍선에는 공감 · 관용으로!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave', hair: '#2a1a10', coat: 'tunic', trim: '#fff', sash: '#ffc43a', pants: '#22303c', skin: '#f2d0b0', boots: '#22303c'}, PPL.wheel.o)),
+    say: ['계단 하나가\n누군가에겐 벽이에요.', '길을 막는 것을 바꾸면\n모두가 편해져요.', '갈등과 차별에\n시민은 어떻게 대처할까?'],
+    symbols: ['경사로', '승강기', '저상 버스', '점자 블록', '여러 언어', '공정 채용', '공감', '관용']},
+  modes: [{key: 'story', name: '두 마당', desc: '동네 길 → 일터와 관공서', icon: '🏘'},
+          {key: 'endless', name: '끝없는 동네', desc: '모든 사람 · 장벽이 섞여 끝없이 — 속상함이 다 차면 끝', icon: '♾️'}],
+  howto: ['사람들이 집에서 목적지로 걸어가요. 붉은 <b>⚠</b> 자리에서 그 사람에게 맞지 않는 장벽을 만나면 멈춰요.', '아래 <b>바꿀 것</b>을 누르고 그 <b>자리</b>(⚠ 표시된 곳)를 누르면 놓여요 — 기금이 들어요.', '목적지에 닿을 때마다 기금 +(주민 참여). 오래 막힌 사람이 많으면 <b>속상함</b>이 차요.', '붉은 <b>편견</b> 말풍선을 눌러 공감 · 관용으로 답해요. 두면 그 동네의 속상함이 더 커져요.'],
+  recap: '<b>갈등</b>: 이익 · 가치가 달라 생기는 자연스러운 현상 — 대화 · 타협으로 조정한다. <b>편견</b>: 충분한 근거 없는 부정적 생각. <b>차별</b>: 정당한 이유 없이 불리하게 대우하는 것 — 적극적으로 고칠 문제. 편견은 차별로 이어질 수 있다.<br><b>차별의 예</b>: 성별 · 지역 · 계층 · 장애 · 국적에 따른 차별. <b>사회적 소수자</b>: 수가 적은 집단만이 아니라 차별받기 쉬운 처지에 있는 사람들.<br><b>대처</b>: 모두에게 편리한 설계(저상 버스 · 경사로 · 승강기 · 점자 블록), 제도 개선(같은 가치의 일에 같은 임금, 공정 채용, 여러 언어 안내), 시민의 자질 — <b>공감</b>(그 처지에서 생각) · <b>관용</b>(다름을 존중) · <b>참여</b>(목소리 내고 제도 개선 요구). 1955 로자 파크스의 버스처럼.',
+  startLabel: '동네로 나가기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'tw-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="tw-hud"></div><div class="tw-cards"></div><div class="tw-ev" hidden></div>';
+const hudEl = ui.querySelector('.tw-hud'), cardsEl = ui.querySelector('.tw-cards'), evEl = ui.querySelector('.tw-ev');
+[cardsEl, evEl].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+const imgC = {}; function pimg(k){ if (imgC[k]) return imgC[k]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.person(Object.assign({size: 120, pose: 'stand', hair: '#2a1a10', coat: 'tunic', trim: '#fff', sash: '#22303c', pants: '#22303c', skin: '#f2d0b0', boots: '#22303c'}, PPL[k].o))); return (imgC[k] = im); }
+
+/* ---------- 상태 ---------- */
+function newAct(A, endless){ G = {A, t: 0, coin: A.coin, fixed: {}, walkers: [], sel: null, sad: 0, arrived: 0, next: 1, nextBias: 14, bias: [], over: false, pause: false, endless: !!endless, fx: [], ans: 0}; Object.keys(SPOTS).forEach(k => G.fixed[k] = {}); renderCards(); }
+const blocked = (who, spot) => SPOTS[spot].bar.filter(b => PPL[who].blk.includes(b) && !G.fixed[spot][b]);
+function spawn(){ const A = G.A, who = A.ppl[Math.floor(Math.random() * A.ppl.length)], d = A.dests[Math.floor(Math.random() * A.dests.length)], home = Math.random() < .5 ? 'home' : 'home2';
+  const route = [home, ...ROUTES[d]]; G.walkers.push({who, route, i: 0, p: 0, wait: 0, id: Math.random(), sadT: 0}); }
+function place(fk, spot){ const F = FIX[fk]; if (!SPOTS[spot].bar.includes(F.fixes)) { app.toast(`${SPOTS[spot].n}에는 ‘${F.n}’이(가) 필요 없어요 — ${F.d}에 놓아요`, 'info'); return false; } if (G.fixed[spot][F.fixes]) { app.toast('이미 있어요', 'info'); return false; } if (G.coin < F.c) { app.toast(`기금이 모자라요(${F.c} 필요) — 사람들이 목적지에 닿으면 늘어요`, 'bad'); return false; }
+  G.coin -= F.c; G.fixed[spot][F.fixes] = 1; app.sfx.ok(); G.fx.push({k: 'fix', spot, t: 0}); const freed = G.walkers.filter(w => w.wait > 0 && w.route[w.i + 1] === spot || w.route[w.i] === spot).length; app.toast(`${F.ic} ${SPOTS[spot].n}에 ${F.n}${fk === 'lift' ? ' — 노인 · 유모차 · 무거운 짐도 편해져요' : fk === 'low' ? ' — 휠체어 · 노인 · 유모차 모두' : ''}`, 'good'); renderCards(); return true; }
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) return; G.t += dt; const A = G.A;
+  G.next -= dt; if (G.next <= 0 && G.walkers.length < 9) { spawn(); G.next = A.gap * (G.endless ? Math.max(.45, 1 - G.t * .003) : 1) * (.7 + Math.random() * .6); }
+  G.nextBias -= dt; if (G.nextBias <= 0 && G.bias.length < 2) { const pool = A.bias, bi = pool[Math.floor(Math.random() * pool.length)]; const spot = ['cross', 'bus', 'sub', 'city', 'hosp', 'lib', 'work'][Math.floor(Math.random() * 7)]; G.bias.push({bi, spot, life: 9, life0: 9, id: Math.random()}); G.nextBias = 12 + Math.random() * 6; app.sfx.tick(); }
+  G.bias.forEach(b => b.life -= dt); G.bias.filter(b => b.life <= 0).forEach(b => { G.sad += 1.5; app.sfx.bad(); app.toast(`“${BIAS[b.bi].t}” — 내버려 둔 편견이 차별로 이어졌다(속상함 +)`, 'bad'); }); G.bias = G.bias.filter(b => b.life > 0);
+  G.walkers.forEach(w => { const nxt = w.route[w.i + 1]; if (!nxt) return; if (w.p >= .98) { const bl = blocked(w.who, nxt); if (bl.length) { w.wait += dt; w.sadT += dt; if (w.sadT > 6) { w.sadT = 0; G.sad += 1; app.sfx.bad(); } w.bl = bl[0]; return; } w.bl = null; w.i++; w.p = 0; if (w.i >= w.route.length - 1) { w.done = true; G.arrived++; G.coin += 3.2; app.addScore(10); app.sfx.pop(); G.fx.push({k: 'arr', spot: nxt, t: 0}); } return; }
+    w.p = Math.min(1, w.p + dt * .42 * (w.who === 'elder' ? .75 : 1)); });
+  G.walkers = G.walkers.filter(w => !w.done); G.coin += dt * .25; G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1);
+  if (G.sad >= (G.endless ? 12 : 8)) return actEnd(false); if (!G.endless && G.t >= A.dur) return actEnd(G.arrived >= A.need);
+  renderHud(); if (Math.floor(G.t * 3) !== G._r) { G._r = Math.floor(G.t * 3); renderCards(); } };
+function answerBias(b){ const B = BIAS[b.bi]; G.pause = true; const ord = [0, 1].sort(() => Math.random() - .5);
+  evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point', hair: '#2a1a10', coat: 'tunic', trim: '#fff', sash: '#22303c', pants: '#22303c', skin: '#f2d0b0', boots: '#22303c'}, PPL[B.who].o))}</div><div><h3>“${B.t}”</h3><p>${SPOTS[b.spot].n} 앞에서 들린 말. 어떻게 답할까요?</p></div><div class="acts">${ord.map(i => `<button type="button" data-a="${i}">${B.ans[i]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-a]').forEach(bt => bt.onclick = () => { const good = +bt.dataset.a === B.ok; G.bias = G.bias.filter(x => x !== b); if (good) { G.ans++; G.coin += 3; app.addScore(15); app.sfx.ok(); } else { G.sad += 1; app.sfx.bad(); }
+    evEl.querySelector('.acts').innerHTML = `<p style="margin:0;flex:1">${good ? '✔ 근거 없는 생각에 공감과 관용으로 답했어요 — 주민 참여 +, 기금 +3' : '✗ 그 말은 편견을 그대로 따르는 거예요 — 편견은 차별로 이어질 수 있어요'}</p><button type="button" class="go2" id="twGo">계속</button>`; evEl.querySelector('#twGo').onclick = () => { evEl.hidden = true; G.pause = false; }; }); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const A = G.A;
+  hudEl.innerHTML = `<span><b>${G.endless ? '끝없는 동네' : A.name}</b></span><span>닿은 사람 <b>${G.arrived}</b>${G.endless ? '' : '/' + A.need}</span><span>기금 <b>${Math.floor(G.coin)}</b></span><span>속상함 <b>${Math.floor(G.sad)}</b>/${G.endless ? 12 : 8}</span>${G.endless ? '' : `<span>남은 시간 <b>${Math.max(0, Math.ceil(A.dur - G.t))}초</b></span>`}`; }
+function renderCards(){ if (!G) return; cardsEl.innerHTML = Object.entries(FIX).filter(([k, F]) => F.from == null || CAMP.i >= F.from || G.endless).map(([k, F]) => `<button type="button" data-k="${k}" aria-pressed="${G.sel === k}" ${G.coin < F.c ? 'disabled' : ''}>${F.ic} ${F.n} · ${F.c}<small>${F.d}</small></button>`).join('');
+  cardsEl.querySelectorAll('button').forEach(b => b.onclick = () => { G.sel = G.sel === b.dataset.k ? null : b.dataset.k; app.sfx.click(); renderCards(); }); }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; const A = G.A;
+  if (G.endless) { RES.push({endless: true, t: Math.round(G.t), n: G.arrived}); return setTimeout(finishAll, 600); }
+  if (ok) { const stars = G.sad < 2 ? 3 : G.sad < 5 ? 2 : 1; RES.push({key: A.key, name: A.name, ok, n: G.arrived, sad: Math.floor(G.sad), stars, ans: G.ans}); app.sfx.win(); app.confetti(70);
+    return setTimeout(() => card('wheel', `${A.name} 끝`, `<p>${A.key === 'street' ? '저상 버스 · 경사로 · 승강기 · 점자 블록은 장애인만이 아니라 노인 · 유모차 · 무거운 짐을 든 사람 모두에게 편리해요 — <b>모두를 위한 설계</b>.' : '여러 언어 안내와 공정 채용은 <b>제도</b>로 차별을 고친 것 — 같은 가치의 일에 같은 대우를. 시민이 목소리를 내고 제도 개선을 요구하면 바뀐다.'}</p><p><small>닿은 사람 ${G.arrived} · 속상함 ${Math.floor(G.sad)} · 편견에 답함 ${G.ans}</small></p>`, [['계속', () => nextAct()]]), 500); }
+  RES.push({key: A.key, name: A.name, ok: false}); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('wheel', '속상한 사람이 많았다', '<p>오래 막혀 있는 사람(⚠ 위 숫자)을 먼저 봐요. 그 자리의 장벽에 맞는 카드를 놓고, 편견 말풍선은 바로 눌러 답해요.</p>', [['다시', () => startAct(CAMP.i)]]); }, 500); }
+function nextAct(){ CAMP.i++; CAMP.fails = 0; if (CAMP.i >= ACTS.length) return finishAll(); startAct(CAMP.i); }
+function startAct(i){ const A = ACTS[i]; newAct(A); app.setLevel(i, ACTS.length); layout(); card(i ? 'migr' : 'wheel', A.name, `<p>${A.pre}</p><p><small>목표: ${A.dur}초 동안 ${A.need}명이 목적지에 닿기 · 속상함 8이면 실패</small></p>`, [['시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 50 ? 3 : r.n >= 25 ? 2 : r.n ? 1 : 0, title: `${r.n}명이 목적지에 닿았다`, best: `${r.n}명`, bestValue: r.n, summary: `${r.t}초 — 모두가 쓰는 길을 만들었다.`}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '모두의 동네가 되었다' : '아직 막힌 길이 있다…', best: score, bestValue: score, summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `닿은 사람 ${r.n} · 속상함 ${r.sad} · 편견에 답함 ${r.ans}` : '실패'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>공감 · 관용 · 참여 — 차별을 고치는 시민의 자질.`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point', hair: '#2a1a10', coat: 'tunic', trim: '#fff', sash: '#ffc43a', pants: '#22303c', skin: '#f2d0b0', boots: '#22303c'}, PPL[who].o))}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${i === acts.length - 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('.go2'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>⚠ 장벽</b>: 계단 · 높은 버스 · 지하철 계단 · 점자 블록 없음 · 한국어뿐인 안내 · 채용 차별.</li><li><b>바꿀 것</b>: 경사로 · 승강기 · 저상 버스 · 점자 블록과 소리 신호 · 여러 언어 안내 · 공정 채용 제도 — 하나로 여러 사람이 편해져요.</li><li><b>편견</b>을 내버려 두면 차별이 커져요 — 공감 · 관용으로 답하기.</li><li>목적지에 닿으면 <b>기금 +</b>(주민 참여).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">사람 · 장벽의 짝은 대표적인 예예요. 실제로는 사람마다 필요한 것이 다르고, 하나를 놓는다고 차별이 다 사라지지 않아요(태도와 제도가 함께).</p>'); }
+
+/* ---------- 배치 · 입력 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05, top = por ? 74 : 46, bot = por ? 130 : 70; L = {w, h, por, x0: 30, y0: top + 20, mw: w - 60, mh: h - top - bot - 40}; }
+const sp = k => { const s = SPOTS[k]; return L.por ? [L.x0 + s.y * L.mw, L.y0 + s.x * L.mh] : [L.x0 + s.x * L.mw, L.y0 + s.y * L.mh]; };
+function walkerPos(w){ const a = sp(w.route[w.i]), b = sp(w.route[Math.min(w.i + 1, w.route.length - 1)]), f = Math.min(w.p, .98); return [D.lerp(a[0], b[0], f), D.lerp(a[1], b[1], f)]; }
+function tap(x, y){ if (!G || G.over || G.pause || !evEl.hidden) return; for (const b of G.bias) { const [bx, by] = sp(b.spot); if (Math.hypot(x - bx, y - (by - 52)) < 60) return answerBias(b); }
+  let best = null, bd = 1e9; Object.keys(SPOTS).forEach(k => { const [px, py] = sp(k), d = Math.hypot(x - px, y - py); if (d < 54 && d < bd) { bd = d; best = k; } }); if (!best) return;
+  if (G.sel) { if (place(G.sel, best)) { G.sel = null; renderCards(); } return; } const bars = SPOTS[best].bar.filter(b => !G.fixed[best][b]); app.toast(`${SPOTS[best].n}: ${bars.length ? '장벽 — ' + bars.map(b => ({stairs: '계단', bus: '높은 버스 계단', sub: '지하철 계단', tactile: '점자 블록 · 소리 신호 없음', lang: '한국어뿐인 안내', hire: '채용 차별'}[b])).join(', ') + ' — 카드를 먼저 골라요' : '막는 것이 없어요'}`, 'info'); }
+app.pointer({tap(x, y){ tap(x, y); }});
+
+/* ---------- 그리기 ---------- */
+const INK = '#22303c';
+app.onResize = () => { if (G) layout(); };
+function building(g, k, x, y, t){ const s = SPOTS[k], col = {home: '#e8a070', home2: '#d88a5a', cross: '#ffffff', bus: '#3a7ad8', sub: '#5a6a7a', lib: '#8a5ad8', hosp: '#e85a5a', city: '#3ab07a', work: '#e0a030'}[k];
+  if (k === 'cross') { g.fillStyle = '#fff'; for (let i = -2; i <= 2; i++) g.fillRect(x - 30 + i * 0, y - 22 + (i + 2) * 9, 60, 5); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x - 32, y - 24, 64, 48); }
+  else if (k === 'bus') { g.fillStyle = col; D.rr(g, x - 26, y - 34, 52, 30, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.fillRect(x - 20, y - 28, 14, 10); g.fillRect(x - 2, y - 28, 14, 10); g.fillStyle = INK; g.beginPath(); g.arc(x - 14, y - 2, 4, 0, TAU); g.arc(x + 14, y - 2, 4, 0, TAU); g.fill(); g.fillRect(x + 30, y - 40, 3, 40); g.fillStyle = col; g.fillRect(x + 28, y - 44, 10, 8); }
+  else if (k === 'sub') { g.fillStyle = col; D.rr(g, x - 30, y - 30, 60, 30, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffc43a'; for (let i = 0; i < 4; i++) g.fillRect(x - 20 + i * 4, y - 22 + i * 5, 24 - i * 8, 4); D.text(g, 'M', x + 18, y - 20, {size: 13, weight: 900, color: '#fff'}); }
+  else { const bw = k.startsWith('home') ? 44 : 56, bh = k.startsWith('home') ? 40 : 48; g.fillStyle = col; g.fillRect(x - bw / 2, y - bh, bw, bh); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x - bw / 2, y - bh, bw, bh); g.fillStyle = 'rgba(255,255,255,.8)'; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) g.fillRect(x - bw / 2 + 6 + c * (bw - 12) / 3, y - bh + 6 + r * 13, (bw - 12) / 3 - 4, 8);
+    if (k === 'hosp') { g.fillStyle = '#fff'; g.fillRect(x - 3, y - bh - 14, 6, 14); g.fillRect(x - 7, y - bh - 10, 14, 6); } if (k === 'city') { g.fillStyle = INK; g.beginPath(); g.moveTo(x - bw / 2 - 4, y - bh); g.lineTo(x, y - bh - 14); g.lineTo(x + bw / 2 + 4, y - bh); g.fill(); }
+    if (s.bar.includes('stairs')) { g.fillStyle = G.fixed[k].stairs ? '#3ab07a' : '#b8a890'; if (G.fixed[k].stairs) { g.beginPath(); g.moveTo(x - 16, y + 12); g.lineTo(x + 8, y + 12); g.lineTo(x + 8, y); g.closePath(); g.fill(); } else for (let i = 0; i < 3; i++) g.fillRect(x - 12 + i * 4, y + 12 - (i + 1) * 4, 24 - i * 8, 4); } }
+  D.text(g, s.n, x, y + 22, {size: 12, weight: 900, color: INK, stroke: '#fff', strokeW: 3});
+  const left = s.bar.filter(b => !G.fixed[k][b]), fixedN = s.bar.length - left.length; if (left.length) { const waiting = G.walkers.filter(w => w.bl && w.route[w.i + 1] === k).length; g.fillStyle = waiting ? '#e0603a' : 'rgba(224,96,58,.55)'; g.beginPath(); g.moveTo(x + 30, y - 52); g.lineTo(x + 42, y - 32); g.lineTo(x + 18, y - 32); g.closePath(); g.fill(); D.text(g, '!', x + 30, y - 38, {size: 13, weight: 900, color: '#fff'}); if (waiting) D.text(g, waiting, x + 46, y - 50, {size: 13, weight: 900, color: '#e0603a', stroke: '#fff', strokeW: 3}); }
+  Object.keys(G.fixed[k]).forEach((b, i) => { const F = Object.values(FIX).find(f => f.fixes === b); g.fillStyle = '#3ab07a'; g.beginPath(); g.arc(x - 30 + i * 16, y - 46, 8, 0, TAU); g.fill(); D.text(g, F.ic, x - 30 + i * 16, y - 45, {size: 10, weight: 900, color: '#fff'}); });
+  if (G.sel && s.bar.includes(FIX[G.sel].fixes) && !G.fixed[k][FIX[G.sel].fixes]) D.glow(g, x, y - 16, 56, '255,196,58', .5 + Math.sin(t * 6) * .15); }
+app.draw = (g, w, h) => { if (!G) return; if (L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000;
+  g.fillStyle = '#d8ecc8'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc((i * 137) % w, (i * 89) % h, 10 + (i % 4) * 6, 0, TAU); g.fill(); }
+  /* 길 */ const seen = new Set(); Object.values(ROUTES).forEach(r => { ['home', 'home2'].forEach(hm => { [hm, ...r].forEach((k, i, arr) => { if (!i) return; const key = arr[i - 1] + k; if (seen.has(key)) return; seen.add(key); const [x0, y0] = sp(arr[i - 1]), [x1, y1] = sp(k); g.strokeStyle = '#a8a8a0'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#f4f0e4'; g.lineWidth = 2; g.setLineDash([8, 8]); g.stroke(); g.setLineDash([]); }); }); });
+  Object.keys(SPOTS).forEach(k => { const [x, y] = sp(k); building(g, k, x, y, t); });
+  /* 걷는 사람 */ G.walkers.forEach(w => { const [x, y] = walkerPos(w), im = pimg(w.who), ph = L.por ? 34 : 42, bob = w.bl ? 0 : Math.abs(Math.sin(t * 8 + w.id * 10)) * 3; if (w.who === 'wheel') { g.strokeStyle = INK; g.lineWidth = 2.5; g.fillStyle = '#5a6a7a'; g.beginPath(); g.arc(x - 2, y - 8, ph * .26, 0, TAU); g.stroke(); g.beginPath(); g.arc(x + ph * .3, y - 4, ph * .1, 0, TAU); g.stroke(); g.fillRect(x - ph * .3, y - ph * .5, ph * .6, 4); g.beginPath(); g.moveTo(x - ph * .3, y - ph * .5); g.lineTo(x - ph * .34, y - ph * .9); g.stroke(); }
+    if (im.complete) g.drawImage(im, x - ph * .38, y - ph - bob - 4 - (w.who === 'wheel' ? -6 : 0), ph * .76, ph * (w.who === 'wheel' ? .85 : 1));
+    if (w.who === 'blind') { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + ph * .3, y - ph * .45); g.lineTo(x + ph * .6, y + 2); g.stroke(); g.strokeStyle = '#e0303a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + ph * .54, y - 8); g.lineTo(x + ph * .6, y + 2); g.stroke(); }
+    if (w.who === 'stroll') { g.fillStyle = '#e86a9a'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x + ph * .35, y - ph * .5); g.quadraticCurveTo(x + ph * .9, y - ph * .55, x + ph * .85, y - ph * .2); g.lineTo(x + ph * .35, y - ph * .2); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(x + ph * .42, y - 3, 3, 0, TAU); g.arc(x + ph * .8, y - 3, 3, 0, TAU); g.fillStyle = INK; g.fill(); }
+    if (w.bl) { g.fillStyle = '#fff'; D.rr(g, x - 16, y - ph - 26, 32, 18, 9); g.fill(); g.strokeStyle = '#e0603a'; g.lineWidth = 2; g.stroke(); D.text(g, w.wait > 4 ? '😢' : '…', x, y - ph - 17, {size: 12}); } });
+  /* 편견 말풍선 */ G.bias.forEach(b => { const [x, y] = sp(b.spot), B = BIAS[b.bi], bw = Math.min(L.por ? 150 : 190, B.t.length * 13 + 20), f = b.life / b.life0; g.fillStyle = '#e0603a'; D.rr(g, x - bw / 2, y - 80, bw, 36, 12); g.fill(); g.beginPath(); g.moveTo(x - 6, y - 44); g.lineTo(x + 6, y - 44); g.lineTo(x, y - 34); g.fill(); D.text(g, `“${B.t}”`, x, y - 66, {size: Math.min(12.5, (bw - 10) / (B.t.length * .9)), weight: 900, color: '#fff'}); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x - bw / 2 + 8, y - 52, (bw - 16), 4); g.fillStyle = '#fff'; g.fillRect(x - bw / 2 + 8, y - 52, (bw - 16) * f, 4); });
+  G.fx.forEach(e => { const [x, y] = sp(e.spot); g.strokeStyle = e.k === 'fix' ? `rgba(58,176,122,${1 - e.t})` : `rgba(255,196,58,${1 - e.t})`; g.lineWidth = 4; g.beginPath(); g.arc(x, y - 16, 20 + e.t * 40, 0, TAU); g.stroke(); }); };
+app.attract = (g, w, h, t) => { g.fillStyle = '#d8ecc8'; g.fillRect(0, 0, w, h); Object.keys(PPL).forEach((k, i) => { const im = pimg(k), x = ((t * 40 + i * 140) % (w + 100)) - 50; if (im.complete) g.drawImage(im, x, h * .62 - Math.abs(Math.sin(t * 6 + i)) * 6, 60, 80); }); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '끝없는 동네', coin: 16, gap: 3.6, ppl: Object.keys(PPL), dests: Object.keys(ROUTES), bias: [0, 1, 2, 3, 4, 5]}, true); layout(); card('elder', '끝없는 동네', '<p>모든 사람 · 장벽이 섞여 끝없이, 갈수록 자주. 속상함 12면 끝!</p>', [['시작', () => {}]]); }
+  else startAct(0); };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, fails: 0}; RES = []; newAct(ACTS[0]); layout(); G.next = 99; G.nextBias = 99; G.walkers.push({who: 'wheel', route: ['home', 'cross', 'lib'], i: 1, p: .98, wait: 2, id: .3, sadT: 0}); } };
+app.demo = [
+  {say: '휠체어 이용자가 <b>도서관 계단</b>(⚠) 앞에서 멈췄어요.', wait: 2200},
+  {say: '아래 <b>⟋ 경사로</b> 카드를 누르고…', click: '.tw-cards button[data-k="ramp"]', wait: 700},
+  {say: '<b>도서관</b>을 눌러 놓아요 — 길이 열려요!', tap: () => sp('lib'), wait: 2200},
+  {say: '경사로 · 승강기 · 저상 버스는 노인 · 유모차 모두에게 편해요. 붉은 <b>편견</b> 말풍선은 눌러서 답해요.', wait: 2600}];
+window.__tw = {get G(){ return G; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, SPOTS, FIX, PPL, BIAS, place, blocked, answerBias, evOpen: () => !evEl.hidden, evClick: i => { const b = evEl.querySelector(i == null ? '.go2' : `[data-i="${i}"]`); b && b.click(); }, step: dt => { for (let k = 0; k < Math.round(dt / .05); k++) app.step(.05); }};
+</script>
+</body>
+</html>

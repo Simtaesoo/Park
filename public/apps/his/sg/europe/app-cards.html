@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 유럽 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u3">← 사회(지리 영역) 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>유럽 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"nature": {"name": "유럽의 자연", "q": "카드를 알맞은 상자로 보내자.", "bins": [["해류 · 편서풍", ""], ["지중해 연안", ""], ["산지 · 빙하", ""]], "cards": [["런던의 따뜻한 겨울", 0], ["일 년 내내 고른 비", 0], ["여름이 건조", 1], ["올리브 · 포도", 1], ["알프스", 2], ["피오르", 2], ["마터호른", 2]]}, "city": {"name": "도시와 기후", "q": "카드를 알맞은 상자로 보내자.", "bins": [["도시의 기능", ""], ["도시 재생", ""], ["기후위기 대응", ""]], "cards": [["프라하 구시가지", 0], ["로테르담항", 0], ["런던 금융가", 0], ["졸페라인 탄광", 1], ["빌바오 미술관", 1], ["태양광 마을", 2], ["자전거 길", 2], ["물 광장", 2]]}, "eu": {"name": "통합과 분리", "q": "카드를 알맞은 상자로 보내자.", "bins": [["통합", ""], ["분리", ""]], "cards": [["유로", 0], ["솅겐 협정", 0], ["2004년 동유럽 가입", 0], ["우크라이나의 가입 신청", 0], ["브렉시트", 1], ["카탈루냐 독립 투표", 1], ["스코틀랜드 독립 투표", 1]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별빛 카드 대결 · 카드 게임</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/mascot.js"></script>
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.hand{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:flex-start;gap:8px;padding:12px 8px 0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.hand::before,.hand::after{content:'';margin:auto}
+.card2{flex:0 0 auto;width:118px;height:168px;border-radius:14px;border:3px solid #e9c46a;background:linear-gradient(160deg,#1c2350,#0b0f28);color:#f4f0ff;font-family:inherit;cursor:pointer;padding:8px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 6px 0 #070a1c;transition:transform .15s}
+.card2:hover,.card2:focus-visible{transform:translateY(-10px);outline:none;border-color:#fff}
+.card2 .orb{width:46px;height:46px;border-radius:50%;margin:4px 0}
+.card2 b{font-size:15px}
+.card2 small{font-size:11px;line-height:1.35;color:#c8d0ff;text-align:center}
+.card2:disabled{opacity:.35;cursor:not-allowed;transform:none}
+@media (max-width:560px){.card2{width:80px;height:132px;padding:5px}.card2 .orb{width:36px;height:36px}.card2 b{font-size:13px}.card2 small{font-size:10px}}
+</style>
+</head>
+<body>
+<!-- 중2 [9과15-02] 별의 밝기(거리의 제곱에 반비례)와 등급(숫자가 작을수록 밝음, 1등급 차 ≈ 2.5배, 5등급 차 = 100배), 겉보기 등급·절대 등급(10 pc 기준), 별의 색과 표면 온도.
+     별빛 카드 대결(2026-11-03): 카드 대결 게임(아이들이 즐기는 카드 배틀에서 '능력치를 비교해 이긴다'는 원리만 얻음). 규칙 = 별의 등급과 색.
+     - 겨룸 종류: 눈에 더 밝게 보이는 별(겉보기 등급 숫자가 작은 쪽) · 실제로 더 밝은 별(절대 등급 숫자가 작은 쪽) · 표면 온도가 높은 별(청 > 청백 > 백 > 황백 > 노랑 > 주황 > 적) · 10 pc보다 가까운 별(겉보기 등급 < 절대 등급).
+     - 별 자료(약값): 태양 −26.7/+4.8 노랑, 시리우스 −1.5/+1.4 백, 리겔 +0.1/−7.0 청백, 북극성 +2.0/−3.6 황백, 베텔게우스 +0.5/−5.6 적, 스피카 +1.0/−3.5 청, 베가 0.0/+0.6 백, 알데바란 +0.9/−0.6 주황, 안타레스 +1.0/−5.3 적, 데네브 +1.3/−8.4 백, 프로키온 +0.4/+2.7 황백, 알타이르 +0.8/+2.2 백, 아크투루스 0.0/−0.3 주황, 카펠라 +0.1/−0.5 노랑.
+     모형 한계: 등급은 소수 첫째 자리로 줄인 약값이고, 베텔게우스처럼 밝기가 변하는 별도 있다. 별의 색은 표면 온도를 나타내는 대표 색으로만 나눴다. -->
+<script>
+const STARS = [['태양', -26.7, 4.8, 2], ['시리우스', -1.5, 1.4, 4], ['리겔', .1, -7.0, 5], ['북극성', 2.0, -3.6, 3], ['베텔게우스', .5, -5.6, 0], ['스피카', 1.0, -3.5, 6], ['베가', 0.0, .6, 4], ['알데바란', .9, -.6, 1], ['안타레스', 1.0, -5.3, 0], ['데네브', 1.3, -8.4, 4], ['프로키온', .4, 2.7, 3], ['알타이르', .8, 2.2, 4], ['아크투루스', 0.0, -.3, 1], ['카펠라', .1, -.5, 2]].map(([n, m, M, c]) => ({n, m, M, c}));
+const COL = [{n: '적색', h: '#ff6a4a'}, {n: '주황색', h: '#ffa24a'}, {n: '노란색', h: '#ffe24a'}, {n: '황백색', h: '#fff2b0'}, {n: '백색', h: '#ffffff'}, {n: '청백색', h: '#cfe0ff'}, {n: '청색', h: '#8fb6ff'}];
+const colOf = s => COL[s.c];
+const CATS = [{k: 'm', n: '눈에 더 밝게 보이는 별', rule: '겉보기 등급 숫자가 작을수록 밝게 보여요', val: s => -s.m}, {k: 'M', n: '실제로 더 밝은 별', rule: '절대 등급(모두 10 pc에 둔 밝기) 숫자가 작을수록 실제로 밝아요', val: s => -s.M}, {k: 'T', n: '표면 온도가 더 높은 별', rule: '청 > 청백 > 백 > 황백 > 노랑 > 주황 > 적 순으로 뜨거워요', val: s => s.c}, {k: 'near', n: '10 pc보다 가까운 별', rule: '겉보기 등급이 절대 등급보다 작으면(더 밝게 보이면) 10 pc보다 가까워요', val: s => s.m < s.M ? 1 : 0}];
+const app = AppKit({
+  id: 'starcards', title: '별빛 카드 대결', unit: '중2 · 08 별과 우주 · 2차시', back: '../../index.html#g2', sim: 'sim.html#mag', theme: 'cosmos', immersive: true,
+  intro: {person: {outfit: 'uniform', color: '#2a2a5a', tie: '#e9c46a', hairStyle: 'bun', hair: '#2b1d16', skin: '#d9a37a', face: 'happy'}, symbols: ['★', '등급', '−1', '10 pc', '🃏', 'K'],
+    say: ['별빛 카드 대회에 온 걸 환영해!\n나는 카드 마스터 새벽이야.', '등급은 숫자가 작을수록 밝아.\n−1등급은 1등급보다 밝지!', '실제 밝기는 절대 등급,\n뜨거운 별은 파랗게 빛나.']},
+  modes: [{key: 'cpu', icon: '🤖', name: '라이벌과 대결', desc: '천문반 라이벌 별비와 7판'}, {key: 'two', icon: '👥', name: '둘이서', desc: '한 화면에서 번갈아 고르기'}],
+  lead: '판마다 <b>겨룸 종류</b>가 나와요. 손에 든 별 카드 중 그 종류에서 이길 별을 내세요! 다음 판 종류도 미리 보이니 <b>좋은 카드를 아껴</b> 두세요.',
+  howto: ['위에 이번 판과 다음 판의 겨룸 종류가 보여요.', '카드를 눌러 내요. 둘 다 내면 규칙으로 승부!', '겉보기·절대 등급은 숫자가 작을수록 밝아요. 색은 파랄수록 뜨거워요.', '같으면 비겨요. 7판 중 더 많이 이기면 우승!'],
+  recap: '별의 <b>밝기</b>는 거리의 제곱에 반비례해요. <b>등급</b>은 숫자가 작을수록 밝고(1등급 차이 ≈ 2.5배, 5등급 차이 = 100배), <b>겉보기 등급</b>은 눈에 보이는 밝기, <b>절대 등급</b>은 모든 별이 10 pc에 있다고 할 때의 밝기(실제 밝기)예요. 겉보기 등급이 절대 등급보다 작으면 10 pc보다 가까운 별이에요. 별의 <b>색</b>은 표면 온도를 알려 줘요 — 파란 별일수록 뜨거워요.',
+  startLabel: '카드 나누기', options: []
+});
+const {S, sfx, toast} = app;
+let hands = [[], []], cats = [], round = 0, wins = [0, 0], pick = [null, null], phase = 'idle', say = null, turn = 0, two = false, reveal = null, auto = false;
+const ROUNDS = 7;
+const P1 = Person.img(Person.svg({outfit: 'uniform', color: '#2a2a5a', tie: '#e9c46a', hairStyle: 'bun', hair: '#2b1d16', skin: '#d9a37a', face: 'happy', pose: 'cheer', size: 200}));
+const RV = {}; ['smile', 'happy', 'worry'].forEach(f => RV[f] = Person.img(Person.svg({outfit: 'tee', shirt: '#7a3ab0', hat: 'cap', hatColor: '#1a1a3a', hairStyle: 'spiky', hair: '#e8c070', skin: '#f2c49b', face: f, pose: f === 'happy' ? 'cheer' : 'stand', size: 200})));
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+app.onStart = () => { two = app.opts.mode === 'two'; const deck = shuffle(STARS.slice()); hands = [deck.slice(0, ROUNDS), deck.slice(ROUNDS, ROUNDS * 2)]; cats = Array.from({length: ROUNDS}, (_, i) => CATS[(i + Math.floor(Math.random() * 4)) % 4]); round = 0; wins = [0, 0]; pick = [null, null]; turn = 0; reveal = null; phase = 'play'; render(); talk(`첫 판: "${cats[0].n}" — ${cats[0].rule}`, 'happy', 5); app.setLevel(0, ROUNDS);
+  app.panel('등급', '<p>숫자가 작을수록 밝다<br>겉보기: 보이는 밝기<br>절대: 10 pc에 둔 실제 밝기</p>'); app.panel('색과 온도', '<p>청 > 청백 > 백 > 황백 > 노랑 > 주황 > 적</p>'); };
+/* ---------- 손패 ---------- */
+const hand = app.el('div', {class: 'hand'}); app.stage.appendChild(hand); hand.addEventListener('pointerdown', e => e.stopPropagation());
+function cardHTML(s, i){ const c = colOf(s); return `<button type="button" class="card2" data-i="${i}" aria-label="${s.n} 카드"><span class="orb" style="background:radial-gradient(circle at 35% 30%,#fff,${c.h} 45%,${c.h}88 70%,transparent 72%);box-shadow:0 0 18px ${c.h}"></span><b>${s.n}</b><small>겉보기 ${fmt(s.m)}<br>절대 ${fmt(s.M)}<br>${c.n}</small></button>`; }
+const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+function render(){ const who = two ? turn : 0; hand.innerHTML = phase === 'play' && !reveal ? hands[who].map(cardHTML).join('') : ''; hand.querySelectorAll('[data-i]').forEach(b => b.onclick = () => play(who, +b.dataset.i)); }
+function play(who, i){ if (phase !== 'play' || reveal || pick[who]) return; pick[who] = hands[who].splice(i, 1)[0]; sfx.pop();
+  if (two && who === 0) { turn = 1; render(); talk('둘째 사람 차례! (첫 사람 카드는 뒤집어 둠)', 'smile', 2.5); return; }
+  if (!two) pick[1] = cpu(); turn = 0; resolve(); }
+function cpu(){ const c = cats[round], h = hands[1]; /* 라이벌: 이번 판에 이길 만한 가장 약한 카드를 냄(가끔 실수) */ const sorted = h.slice().sort((a, b) => c.val(a) - c.val(b)), beat = sorted.find(s => c.val(s) > c.val(pick[0])); const s = Math.random() < .2 ? sorted[Math.floor(Math.random() * sorted.length)] : beat || sorted[0]; h.splice(h.indexOf(s), 1); return s; }
+function resolve(){ const c = cats[round], a = c.val(pick[0]), b = c.val(pick[1]), w = a > b ? 0 : b > a ? 1 : -1; if (w >= 0) wins[w]++; reveal = {w, c}; render(); sfx[w === 0 ? 'win' : w === 1 ? 'bad' : 'click']();
+  const why = c.k === 'm' ? `겉보기 등급 ${fmt(pick[0].m)} vs ${fmt(pick[1].m)}` : c.k === 'M' ? `절대 등급 ${fmt(pick[0].M)} vs ${fmt(pick[1].M)}` : c.k === 'T' ? `${colOf(pick[0]).n} vs ${colOf(pick[1]).n}` : `${pick[0].n} ${pick[0].m < pick[0].M ? '가까움' : '멂'} vs ${pick[1].n} ${pick[1].m < pick[1].M ? '가까움' : '멂'}`;
+  talk(`${w < 0 ? '비겼어요!' : w === 0 ? (two ? '첫 사람 승!' : '이겼어요!') : (two ? '둘째 사람 승!' : '라이벌 승!')} ${why} — ${c.rule}`, w === 0 ? 'happy' : 'worry', 5);
+  setTimeout(() => { round++; pick = [null, null]; reveal = null; if (round >= ROUNDS) return finish(); app.setLevel(round, ROUNDS); render(); talk(`${round + 1}판: "${cats[round].n}"`, 'happy', 3); }, auto ? 1800 : 3200); }
+function finish(){ phase = 'over'; const w = wins[0] > wins[1] ? 0 : wins[1] > wins[0] ? 1 : -1; app.finish({stars: two ? 3 : w === 0 ? (wins[0] >= 5 ? 3 : 2) : 1, title: two ? (w < 0 ? '무승부!' : `${w + 1}번째 사람 우승!`) : w === 0 ? '카드 대회 우승!' : w < 0 ? '무승부' : '라이벌이 이겼어요', summary: `${wins[0]} : ${wins[1]}<br>과학 한 줄: 등급은 숫자가 작을수록 밝아요. 겉보기 등급은 보이는 밝기, 절대 등급은 10 pc에 둔 실제 밝기. 파란 별일수록 표면 온도가 높아요.`, best: `${wins[0]}승`, bestValue: wins[0]}); }
+function talk(tx, face, sec){ say = {t: tx, face: face || 'smile', life: sec || 4}; }
+app.step = dt => { if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (auto && phase === 'play' && !reveal && !pick[0] && Math.random() < dt * 1.5) { const c = cats[round], h = hands[0], i = h.indexOf(h.slice().sort((a, b) => c.val(b) - c.val(a))[0]); play(0, i); } };
+/* ---------- 그리기 ---------- */
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function bigCard(g, s, x, y, w, h, back){ g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, back ? '#3a2a6a' : '#1c2350'); gr.addColorStop(1, '#0b0f28'); g.fillStyle = gr; rr(g, x, y, w, h, 14); g.fill(); g.shadowBlur = 0; g.strokeStyle = '#e9c46a'; g.lineWidth = 3; g.stroke();
+  if (back) { g.strokeStyle = 'rgba(233,196,106,.4)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + w / 2, y + h / 2, 10 + k * 9, 0, 7); g.stroke(); } g.restore(); return; }
+  const c = colOf(s), cx = x + w / 2, cy = y + h * .3, r = w * .2; const rg = g.createRadialGradient(cx - r * .3, cy - r * .3, 2, cx, cy, r * 1.8); rg.addColorStop(0, '#fff'); rg.addColorStop(.35, c.h); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r * 1.8, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `800 ${w * .13}px sans-serif`; g.fillText(s.n, cx, y + h * .62); g.font = `600 ${w * .09}px sans-serif`; g.fillStyle = '#c8d0ff'; g.fillText(`겉보기 ${fmt(s.m)} · 절대 ${fmt(s.M)}`, cx, y + h * .75); g.fillText(`${c.n} · ${s.m < s.M ? '10 pc보다 가까움' : '10 pc보다 멂'}`, cx, y + h * .86); g.restore(); }
+app.draw = (g, W, H) => { if (phase === 'idle') return; const tm = performance.now() / 1000, narrow = W < 640;
+  const bg = g.createRadialGradient(W / 2, H * .4, 40, W / 2, H * .4, Math.max(W, H)); bg.addColorStop(0, '#2a2f68'); bg.addColorStop(1, '#0a0c22'); g.fillStyle = bg; g.fillRect(0, 0, W, H); for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(255,255,255,${.3 + .4 * Math.abs(Math.sin(tm + k))})`; g.fillRect((k * 97) % W, (k * 53) % H, 2, 2); }
+  g.fillStyle = 'rgba(60,40,20,.7)'; g.beginPath(); g.ellipse(W / 2, H * .45, W * .42, H * .2, 0, 0, 7); g.fill(); g.strokeStyle = '#e9c46a'; g.lineWidth = 3; g.stroke();
+  /* 겨룸 종류: 이번·다음 */ const c = cats[Math.min(round, ROUNDS - 1)], nx = cats[round + 1]; g.fillStyle = 'rgba(10,12,34,.9)'; rr(g, W / 2 - Math.min(W - (narrow ? 140 : 20), 520) / 2, 12, Math.min(W - (narrow ? 140 : 20), 520), 62, 12); g.fill(); g.strokeStyle = '#e9c46a'; g.stroke(); g.fillStyle = '#ffd86b'; g.textAlign = 'center'; g.font = `900 ${narrow ? 15 : 19}px sans-serif`; g.fillText(`${round + 1}판 · ${c.n}`, W / 2, 38); g.fillStyle = '#c8d0ff'; g.font = `600 ${narrow ? 11 : 13}px sans-serif`; g.fillText(nx ? `다음 판: ${nx.n}` : '마지막 판!', W / 2, 62);
+  g.fillStyle = '#fff'; g.font = `900 ${narrow ? 18 : 24}px sans-serif`; g.fillText(`${wins[0]} : ${wins[1]}`, W / 2, H * .45 + 8);
+  const cw = narrow ? 110 : 150, chh = cw * 1.35, ly = H * .45 - chh / 2; if (pick[0]) bigCard(g, pick[0], W / 2 - cw - 40, ly, cw, chh, two && !reveal); if (pick[1]) bigCard(g, pick[1], W / 2 + 40, ly, cw, chh, false);
+  if (reveal && reveal.w >= 0) { const x = reveal.w === 0 ? W / 2 - cw / 2 - 40 : W / 2 + cw / 2 + 40; g.strokeStyle = '#ffd86b'; g.lineWidth = 5; g.shadowColor = '#ffd86b'; g.shadowBlur = 20; rr(g, x - cw / 2 - 6, ly - 6, cw + 12, chh + 12, 16); g.stroke(); g.shadowBlur = 0; g.fillStyle = '#ffd86b'; g.font = '900 18px sans-serif'; g.fillText('승!', x, ly - 14); }
+  const ms = narrow ? 50 : 100, py = narrow ? 84 : H * .45 - ms * .7; if (P1.complete) g.drawImage(P1, 10, py, ms, ms * 1.31); const rv = RV[reveal ? (reveal.w === 1 ? 'happy' : 'worry') : 'smile']; if (!two && rv.complete) g.drawImage(rv, W - ms - 10, py, ms, ms * 1.31);
+  g.fillStyle = '#e8eeff'; g.font = '700 12px sans-serif'; g.fillText(two ? '1번 사람' : '나 (새벽)', 10 + ms / 2, py + ms * 1.31 + 12); g.fillText(two ? '2번 사람' : '라이벌 별비', W - 10 - ms / 2, py + ms * 1.31 + 12);
+  if (say) { const fs = narrow ? 12 : 14, bw = Math.min(W - 20, 600); g.font = `600 ${fs}px sans-serif`; const ls = []; let line = ''; [...say.t].forEach(ch => { if (g.measureText(line + ch).width > bw - 24 && line) { ls.push(line); line = ch; } else line += ch; }); ls.push(line); const bh = 12 + ls.length * fs * 1.45, by = H - (narrow ? 162 : 184) - bh; g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, W / 2 - bw / 2, by, bw, bh, 12); g.fill(); g.fillStyle = '#1a1a3a'; g.textAlign = 'center'; ls.forEach((l, i) => g.fillText(l, W / 2, by + 8 + fs + i * fs * 1.45)); g.globalAlpha = 1; } };
+app.attract = (g, W, H, tm) => { g.fillStyle = '#0a0c22'; g.fillRect(0, 0, W, H); for (let k = 0; k < 5; k++) { const s = STARS[k], x = W * (.2 + k * .15), y = H * .5 + Math.sin(tm + k) * 10; bigCard(g, s, x - 50, y - 68, 100, 135, false); } };
+app.onDemo = on => { auto = on; };
+app.demo = [
+  {say: '위에 <b>이번 판</b>과 <b>다음 판</b>의 겨룸 종류가 나와요.', wait: 3000},
+  {say: '아래 손패에서 이번 종류에 강한 별을 내요. 등급은 <b>숫자가 작을수록</b> 밝아요! (시범은 자동)', do: () => { auto = true; }, until: () => round >= 2, wait: 1200},
+  {say: '좋은 카드는 다음 판을 위해 아껴 두는 것도 작전이에요.', wait: 3000}];
+</script>
+</body>
+</html>

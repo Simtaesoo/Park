@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 지혜의 집 번역가</title>
+<meta name="description" content="9세기 바그다드 '지혜의 집'의 번역가가 되어, 책상에 쌓이는 그리스 · 페르시아 · 인도의 책과 칼리프의 문서를 등잔이 꺼지기 전에 옮겨 적는 낱말 잇기 게임. 둥글게 놓인 글자를 손가락으로 이어 낱말(메카 · 헤지라 · 지즈야 · 알고리즘 …)을 만든다.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.hk-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.hk-ui > *{pointer-events:auto}
+.hk-say{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(560px,calc(100% - 20px));pointer-events:none!important;background:#f4ead2;color:#10223e;border:2px solid #10223e;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.4);opacity:0;transition:opacity .25s;text-align:center}
+.hk-say.on{opacity:1}.hk-say.bad{background:#ffd8cc}.hk-say.good{background:#d8f0e0}
+.hk-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.hk-tools button{min-width:84px;min-height:50px;border-radius:10px;border:2px solid #e0b84a;background:linear-gradient(#183050,#10223e);color:#f4ead2;font:700 13px var(--f-body);box-shadow:0 3px 0 #8a6418;padding:4px 10px}
+.hk-tools button b{display:block;font:700 16px var(--f-display);color:#e0b84a}
+.hk-tools button:disabled{opacity:.45}
+.hk-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,10,20,.66);z-index:6;padding:14px}
+.hk-ev[hidden]{display:none}
+.hk-ev .c{max-width:580px;width:100%;display:grid;grid-template-columns:110px 1fr;gap:12px;color:#10223e;border:3px solid #10223e;border-radius:10px;padding:16px 18px;background:linear-gradient(#f8f0dc,#e8dcb8);box-shadow:0 0 0 4px #e0b84a,0 0 0 7px #3aaaa0,0 16px 34px rgba(0,0,0,.55);max-height:calc(100% - 10px);overflow:auto}
+.hk-ev .art svg{width:110px;height:auto}
+.hk-ev h3{margin:0 0 6px;font:700 21px var(--f-display);color:#1e5a8a;letter-spacing:1px}
+.hk-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.6}
+.hk-ev .ups{display:grid;gap:6px;margin:6px 0}
+.hk-ev .ups button{text-align:left;border:2px solid #10223e;border-radius:6px;background:#fffaf0;padding:8px 10px;font:700 14px var(--f-body);color:#10223e;box-shadow:0 3px 0 #8a6418;min-height:44px}
+.hk-ev .ups button small{display:block;font-weight:400;font-size:12.5px;color:#4a5a6a}
+.hk-ev .ok{grid-column:1/-1;justify-self:end;border:0;border-radius:8px;background:#1e5a8a;color:#f4ead2;font:700 15px var(--f-body);padding:10px 22px;min-height:44px;box-shadow:0 3px 0 #060e1c}
+@media (max-width:640px){.hk-ev .c{grid-template-columns:1fr}.hk-ev .art{display:none}.hk-tools button{min-width:70px;min-height:46px;font-size:12px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}
+.side .rules b{color:var(--yellow)}
+.side .note-list li{font-size:13.5px;line-height:1.5;margin:3px 0}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 지혜의 집 번역가 (역사① 3단원 4차시 · 이슬람의 성립과 확산) — 둥근 글자판 낱말 잇기 + 책 더미 시간 관리 =====================
+   착안(원리만): 둥글게 놓인 글자를 한 번에 이어 낱말을 만드는 낱말 잇기 게임의 손맛 + 주문이 쌓이는 시간 관리(오래 두면 책이 바스러짐) + 막 사이 성장.
+   계획표의 '교차말 퍼즐'은 우리말 고유 명사끼리 겹치는 글자가 거의 없어 판이 성기게 만들어져 '낱말 잇기'로 바꿨다(같은 낱말 익히기 목표는 그대로).
+   상대는 등잔 기름(시간)과 바스러지는 책. 역사 지식이 곧 규칙(지시 14):
+   · 1막 계시와 공동체(610~632): 무함마드 · 알라 · 메카 · 메디나 · 헤지라(622, 이슬람력 원년) · 쿠란 · 아랍어 · 다섯 의무(예배 · 금식 · 순례 · 희사).
+   · 2막 칼리프의 제국: 칼리프 · 우마이야(661 다마스쿠스, 아랍인 우대) · 아바스(750, 무슬림 평등) · 바그다드(762) · 코르도바 · 바위의 돔(691) · 지즈야(인두세, 딤미) · 수니파 · 시아파 · 사산(651 멸망) · 비잔티움 · 탈라스(751).
+     ‘한 손에 칼, 한 손에 쿠란’ 카드는 옮기지 말고 ‘편견’이라 적는다(유럽에서 만든 말, 개종은 수백 년에 걸쳐 천천히).
+   · 3막 지혜의 집(9세기): 그리스(유클리드 · 아리스토텔레스 · 의학 · 천문학 · 아스트롤라베) · 페르시아(『칼릴라와 딤나』) · 인도(숫자 → ‘아라비아 숫자’, 알콰리즈미 → 대수 · 알고리즘) · 중국(종이, 751 뒤).
+   · 성장: 종이 공장(책이 덜 바스러짐 — 종이가 양피지 · 파피루스보다 싸서 책이 늘었다), 큰 등잔, 후나인 이븐 이스하크(크리스트교도 번역가, 첫 글자 알려 줌), 알콰리즈미의 표(헷갈리는 글자 줄임).
+   · 칼리프 알마문이 번역한 책 무게만큼 금을 주었다는 이야기 → 금화 점수(전해지는 이야기라고 밝힘).
+   모형의 한계: 실제 번역은 시리아어를 거치기도 했고 한 권에 여러 해가 걸렸다. 낱말은 우리 교과서 용어로 적었다. 지혜의 집이 어떤 기관이었는지(도서관 · 번역소 · 학교)는 연구자마다 설명이 다르다. */
+const D = Draw;
+const ME = {hat: 'turban', hatColor: '#f4ead2', coat: 'caftan', robe: '#2a7a7a', trim: '#e0b84a', sash: '#10223e', skin: '#c99266', face: 'smile', prop: 'scroll'};
+const MAMUN = {hat: 'turban', hatColor: '#1a1a1a', coat: 'caftan', robe: '#1e1e24', trim: '#e0b84a', sash: '#e0b84a', skin: '#c99266', beard: 'long', face: 'smile'};
+const HUNAYN = {hat: 'turban', hatColor: '#8a9aa8', coat: 'caftan', robe: '#4a5a7a', trim: '#e8dcc0', sash: '#2a2a2a', skin: '#d8a878', beard: 'long', hair: '#9a9a9a', face: 'smile', prop: 'scroll'};
+const KHWA = {hat: 'turban', hatColor: '#e8dcc0', coat: 'caftan', robe: '#3a6a3a', trim: '#e0b84a', sash: '#6a3a1a', skin: '#c48a5a', beard: 'short', face: 'focus'};
+const ORG = {ar: {n: '아랍 기록', col: '#c89a2a', mk: 'ع'}, qu: {n: '쿠란', col: '#2a7a5a', mk: 'ق'}, five: {n: '다섯 의무', col: '#2a9a9a', mk: '5'}, arch: {n: '칼리프의 문서고', col: '#6a4a2a', mk: 'خ'}, gr: {n: '그리스의 책', col: '#2a5aa8', mk: 'Α'}, fa: {n: '페르시아의 책', col: '#3a8a4a', mk: 'P'}, in: {n: '인도의 책', col: '#d0702a', mk: '०'}, cn: {n: '당에서 온 것', col: '#a8322a', mk: '紙'}, eu: {n: '유럽의 책', col: '#6a6a72', mk: 'L'}};
+const ACTS = [
+  {n: '1막 · 계시와 공동체', sub: '610 ~ 632', T: 110, goal: 8, gap: 6.5, life: 30, cards: [['ar', '610년 무렵부터 유일신의 계시를 전한 메카의 상인', '무함마드'], ['qu', '이슬람에서 섬기는 유일신', '알라'], ['ar', '무함마드가 태어난 상업 도시 · 카바 신전', '메카'], ['ar', '622년 무함마드가 박해를 피해 옮겨 간 도시', '메디나'], ['ar', '622년 메카에서 메디나로 옮긴 일 — 이슬람력 원년', '헤지라'], ['qu', '무함마드가 받은 계시를 모은 경전', '쿠란'], ['five', '하루 다섯 번 메카를 향해 드리는 것', '예배'], ['five', '라마단 달, 해가 떠 있는 동안 먹지 않는 것', '금식'], ['five', '일생에 한 번 메카를 찾아가는 것', '순례'], ['five', '가난한 이웃을 위해 재산의 일부를 내는 것', '희사'], ['qu', '쿠란 원문의 말 — 이슬람 세계에 퍼진 글말', '아랍어'], ['ar', '이슬람을 믿는 사람', '무슬림']],
+    card: ['칼리프 알마문의 부름', '<p>9세기 바그다드, <b>지혜의 집</b>. 칼리프 알마문이 말한다. “먼저 우리 공동체의 시작을 바르게 적어라.”</p><p>책상에 쌓이는 기록마다 낱말 하나가 빠져 있다. 아래 <b>둥근 글자판</b>에서 글자를 차례로 이어 그 낱말을 채워요. 오래 두면 종이가 바스러지고, 등잔이 꺼지면 막이 끝나요.</p>']},
+  {n: '2막 · 칼리프의 제국', sub: '632 ~ 10세기', T: 120, goal: 9, gap: 6, life: 28, cards: [['arch', '무함마드의 뒤를 이은 공동체의 지도자', '칼리프'], ['arch', '661년 다마스쿠스에 세운 왕조 · 아랍인을 우대', '우마이야'], ['arch', '750년 일어난 왕조 · 민족과 상관없이 무슬림을 평등하게', '아바스'], ['arch', '아바스 왕조가 762년 세운 수도 — 지혜의 집이 있는 곳', '바그다드'], ['arch', '이베리아반도 이슬람 세력의 중심 도시', '코르도바'], ['arch', '다른 종교를 지키는 사람(딤미)이 내던 인두세', '지즈야'], ['arch', '후계자 문제로 갈라진 두 갈래 가운데 다수', '수니파'], ['arch', '알리와 그 자손을 후계자로 보는 갈래', '시아파'], ['fa', '651년 아랍 무슬림 군대에 무너진 페르시아 왕조', '사산'], ['gr', '시리아 · 이집트를 아랍에 빼앗긴 동로마', '비잔티움'], ['arch', '691년 무렵 예루살렘에 세운 건물', '바위의돔'], ['arch', '751년 아바스와 당이 맞붙은 싸움', '탈라스'], ['eu', '‘한 손에 칼, 한 손에 쿠란’ — 유럽에서 만든 이 말에 담긴 것', '편견', '정복지 사람들을 한꺼번에 억지로 개종시킨 것은 일반적이지 않았고, 많은 곳에서 무슬림이 다수가 되기까지 <b>수백 년</b>이 걸렸어요. 동남아시아에는 상인 · 학자를 따라 퍼졌어요.']],
+    card: ['제국의 문서고', '<p>“이제 칼리프의 제국을 적어라 — 다마스쿠스에서 바그다드로, 에스파냐에서 중앙아시아까지.”</p><p>약 120년 만에 넓어진 땅. 칠한 땅이 곧 ‘모두 무슬림’은 아니었어요 — 다른 종교를 지키는 사람은 <b>지즈야</b>를 냈어요. 유럽에서 온 이상한 책 한 권도 섞여 있다던데…</p>']},
+  {n: '3막 · 지혜의 집', sub: '9세기 바그다드', T: 130, goal: 10, gap: 5.6, life: 26, cards: [['ar', '그리스 · 페르시아 · 인도의 책을 아랍어로 옮긴 바그다드의 기관', '지혜의집'], ['in', '인도 수학을 바탕으로 『대수학』을 쓴 지혜의 집 학자', '알콰리즈미'], ['ar', '알자브르(algebra)에서 이름이 나온 수학 갈래', '대수'], ['ar', '알콰리즈미의 이름에서 나온, 계산 절차를 뜻하는 말', '알고리즘'], ['in', '인도에서 생겨 이슬람 세계를 거쳐 유럽에 간 숫자 — 이름은 유럽이 붙임', '아라비아숫자'], ['gr', '예배 시간과 메카 방향을 알려고 더욱 발달한 학문', '천문학'], ['gr', '별 · 해의 높이를 재는 둥근 도구', '아스트롤라베'], ['gr', '『원론』을 쓴 그리스의 기하학자', '유클리드'], ['gr', '지혜의 집에서 옮긴 그리스 철학자 — 논리학 · 자연학', '아리스토텔레스'], ['cn', '751년 뒤 사마르칸트를 거쳐 들어와 책을 싸게 만든 것', '종이'], ['gr', '히포크라테스 · 갈레노스의 책을 옮겨 발달한 학문', '의학'], ['fa', '『칼릴라와 딤나』를 아랍어로 옮겨 온 말 — 사산 왕조의 말', '페르시아어'], ['gr', '금속을 바꾸려던 연구 — 화학(chemistry)의 뿌리', '연금술']],
+    card: ['지혜의 집의 책상', '<p>그리스 · 페르시아 · 인도에서 온 책이 쌓인다. 크리스트교도 번역가 <b>후나인 이븐 이스하크</b>, 수학자 <b>알콰리즈미</b>와 함께 옮겨 적자.</p><p>알마문은 번역한 책의 무게만큼 금을 주었다고 <b>전해진다</b>(사실인지는 확실하지 않아요). 이렇게 지킨 지식은 뒤에 유럽으로 건너갔어요.</p>']}];
+const UPS = [{k: 'paper', n: '종이 공장', d: '책이 40% 늦게 바스러짐 (751 뒤 종이가 들어와 책이 늘었다)'}, {k: 'lamp', n: '큰 등잔', d: '다음 막 등잔 기름 +25초'}, {k: 'hunayn', n: '후나인과 함께', d: '첫 글자 알려 주기 +3번'}, {k: 'table', n: '알콰리즈미의 표', d: '헷갈리는 글자 2개 줄이기'}];
+/* ---------- 앱 ---------- */
+const app = AppKit({
+  id: 'm1-hikma', theme: 'hikma', immersive: true, dark: true, back: '../index.html#u3',
+  title: '지혜의 집 번역가', unit: '역사① 3단원 4차시 · 이슬람의 성립과 확산',
+  lead: '9세기 바그다드 지혜의 집 — 책상에 쌓이는 기록과 그리스 · 페르시아 · 인도의 책에서 빠진 낱말을, 둥근 글자판의 글자를 한 번에 이어 채우세요. 등잔이 꺼지기 전에, 책이 바스러지기 전에!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, ME)),
+    say: ['나는 바그다드 지혜의 집의 번역가.', '그리스 · 페르시아 · 인도의 책을 아랍어로 옮겨 적지.', '글자를 이어 낱말을 채워! 등잔이 꺼지기 전에.'],
+    symbols: ['بيت الحكمة', '622', '쿠란', '0', 'algebra', '종이', '바그다드', '★']},
+  modes: [{key: 'story', name: '지혜의 집', desc: '세 막 · 성립 → 제국 → 학문', icon: '📜'}, {key: 'rush', name: '밤샘 번역', desc: '세 막의 낱말이 섞여 끝없이 · 등잔이 꺼지면 끝', icon: '🪔'}],
+  howto: ['책상(왼쪽)의 기록을 누르면 아래 <b>둥근 글자판</b>이 그 낱말의 글자로 바뀌어요. 글자를 <b>손가락으로 한 번에 이어</b> 낱말을 만들고 떼면 옮겨 적혀요.', '틀린 낱말이면 등잔 기름이 줄어요. 되돌아가려면 바로 앞 글자로 손가락을 되돌려요.', '책은 오래 두면 바스러져요(가장자리가 붉어짐). 막마다 정해진 권수를 옮기면 다음 막으로.', '‘한 손에 칼, 한 손에 쿠란’ 같은 책은 옮기지 말고 그 말에 담긴 것을 적어요.'],
+  recap: '<b>이슬람의 성립</b>: 메카의 상인 무함마드가 610년 무렵부터 유일신 알라의 계시를 전했고, 622년 메디나로 옮겼다(헤지라, 이슬람력 원년). 계시를 모은 경전이 <b>쿠란</b>이며, 신분 · 민족과 상관없이 지키는 다섯 의무(신앙 고백 · 예배 · 희사 · 금식 · 순례)가 넓은 땅의 사람들을 묶었다.<br><b>확산</b>: 지친 비잔티움과 사산 왕조(651 멸망) 사이에서 약 120년 만에 에스파냐에서 중앙아시아까지 넓어졌다. 우마이야 왕조(661)는 아랍인을 우대했고, 아바스 왕조(750)는 무슬림을 평등하게 대하려 했다. 다른 종교를 지키는 사람은 지즈야를 냈다. 후계자 문제로 수니파와 시아파가 갈라졌다. ‘한 손에 칼, 한 손에 쿠란’은 유럽에서 만든 편견 섞인 말이다.<br><b>학문</b>: 바그다드의 <b>지혜의 집</b>에서 그리스 · 페르시아 · 인도의 책을 아랍어로 옮겼다. 인도 숫자는 이슬람 세계를 거쳐 유럽에 전해져 ‘아라비아 숫자’라 불렸고, 알콰리즈미의 책에서 대수 · 알고리즘이라는 말이 나왔다. 예배 시간 · 메카 방향을 알려고 천문학이 발달했다.',
+  startLabel: '책상에 앉다'
+});
+/* ---------- 상태 ---------- */
+let G = null, cid = 0;
+const ui = app.el('div', {class: 'hk-ui'}); app.stage.appendChild(ui);
+const say = app.el('div', {class: 'hk-say'}); ui.appendChild(say);
+const tools = app.el('div', {class: 'hk-tools'}); ui.appendChild(tools);
+const ev = app.el('div', {class: 'hk-ev', hidden: ''}); ui.appendChild(ev);
+[ev, tools].forEach(e => e.addEventListener('pointerdown', x => x.stopPropagation()));
+let sayT = 0; function tell(m, k){ say.innerHTML = m; say.className = 'hk-say on ' + (k || ''); sayT = 3.6; }
+const pimgC = new Map(); function pimg(key, o){ let im = pimgC.get(key); if (!im) { im = Figure.img(Figure.person(Object.assign({size: 140}, o))); pimgC.set(key, im); } return im; }
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const syl = s => [...s];
+function newGame(mode){ G = {mode, act: 0, gold: 0, up: {paper: 0, lamp: 0, table: 0}, hints: 1, done: [], lost: [], log: [], over: false, pause: true, tries: 1}; if (mode === 'rush') startRush(); else startAct(0); }
+function reset(A){ Object.assign(G, {A, t: 0, oil: A.T + 25 * G.up.lamp, oilMax: A.T + 25 * G.up.lamp, desk: [], sel: null, wheel: [], path: [], next: .8, fx: [], actDone: 0, actLost: 0, shake: 0, hintOn: 0}); }
+function startAct(i){ const A = ACTS[i]; G.act = i; reset(A); G.deck = shuffle(A.cards.map(c => c.slice())); if (i === 1) { const e = G.deck.findIndex(c => c[0] === 'eu'); const [x] = G.deck.splice(e, 1); G.deck.splice(4, 0, x); }
+  buildSide(); renderTools(); card(`${A.n} — ${A.card[0]}`, A.card[1], i === 2 ? HUNAYN : MAMUN); }
+function startRush(){ const A = {n: '밤샘 번역', sub: '끝없이', T: 90, goal: 0, gap: 6, life: 28}; reset(A); G.deck = []; buildSide(); renderTools(); card('밤샘 번역', '<p>세 막의 낱말이 섞여 쉬지 않고 쌓인다. 한 권 옮길 때마다 <b>등잔 기름 +4초</b>. 점점 빨리 쌓여요 — 등잔이 꺼지면 끝.</p>', MAMUN); }
+function card(t, html, look, next, ups){ G.pause = true; ev.hidden = false; ev.innerHTML = `<div class="c"><div class="art">${Figure.person(Object.assign({size: 110, pose: 'point'}, look))}</div><div><h3>${t}</h3>${html}${ups ? `<div class="ups">${ups.map((u, k) => `<button type="button" class="hk-up" data-k="${k}"><b>${u.n}</b><small>${u.d}</small></button>`).join('')}</div>` : ''}</div>${ups ? '' : '<button type="button" class="ok" id="hkOk">계속</button>'}</div>`;
+  const go = () => { app.sfx.click(); ev.hidden = true; G.pause = false; next && next(); };
+  if (ups) ev.querySelectorAll('.hk-up').forEach(b => b.onclick = () => { const u = ups[+b.dataset.k]; if (u.k === 'hunayn') G.hints += 3; else G.up[u.k]++; go(); }); else { const ok = ev.querySelector('#hkOk'); ok.onclick = go; setTimeout(() => ok.focus(), 50); } }
+/* ---------- 책 · 글자판 ---------- */
+const lifeOf = () => G.A.life * (1 + .4 * G.up.paper);
+function arrive(){ let c = G.deck.shift(); if (!c && G.mode === 'rush') { const all = ACTS.flatMap(a => a.cards); c = all[Math.floor(Math.random() * all.length)].slice(); } if (!c) return;
+  if (G.desk.length >= 4) { const old = G.desk.shift(); crumble(old); } const b = {id: ++cid, org: c[0], clue: c[1], ans: c[2], why: c[3], age: 0, life: lifeOf()}; G.desk.push(b); if (!G.sel) choose(b); app.sfx.tick(); }
+function crumble(b){ G.actLost++; G.lost.push(b.ans); G.fx.push({crumb: 1, b, t: 0, life: 1}); app.sfx.bad(); tell(`책이 바스러졌어요 — ‘${b.ans}’`, 'bad'); if (G.sel === b) { G.sel = null; G.path = []; const n = G.desk.find(x => x !== b); if (n) choose(n); } }
+function choose(b){ G.sel = b; G.path = []; const s = syl(b.ans), pool = [...new Set(ACTS.flatMap(a => a.cards).flatMap(c => syl(c[2])))].filter(x => !s.includes(x)); const n = Math.max(0, Math.min(9, Math.max(s.length + 2, 6) - 2 * G.up.table) - s.length);
+  G.wheel = shuffle(s.concat(shuffle(pool).slice(0, n))).map((ch, i) => ({ch, i})); G.hintOn = 0; }
+const word = () => G.path.map(k => G.wheel[k].ch).join('');
+function submit(){ const w = word(); if (!G.sel || !w) return; const b = G.sel;
+  if (w === b.ans) { G.desk = G.desk.filter(x => x !== b); G.actDone++; G.done.push(b.ans); const gold = syl(b.ans).length * 2 + Math.max(0, Math.round((1 - b.age / b.life) * 6)); G.gold += gold; if (G.mode === 'rush') G.oil = Math.min(G.oilMax + 30, G.oil + 4);
+    G.fx.push({ink: 1, txt: b.ans, t: 0, life: 1.6}); G.fx.push({txt: `+${gold} 디나르`, t: 0, life: 1.2, gold: 1}); app.sfx.ok(); if (b.why) tell(`‘편견’ — ${b.why}`, 'good'); renderBook();
+    G.sel = null; G.path = []; if (G.desk.length) choose(G.desk[0]); else G.wheel = []; }
+  else { G.oil -= 5; G.shake = .4; app.sfx.bad(); tell(syl(w).length < 2 ? '글자를 더 이어요' : `‘${w}’ — 아니에요 (등잔 기름 −5초)`, 'bad'); G.path = []; } }
+function hint(){ if (!G || G.pause || !G.sel || G.hints <= 0) return; G.hints--; G.hintOn = Math.min(syl(G.sel.ans).length, G.hintOn + 1); app.sfx.drip(); renderTools(); }
+/* ---------- 흐름 ---------- */
+app.step = dt => { if (!G || G.over) return; if (sayT > 0 && (sayT -= dt) <= 0) say.className = 'hk-say'; G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < f.life); G.shake = Math.max(0, G.shake - dt);
+  if (G.pause) return; G.t += dt; G.oil -= dt; const gap = G.mode === 'rush' ? Math.max(2.6, G.A.gap - G.t / 40) : G.A.gap;
+  if ((G.next -= dt) <= 0) { G.next = gap; arrive(); }
+  G.desk.slice().forEach(b => { b.age += dt; if (b.age >= b.life) { G.desk = G.desk.filter(x => x !== b); crumble(b); } });
+  if (G.mode === 'rush') { if (G.oil <= 0) endRush(); }
+  else if (G.oil <= 0 || (!G.deck.length && !G.desk.length)) endAct();
+  if (Math.floor(G.t * 4) !== G._h) { G._h = Math.floor(G.t * 4); renderTools(); } };
+function endAct(){ G.pause = true; const A = G.A, win = G.actDone >= A.goal; G.log.push({n: A.n, done: G.actDone, lost: G.actLost, win});
+  if (win) { app.sfx.win(); app.confetti(50);
+    if (G.act < ACTS.length - 1) return card(`${A.n} — ${G.actDone}권을 옮겼다`, `<p>옮긴 책 ${G.actDone} / 목표 ${A.goal} · 바스러진 책 ${G.actLost} · 금화 ${G.gold} 디나르</p><p>칼리프가 금화로 지혜의 집을 넓혀 준다 — 하나를 고르세요.</p>`, MAMUN, () => startAct(G.act + 1), shuffle(UPS.slice()).slice(0, 3));
+    return finishGame(); }
+  if (G.tries > 0) { G.tries--; return card(`${A.n} — 등잔이 꺼졌다`, `<p>옮긴 책 ${G.actDone} / 목표 ${A.goal}. ${G.actLost ? `바스러진 책 ${G.actLost}권(${G.lost.slice(-3).join(' · ')}).` : ''}</p><p>한 번 더 해 볼 수 있어요(남은 기회 0). 새로 온 책부터 차례로 — 쉬운 낱말부터 옮겨도 돼요.</p>`, HUNAYN, () => startAct(G.act)); }
+  finishGame(); }
+function endRush(){ G.over = true; const n = G.done.length, stars = n >= 30 ? 3 : n >= 18 ? 2 : n >= 8 ? 1 : 0, prev = app.store.get('m1-hikma:best-rush', 0); if (n > prev) app.store.set('m1-hikma:best-rush', n);
+  app.finish({stars, best: `밤샘 ${n}권`, bestValue: n, title: stars >= 3 ? '지혜의 집의 이름난 번역가' : stars >= 2 ? '밤을 새운 번역가' : '등잔이 꺼졌다', summary: `${Math.round(G.t)}초 동안 ${n}권을 옮겼어요(바스러진 책 ${G.lost.length}권 · 금화 ${G.gold} 디나르, 최고 ${Math.max(prev, n)}권).<br>지혜의 집에서 옮긴 그리스 · 페르시아 · 인도의 지식은 뒤에 유럽으로 건너갔어요.`}); }
+function finishGame(){ G.over = true; const won = G.log.filter(l => l.win).length, all = won === 3, stars = all && G.tries > 0 && G.lost.length <= 3 ? 3 : all ? 2 : won >= 1 ? 1 : 0, prev = app.store.get('m1-hikma:best-story', 0); if (G.gold > prev && all) app.store.set('m1-hikma:best-story', G.gold);
+  setTimeout(() => app.finish({stars, best: all ? `금화 ${G.gold}` : null, bestValue: G.gold, title: all ? '지혜의 집의 책장이 찼다' : won ? '책장이 반쯤 찼다' : '등잔이 꺼졌다',
+    summary: `${G.log.map(l => `${l.n.split(' · ')[0]} ${l.win ? '✔' : '✘'} ${l.done}권`).join(' · ')} · 바스러진 책 ${G.lost.length}권 · 금화 ${G.gold} 디나르<br>옮긴 낱말: ${G.done.slice(-8).join(' · ')}<br>이슬람은 단순한 다섯 의무 · 아랍어 · 상업 · 관용(지즈야) · 학문으로 넓은 땅의 사람들을 묶었어요.`}), 500); }
+/* ---------- 화면 글 ---------- */
+let bookBox = null;
+function renderTools(){ if (!G) return; tools.innerHTML = `<button type="button" id="hkHint" ${G.hints > 0 && G.sel ? '' : 'disabled'}><b>후나인 ${G.hints}</b>첫 글자</button><button type="button" id="hkClr" ${G.path.length ? '' : 'disabled'}><b>지우기</b>다시 잇기</button>`;
+  tools.querySelector('#hkHint').onclick = hint; tools.querySelector('#hkClr').onclick = () => { G.path = []; renderTools(); }; }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>610 · 622</b>: 무함마드의 계시, 메디나로(헤지라 = 이슬람력 원년).</li><li><b>다섯 의무</b>: 신앙 고백 · 예배 · 희사 · 금식 · 순례.</li><li><b>칼리프</b>: 우마이야(661, 아랍인 우대) → 아바스(750, 무슬림 평등, 바그다드).</li><li><b>지즈야</b>: 다른 종교를 지키는 사람의 인두세 — 개종은 수백 년에 걸쳐.</li><li><b>지혜의 집</b>: 그리스 · 페르시아 · 인도의 책을 아랍어로. 인도 숫자 → ‘아라비아 숫자’, 알콰리즈미 → 대수 · 알고리즘.</li><li><b>종이</b>: 751 탈라스 뒤 서쪽으로 → 책이 싸지고 늘었다.</li></ul>');
+  bookBox = app.panel('옮겨 적은 낱말', '<ul class="note-list" style="padding-left:18px;margin:0"><li>아직 없어요</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">실제 번역은 시리아어를 거치기도 했고 한 권에 여러 해가 걸렸어요. 낱말은 우리 교과서 용어로 적었어요. 지혜의 집이 도서관이었는지 번역소 · 학교였는지는 연구자마다 설명이 달라요. 책 무게만큼 금을 주었다는 이야기는 전해지는 이야기예요.</p>'); }
+function renderBook(){ if (bookBox) bookBox.innerHTML = `<ul class="note-list" style="padding-left:18px;margin:0">${G.done.slice(-14).reverse().map(b => `<li>${b}</li>`).join('')}</ul>`; }
+/* ---------- 배치 · 그리기 ---------- */
+let LY = null;
+function layout(w, h){ const por = h > w * 1.05;
+  if (por) { const dh = 104, R = Math.min(w * .34, (h - 104 - dh - 60 - 70 - 70) / 2, 150), cy = 104 + dh + 60 + 70 + R; LY = {por, desk: [10, 104, w - 20, dh], cx: w / 2, cy, R, clue: [10, 104 + dh + 8, w - 20, 52]}; }
+  else { const dw = Math.min(380, w * .34), R = Math.min((h - 230) * .5, 190), cx = dw + 30 + (w - dw - 30) / 2, cy = h * .58; LY = {por, desk: [14, 74, dw, h - 150], cx, cy, R}; } }
+function nodeXY(i, n){ const a = -Math.PI / 2 + i * Math.PI * 2 / n; return [LY.cx + Math.cos(a) * LY.R * .72, LY.cy + Math.sin(a) * LY.R * .72]; }
+function star8(g, x, y, r, col){ g.fillStyle = col; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, rr = k % 2 ? r * .62 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+function bookCard(g, b, x, y, w, h, sel, t){ const f = b.age / b.life, warn = f > .7; g.save(); g.fillStyle = 'rgba(0,0,0,.4)'; D.rr(g, x + 3, y + 4, w, h, 6); g.fill();
+  const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, '#f8efd8'); gr.addColorStop(1, '#e4d4a8'); g.fillStyle = gr; D.rr(g, x, y, w, h, 6); g.fill(); g.strokeStyle = sel ? '#e0b84a' : warn ? '#d0603e' : '#8a6a3a'; g.lineWidth = sel ? 4 : warn ? 3 : 1.5; g.stroke();
+  if (warn) { g.fillStyle = `rgba(160,70,30,${(f - .7) * 1.2})`; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + (k * 53 % w), y + (k % 2 ? h : 0), 6 + f * 8, 0, 7); g.fill(); } }
+  const o = ORG[b.org], sz = Math.min(26, h * .32); g.fillStyle = o.col; g.beginPath(); g.arc(x + 8 + sz / 2, y + 8 + sz / 2, sz / 2, 0, 7); g.fill(); D.text(g, o.mk, x + 8 + sz / 2, y + 9 + sz / 2, {size: sz * .55, weight: 900, color: '#f8efd8'}); D.text(g, o.n, x + 14 + sz, y + 8 + sz / 2, {size: 11.5, weight: 700, color: o.col, align: 'left'});
+  /* 단서: 줄바꿈 */ const fsz = LY.por ? 12 : 13.5; g.font = `500 ${fsz}px 'IBM Plex Sans KR',sans-serif`; const words = b.clue.split(' '); let line = '', ly = y + sz + 20; const lines = []; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w - 20) { lines.push(line); line = wd; } else line = tt; } lines.push(line);
+  lines.slice(0, LY.por ? 1 : 3).forEach((ln, k) => D.text(g, ln, x + 10, ly + k * (fsz + 5), {size: fsz, color: '#2a2a2a', align: 'left'}));
+  const n = syl(b.ans).length, bx = 14, by2 = y + h - 18; for (let k = 0; k < n; k++) { g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.5; g.strokeRect(x + 10 + k * bx, by2 - 7, 11, 13); if (sel && k < G.hintOn) D.text(g, syl(b.ans)[k], x + 15.5 + k * bx, by2, {size: 10, weight: 900, color: '#1e5a8a'}); }
+  g.fillStyle = warn ? '#d0603e' : '#3aaaa0'; g.fillRect(x + w - 50, by2 - 3, 40 * (1 - f), 5); g.restore(); }
+app.onResize = () => {};
+app.draw = (g, w, h) => { if (!G) return; layout(w, h); const t = performance.now() / 1000;
+  /* 방: 말굽 아치 · 별 무늬 타일 · 책장 */ const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0e1e38'); bg.addColorStop(1, '#081222'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  for (let y = 20; y < h; y += 46) for (let x = (y / 46 % 2) * 23; x < w; x += 46) star8(g, x, y, 9, 'rgba(58,170,160,.07)');
+  const na = Math.max(3, Math.round(w / 260)); for (let k = 0; k < na; k++) { const ax = (k + .5) * w / na, aw = w / na * .74, top = 30; g.fillStyle = 'rgba(30,60,100,.55)'; g.beginPath(); g.moveTo(ax - aw / 2, h); g.lineTo(ax - aw / 2, top + aw * .55); g.arc(ax, top + aw * .55, aw / 2, Math.PI, 0); g.lineTo(ax + aw / 2, h); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(224,184,74,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(ax - aw / 2, h); g.lineTo(ax - aw / 2, top + aw * .55); g.arc(ax, top + aw * .55, aw / 2, Math.PI, 0); g.lineTo(ax + aw / 2, h); g.stroke();
+    for (let s = 0; s < 4; s++) { const sy = top + aw * .6 + s * 38; if (sy > h - 40) break; g.fillStyle = 'rgba(60,40,24,.6)'; g.fillRect(ax - aw * .4, sy + 26, aw * .8, 5); for (let q = 0; q < 9; q++) { g.fillStyle = ['#7a3a2a', '#2a5a7a', '#6a5a2a', '#3a6a4a'][(q + s + k) % 4]; g.fillRect(ax - aw * .38 + q * aw * .084, sy + 4 + (q % 3), aw * .07, 22 - (q % 3)); } } }
+  /* 등잔 */ const lx = LY.por ? w - 46 : w - 70, ly = LY.por ? 44 : 90, of = Math.max(0, G.oil / G.oilMax); g.strokeStyle = '#8a6a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, ly - 18); g.stroke(); g.fillStyle = '#c8a040'; g.beginPath(); g.ellipse(lx, ly, 26, 10, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(lx + 20, ly - 2); g.lineTo(lx + 38, ly - 8); g.lineTo(lx + 22, ly + 4); g.fill();
+  if (of > 0) { D.glow(g, lx + 38, ly - 14, 60 + of * 50, '255,200,100', .25 + of * .25); g.fillStyle = '#ffd86a'; const fl = Math.sin(t * 12) * 2; g.beginPath(); g.moveTo(lx + 38, ly - 30 * (.5 + of * .5) + fl); g.quadraticCurveTo(lx + 45, ly - 12, lx + 38, ly - 6); g.quadraticCurveTo(lx + 31, ly - 12, lx + 38, ly - 30 * (.5 + of * .5) + fl); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.5)'; D.rr(g, lx - 34, ly + 14, 68, 9, 4); g.fill(); g.fillStyle = of < .25 ? '#d0603e' : '#e0b84a'; D.rr(g, lx - 32, ly + 16, 64 * of, 5, 3); g.fill(); D.text(g, `${Math.max(0, Math.ceil(G.oil))}초`, LY.por ? lx - 48 : lx, LY.por ? ly + 4 : ly + 34, {size: 12, weight: 700, color: '#f4ead2'});
+  /* 머리글 */ const hx = LY.por ? 14 : 20, hy = LY.por ? 22 : 30; D.text(g, G.A.n, hx, hy, {size: LY.por ? 16 : 20, weight: 700, color: '#e0b84a', align: 'left'}); D.text(g, G.mode === 'rush' ? `옮긴 책 ${G.done.length}권 · 금화 ${G.gold}` : `${G.A.sub} · 옮긴 책 ${G.actDone} / ${G.A.goal} · 금화 ${G.gold}`, hx, hy + (LY.por ? 22 : 26), {size: LY.por ? 12.5 : 14, weight: 700, color: '#f4ead2', align: 'left'});
+  /* 책상 */ const [dx, dy, dw, dh] = LY.desk; g.fillStyle = 'rgba(70,44,24,.88)'; D.rr(g, dx, dy, dw, dh, 10); g.fill(); g.strokeStyle = '#c8a040'; g.lineWidth = 2; g.stroke();
+  if (LY.por) { const cw = (dw - 12 - 6 * 3) / 4; G.desk.forEach((b, i) => bookCard(g, b, dx + 6 + i * (cw + 6), dy + 6, cw, dh - 12, b === G.sel, t)); if (!G.desk.length) D.text(g, '책을 기다리는 중…', dx + dw / 2, dy + dh / 2, {size: 13, color: '#c8b890'}); }
+  else { const ch = Math.min(130, (dh - 12 - 3 * 8) / 4); G.desk.forEach((b, i) => bookCard(g, b, dx + 8, dy + 8 + i * (ch + 8), dw - 16, ch, b === G.sel, t)); if (!G.desk.length) D.text(g, '책을 기다리는 중…', dx + dw / 2, dy + 40, {size: 14, color: '#c8b890'}); }
+  if (LY.clue && G.sel) { const [qx, qy, qw, qh] = LY.clue, o = ORG[G.sel.org]; g.fillStyle = 'rgba(248,239,216,.96)'; D.rr(g, qx, qy, qw, qh, 8); g.fill(); g.strokeStyle = o.col; g.lineWidth = 2; g.stroke(); g.font = `500 13px 'IBM Plex Sans KR',sans-serif`;
+    const ws = G.sel.clue.split(' '); let line = '', ls = []; for (const x of ws) { const tt = line ? line + ' ' + x : x; if (g.measureText(tt).width > qw - 20) { ls.push(line); line = x; } else line = tt; } ls.push(line); ls.slice(0, 2).forEach((ln, k) => D.text(g, ln, qx + 10, qy + 16 + k * 19, {size: 13, color: '#2a2a2a', align: 'left'})); }
+  /* 번역가 */ if (!LY.por) { const im = pimg('me', ME); g.drawImage(im, LY.cx + LY.R + 10, h - 190, 120, 157); }
+  /* 글자판 */ const sh = G.shake > 0 ? Math.sin(G.shake * 60) * 6 : 0, cx = LY.cx + sh, cy = LY.cy;
+  g.fillStyle = 'rgba(244,234,210,.94)'; g.beginPath(); g.arc(cx, cy, LY.R, 0, 7); g.fill(); g.strokeStyle = '#e0b84a'; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#1e5a8a'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, LY.R - 9, 0, 7); g.stroke(); star8(g, cx, cy, LY.R * .22, 'rgba(58,170,160,.25)');
+  /* 지금 잇는 낱말 */ const wd = word(); g.fillStyle = 'rgba(16,34,62,.92)'; const ww = Math.max(140, wd.length * 30 + 40); D.rr(g, LY.cx - ww / 2, cy - LY.R - 58, ww, 44, 10); g.fill(); g.strokeStyle = '#e0b84a'; g.lineWidth = 2; g.stroke(); D.text(g, wd || (G.sel ? '글자를 이어요' : ''), LY.cx, cy - LY.R - 36, {size: wd ? 26 : 15, weight: 700, color: wd ? '#f4ead2' : '#8aa0b0'});
+  const n = G.wheel.length; if (G.path.length) { g.strokeStyle = 'rgba(30,90,138,.8)'; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); G.path.forEach((k, j) => { const [x, y] = nodeXY(k, n); j ? g.lineTo(x + sh, y) : g.moveTo(x + sh, y); }); if (dragP) g.lineTo(dragP[0], dragP[1]); g.stroke(); }
+  G.wheel.forEach((nd, k) => { const [x, y] = nodeXY(k, n), on = G.path.includes(k), r = Math.min(34, LY.R * .22); g.fillStyle = on ? '#1e5a8a' : '#fffaf0'; g.beginPath(); g.arc(x + sh, y, r, 0, 7); g.fill(); g.strokeStyle = '#10223e'; g.lineWidth = 2.5; g.stroke(); D.text(g, nd.ch, x + sh, y + 1, {size: r * .95, weight: 700, color: on ? '#f4ead2' : '#10223e'}); });
+  if (!G.sel && !G.desk.length) D.text(g, '…', cx, cy, {size: 30, color: '#8aa0b0'});
+  for (const f of G.fx) { const a = 1 - f.t / f.life; g.globalAlpha = a; if (f.ink) D.text(g, f.txt, LY.cx, cy - LY.R - 80 - f.t * 30, {size: 30, weight: 700, color: '#e0b84a', stroke: '#10223e', strokeW: 5}); else if (f.gold) D.text(g, f.txt, LY.cx + 120, cy - LY.R - 40 - f.t * 30, {size: 18, weight: 900, color: '#ffe08a', stroke: '#10223e', strokeW: 4}); g.globalAlpha = 1; } };
+/* ---------- 잇기 ---------- */
+let dragP = null, drawing = false;
+function nodeAt(x, y){ const n = G.wheel.length, r = Math.min(34, LY.R * .22) + 6; for (let k = 0; k < n; k++) { const [nx, ny] = nodeXY(k, n); if (Math.hypot(x - nx, y - ny) <= r) return k; } return -1; }
+function bookAt(x, y){ const [dx, dy, dw, dh] = LY.desk; if (x < dx || x > dx + dw || y < dy || y > dy + dh) return null; if (LY.por) { const cw = (dw - 12 - 18) / 4, i = Math.floor((x - dx - 6) / (cw + 6)); return G.desk[i] || null; } const ch = Math.min(130, (dh - 12 - 24) / 4), i = Math.floor((y - dy - 8) / (ch + 8)); return G.desk[i] || null; }
+function touch(k){ if (k < 0) return; const p = G.path; if (p.length >= 2 && p[p.length - 2] === k) { p.pop(); return; } if (!p.includes(k)) { p.push(k); app.sfx.tick(); } }
+app.pointer({down(x, y){ if (!G || G.pause || !LY) return; const b = bookAt(x, y); if (b) { choose(b); app.sfx.click(); renderTools(); return; } const k = nodeAt(x, y); if (k >= 0 && G.sel) { drawing = true; G.path = []; touch(k); dragP = [x, y]; } },
+  move(x, y, d){ if (!drawing || !d) return; dragP = [x, y]; touch(nodeAt(x, y)); },
+  up(){ if (!drawing) return; drawing = false; dragP = null; submit(); renderTools(); }});
+app.onStart = o => newGame(o.mode || 'story');
+app.attract = (g, w, h, t) => { if (!G || !app._ag) { newGame('story'); ev.hidden = true; G.pause = false; app._ag = 1; G.next = 0; }
+  G.oil = G.oilMax; app.step(1 / 60); if (G.sel && Math.random() < .03) { const s = syl(G.sel.ans), k = G.wheel.findIndex((nd, i) => nd.ch === s[G.path.length] && !G.path.includes(i)); if (k >= 0) G.path.push(k); if (G.path.length === s.length) submit(); }
+  if (!G.deck.length) G.deck = shuffle(ACTS[0].cards.map(c => c.slice())); app.draw(g, w, h); };
+/* ---------- 시범 ---------- */
+const nXY = ch => { const s = G.wheel.findIndex((nd, i) => nd.ch === ch && !G.path.includes(i)); return nodeXY(s < 0 ? 0 : s, G.wheel.length); };
+app.onDemo = on => { if (on) { app._ag = 0; newGame('story'); ev.hidden = true; G.pause = false; G.deck = [['ar', '622년 무함마드가 박해를 피해 옮겨 간 도시', '메디나'], ['five', '하루 다섯 번 메카를 향해 드리는 것', '예배']]; G.next = 0; arrive(); arrive(); choose(G.desk[0]); G.next = 99; } };
+let demoSteps = [];
+app.demo = [
+  {say: '책상에 기록이 쌓여요. 빠진 낱말은 몇 글자인지 칸으로 보여요. <b>622년 무함마드가 옮겨 간 도시</b>는?', wait: 2600},
+  {say: '둥근 글자판에서 <b>메 → 디 → 나</b>를 손가락으로 한 번에 이어요.', do: () => { const s = syl(G.sel.ans); demoSteps = s.map(ch => G.wheel.findIndex(nd => nd.ch === ch)); }, drag: () => [nodeXY(demoSteps[0], G.wheel.length), nodeXY(demoSteps[2], G.wheel.length)], ms: 1100, hold: () => { G.path = demoSteps.slice(); return true; }, wait: 1800},
+  {say: '떼면 옮겨 적혀요 — <b>메디나</b>! 이렇게 옮겨 간 일(<b>헤지라</b>, 622)이 이슬람력의 원년이에요. 다른 책을 눌러 골라도 돼요.', wait: 2600},
+  {say: '틀리면 등잔 기름이 줄고, 오래 둔 책은 붉어지다 <b>바스러져요</b>. 막마다 목표 권수를 옮기면 다음 막으로.', wait: 3000}];
+window.__hk = {get G(){ return G; }, choose, touch, submit, syl, step: dt => { for (let k = 0; k < dt / .05; k++) app.step(.05); }, ok: () => { const b = document.querySelector('#hkOk') || document.querySelector('.hk-up'); if (b) { b.click(); return true; } return false; }};   /* 점검용 */
+</script>
+</body>
+</html>

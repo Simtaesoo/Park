@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체험 도전 · 시장경제 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/game.css">
+</head>
+<body>
+<div class="top"><a href="../index.html#u3">← 통합사회2 목록</a><div class="rounds" id="rounds"></div></div>
+<main>
+  <h1>시장경제 카드</h1>
+  <p class="q" id="q"></p>
+  <div class="hud"><span>맞힌 수 <b id="score">0</b></span><span>연속 <b id="streak">0</b></span><span>남은 카드 <b id="left">0</b></span></div>
+  <div class="card" id="card"></div>
+  <div class="bins" id="bins"></div>
+  <div class="flash" id="flash" aria-live="polite"></div>
+  <p class="how">단추를 누르거나, 키보드 1~4로 고릅니다.</p>
+  <div class="review" id="review" hidden></div>
+</main>
+<script>
+window.R={"era": {"name": "자본주의의 전개", "q": "알맞은 시기로 보내자.", "bins": [["산업 자본주의", ""], ["수정 자본주의", ""], ["신자유주의", ""]], "cards": [["애덤 스미스", 0], ["자유방임", 0], ["케인스", 1], ["뉴딜", 1], ["규제 완화", 2], ["민영화", 2]]}, "fail": {"name": "시장 실패", "q": "알맞은 원인으로 보내자.", "bins": [["독과점", ""], ["외부 효과", ""], ["공공재", ""]], "cards": [["담합", 0], ["경쟁 부족", 0], ["매연", 1], ["예방 접종", 1], ["가로등", 2], ["국방", 2]]}, "asset": {"name": "금융 자산", "q": "가장 큰 특징으로 보내자.", "bins": [["안전성", ""], ["수익성", ""], ["유동성", ""]], "cards": [["예금자 보호", 0], ["원금 보장 예금", 0], ["주식 시세 차익", 1], ["배당", 1], ["입출금 통장", 2], ["바로 현금", 2]]}};
+</script>
+<script src="../../assets/game-sort.js"></script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 라디오 다이얼 1929</title>
+<meta name="description" content="1930년대 라디오의 다이얼을 돌려 뉴욕 · 빈 · 런던 · 베를린 · 도쿄의 방송을 잡아 받아 적는다. 대공황이 세계로 번지는 소식, 나라마다 다른 대응(뉴딜 · 블록 경제 · 독재와 침략), 뮌헨 협정에서 1945년까지 — 떠도는 선전 방송은 피하면서.">
+<link rel="stylesheet" href="../../assets/app.css">
+<style>
+.rd-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--f-body)}
+.rd-hud{position:absolute;left:8px;top:6px;display:flex;flex-wrap:wrap;gap:5px;max-width:62%}
+.rd-hud span{background:rgba(30,20,16,.88);color:#f4ead2;border:1.5px solid #c9a14a;border-radius:3px;padding:2px 8px;font:700 13px var(--f-body)}
+.rd-hud b{font:900 15px var(--f-display);color:#f2b84a}
+.rd-hud .bad{border-color:#d8583a}.rd-hud .bad b{color:#ff9a7a}
+.rd-news{position:absolute;right:10px;top:8px;width:min(300px,26%);display:flex;flex-direction:column;gap:5px}
+.rd-news div{background:#f4ead2;color:#2a1a10;border-left:4px solid #2a7a7a;padding:4px 8px;font:500 12.5px/1.45 var(--f-body);box-shadow:1px 3px 6px rgba(0,0,0,.45)}
+.rd-news b{font-weight:800}.rd-news i{font-style:normal;color:#8a3a1a;font-weight:800;margin-right:4px}
+.rd-keys{position:absolute;display:flex;gap:6px;pointer-events:auto}
+.rd-keys[hidden]{display:none}
+.rd-keys button{min-height:44px;border:2px solid #1e1410;border-radius:4px 4px 8px 8px;background:linear-gradient(#fbf3de,#d8c49a);color:#1e1410;font:800 13px var(--f-body);padding:4px 10px;box-shadow:0 4px 0 #6a4a24}
+.rd-keys button:active{transform:translateY(3px);box-shadow:0 1px 0 #6a4a24}
+.rd-keys .q{align-self:center;background:#1e1410;color:#f2b84a;border:1.5px solid #c9a14a;border-radius:3px;padding:3px 8px;font:800 13px var(--f-body);max-width:260px}
+.rd-ev{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,8,4,.7);z-index:6;padding:12px;pointer-events:auto}
+.rd-ev[hidden]{display:none}
+.rd-ev .c{position:relative;max-width:640px;width:100%;display:grid;grid-template-columns:112px 1fr;gap:12px;color:#1e1410;border:2px solid #1e1410;border-radius:6px;padding:16px 18px;max-height:calc(100% - 8px);overflow:auto;background:linear-gradient(#fbf3de,#efe0b8);box-shadow:0 0 0 4px #c9a14a,0 0 0 8px #3a2214,0 14px 30px rgba(0,0,0,.6)}
+.rd-ev .art svg{width:112px;height:auto}
+.rd-ev h3{margin:0 0 4px;font:700 21px var(--f-display);color:#6a2a10}
+.rd-ev p{margin:0 0 8px;font-size:14.5px;line-height:1.62}
+.rd-ev small{color:#5a4a3a}
+.rd-ev .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.rd-ev button{border:2px solid #1e1410;border-radius:4px;background:linear-gradient(#fffaf0,#ecdcb8);color:#1e1410;font:700 14px var(--f-body);padding:8px 14px;min-height:44px;box-shadow:0 3px 0 #1e1410;text-align:left}
+.rd-ev button small{display:block;font-weight:500;font-size:12px}
+.rd-ev button.go2{background:linear-gradient(#2a7a7a,#14504a);color:#fbf3de}
+#stage .toast{top:auto;bottom:46%;font-size:15.5px;max-width:min(92%,540px);white-space:normal;text-align:center}
+.rd-ui.por .rd-news{display:none}.rd-ui.por .rd-hud{max-width:none;right:8px}
+@media (max-width:640px){.rd-hud span{font-size:11.5px;padding:1px 6px}.rd-hud b{font-size:13px}.rd-keys button{font-size:12px;padding:3px 7px}.rd-ev .c{grid-template-columns:1fr}.rd-ev .art{display:none}.rd-ev p{font-size:13.5px}}
+.side .rules li{margin:4px 0;line-height:1.5;font-size:14px}.side .rules b{color:var(--yellow)}
+</style>
+</head>
+<body>
+<script src="../../assets/figure.js"></script>
+<script src="world-strip.js"></script>
+<script src="../../assets/app.js"></script>
+<script>
+/* ===================== 라디오 다이얼 1929 (역사① 6단원 2차시 · 9역06-01 대공황, 전체주의, 제2차 세계 대전) — 1930년대 라디오로 세계 방송 잡기 =====================
+   착안(원리만): 옛 라디오의 '주파수 맞추기'(다이얼을 돌리면 잡음이 걷히고 목소리가 또렷해진다 · 마법 눈이 닫힌다) + 여러 일을 동시에 처리하는 관제 게임의 '불이 켜진 곳부터'.
+   역사① 처음 쓰는 조작: 좌우로 끌어 다이얼 돌리기(또는 다이얼 창을 누르기, ← →), 맞춘 채 버티면 받아 적기, 프리셋 단추로 가르기.
+   역사 지식이 곧 규칙:
+   · 1막 1929~1932: 방송이 뉴욕에서 시작해 빈 · 런던 · 베를린 · 도쿄로 차례로 켜진다 — 받아 적을 때마다 위 지도판에 뉴욕에서 잇는 선(공황이 번지는 길).
+   · 2막 1931~1937: 잡은 방송을 그 나라의 대응으로 가른다 — 뉴딜(정부가 일자리 · 사회 보장) / 블록 경제(식민지 · 영연방과 묶음) / 독재 · 침략(전체주의, 밖으로). 베를린 · 로마의 선전 방송이 다이얼 위를 떠돌며 시끄럽게 덮는다.
+   · 3막 1938~1945: 뮌헨 협정 — 런던('우리 시대의 평화')과 프라하(회의에 없었다)가 동시에. 독소 불가침 조약 → 폴란드 침공 → 선전 포고 → 독소전 · 진주만 → 카이로 선언(한국 독립 약속) → 독일 항복 → 일본 항복.
+   모형의 한계: 방송 문장은 그때 보도 · 연설을 간추려 우리말로 옮긴 것. 1929~1931년 소식은 신문 · 통신이 더 많이 전했다. 주파수 자리는 게임용. */
+const D = Draw, TAU = Math.PI * 2, WS = window.WORLD_STRIP;
+const P = {
+  announcer: {hat: 'none', hair: '#3a2a1a', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#3a3028', trim: '#f4ead2', sash: '#6a2a1a', pants: '#2a2420', skin: '#f0c8a8', boots: '#1a1410', face: 'happy', prop: 'scroll'},
+  worker: {hat: 'flatcap', hatColor: '#4a4038', hair: '#3a2a1a', beard: 'short', coat: 'tunic', robe: '#5a5a62', trim: '#c8b890', sash: '#3a3028', pants: '#3a3a40', skin: '#f0c8a8', boots: '#2a1a12', face: 'worry'},
+  fdr: {hat: 'none', hair: '#8a8078', hairStyle: 'short', coat: 'tunic', robe: '#2a2a34', trim: '#f4f0e8', sash: '#2a2a34', pants: '#2a2a34', skin: '#f2d0b0', boots: '#1a1410', face: 'happy', prop: 'scroll'},
+  chamberlain: {hat: 'none', hair: '#d8d0c4', hairStyle: 'short', beard: 'mustache', coat: 'tunic', robe: '#1a1a22', trim: '#f4f0e8', sash: '#1a1a22', pants: '#3a3a40', skin: '#f2d0b0', boots: '#1a1410', face: 'smile', prop: 'scroll'},
+  benes: {hat: 'none', hair: '#5a4a3a', hairStyle: 'short', coat: 'tunic', robe: '#2a3a4a', trim: '#f4f0e8', sash: '#c8302a', pants: '#2a3a4a', skin: '#f0c8a8', boots: '#1a1410', face: 'worry'},
+  farmer: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'caftan', robe: '#4a5a6a', trim: '#e8dcc0', sash: '#e8dcc0', skin: '#e0b890', boots: '#5a4a3a', face: 'worry', prop: 'basket'},
+  korean: {hat: 'none', hair: '#1a1210', hairStyle: 'short', coat: 'po', robe: '#f4f0e4', trim: '#f4f0e4', sash: '#3a5a8a', skin: '#f0c8a0', boots: '#2a2a2a', face: 'happy'},
+  soldier: {hat: 'brim', hatColor: '#5a5a3a', hair: '#3a2a1a', coat: 'tunic', robe: '#6a6a4a', trim: '#4a4a30', sash: '#4a4a30', pants: '#5a5a3a', skin: '#f0c8a8', boots: '#2a1a12', face: 'focus', prop: 'rifle'}};
+const svgC = {}; const psvg = (k, o) => svgC[k + JSON.stringify(o || {})] || (svgC[k + JSON.stringify(o || {})] = Figure.person(Object.assign({size: 112, pose: 'point'}, P[k], o || {})));
+
+/* 방송국: 다이얼 자리(0~100)와 경도 · 위도 */
+const ST = {ny: {n: '뉴욕', f: 7, ll: [-74, 40.7]}, wa: {n: '워싱턴', f: 15, ll: [-77, 38.9]}, ld: {n: '런던', f: 24, ll: [-0.1, 51.5]}, pa: {n: '파리', f: 32, ll: [2.35, 48.9]}, be: {n: '베를린', f: 40, ll: [13.4, 52.5]},
+  vi: {n: '빈', f: 47, ll: [16.4, 48.2]}, pr: {n: '프라하', f: 54, ll: [14.4, 50.1]}, ro: {n: '로마', f: 61, ll: [12.5, 41.9]}, wr: {n: '바르샤바', f: 68, ll: [21, 52.2]}, mo: {n: '모스크바', f: 75, ll: [37.6, 55.8]}, ca: {n: '카이로', f: 83, ll: [31.2, 30]}, to: {n: '도쿄', f: 92, ll: [139.7, 35.7]}};
+const CAT = {nd: {n: '뉴딜', d: '정부가 일자리 · 사회 보장', c: '#2a7a7a'}, bl: {n: '블록 경제', d: '식민지 · 영연방과 묶기', c: '#8a6a2a'}, to: {n: '독재 · 침략', d: '전체주의, 밖으로', c: '#8a2a1a'}};
+/* 방송: at(막 시작 뒤 초) · st · d(날짜) · t(제목) · b(받아 적은 내용) · cat(2막) */
+const ACTS = [
+  {key: 'crash', name: '1929~1932 폭락이 번지다', lim: 3, pace: .78, dur: 8.5, hearts: 3, who: 'worker',
+    pre: ['announcer', '뉴욕 방송입니다', '1920년대 미국은 공장이 쉴 새 없이 돌고, 사람들은 빚을 내서까지 주식을 샀다. 그러다 1929년 10월 —<br>다이얼을 <b>좌우로 끌어</b>(또는 다이얼 창을 눌러) 불이 켜진 방송국에 바늘을 맞추고, 잡음이 걷힌 채 <b>버티면</b> 받아 적어요. 방송은 곧 끝나니 서둘러! 받아 적은 소식은 위 지도판에 꽂혀요.'],
+    bc: [
+      {at: 1, st: 'ny', d: '1929.10.24', t: '검은 목요일', b: '뉴욕 주식 시장에서 주가가 무너졌다. 사려는 사람이 없다.', who: 'announcer'},
+      {at: 8, st: 'ny', d: '1929.10.29', t: '검은 화요일', b: '하루에 1,600만 주가 팔려 나갔다. 빚으로 주식을 산 사람들이 한꺼번에 망했다.'},
+      {at: 15, st: 'wa', d: '1930.6', t: '스무트-홀리 관세법', b: '미국이 수입품 관세를 크게 올렸다 — 다른 나라들도 따라 올려 세계 무역이 줄어든다.'},
+      {at: 20, st: 'ny', d: '1930.12', t: '은행 앞의 긴 줄', b: '예금을 찾으려는 사람들이 몰려 은행이 문을 닫는다(뱅크 런). 공장도 문을 닫는다.'},
+      {at: 27, st: 'vi', d: '1931.5', t: '크레디탄슈탈트 파산', b: '오스트리아에서 가장 큰 은행이 쓰러졌다. 미국 돈을 빌려 쓰던 유럽 은행들이 흔들린다.'},
+      {at: 33, st: 'be', d: '1931.7', t: '독일 은행들 문을 닫다', b: '미국이 빌려준 돈을 거두어 가자 독일 은행이 줄줄이 멈췄다.'},
+      {at: 38, st: 'ld', d: '1931.9', t: '영국, 금본위제를 그만두다', b: '파운드의 금 바꿔 주기를 멈췄다 — 세계의 돈 질서가 흔들린다.'},
+      {at: 44, st: 'to', d: '1930~1931', t: '쇼와 공황', b: '생사(누에고치) 값이 폭락해 농촌이 굶주린다. 딸을 팔아야 하는 집도 있다.'},
+      {at: 50, st: 'be', d: '1932', t: '실업자 600만 명', b: '독일에서 일하는 사람 세 명 가운데 한 명꼴로 일자리를 잃었다.'},
+      {at: 55, st: 'ny', d: '1932', t: '미국 실업률 약 25%', b: '네 사람 가운데 한 명이 일자리가 없다. 빵을 받으려는 줄이 길다.'}],
+    post: ['worker', '세계로 번진 대공황', '미국에서 시작된 위기는 빌려준 돈 · 무역 · 금융으로 이어진 세계로 번졌다. 나라마다 관세를 올려 자기만 살려 하자 세계 무역은 3분의 1로 줄었다.<br>일자리를 잃은 사람들은 불안했다 — <b>누가 이 위기를 끝내 줄까?</b> 나라마다 다른 길을 골랐다.']},
+  {key: 'ways', name: '1931~1937 나라마다 다른 길', lim: 4, pace: .75, dur: 8, hearts: 3, who: 'fdr',
+    pre: ['fdr', '나라마다 다른 대응', '이번에는 받아 적은 방송을 그 나라의 <b>대응</b>으로 갈라요 — 아래 <b>프리셋 단추</b>: <b>뉴딜</b>(정부가 일자리 · 사회 보장) / <b>블록 경제</b>(식민지 · 영연방과 묶기) / <b>독재 · 침략</b>(전체주의, 밖으로).<br>조심! 베를린 · 로마의 <b>선전 방송</b>이 다이얼 위를 떠돌아요. 붉은 불빛 가까이 오래 있으면 선전에 휩쓸려요(♥ −1).'],
+    sweep: [{f: 40, sp: 9, r: [28, 70]}],
+    bc: [
+      {at: 1, st: 'to', d: '1931.9', t: '만주 사변', b: '일본 관동군이 철도를 스스로 폭파하고 중국군 짓이라며 만주를 차지했다.', cat: 'to'},
+      {at: 7, st: 'ld', d: '1932.8', t: '오타와 협정', b: '영국이 영연방 나라끼리는 관세를 낮추고 바깥 나라 물건에는 높이기로 했다.', cat: 'bl'},
+      {at: 13, st: 'be', d: '1933.1', t: '히틀러, 총리가 되다', b: '선거로 제1당이 된 나치당 — 곧 다른 정당을 없애고 독재를 시작했다.', cat: 'to'},
+      {at: 18, st: 'wa', d: '1933.3', t: '노변담화', b: '루스벨트 대통령: “우리가 두려워할 것은 두려움 그 자체뿐입니다.” 은행을 살핀 뒤 다시 연다.', cat: 'nd'},
+      {at: 24, st: 'wa', d: '1933.5', t: '테네시강 개발(TVA)', b: '정부가 댐을 짓고 실업자에게 일자리를 준다.', cat: 'nd'},
+      {at: 30, st: 'pa', d: '1930년대', t: '프랑의 울타리', b: '프랑스가 식민지와 묶어 바깥 물건을 막는다(프랑 블록).', cat: 'bl'},
+      {at: 35, st: 'be', d: '1935.3', t: '재군비 선언', b: '독일이 베르사유 조약을 어기고 징병제를 되살렸다. 고속도로 · 무기 공장으로 실업자를 줄인다.', cat: 'to'},
+      {at: 41, st: 'wa', d: '1935.8', t: '사회 보장법', b: '실업 보험과 노인 연금 — 일자리를 잃어도 버틸 그물을 만든다.', cat: 'nd'},
+      {at: 46, st: 'ro', d: '1935.10', t: '에티오피아 침공', b: '무솔리니의 이탈리아가 에티오피아를 쳐들어갔다. 국제 연맹은 막지 못했다.', cat: 'to'},
+      {at: 52, st: 'be', d: '1936.3', t: '라인란트 진주', b: '독일군이 군대를 두지 말아야 할 라인란트로 들어갔다.', cat: 'to'},
+      {at: 58, st: 'to', d: '1937.7', t: '중일 전쟁', b: '일본이 중국 본토를 전면 침략했다. 12월 난징에서 학살이 벌어졌다.', cat: 'to'}],
+    post: ['fdr', '세 갈래 길', '<b>미국</b>은 정부가 나서서 일자리를 만들고 사회 보장 제도를 마련했다(<b>뉴딜</b>). 식민지가 많은 <b>영국 · 프랑스</b>는 식민지와 묶어 바깥을 막았다(<b>블록 경제</b>). 식민지가 적은 <b>독일 · 이탈리아 · 일본</b>은 개인보다 국가 · 민족을 앞세운 독재(<b>전체주의</b>: 파시즘 · 나치즘 · 군국주의)로 군비를 늘리고 <b>밖으로 침략</b>했다.<br><small>나치는 쿠데타가 아니라 선거로 제1당이 된 뒤 민주주의를 무너뜨렸다.</small>']},
+  {key: 'war', name: '1938~1945 막을 수 있었던 순간', lim: 4, pace: .72, dur: 7.5, hearts: 3, who: 'chamberlain',
+    pre: ['chamberlain', '종이 한 장의 평화', '1938년 9월, 독일은 체코슬로바키아의 주데텐란트를 내놓으라 했다. 영국 · 프랑스 · 이탈리아 · 독일이 뮌헨에 모였다 — 체코슬로바키아는 회의에 없었다.<br>이제 방송이 <b>동시에</b> 켜져요. 둘 다 잡으려면 재빨리 오가야 해요. 선전 방송은 셋이 떠돌아요.'],
+    sweep: [{f: 40, sp: 10, r: [30, 66]}, {f: 61, sp: 8, r: [44, 72]}, {f: 92, sp: 7, r: [78, 99]}],
+    bc: [
+      {at: 1, st: 'ld', d: '1938.9.30', t: '“우리 시대의 평화”', b: '체임벌린 총리가 히틀러와 서명한 종이를 들어 보였다 — 땅을 내주고 평화를 사다(유화 정책).', dur: 9},
+      {at: 1.5, st: 'pr', d: '1938.9.30', t: '우리 없이 우리를', b: '프라하 방송: 우리나라를 우리 없이 나누었다. 주데텐란트를 넘겨주어야 한다.', dur: 9},
+      {at: 16, st: 'mo', d: '1939.8.23', t: '독소 불가침 조약', b: '서로 싸우던 독일과 소련이 서로 공격하지 않기로 — 몰래 폴란드를 나누기로 했다.'},
+      {at: 22, st: 'wr', d: '1939.9.1', t: '독일군이 국경을 넘었다', b: '독일이 폴란드를 침공했다. 제2차 세계 대전이 시작되었다.'},
+      {at: 26, st: 'ld', d: '1939.9.3', t: '영국 · 프랑스 선전 포고', b: '이번에는 땅을 내주지 않았다.'},
+      {at: 33, st: 'mo', d: '1941.6.22', t: '독일, 소련을 침공', b: '불가침 조약을 깨고 독일군이 동쪽으로 쳐들어갔다.'},
+      {at: 37, st: 'wa', d: '1941.12.8', t: '진주만', b: '일본이 하와이 진주만을 기습했다 — 태평양 전쟁. 미국이 참전한다.'},
+      {at: 44, st: 'ca', d: '1943.12.1', t: '카이로 선언', b: '미 · 영 · 중 대표: “적당한 시기에 한국을 자유롭고 독립된 나라로 한다.”', who: 'korean'},
+      {at: 51, st: 'ld', d: '1945.5.8', t: '독일 항복', b: '유럽의 전쟁이 끝났다. 수용소의 학살이 세상에 드러났다.'},
+      {at: 55, st: 'to', d: '1945.8.15', t: '일본 항복 방송', b: '히로시마 · 나가사키 원자 폭탄, 소련 참전 뒤 일왕이 항복을 알렸다. 한국은 광복을 맞았다.', who: 'korean'}],
+    post: ['korean', '수천만 명', '제2차 세계 대전에서는 군인보다 민간인이 더 많이 죽었다 — 도시 폭격, 학살, 굶주림. 막을 수 있었던 순간은 없었을까? 1929년 위기를 함께 풀었다면, 1933년 독재를 막았다면, 1938년 뮌헨에서 거절했다면…<br><small>다음 차시: 전쟁 범죄와 기억.</small>']}];
+const UPG = [{k: 'ear', n: '좋은 이어폰', d: '받아 적는 시간이 짧아져요(2초 → 1.5초)'}, {k: 'shield', n: '방음 커튼', d: '선전 방송에 덜 휩쓸려요'}, {k: 'fine', n: '정밀 다이얼', d: '또렷하게 들리는 폭이 넓어져요'}];
+
+const app = AppKit({
+  id: 'm1-radio', theme: 'deco', immersive: true, dark: true, back: '../index.html#u6', players: false,
+  title: '라디오 다이얼 1929', unit: '역사① 6단원 2차시 · 대공황, 전체주의, 제2차 세계 대전',
+  lead: '1930년대 라디오의 다이얼을 돌려 세계의 방송을 잡아 받아 적어요. 대공황은 어떻게 번졌고, 나라마다 어떻게 대응했고, 어떻게 또 한 번의 세계 대전이 되었을까? 떠도는 <b>선전 방송</b>은 피하면서!',
+  intro: {art: s => Figure.person(Object.assign({size: s, pose: 'wave'}, P.announcer)),
+    say: ['치지직… 여기는 뉴욕.\n1929년 10월입니다.', '다이얼을 돌려\n세계의 소식을 받아 적어 주세요.', '경제 위기는 어떻게\n또 한 번의 세계 대전이 되었을까?'],
+    symbols: ['1929', '뉴딜', '블록 경제', '전체주의', '뮌헨', '1939', '카이로', '1945']},
+  modes: [{key: 'story', name: '세 시기의 방송', desc: '1929~1932 폭락 → 1931~1937 나라마다 다른 길 → 1938~1945 전쟁', icon: '📻'},
+          {key: 'endless', name: '밤새 듣기', desc: '모든 방송이 순서 없이 끝없이 — 갈수록 짧아지고 선전이 늘어요. 놓침 5번이면 끝', icon: '🌙'}],
+  howto: ['화면을 <b>좌우로 끌면</b> 다이얼이 돌아요(다이얼 창을 누르면 그 자리로, ← → 도 돼요).', '<b>불이 켜진</b> 방송국에 바늘을 맞추면 잡음이 걷히고 <b>마법 눈</b>이 닫혀요. 그대로 버티면 받아 적기 완료.', '방송은 곧 끝나요 — 놓치면 ✗. 2막부터는 받아 적은 방송을 <b>프리셋 단추</b>로 갈라요.', '붉게 떠도는 <b>선전 방송</b> 곁에 오래 있으면 ♥ −1.'],
+  recap: '<b>대공황</b>: 1929.10 뉴욕 주가 폭락 → 은행 · 공장이 문을 닫고 실업자가 늘다 → 미국이 빌려준 돈을 거두고 관세를 올리며 <b>세계로 번지다</b>(빈 크레디탄슈탈트 · 독일 은행 · 영국 금본위제 이탈 · 일본 농촌).<br><b>대응</b>: 미국 <b>뉴딜</b>(정부가 공공사업으로 일자리 — TVA, 사회 보장법) / 영국 · 프랑스 <b>블록 경제</b>(식민지와 묶어 바깥을 막음) / 독일 · 이탈리아 · 일본 <b>전체주의</b>(나치즘 · 파시즘 · 군국주의: 개인보다 국가 · 민족, 독재, 군비 → 침략: 만주 사변 · 에티오피아 · 라인란트 · 중일 전쟁).<br><b>전쟁</b>: 1938 <b>뮌헨 협정</b>(유화 정책) → 1939.8 독소 불가침 조약 → <b>1939.9.1 폴란드 침공</b> → 1941 독소전 · 태평양 전쟁 → 1943 <b>카이로 선언</b>(한국 독립 약속) → 1945.5 독일 항복 → 1945.8 원폭 · 소련 참전 · 일본 항복. 민간인 희생이 군인보다 많았다.',
+  startLabel: '전원 켜기'
+});
+const S = app.S;
+let G = null, CAMP = null, RES = [];
+const ui = app.el('div', {class: 'rd-ui'}); app.stage.appendChild(ui);
+ui.innerHTML = '<div class="rd-hud"></div><div class="rd-news"></div><div class="rd-keys" hidden></div><div class="rd-ev" hidden></div>';
+const hudEl = ui.querySelector('.rd-hud'), newsEl = ui.querySelector('.rd-news'), keysEl = ui.querySelector('.rd-keys'), evEl = ui.querySelector('.rd-ev');
+
+/* ---------- 소리: 잡음(띠 거르기) + 반송파 — 맞출수록 잡음이 걷힌다 ---------- */
+let AC = null, nG = null, cG = null, cO = null;
+function audioOn(){ if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const n = AC.sampleRate * 2, buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+  const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = .6; nG = AC.createGain(); nG.gain.value = 0; src.connect(bp).connect(nG).connect(AC.destination); src.start();
+  cO = AC.createOscillator(); cO.type = 'triangle'; cO.frequency.value = 330; cG = AC.createGain(); cG.gain.value = 0; cO.connect(cG).connect(AC.destination); cO.start(); } catch (e) { AC = null; } }
+function audioSet(noise, voice, f){ if (!AC) return; const m = app.store.get('muted', false) || !G || G.pause || G.over || app.S.cv.offsetParent === null, t = AC.currentTime; nG.gain.setTargetAtTime(m ? 0 : noise * .05, t, .05); cG.gain.setTargetAtTime(m ? 0 : voice * .035, t, .05); cO.frequency.setTargetAtTime(220 + f * 3 + Math.sin(t * 7) * 18, t, .05); }
+
+/* ---------- 상태 ---------- */
+function newAct(A, up){ G = {A, up, t: 0, f: 50, tf: null, bc: (A.bc || []).map(b => Object.assign({dur: A.dur || 8.5, p: 0}, b, {at: b.at * (A.pace || 1), state: 'wait'})), sweep: (A.sweep || []).map(s => Object.assign({dir: 1, jam: 0}, s)),
+  caught: 0, miss: 0, hearts: A.hearts || 3, wrong: 0, queue: [], over: false, pause: false, fx: [], news: [], spread: [], endless: !!A.endless, eT: 0, n: 0}; newsEl.innerHTML = ''; keysEl.hidden = true; }
+const NEED = () => G.up.ear ? 1.5 : 2, CLEAR = () => (G.up.fine ? 2.3 : 1.7) + (L.por ? .5 : 0);
+const active = () => G.bc.filter(b => b.state === 'on');
+
+/* ---------- 한 걸음 ---------- */
+app.step = dt => { if (!G || G.over || G.pause) { audioSet(0, 0, 0); return; } G.t += dt; const A = G.A;
+  if (G.tf != null) { const d = G.tf - G.f, st = Math.sign(d) * Math.min(Math.abs(d), 70 * dt); G.f += st; if (Math.abs(d) < .05) G.tf = null; }
+  G.f = D.clamp(G.f + (G.kdir || 0) * (G.kslow ? 10 : 34) * dt, 0, 100);
+  if (G.endless) endlessFeed(dt);
+  /* 방송 켜기 · 끄기 */ G.bc.forEach(b => { if (b.state === 'wait' && G.t >= b.at) { b.state = 'on'; b.on = G.t; app.sfx.tick(); } if (b.state === 'on' && G.t - b.on > b.dur) { b.state = 'miss'; G.miss++; app.sfx.bad(); app.toast(`놓쳤다 — ${ST[b.st].n} ${b.d} ${b.t}`, 'bad'); G.fx.push({k: 'miss', b, t: 0}); } });
+  /* 선전 방송: 다이얼 위를 떠돈다 */ let jam = false; G.sweep.forEach(s => { s.f += s.sp * s.dir * dt * (G.endless ? 1 + G.n * .03 : 1); if (s.f > s.r[1]) { s.f = s.r[1]; s.dir = -1; } if (s.f < s.r[0]) { s.f = s.r[0]; s.dir = 1; }
+    const near = Math.abs(G.f - s.f) < (G.up.shield ? 2.6 : 3.6); if (near) { jam = true; s.jam += dt; if (s.jam > 1.5) { s.jam = 0; G.hearts--; G.f = D.clamp(G.f + (G.f < s.f ? -9 : 9), 0, 100); G.tf = null; app.sfx.bad(); app.toast('선전 방송에 휩쓸렸다! ♥ −1 — 붉은 불빛을 피해요', 'bad'); G.fx.push({k: 'jam', t: 0}); } } else s.jam = Math.max(0, s.jam - dt * 2); });
+  G.jam = jam; if (G.queue.length && G.t - Math.max(G.queue[0].qt, G.qShown || 0) > 9) answer(null);
+  /* 받아 적기 */ let best = null, bd = 99; active().forEach(b => { const d = Math.abs(G.f - ST[b.st].f); if (d < bd) { bd = d; best = b; } });
+  const clr = best ? Math.max(0, 1 - bd / CLEAR()) : 0; G.clear = clr; G.near = best && bd < 6 ? best : null;
+  active().forEach(b => { if (b === best && bd < CLEAR() && !jam) { b.p += dt; if (b.p >= NEED()) caught(b); } else b.p = Math.max(0, b.p - dt * .6); });
+  const aud = best ? Math.max(0, 1 - bd / 6) : 0; audioSet(jam ? 1 : best ? .25 + (1 - clr) * .75 : .35, jam ? .2 : clr, G.f);
+  if (G.miss >= (G.endless ? 5 : A.lim) || G.hearts <= 0) return actEnd(false);
+  if (!G.endless && G.bc.every(b => b.state === 'got' || b.state === 'miss') && !G.queue.length) return actEnd(true);
+  G.fx.forEach(e => e.t += dt); G.fx = G.fx.filter(e => e.t < 1.6); renderHud(); };
+function caught(b){ b.state = 'got'; G.caught++; app.sfx.ok(); G.fx.push({k: 'got', b, t: 0}); const s = ST[b.st];
+  G.news.unshift(b); newsEl.innerHTML = G.news.slice(0, 5).map(x => `<div><i>${ST[x.st].n} ${x.d}</i><b>${x.t}</b><br>${x.b}${x.cat && x.ans ? ` <b style="color:${CAT[x.cat].c}">· ${CAT[x.cat].n}</b>` : ''}</div>`).join('');
+  if (G.A.key === 'crash' || (G.endless && !b.cat)) G.spread.push(b.st);
+  if (b.cat) { b.qt = G.t; G.queue.push(b); showKeys(); } else app.toast(`받아 적음 — ${s.n} ${b.d} ${b.t}`, 'good'); }
+function showKeys(){ const b = G.queue[0]; if (!b) { keysEl.hidden = true; return; } keysEl.hidden = false; keysEl.innerHTML = `<span class="q">${ST[b.st].n} ${b.d} ‘${b.t}’ — 어느 길?</span>` + Object.entries(CAT).map(([k, c]) => `<button type="button" data-k="${k}" style="border-top:5px solid ${c.c}">${c.n}<br><small style="font-weight:500">${c.d}</small></button>`).join('');
+  keysEl.querySelectorAll('button').forEach(bt => bt.onclick = () => answer(bt.dataset.k)); placeKeys(); }
+function answer(k){ const b = G.queue.shift(); if (!b) return; b.ans = k || 'none'; G.qShown = G.t; if (k === b.cat) { app.sfx.ok(); app.toast(`${b.t} — ${CAT[k].n} ✔`, 'good'); app.addScore(5); } else { G.wrong++; G.miss++; app.sfx.bad(); app.toast(`${k ? '' : '시간이 지났다 — '}${b.t}은(는) ‘${CAT[b.cat].n}’ — ${CAT[b.cat].d}`, 'bad'); }
+  newsEl.innerHTML = G.news.slice(0, 5).map(x => `<div><i>${ST[x.st].n} ${x.d}</i><b>${x.t}</b><br>${x.b}${x.cat && x.ans ? ` <b style="color:${CAT[x.cat].c}">· ${CAT[x.cat].n}</b>` : ''}</div>`).join(''); showKeys(); }
+let lastHud = 0;
+function renderHud(){ const n = performance.now(); if (n - lastHud < 200) return; lastHud = n; const A = G.A, lim = G.endless ? 5 : A.lim;
+  hudEl.innerHTML = `<span><b>${G.endless ? '밤새 듣기' : A.name}</b></span><span>받아 적음 <b>${G.caught}</b>${G.endless ? '' : '/' + G.bc.length}</span><span class="${G.miss >= lim - 1 ? 'bad' : ''}">놓침 · 틀림 <b>${G.miss}</b>/${lim}</span><span class="${G.hearts <= 1 ? 'bad' : ''}">♥ <b>${G.hearts}</b></span>`; }
+
+/* ---------- 밤새 듣기 ---------- */
+const POOL = ACTS.flatMap(a => a.bc);
+function endlessFeed(dt){ G.eT -= dt; if (G.eT <= 0) { const src = POOL[Math.floor(Math.random() * POOL.length)], dur = Math.max(5.5, 11 * Math.pow(.97, G.n)); if (!G.bc.some(b => b.state === 'on' && b.st === src.st)) { G.bc.push(Object.assign({}, src, {at: G.t, dur, p: 0, state: 'wait', cat: null})); G.n++; } G.eT = Math.max(2.6, 6 - G.n * .08);
+    if (G.n % 8 === 0 && G.sweep.length < 4) G.sweep.push({f: [40, 61, 92][G.sweep.length % 3], sp: 8 + G.sweep.length, r: [5 + G.sweep.length * 10, 99], dir: 1, jam: 0}); } G.bc = G.bc.filter(b => b.state === 'on' || b.state === 'wait' || G.t - (b.on || 0) < 20); }
+
+/* ---------- 진행 ---------- */
+function actEnd(ok){ if (G.over) return; G.over = true; keysEl.hidden = true; audioSet(0, 0, 0); const A = G.A;
+  if (G.endless) { RES.push({endless: true, n: G.caught, n2: G.n}); app.addScore(G.caught * 10); return setTimeout(finishAll, 700); }
+  const rec = {name: A.name, key: A.key, ok, caught: G.caught, miss: G.miss, hearts: G.hearts, stars: 0};
+  if (ok) { rec.stars = G.miss === 0 && G.hearts === A.hearts ? 3 : G.miss <= 1 ? 2 : 1; RES.push(rec); app.addScore(G.caught * 10 + G.hearts * 5); app.sfx.win(); app.confetti(70);
+    setTimeout(() => card(A.post[0], A.post[1], `<p>${A.post[2]}</p><p><small>받아 적음 ${G.caught}/${G.bc.length} · 놓침 · 틀림 ${G.miss} · ♥ ${G.hearts}</small></p>`, [['계속', () => nextAct()]]), 700); return; }
+  rec.why = G.hearts <= 0 ? '선전 방송에 휩쓸림' : `놓침 · 틀림 ${G.miss}`; RES.push(rec); CAMP.fails++; app.sfx.bad();
+  setTimeout(() => { if (CAMP.fails >= 2) return finishAll(); card('announcer', '방송이 끊겼다', '<p>불이 켜진 방송국을 먼저 보고, 바늘을 맞춘 뒤 <b>잠깐 버텨요</b>(마법 눈이 닫히고 원이 다 차면 받아 적기). 붉은 선전 불빛은 비켜 가요.</p>', [['다시', () => startAct(CAMP.i)]]); }, 800); }
+function nextAct(){ CAMP.i++; if (CAMP.i >= ACTS.length) return finishAll(); CAMP.fails = 0; const picks = UPG.filter(u => !CAMP.up[u.k]);
+  card(ACTS[CAMP.i].pre[0], `다음: ${ACTS[CAMP.i].name}`, '<p>라디오에 하나를 더해요.</p>', picks.map(u => [`${u.n}<small>${u.d}</small>`, () => { CAMP.up[u.k] = true; startAct(CAMP.i); }])); }
+function startAct(i){ const A = ACTS[i]; newAct(A, CAMP.up); app.setLevel(i, ACTS.length); G.pause = true; card(A.pre[0], `${A.name} — ${A.pre[1]}`, `<p>${A.pre[2]}</p>`, [['듣기 시작', () => {}]]); }
+function finishAll(){ if (CAMP.mode === 'endless') { const r = RES[RES.length - 1]; return app.finish({stars: r.n >= 30 ? 3 : r.n >= 15 ? 2 : r.n ? 1 : 0, title: `방송 ${r.n}개를 받아 적었다`, best: `${r.n}개`, bestValue: r.n, summary: '밤새 다이얼을 돌렸다. 1929년의 폭락에서 1945년의 항복까지 — 소식은 서로 이어져 있었다.'}); }
+  const ok = RES.filter(r => r.ok), done = new Set(ok.map(r => r.key)), score = app.player.score, stars = done.size < ACTS.length ? (done.size ? 1 : 0) : Math.min(...ACTS.map(a => Math.max(...ok.filter(r => r.key === a.key).map(r => r.stars))));
+  app.finish({stars, title: done.size >= ACTS.length ? '1945년, 방송이 끝났다' : '방송이 끊겼다…', best: score, bestValue: score,
+    summary: ACTS.map(a => { const r = RES.filter(x => x.key === a.key).pop(); return r ? `${a.name}: ${r.ok ? `받아 적음 ${r.caught} · 놓침 · 틀림 ${r.miss}` : '실패 (' + r.why + ')'}` : `${a.name}: 가지 못함`; }).join('<br>') + `<br>점수 ${score}<br>경제 위기(1929) → 불안 → 전체주의 독재와 침략 → 유화 정책(1938) → 제2차 세계 대전(1939~1945).`}); }
+function card(who, t, html, acts){ if (G) G.pause = true; evEl.hidden = false; evEl.innerHTML = `<div class="c"><div class="art">${psvg(who, {pose: 'point'})}</div><div><h3>${t}</h3>${html}</div><div class="acts">${acts.map((a, i) => `<button type="button" class="${acts.length === 1 ? 'go2' : ''}" data-i="${i}">${a[0]}</button>`).join('')}</div></div>`;
+  evEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { app.sfx.click(); audioOn(); evEl.hidden = true; if (G) G.pause = false; acts[+b.dataset.i][1](); }); setTimeout(() => { const b = evEl.querySelector('button'); b && b.focus(); }, 50); }
+function buildSide(){ [...app.side.querySelectorAll('.panel-c:not(.howto-mini)')].forEach(e => e.remove());
+  app.panel('이 게임의 역사 규칙', '<ul class="rules" style="padding-left:18px;margin:0"><li><b>1막</b>: 방송이 뉴욕에서 시작해 차례로 켜져요 — 지도판의 선이 공황이 번진 길.</li><li><b>2막</b>: <b>뉴딜</b> = 정부가 일자리 · 사회 보장(미국), <b>블록 경제</b> = 식민지 · 영연방과 묶기(영국 · 프랑스), <b>독재 · 침략</b> = 전체주의(독일 · 이탈리아 · 일본).</li><li><b>선전 방송</b>: 전체주의 나라의 라디오 선전은 크고 어디에나 — 오래 들으면 휩쓸려요.</li><li><b>3막</b>: 뮌헨 — 런던과 프라하가 동시에(체코슬로바키아는 회의에 없었다).</li></ul>');
+  app.panel('모형 한계', '<p class="note-c" style="margin:0;font-size:13.5px;line-height:1.6">방송 문장은 그때 보도 · 연설을 간추려 우리말로 옮긴 것이에요. 1929~1931년 소식은 라디오보다 신문 · 통신이 더 많이 전했어요. 주파수 자리는 게임용이에요. 날짜가 ‘1930년대’처럼 넓은 것은 한 번에 일어난 일이 아니라는 뜻이에요.</p>'); }
+
+/* ---------- 배치 ---------- */
+let L = {};
+function layout(){ const w = S.w, h = S.h, por = h > w * 1.05; ui.classList.toggle('por', por);
+  const top = por ? 64 : 44, boardH = por ? Math.min(h * .27, 230) : Math.min(h * .36, 290), rw = Math.min(w - 20, por ? w - 16 : 860), ry = top + boardH + 10, rh = Math.min(h - ry - 10, por ? 470 : 420);
+  L = {w, h, por, bx: 10, by: top, bw: por ? w - 20 : Math.min(w - 20, w - Math.min(310, w * .27) - 30), bh: boardH, rx: (w - rw) / 2, ry, rw, rh};
+  L.dx = L.rx + rw * .07; L.dw = rw * .86; L.dy = ry + rh * .54; L.gy = ry + rh * .06; L.dh = Math.max(70, rh * .22); placeKeys(); }
+function placeKeys(){ if (!L.rw) return; keysEl.style.left = (L.rx + L.rw * .07) + 'px'; keysEl.style.top = (L.gy + 6) + 'px'; keysEl.style.width = (L.rw * .86) + 'px'; keysEl.style.flexWrap = 'wrap'; }
+const fx = f => L.dx + (f / 100) * L.dw, xf = x => D.clamp((x - L.dx) / L.dw * 100, 0, 100);
+
+/* ---------- 입력 ---------- */
+const stageEl = app.stage; stageEl.style.touchAction = 'none';
+const rel = e => { const r = stageEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+let drag = null;
+function pDown(x, y){ if (!G || G.over || G.pause) return; audioOn(); drag = {x, y, x0: x, moved: false, onDial: y > L.dy - 20 && y < L.dy + L.dh + 6 && x > L.dx - 10 && x < L.dx + L.dw + 10}; }
+function pMove(x, y){ if (!drag || !G) return; const dx = x - drag.x; if (Math.abs(x - drag.x0) > 6) drag.moved = true; if (drag.moved) { G.tf = null; G.f = D.clamp(G.f + dx / L.dw * 100, 0, 100); } drag.x = x; drag.y = y; }
+function pUp(x, y){ if (!drag || !G) return; if (!drag.moved && drag.onDial) G.tf = xf(x); drag = null; }
+stageEl.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.rd-ev, .rd-keys, .demo-ov button')) return; stageEl.setPointerCapture(e.pointerId); pDown(...rel(e)); });
+stageEl.addEventListener('pointermove', e => pMove(...rel(e))); stageEl.addEventListener('pointerup', e => pUp(...rel(e))); stageEl.addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', e => { if (!G || app.S.cv.offsetParent === null || !evEl.hidden) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); G.kdir = e.key === 'ArrowLeft' ? -1 : 1; G.kslow = e.shiftKey; audioOn(); } if (['1', '2', '3'].includes(e.key) && G.queue.length) answer(Object.keys(CAT)[+e.key - 1]); });
+addEventListener('keyup', e => { if (G && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) G.kdir = 0; });
+app.pointer({down(x, y, a){ if (!(a && a.pointerId != null)) pDown(x, y); }, move(x, y, dn, e){ if (e && e.pointerId == null) pMove(x, y); }, up(x, y, a){ if (!(a && a.pointerId != null)) pUp(x, y); }});
+
+/* ---------- 그리기 ---------- */
+const INK = '#1e1410';
+function board(g, t){ const {bx, by, bw, bh} = L, B = WS.box, sx = bw / (B[1] - B[0]), sy = bh / (B[3] - B[2]), s = Math.min(sx, sy * 1.25), mw = (B[1] - B[0]) * s, mh = bh, ox = bx + (bw - mw) / 2, ky = mh / (B[3] - B[2]);
+  const P2 = ll => [ox + (ll[0] - B[0]) * s, by + (B[3] - ll[1]) * ky];
+  g.save(); g.beginPath(); g.rect(ox, by, mw, mh); g.clip(); g.fillStyle = '#c8d4cc'; g.fillRect(ox, by, mw, mh); g.strokeStyle = 'rgba(40,60,70,.12)'; for (let y = by; y < by + mh; y += 4) { g.beginPath(); g.moveTo(ox, y); g.lineTo(ox + mw, y); g.stroke(); }
+  g.fillStyle = '#efe4c8'; g.strokeStyle = 'rgba(70,50,30,.6)'; g.lineWidth = .8; WS.land.forEach(p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) { const [x, y] = P2([p[i] / 10, p[i + 1] / 10]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); g.stroke(); }); g.restore();
+  g.strokeStyle = '#c9a14a'; g.lineWidth = 3; g.strokeRect(ox - 2, by - 2, mw + 4, mh + 4); D.text(g, 'WORLD NEWS 1929–1945', ox + 8, by + mh - 10, {size: 12, weight: 800, color: 'rgba(42,26,16,.7)', align: 'left'});
+  /* 공황이 번진 길 */ const sp = G.spread; for (let i = 1; i < sp.length; i++) { const [x0, y0] = P2(ST.ny.ll), [x1, y1] = P2(ST[sp[i]].ll); if (sp[i] === 'ny') continue; g.strokeStyle = 'rgba(160,40,20,.7)'; g.lineWidth = 2.2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 40, x1, y1); g.stroke(); g.setLineDash([]); }
+  /* 방송국 핀 */ const got = new Set(G.news.map(b => b.st)), on = new Set(active().map(b => b.st)); Object.entries(ST).forEach(([k, s2]) => { const [x, y] = P2(s2.ll); if (on.has(k)) D.glow(g, x, y, 16 + Math.sin(t * 8) * 4, '242,184,74', .9);
+    g.fillStyle = got.has(k) ? '#a82a14' : on.has(k) ? '#f2b84a' : '#6a5a4a'; g.beginPath(); g.arc(x, y, got.has(k) ? 5 : 3.5, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); if (got.has(k) || on.has(k)) D.text(g, s2.n, x, y - 10, {size: L.por ? 10 : 11, weight: 800, color: INK, stroke: '#f4ead2', strokeW: 3}); });
+  G.fx.forEach(e => { if (e.k !== 'got') return; const [x, y] = P2(ST[e.b.st].ll), a = 1 - e.t / 1.6; g.strokeStyle = `rgba(168,42,20,${a})`; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 6 + e.t * 26, 0, TAU); g.stroke(); }); }
+function radio(g, t){ const {rx, ry, rw, rh} = L;
+  /* 받침 그림자 · 몸통(호두나무) */ g.fillStyle = 'rgba(0,0,0,.5)'; D.rr(g, rx + 6, ry + 10, rw, rh, 26); g.fill();
+  const wood = g.createLinearGradient(rx, 0, rx + rw, 0); wood.addColorStop(0, '#3a2012'); wood.addColorStop(.18, '#6a3e20'); wood.addColorStop(.5, '#7a4a26'); wood.addColorStop(.82, '#6a3e20'); wood.addColorStop(1, '#3a2012'); g.fillStyle = wood; D.rr(g, rx, ry, rw, rh, 26); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = 'rgba(30,14,6,.35)'; g.lineWidth = 1; for (let k = 0; k < 16; k++) { const x = rx + rw * (k + .5) / 16; g.beginPath(); g.moveTo(x, ry + 6); g.bezierCurveTo(x + 8, ry + rh * .3, x - 8, ry + rh * .7, x + 4, ry + rh - 6); g.stroke(); }   /* 나뭇결 */
+  /* 스피커 천 + 아르데코 살 */ const gx = rx + rw * .07, gy = ry + rh * .06, gw = rw * .86, gh = rh * .34; g.fillStyle = '#c8b48a'; D.rr(g, gx, gy, gw, gh, 14); g.fill(); g.save(); D.rr(g, gx, gy, gw, gh, 14); g.clip(); g.strokeStyle = 'rgba(90,60,30,.25)'; g.lineWidth = 1; for (let y = gy; y < gy + gh; y += 3) { g.beginPath(); g.moveTo(gx, y); g.lineTo(gx + gw, y); g.stroke(); }
+    const cx = gx + gw / 2, cy = gy + gh * 1.05; g.strokeStyle = '#5a3418'; g.lineWidth = Math.max(5, rw * .012); for (let k = -6; k <= 6; k++) { const a = -Math.PI / 2 + k * .17; g.beginPath(); g.moveTo(cx + Math.cos(a) * gh * .25, cy + Math.sin(a) * gh * .25); g.lineTo(cx + Math.cos(a) * gh * 1.4, cy + Math.sin(a) * gh * 1.4); g.stroke(); }
+    if (G.clear > .2) { g.globalAlpha = G.clear * .5; [1, 2, 3].forEach(k => { g.strokeStyle = '#f2b84a'; g.lineWidth = 2; g.beginPath(); g.arc(cx, gy + gh * .55, ((t * 40 + k * 30) % 90) + 10, 0, TAU); g.stroke(); }); g.globalAlpha = 1; } g.restore();
+  g.strokeStyle = '#c9a14a'; g.lineWidth = 2.5; D.rr(g, gx, gy, gw, gh, 14); g.stroke();
+  /* 마법 눈(동조 지시관) */ const ex = gx + gw * .5, ey = gy + gh + rh * .075, er = Math.max(10, Math.min(16, rh * .04)); g.fillStyle = '#0a1a14'; g.beginPath(); g.arc(ex, ey, er + 3, 0, TAU); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 2; g.stroke();
+  const open = (1 - (G.clear || 0)) * 1.3 + .05; g.fillStyle = G.jam ? '#e0583a' : '#4af0a0'; D.glow(g, ex, ey, er * 1.8, G.jam ? '224,88,58' : '74,240,160', .35); g.beginPath(); g.moveTo(ex, ey); g.arc(ex, ey, er, -Math.PI / 2 + open / 2, -Math.PI / 2 - open / 2 + TAU); g.closePath(); g.fill();
+  /* 상표판 */ D.text(g, 'WORLD · 1929', gx + 50, ey, {size: 12, weight: 900, color: '#e8c87a', display: true}); D.text(g, `${Math.round(550 + G.f * 10.5)} kHz`, gx + gw - 46, ey, {size: 12, weight: 800, color: '#e8c87a'});
+  /* 다이얼 창 */ const {dx, dy, dw, dh} = L; const dg = g.createLinearGradient(0, dy, 0, dy + dh); dg.addColorStop(0, '#f8d88a'); dg.addColorStop(1, '#e8b450'); g.fillStyle = dg; D.rr(g, dx - 8, dy - 6, dw + 16, dh + 12, 10); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 4; g.stroke(); D.glow(g, fx(G.f), dy + dh / 2, dh, '255,240,190', .35);
+  g.strokeStyle = INK; for (let k = 0; k <= 100; k += 2) { const x = fx(k); g.lineWidth = k % 10 ? .8 : 1.6; g.beginPath(); g.moveTo(x, dy + dh - 4); g.lineTo(x, dy + dh - (k % 10 ? 9 : 15)); g.stroke(); }
+  for (let k = 0; k <= 100; k += 20) D.text(g, String(550 + k * 10.5 | 0), fx(k), dy + dh - 22, {size: 9.5, weight: 700, color: 'rgba(30,20,16,.6)'});
+  /* 선전 방송(붉은 띠) */ G.sweep.forEach(s => { const x = fx(s.f), ww = (G.up.shield ? 2.6 : 3.6) / 100 * dw; g.fillStyle = `rgba(200,40,20,${.28 + Math.sin(t * 10) * .08})`; g.fillRect(x - ww, dy - 4, ww * 2, dh + 8); g.fillStyle = '#a81e14'; for (let k = 0; k < 7; k++) g.fillRect(x - ww + Math.random() * ww * 2, dy + Math.random() * dh, 2, 2); D.text(g, '선전', x, dy - 12, {size: 10.5, weight: 900, color: '#ff8a6a', stroke: INK, strokeW: 3}); if (s.jam > 0) { g.strokeStyle = '#ff5a3a'; g.lineWidth = 3; g.beginPath(); g.arc(x, dy - 26, 9, -Math.PI / 2, -Math.PI / 2 + TAU * s.jam / 1.5); g.stroke(); } });
+  /* 방송국 이름 · 불 */ const fs = L.por ? 9.5 : 11.5; Object.entries(ST).forEach(([k, s2]) => { const x = fx(s2.f), b = active().find(q => q.st === k), stag = L.por && (s2.f / 7 | 0) % 2 ? 12 : 0; D.text(g, s2.n, x, dy + 11 + stag, {size: fs, weight: 800, color: b ? '#7a1a08' : 'rgba(30,20,16,.75)'});
+    if (b) { const left = 1 - (G.t - b.on) / b.dur; D.glow(g, x, dy + 38, 14, '255,90,30', .7 + Math.sin(t * 9) * .2); g.fillStyle = '#ff5a1e'; g.beginPath(); g.arc(x, dy + 38, 5, 0, TAU); g.fill(); g.strokeStyle = 'rgba(30,20,16,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, dy + 38, 10, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke();
+      if (b.p > 0) { g.strokeStyle = '#1a7a4a'; g.lineWidth = 4; g.beginPath(); g.arc(x, dy + 38, 15, -Math.PI / 2, -Math.PI / 2 + TAU * b.p / NEED()); g.stroke(); } } });
+  /* 바늘 */ const nx = fx(G.f); g.strokeStyle = '#b81e10'; g.lineWidth = 3; g.beginPath(); g.moveTo(nx, dy - 4); g.lineTo(nx, dy + dh + 4); g.stroke(); g.fillStyle = '#b81e10'; g.beginPath(); g.moveTo(nx - 6, dy - 8); g.lineTo(nx + 6, dy - 8); g.lineTo(nx, dy); g.fill();
+  /* 손잡이 둘 */ const ky = dy + dh / 2, kr = Math.max(14, rh * .07); [[rx + rw * .035, 0], [rx + rw * .965, G.f * .12]].forEach(([kx, ang]) => { if (kx - kr < rx - 4 || L.por) return; g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(kx + 2, ky + 4, kr, 0, TAU); g.fill(); const kg = g.createRadialGradient(kx - kr * .3, ky - kr * .3, 2, kx, ky, kr); kg.addColorStop(0, '#f2dca0'); kg.addColorStop(1, '#8a6a2a'); g.fillStyle = kg; g.beginPath(); g.arc(kx, ky, kr, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(kx, ky); g.lineTo(kx + Math.cos(ang - Math.PI / 2) * kr * .8, ky + Math.sin(ang - Math.PI / 2) * kr * .8); g.stroke(); });
+  /* 받아 적는 중인 문장(타자기) */ const nb = G.near; if (nb && G.clear > .3) { const frac = Math.min(1, nb.p / NEED()), txt = `${ST[nb.st].n} ${nb.d} · ${nb.t} — ${nb.b}`, shown = txt.slice(0, Math.max(6, Math.floor(txt.length * (.25 + frac * .75))));
+    const ty = ry + rh - 18, tw = L.dw; g.fillStyle = '#f4ead2'; g.fillRect(L.dx - 8, ty - 12, tw + 16, 22); g.strokeStyle = 'rgba(30,20,16,.4)'; g.lineWidth = 1; g.strokeRect(L.dx - 8, ty - 12, tw + 16, 22); g.save(); g.beginPath(); g.rect(L.dx - 6, ty - 12, tw + 12, 22); g.clip();
+    g.font = `600 ${L.por ? 11 : 12.5}px 'Courier New','IBM Plex Sans KR',monospace`; const w2 = g.measureText(shown).width; g.fillStyle = '#2a1a10'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(shown, Math.min(L.dx, L.dx + tw - w2), ty); g.restore(); }
+  else if (!keysEl.hidden) {} else D.text(g, active().length ? '불이 켜진 방송국으로 다이얼을 돌려요' : '…치지직… 다음 방송을 기다려요', L.cx || rx + rw / 2, ry + rh - 18, {size: 12.5, weight: 700, color: '#e8c87a'}); }
+app.onResize = () => { if (G) layout(); };
+app.draw = (g, w, h) => { if (!G) return; if (!L.rw || L.w !== w || L.h !== h) layout(); const t = performance.now() / 1000;
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2a1c14'); bg.addColorStop(1, '#140c08'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(242,184,74,.06)'; g.lineWidth = 1; for (let x = 0; x < w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }   /* 벽지 */
+  board(g, t); radio(g, t);
+  G.fx.forEach(e => { const a = Math.max(0, 1 - e.t / 1.6); g.globalAlpha = a; if (e.k === 'got') D.text(g, '받아 적음!', fx(ST[e.b.st].f), L.dy - 30 - e.t * 24, {size: 18, weight: 900, color: '#fff2c0', stroke: '#1a6a3a', strokeW: 5, display: true}); if (e.k === 'miss') D.text(g, '✗', fx(ST[e.b.st].f), L.dy - 30 - e.t * 20, {size: 24, weight: 900, color: '#ff8a6a', stroke: INK, strokeW: 4}); if (e.k === 'jam') { g.fillStyle = `rgba(160,20,10,${.3 * a})`; g.fillRect(0, 0, w, h); } g.globalAlpha = 1; }); };
+app.attract = (g, w, h, t) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2a1c14'); bg.addColorStop(1, '#140c08'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const cx = w * .72, cy = h * .55, r = Math.min(w, h) * .26; g.fillStyle = '#6a3e20'; g.beginPath(); g.moveTo(cx - r, cy + r); g.lineTo(cx - r, cy - r * .2); g.quadraticCurveTo(cx - r, cy - r * 1.2, cx, cy - r * 1.2); g.quadraticCurveTo(cx + r, cy - r * 1.2, cx + r, cy - r * .2); g.lineTo(cx + r, cy + r); g.closePath(); g.fill(); g.strokeStyle = '#c9a14a'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#f2c86a'; g.fillRect(cx - r * .8, cy + r * .45, r * 1.6, r * .3); const nx = cx - r * .8 + ((Math.sin(t * .7) + 1) / 2) * r * 1.6; g.fillStyle = '#b81e10'; g.fillRect(nx - 1.5, cy + r * .45, 3, r * .3);
+  [1, 2, 3].forEach(k => { g.strokeStyle = `rgba(242,184,74,${.4 - k * .1})`; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy - r * .3, ((t * 30 + k * 25) % 80) + r * .2, -Math.PI * .8, -Math.PI * .2); g.stroke(); }); };
+app.onStart = o => { RES = []; CAMP = {mode: o.mode || 'story', i: 0, up: {}, fails: 0}; buildSide(); evEl.hidden = true;
+  if (CAMP.mode === 'endless') { newAct({key: 'endless', name: '밤새 듣기', endless: true, hearts: 3, bc: [], sweep: [{f: 40, sp: 8, r: [26, 72]}]}, {}); layout(); card('announcer', '밤새 듣기', '<p>1929~1945년의 방송이 순서 없이 끝없이 켜져요. 갈수록 짧아지고 선전 방송이 늘어요. 놓침 5번이나 ♥ 0이면 끝!</p>', [['듣기 시작', () => {}]]); }
+  else { startAct(0); layout(); } };
+/* ---------- 시범 ---------- */
+app.onDemo = on => { if (on) { evEl.hidden = true; CAMP = {mode: 'story', i: 0, up: {}, fails: 0}; RES = []; newAct(ACTS[0], {}); layout(); G.f = 50; G.bc = [Object.assign({dur: 99, p: 0, state: 'wait'}, ACTS[0].bc[0], {at: .2})]; } };
+app.demo = [
+  {say: '라디오의 <b>다이얼 창</b>. 불이 켜진 곳이 지금 방송 중인 방송국이에요 — <b>뉴욕</b>!', wait: 2000},
+  {say: '화면을 <b>왼쪽으로 끌어</b> 바늘을 뉴욕에 맞춰요…', drag: () => [[L.dx + L.dw * .7, L.dy + L.dh / 2], [L.dx + L.dw * .7 - (50 - ST.ny.f) / 100 * L.dw, L.dy + L.dh / 2]], ms: 1300, wait: 300},
+  {say: '잡음이 걷히고 <b>마법 눈</b>이 닫혀요. 초록 원이 다 찰 때까지 그대로…', until: () => G.caught > 0, wait: 1200},
+  {say: '받아 적은 소식이 위 <b>지도판</b>에 꽂혀요. 붉게 떠도는 <b>선전 방송</b>은 피해요!', wait: 2400}];
+window.__rd = {get G(){ return G; }, get L(){ return L; }, get CAMP(){ return CAMP; }, get RES(){ return RES; }, ACTS, ST, active: () => active(), answer, startAct: i => { CAMP.i = i; startAct(i); }, setF: f => { G.f = f; G.tf = null; },
+  step: dt => { for (let k = 0; k < Math.round(dt / .02); k++) app.step(.02); }, evOpen: () => !evEl.hidden, evH: () => (evEl.querySelector('h3') || {}).textContent, evClick: i => { const b = evEl.querySelector(`[data-i="${i || 0}"]`); b && b.click(); }};
+</script>
+</body>
+</html>

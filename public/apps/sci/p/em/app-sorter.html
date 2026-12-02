@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>재활용 선별장 자석 감별사 · 자성체</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.bn{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;gap:8px;justify-content:center;padding:0 6px;pointer-events:none}
+.bn[hidden]{display:none!important}
+.bn button{pointer-events:auto;font:inherit;font-weight:900;font-size:14px;min-height:60px;flex:0 1 150px;padding:2px 6px;border-radius:14px;border:3px solid #1a1a1a;cursor:pointer;box-shadow:0 4px 0 #1a1a1a;line-height:1.2}
+.bn button small{display:block;font-size:10px;font-weight:700}
+.bn .f{background:#ff8a5a}.bn .p{background:#ffd86a}.bn .d{background:#7ac8ff}.bn .t{background:#e8e8f0}
+.bn button:disabled{opacity:.45}
+.bn button:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+@media (max-width:520px){.bn button{font-size:12px;flex:1 1 0}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리02-04] 물질의 자성(강자성·상자성·반자성) — 전기와 자기 4차시 게임 '재활용 선별장 자석 감별사'(2026-11-07).
+     착안: 컨베이어 분류 아케이드(흘러오는 물건을 제때 골라 나누기)에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 4차시): 외부 자기장 속에서 원자 자석의 정렬로 자성체를 나눈다.
+       강자성체(철·니켈·코발트): 같은 방향으로 강하게 자기화 → 자석에 세게 끌림, 자기장을 없애도 자성이 남을 수 있음.
+       상자성체(알루미늄·마그네슘·백금): 같은 방향으로 약하게 → 아주 약하게 끌림, 자기장을 없애면 사라짐.
+       반자성체(구리·금·물·유리·흑연·비스무트): 반대 방향으로 약하게 → 아주 약하게 밀림.
+       시험대: 실에 매단 시료를 센 네오디뮴 자석에 가까이 → 기울어지는 방향·정도로 판별(확대 창에 원자 자석 정렬을 그림).
+     모형 한계: 상자성·반자성 효과는 실제로 매우 약해 눈에 잘 띄지 않는다(게임은 기울기를 크게 그림). 동전·캔 같은 실제 물건은 합금이라 성질이 섞일 수 있어 게임은 순수한 재료로 단순화했다(예: 우리나라 100원 동전은 구리·니켈 합금이지만 게임의 '구리 동전'은 순수 구리로 봄). 원자 자석 화살표 수는 그림이다. -->
+<script>
+const MAT = [
+  {n: '철 클립', k: 'f', col: '#8a929e', shape: 'clip'}, {n: '니켈 판', k: 'f', col: '#c8ccd0', shape: 'plate'}, {n: '코발트 자석 부품', k: 'f', col: '#5a6aa0', shape: 'ring'}, {n: '철 못', k: 'f', col: '#7a7a82', shape: 'nail'},
+  {n: '알루미늄 포일', k: 'p', col: '#d8dce4', shape: 'foil'}, {n: '마그네슘 리본', k: 'p', col: '#b8bcc4', shape: 'ribbon'}, {n: '알루미늄 캔 고리', k: 'p', col: '#c8ccd8', shape: 'ring'},
+  {n: '구리 선', k: 'd', col: '#c87a3a', shape: 'wire'}, {n: '흑연 연필심', k: 'd', col: '#3a3a3a', shape: 'stick'}, {n: '유리 구슬', k: 'd', col: '#9ae0e8', shape: 'ball'}, {n: '물 비닐', k: 'd', col: '#7ab8f0', shape: 'bag'}, {n: '금 반지', k: 'd', col: '#e8c040', shape: 'ring'}];
+const KN = {f: '강자성체', p: '상자성체', d: '반자성체'}, KC = {f: '#ff8a5a', p: '#ffd86a', d: '#7ac8ff'};
+const MODES = {std: {n: 18, speed: 46, names: true, gap: 2.3}, mystery: {n: 16, speed: 38, names: false, gap: 2.8}, speed: {n: 24, speed: 70, names: true, gap: 1.5}};
+const app = AppKit({
+  id: 'sorter', title: '재활용 선별장 자석 감별사', unit: '고2 · 물리학 · 전기와 자기 · 4차시', back: '../../index.html', sim: 'sim.html#magnet', theme: 'bench', immersive: true,
+  intro: {person: {outfit: 'overall', color: '#2a7a5a', shirt: '#ffe8c8', skin: '#c98a5c', hair: '#141010', hairStyle: 'pony', hat: 'hardhat', hatColor: '#2fae6a', eyes: 'goggles', face: 'happy', pose: 'wave', prop: 'magnifier'}, say: ['재활용 선별장에 온 걸 환영해! 나는 감별 반장 소이.', '컨베이어로 오는 물건을 강자성체·상자성체·반자성체 통에 나눠 줘. 다시 쓸 때 녹이는 방법이 달라!', '헷갈리면 네오디뮴 시험대에 매달아 봐. 세게 끌리면 강자성, 살짝 끌리면 상자성, 살짝 밀리면 반자성!'], symbols: ['N', 'S', '⇉', '⇄', '🧲', '♻']},
+  modes: [{key: 'std', icon: '♻', name: '선별 근무', desc: '이름이 보여요 · 18개'}, {key: 'mystery', icon: '❓', name: '이름 없는 물건', desc: '시험대로만 판별'}, {key: 'speed', icon: '⚡', name: '바쁜 날', desc: '빠른 컨베이어 · 24개'}],
+  lead: '물질 속 <b>원자 자석</b>은 외부 자기장에서 정렬하는 방식이 달라요. <b>강자성체</b>는 같은 방향으로 강하게(세게 끌림), <b>상자성체</b>는 같은 방향으로 약하게(아주 약하게 끌림), <b>반자성체</b>는 반대 방향으로 약하게(아주 약하게 밀림). 컨베이어의 물건을 알맞은 통으로!',
+  howto: ['컨베이어의 물건을 누르면 고를 수 있어요(맨 앞 물건이 저절로 골라져 있어요).', '🧲 시험대(T 키)에 매달면 자석 쪽으로 끌리는지 밀리는지, 원자 자석이 어떻게 정렬하는지 보여요.', '통 단추(1·2·3 키)로 강자성·상자성·반자성 통에 넣어요.', '컨베이어 끝까지 가 버리면 놓친 거예요.'],
+  recap: '<b>자기화</b>: 외부 자기장을 걸면 원자 자석이 정렬해 물질이 자석의 성질을 띠어요. <b>강자성체</b>(철·니켈·코발트) 같은 방향으로 강하게 — 자기장을 없애도 자성이 남을 수 있어요. <b>상자성체</b>(알루미늄·마그네슘) 같은 방향으로 약하게 — 없애면 사라짐. <b>반자성체</b>(구리·금·물·유리·흑연) 반대 방향으로 약하게 — 아주 약하게 밀려요.',
+  startLabel: '컨베이어 켜기', options: []
+});
+const {S, sfx} = app;
+const SOI = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => SOI[f] = Person.img(Person.svg({outfit: 'overall', color: '#2a7a5a', shirt: '#ffe8c8', skin: '#c98a5c', hair: '#141010', hairStyle: 'pony', hat: 'hardhat', hatColor: '#2fae6a', eyes: 'goggles', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'magnifier', size: 120})));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', items = [], spawned = 0, spawnT = 0, sel = null, test = null, ok = 0, bad = 0, miss = 0, tested = 0, score = 0, aw = 0, combo = 0;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+/* ---------- 단추 ---------- */
+const bn = app.el('div', {class: 'bn', hidden: ''}); bn.innerHTML = '<button type="button" class="t" id="tst">🧲 시험대<small>T · 매달아 보기</small></button><button type="button" class="f" data-k="f">강자성체<small>1 · 세게 끌림</small></button><button type="button" class="p" data-k="p">상자성체<small>2 · 약하게 끌림</small></button><button type="button" class="d" data-k="d">반자성체<small>3 · 약하게 밀림</small></button>';
+app.stage.appendChild(bn); bn.addEventListener('pointerdown', e => e.stopPropagation()); bn.querySelector('#tst').onclick = doTest; bn.querySelectorAll('[data-k]').forEach(b => b.onclick = () => drop(b.dataset.k));
+addEventListener('keydown', e => { if (phase !== 'play') return; if (e.key === 't' || e.key === 'T') doTest(); const i = '123'.indexOf(e.key); if (i >= 0) drop('fpd'[i]); });
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; items = []; spawned = 0; spawnT = .3; sel = null; test = null; ok = bad = miss = tested = score = combo = 0; phase = 'play'; bn.hidden = false; app.setLevel(0, P.n);
+  app.panel('자성체 표', '<p><b>강자성체</b> 철·니켈·코발트 — 세게 끌림, 자성이 남을 수 있음</p><p><b>상자성체</b> 알루미늄·마그네슘 — 아주 약하게 끌림</p><p><b>반자성체</b> 구리·금·물·유리·흑연 — 아주 약하게 밀림</p><p>판별: 실에 매달아 센 자석에 가까이!</p>'); talk(P.names ? '이름을 보고 바로 넣어도 되고, 헷갈리면 시험대에!' : '오늘은 이름표가 떨어진 물건들이야. 시험대에 매달아 보고 넣어 줘!', 'focus', 4.5); };
+function finish(){ if (phase === 'over') return; phase = 'over'; bn.hidden = true; const st = ok >= P.n * .9 && bad === 0 ? 3 : ok >= P.n * .65 ? 2 : 1;
+  app.finish({stars: st, title: st === 3 ? '명예 감별사 🧲' : '선별 근무 끝', summary: `맞게 넣음 ${ok}/${P.n} · 틀림 ${bad} · 놓침 ${miss} · 시험대 ${tested}번 · 점수 ${score}<br>과학 한 줄: 외부 자기장에서 원자 자석이 <b>같은 방향으로 강하게</b>(강자성) · <b>같은 방향으로 약하게</b>(상자성) · <b>반대 방향으로 약하게</b>(반자성) 정렬해요.`, best: score + '점', bestValue: score}); }
+function spawn(){ const m = MAT[Math.floor(Math.random() * MAT.length)]; items.push({m, x: -.05, id: spawned++, ang: Math.random() * 6}); }
+function front(){ return items.filter(it => !it.gone).sort((a, b) => b.x - a.x)[0] || null; }
+function doTest(){ if (phase !== 'play') return; const it = sel && !sel.gone ? sel : front(); if (!it) return; if (test && test.it === it) return; test = {it, t: 0}; it.testing = true; tested++; sfx.whoosh(); }
+function drop(k){ if (phase !== 'play') return; const it = test ? test.it : (sel && !sel.gone ? sel : front()); if (!it) return; it.gone = true; if (test && test.it === it) test = null; sel = null; const right = it.m.k === k;
+  if (right) { ok++; combo++; const pts = 30 + Math.min(30, combo * 3) + (it.testing ? 0 : (P.names ? 0 : 0)); score += pts; app.addScore(pts); sfx.ok(); if (combo % 5 === 0) talk(`🔥 ${combo}개 연속! ${it.m.n}은(는) ${KN[k]} 맞아요.`, 'wow', 2.5); }
+  else { bad++; combo = 0; score = Math.max(0, score - 20); sfx.bad(); talk(`🙅 ${it.m.n}은(는) ${KN[it.m.k]}예요(${it.m.k === 'f' ? '원자 자석이 같은 방향으로 강하게 정렬' : it.m.k === 'p' ? '같은 방향으로 약하게 정렬' : '반대 방향으로 약하게 정렬'}).`, 'worry', 4.5); }
+  app.setLevel(ok + bad + miss, P.n); checkEnd(); }
+function checkEnd(){ if (spawned >= P.n && items.every(it => it.gone)) setTimeout(finish, auto ? 500 : 1200); }
+/* ---------- 진행 ---------- */
+app.stage.addEventListener('pointerdown', e => { if (phase !== 'play') return; const r = app.stage.getBoundingClientRect(), x = (e.clientX - r.left) / S.w, L = lay(S.w, S.h), y = e.clientY - r.top; if (Math.abs(y - L.by) > 60) return; let best = null, bd = .06; items.forEach(it => { if (it.gone) return; const d = Math.abs(beltX(it, L) / S.w - x); if (d < bd) { bd = d; best = it; } }); if (best) { sel = best; sfx.click(); } });
+function beltX(it, L){ return L.bx0 + it.x * (L.bx1 - L.bx0); }
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } if (phase !== 'play') return; if (auto) autoStep(dt);
+  spawnT -= dt; if (spawnT <= 0 && spawned < P.n) { spawn(); spawnT = P.gap * (.8 + Math.random() * .4); }
+  const L = lay(S.w, S.h), v = P.speed / Math.max(300, L.bx1 - L.bx0); items.forEach(it => { if (it.gone || it.testing) return; it.x += v * dt; if (it.x > 1.02) { it.gone = true; miss++; combo = 0; sfx.bad(); talk(`😮 ${P.names ? it.m.n : '물건'}을(를) 놓쳤어요! 섞인 채로 녹이면 재활용 품질이 떨어져요.`, 'worry', 3); app.setLevel(ok + bad + miss, P.n); checkEnd(); } });
+  if (test) test.t += dt; };
+function autoStep(dt){ if ((aw += dt) < .55) return; aw = 0; const it = front(); if (!it) return; if (!P.names && !test) return doTest(); if (test && test.t < 1.2) return; drop((test ? test.it : it).m.k); }
+app.onDemo = on => { auto = on; };
+window.__auto = v => { auto = v; }; window.__st = () => ({ok, bad, miss, spawned, phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+function lay(W, H){ const nar = W < 720; return {nar, bx0: 10, bx1: nar ? W - 10 : W * .6, by: H * (nar ? .52 : .66), tx: nar ? W / 2 : W * .8, ty: nar ? H * .28 : H * .36}; }
+function thing(g, m, x, y, s, rot){ g.save(); g.translate(x, y); g.rotate(rot || 0); g.fillStyle = m.col; g.strokeStyle = '#1a1a1a'; g.lineWidth = 2;
+  if (m.shape === 'clip') { g.lineWidth = 4; g.strokeStyle = m.col; g.beginPath(); g.moveTo(-s * .5, s * .2); g.lineTo(s * .4, s * .2); g.arc(s * .4, 0, s * .2, Math.PI / 2, -Math.PI / 2, true); g.lineTo(-s * .4, -s * .2); g.arc(-s * .4, -s * .05, s * .15, -Math.PI / 2, Math.PI / 2, true); g.lineTo(s * .25, s * .1); g.stroke(); }
+  else if (m.shape === 'plate') { rr(g, -s * .5, -s * .3, s, s * .6, 4); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(-s * .4, -s * .2, s * .3, s * .1); }
+  else if (m.shape === 'ring') { g.lineWidth = s * .16; g.strokeStyle = m.col; g.beginPath(); g.arc(0, 0, s * .32, 0, 7); g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#1a1a1a'; g.beginPath(); g.arc(0, 0, s * .4, 0, 7); g.stroke(); }
+  else if (m.shape === 'nail') { g.fillRect(-s * .5, -s * .05, s, s * .1); g.fillRect(-s * .55, -s * .15, s * .08, s * .3); g.beginPath(); g.moveTo(s * .5, -s * .05); g.lineTo(s * .62, 0); g.lineTo(s * .5, s * .05); g.fill(); }
+  else if (m.shape === 'foil') { g.beginPath(); g.moveTo(-s * .45, -s * .3); g.lineTo(s * .4, -s * .35); g.lineTo(s * .5, s * .25); g.lineTo(-s * .4, s * .35); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(-s * .3, -s * .1); g.lineTo(s * .2, -s * .2); g.stroke(); }
+  else if (m.shape === 'ribbon') { g.beginPath(); for (let k = 0; k <= 10; k++) g.lineTo(-s * .5 + k * s / 10, Math.sin(k) * s * .1 - s * .06); for (let k = 10; k >= 0; k--) g.lineTo(-s * .5 + k * s / 10, Math.sin(k) * s * .1 + s * .06); g.fill(); g.stroke(); }
+  else if (m.shape === 'wire') { g.lineWidth = 4; g.strokeStyle = m.col; g.beginPath(); for (let k = 0; k <= 16; k++) g.lineTo(-s * .5 + k * s / 16, Math.sin(k * 1.2) * s * .2); g.stroke(); }
+  else if (m.shape === 'stick') { g.fillRect(-s * .5, -s * .06, s, s * .12); g.fillStyle = '#5a5a5a'; g.fillRect(-s * .5, -s * .06, s, s * .04); }
+  else if (m.shape === 'ball') { const gr = g.createRadialGradient(-s * .1, -s * .1, 1, 0, 0, s * .3); gr.addColorStop(0, '#fff'); gr.addColorStop(1, m.col); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, s * .3, 0, 7); g.fill(); g.stroke(); }
+  else if (m.shape === 'bag') { g.globalAlpha = .85; g.beginPath(); g.moveTo(-s * .3, -s * .35); g.lineTo(s * .3, -s * .35); g.quadraticCurveTo(s * .5, s * .3, 0, s * .38); g.quadraticCurveTo(-s * .5, s * .3, -s * .3, -s * .35); g.fill(); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(-s * .32, -s * .42, s * .64, s * .08); }
+  g.restore(); }
+app.draw = (g, W, H) => { const L = lay(W, H), nar = L.nar; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#d8dcd0'); bg.addColorStop(1, '#a8b0a0'); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (phase === 'idle') return;
+  g.fillStyle = '#8a9080'; for (let x = 0; x < W; x += 60) g.fillRect(x, 0, 4, H * .4); g.fillStyle = '#6a7060'; g.fillRect(0, H * .4, W, 6);
+  /* 뒤쪽 압축 더미·지게차 */ [['#8a929e', .05], ['#c8a050', .17], ['#c87a3a', .29], ['#7ab8f0', .41]].forEach(([c, fx], i) => { for (let r = 0; r < 3; r++) for (let q2 = 0; q2 < 2 - (r > 1 ? 1 : 0); q2++) { const bx = W * fx + q2 * 34 + (r % 2) * 17, by = H * .4 - 30 - r * 28; g.fillStyle = c; g.fillRect(bx, by, 32, 26); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(bx, by + k * 6.5); g.lineTo(bx + 32, by + k * 6.5); g.stroke(); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(bx + 10, by, 2, 26); g.fillRect(bx + 20, by, 2, 26); } });
+  if (!nar && SOI.focus.complete) g.drawImage(SOI[test ? 'focus' : 'smile'], L.tx - 330, L.ty + 20, 90, 104);
+  /* 통 */ ['f', 'p', 'd'].forEach((k, i) => { const w = nar ? W / 3 - 12 : 110, x = nar ? 6 + i * (W / 3) : L.bx1 - 360 + i * 125, y = L.by + (nar ? 70 : 64), h = nar ? 70 : 80; g.fillStyle = KC[k]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - 8, y + h); g.lineTo(x + 8, y + h); g.closePath(); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a1a1a'; g.font = `900 ${nar ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.fillText(KN[k], x + w / 2, y + 26); g.font = '700 10px sans-serif'; g.fillText(k === 'f' ? '♻ 철 재활용' : k === 'p' ? '♻ 알루미늄 등' : '♻ 구리·유리 등', x + w / 2, y + 44); });
+  /* 컨베이어 */ g.fillStyle = '#2a2a2e'; rr(g, L.bx0 - 6, L.by - 6, L.bx1 - L.bx0 + 12, 24, 12); g.fill(); g.strokeStyle = '#4a4a50'; g.lineWidth = 2; for (let x = L.bx0 - ((tt * P.speed) % 24); x < L.bx1; x += 24) { if (x < L.bx0) continue; g.beginPath(); g.moveTo(x, L.by - 4); g.lineTo(x, L.by + 16); g.stroke(); } [L.bx0, L.bx1].forEach(x => { g.fillStyle = '#5a5a60'; g.beginPath(); g.arc(x, L.by + 6, 12, 0, 7); g.fill(); });
+  items.forEach(it => { if (it.gone || it.testing) return; const x = beltX(it, L), s = nar ? 34 : 46; thing(g, it.m, x, L.by - s * .35, s, it.ang * .3); if (P.names) { g.fillStyle = '#1a1a1a'; g.font = `800 ${nar ? 9.5 : 11}px sans-serif`; g.textAlign = 'center'; g.fillText(it.m.n, x, L.by - s * .9); } else { g.fillStyle = '#5a5a5a'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText('?', x, L.by - s * .9); } if (it === (sel && !sel.gone ? sel : front())) { g.strokeStyle = '#2f8fd8'; g.lineWidth = 3; g.strokeRect(x - s * .6, L.by - s * 1.1, s * 1.2, s * 1.1); } });
+  /* 시험대 */ const tx = L.tx, ty = L.ty, R = nar ? 70 : 96; g.fillStyle = '#5a4a3a'; g.fillRect(tx - R * 1.1, ty - R * .9, R * 2.2, 8); g.fillRect(tx - R * 1.05, ty - R * .9, 8, R * 1.9); g.fillStyle = '#c03030'; g.fillRect(tx + R * .55, ty + R * .2, R * .3, R * .5); g.fillStyle = '#3050c0'; g.fillRect(tx + R * .85, ty + R * .2, R * .3, R * .5); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('N', tx + R * .7, ty + R * .5); g.fillText('S', tx + R, ty + R * .5); g.fillStyle = '#1a1a1a'; g.font = '800 10px sans-serif'; g.fillText('네오디뮴', tx + R * .85, ty + R * .85);
+  if (test) { const k = test.it.m.k, a = Math.min(1, test.t / 1) * (k === 'f' ? .55 : k === 'p' ? .12 : -.1), px = tx - R * .3, py = ty - R * .9; const ex = px + Math.sin(a) * R * 1.1, ey = py + Math.cos(a) * R * 1.1; g.strokeStyle = '#e8e0c8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); thing(g, test.it.m, ex, ey + 8, nar ? 34 : 46, 0);
+    if (test.t > .6) { g.fillStyle = KC[k]; g.font = `900 ${nar ? 12 : 14}px sans-serif`; g.fillText(k === 'f' ? '→ 세게 끌림!' : k === 'p' ? '→ 아주 약하게 끌림' : '← 아주 약하게 밀림', tx - R * .2, ty + R * 1.1); }
+    /* 원자 자석 확대 창 */ const zx = nar ? W - 80 : tx - R * 1.9, zy = nar ? ty - R * .5 : ty, zr = nar ? 46 : 58; g.fillStyle = '#fff'; g.beginPath(); g.arc(zx, zy, zr, 0, 7); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 3; g.stroke(); const al = Math.min(1, test.t / 1.2), str = k === 'f' ? .95 : k === 'p' ? .35 : -.3, ln = k === 'f' ? zr * .26 : zr * .16; for (let i = 0; i < 9; i++) { const ax = zx + ((i % 3) - 1) * zr * .55, ay = zy + (Math.floor(i / 3) - 1) * zr * .55, r0 = (i * 2.4) % 6.28, tgt = str > 0 ? 0 : Math.PI, mix = Math.abs(str) * al, ang = r0 + (tgt - r0) * mix; g.strokeStyle = KC[k] === '#ffd86a' ? '#b08a10' : KC[k]; g.lineWidth = k === 'f' ? 3 : 2; g.beginPath(); g.moveTo(ax - Math.cos(ang) * ln, ay - Math.sin(ang) * ln); g.lineTo(ax + Math.cos(ang) * ln, ay + Math.sin(ang) * ln); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(ax + Math.cos(ang) * ln, ay + Math.sin(ang) * ln, 3, 0, 7); g.fill(); } g.fillStyle = '#1a1a1a'; g.font = '800 10px sans-serif'; g.fillText('원자 자석 (외부 자기장 →)', zx, zy + zr + 13); }
+  else { g.fillStyle = 'rgba(26,26,26,.6)'; g.font = '800 12px sans-serif'; g.fillText('🧲 시험대 — 물건을 매달아 봐요', tx, ty + R * 1.1); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ g.fillStyle = 'rgba(255,255,255,.94)'; rr(g, 8, 8, nar ? W - 16 : 360, 36, 12); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1a1a1a'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left'; g.fillText(`♻ 맞음 ${ok} · 틀림 ${bad} · 놓침 ${miss} · 남은 ${P.n - ok - bad - miss} · 점수 ${score}`, 18, 31);
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 390, 600), sx = nar ? 8 : 380, sy = nar ? 50 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 4), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,255,248,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.stroke(); const fi = SOI[face] || SOI.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#1a1a1a'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { g.fillStyle = '#c8d0c0'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a2a2e'; g.fillRect(0, H * .6, W, 20); MAT.slice(0, 8).forEach((m, i) => thing(g, m, ((tm * 60 + i * 120) % (W + 100)) - 50, H * .6 - 16, 40, 0)); };
+app.demo = [
+  {say: '맨 앞 물건이 파란 테두리로 골라져 있어요. 이름을 알면 바로 <b>통 단추</b>를 눌러요.', wait: 4000},
+  {say: '헷갈리면 🧲 <b>시험대</b>! 센 자석 쪽으로 세게 끌리면 강자성, 살짝 끌리면 상자성, 살짝 밀리면 반자성. 확대 창의 원자 자석 정렬도 봐요.', wait: 5500, do: () => doTest()},
+  {say: '이제 직접! 컨베이어 끝까지 가기 전에 나눠요.', wait: 2000}];
+</script>
+</body>
+</html>

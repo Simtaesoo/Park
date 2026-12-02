@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자이로드롭 자석 브레이크 · 전자기 유도</title>
+<link rel="stylesheet" href="../../assets/app.css">
+<script src="../../assets/person.js"></script>
+<script src="../../assets/app.js"></script>
+<script src="../../assets/catalog.js"></script>
+<script src="../../assets/lessonbar.js" defer></script>
+<style>
+.stage canvas.lv,.lv{position:absolute!important;left:auto!important;top:auto!important;right:12px!important;bottom:14px!important;z-index:3;width:92px!important;height:250px!important;border-radius:20px;background:rgba(18,10,30,.9);border:3px solid #ff5ab4;touch-action:none;cursor:ns-resize}
+.lv[hidden]{display:none!important}
+.lv:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+@media (max-width:620px){.stage canvas.lv,.lv{width:76px!important;height:200px!important;right:8px!important;bottom:10px!important}}
+</style>
+</head>
+<body>
+<!-- 물리학 [12물리02-06] 전자기 유도(패러데이 법칙·렌츠 법칙) — 전기와 자기 6차시 게임 '자이로드롭 자석 브레이크'(2026-11-07).
+     착안: 놀이공원 운영 게임과 '레버를 당겨 세우는' 조작에서 원리만 얻음 — 인물·그림·규칙은 모두 새로 만듦.
+     과학 규칙(슬라이드 6차시): 곤돌라 뒤의 구리판이 레일의 강한 자석 사이를 지나면 구리판을 지나는 자기 선속이 변해 유도 전류(맴돌이 전류)가 흐른다.
+       렌츠 법칙: 유도 전류는 변화를 방해하는 방향 → 곤돌라의 운동을 방해하는 힘(위쪽)이 생긴다. 접촉이 없어 닳지 않는다(실제 자이로드롭·롤러코스터 브레이크).
+       패러데이 법칙: 빨리 지날수록 자기 선속이 빨리 변해 유도 전류가 크고 → 제동력도 크다. 게임 제동력 F = K × 레버 × v (K = 14000 N·s/m).
+       가볍게 탄 곤돌라(적은 승객)는 같은 힘에 더 크게 감속(a = F/m) → 레버를 너무 세게 당기면 순간 감속이 4g 를 넘을 수 있다.
+       없어진 역학적 에너지는 구리판의 열(전류에 의한 열)로 바뀐다.
+     값: 곤돌라 2400 kg + 승객 1명 70 kg, 높이 55~75 m, 공기 저항 뺌. 바닥 공기 완충 장치는 4 m/s 이하로 들어와야 함. 순간 감속 한계 4g(실제 놀이기구 기준 범위).
+     모형 한계: 제동력을 속력에 정비례하는 한 식으로 단순화했고, 레버로 자석 레일을 얼마나 펼치는지 정하는 것은 게임용(실제 자석 레일은 고정). 공기 저항·바퀴 마찰은 뺐다. -->
+<script>
+const G = 9.8, K = 14000, MG = 2400, MP = 70;
+const RIDES = [{n: '첫 운행', H: 55, ppl: 12}, {n: '꽉 찬 곤돌라', H: 65, ppl: 24}, {n: '한산한 밤', H: 75, ppl: 3}, {n: '마지막 운행', H: 70, ppl: 16}];
+const MODES = {std: {gmeter: true, vmeter: true}, calc: {gmeter: false, vmeter: true}, blind: {gmeter: false, vmeter: false}};
+const app = AppKit({
+  id: 'drop', title: '자이로드롭 자석 브레이크', unit: '고2 · 물리학 · 전기와 자기 · 6차시', back: '../../index.html', sim: 'sim.html#induct', theme: 'cosmos', immersive: true, dark: true,
+  intro: {person: {outfit: 'uniform', color: '#ff5ab4', shirt: '#fff', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'cap', hatColor: '#2a1650', face: 'happy', pose: 'wave', prop: 'tablet'}, say: ['안녕! 나는 자이로드롭 운영 팀장 하람. 오늘 밤 브레이크 레버는 네 몫이야.', '곤돌라 뒤 구리판이 자석 사이를 빠르게 지나면 유도 전류가 생기고, 그 전류가 떨어지는 운동을 방해해 — 렌츠 법칙!', '너무 일찍 당기면 재미없고, 늦거나 약하면 바닥에 쾅, 너무 세면 손님이 어지러워. 딱 알맞게!'], symbols: ['Φ', 'ΔΦ/Δt', '⟲', '🎢', '🧲', '⚡']},
+  modes: [{key: 'std', icon: '🎢', name: '정식 운영', desc: '속력·감속 계기판'}, {key: 'calc', icon: '🧮', name: '감속계 고장', desc: '속력만 보고'}, {key: 'blind', icon: '🌑', name: '정전된 밤', desc: '계기판 없이 눈으로'}],
+  lead: '곤돌라가 떨어지면 구리판이 레일의 자석 사이를 지나며 <b>자기 선속이 변해 유도 전류</b>가 흘러요. 유도 전류는 <b>변화를 방해하는 쪽</b>(렌츠 법칙)이라 떨어지는 것을 막는 힘이 생기고, <b>빠를수록 더 세요</b>(패러데이 법칙). 레버로 자석 레일을 펼쳐 바닥에 <b>4 m/s 이하</b>로, 감속은 <b>4g 이하</b>로!',
+  howto: ['오른쪽 레버를 위로 끌수록(또는 ↑ 키) 자석 레일이 많이 펼쳐져 제동이 세져요.', '자유 낙하를 오래 할수록 짜릿함 점수가 올라가요 — 하지만 늦으면 위험!', '바닥 공기 완충 장치에는 4 m/s 이하로, 감속은 4g 를 넘지 않게.', '손님이 적으면(가벼우면) 같은 레버에도 더 크게 감속해요(a = F/m).'],
+  recap: '<b>전자기 유도</b>: 코일(도체)을 지나는 자기 선속이 변하면 유도 기전력·유도 전류가 생겨요. <b>패러데이 법칙</b> — 빨리 변할수록(빠르게 지날수록) 커요. <b>렌츠 법칙</b> — 유도 전류는 변화를 방해하는 방향 → 움직이는 도체에 운동을 방해하는 힘. 이 힘으로 닿지 않고 세우는 브레이크를 만들고, 줄어든 역학적 에너지는 도체의 열이 돼요.',
+  startLabel: '탑승 시작', options: []
+});
+const {S, sfx} = app;
+const HR = {}; ['happy', 'wow', 'worry', 'focus', 'smile'].forEach(f => HR[f] = Person.img(Person.svg({outfit: 'uniform', color: '#ff5ab4', shirt: '#fff', skin: '#c98a5c', hair: '#141010', hairStyle: 'spiky', hat: 'cap', hatColor: '#2a1650', face: f, pose: f === 'wow' ? 'cheer' : 'point', prop: 'tablet', size: 120})));
+const RIDERS = [{skin: '#f0c8a0', hair: '#3a2010', hairStyle: 'long', color: '#2f8fd8'}, {skin: '#8a5a3a', hair: '#141010', hairStyle: 'short', color: '#ffd23f'}, {skin: '#e8b48a', hair: '#d8b070', hairStyle: 'bob', color: '#5ae0a0'}, {skin: '#c98a5c', hair: '#141010', hairStyle: 'curly', color: '#ff7a6a'}];
+const RF = {}; ['happy', 'wow', 'worry'].forEach(f => RF[f] = RIDERS.map(o => Person.img(Person.svg(Object.assign({outfit: 'tee', face: f, pose: 'cheer', size: 80}, o)))));
+let P = MODES.std, mode = 'std', phase = 'idle', auto = false, tt = 0, say = null, face = 'smile', ri = -1, R = null, y = 0, v = 0, lev = 0, cd = 0, peakG = 0, ffH = 0, heat = 0, braked = false, score = 0, starsAll = 0, ok = 0, dragLv = false;
+function talk(t, fc, sec){ say = {t, life: sec || 3.4}; if (fc) face = fc; }
+const mass = () => MG + MP * R.ppl;
+/* ---------- 레버 ---------- */
+const lv = app.el('canvas', {class: 'lv', hidden: '', tabindex: '0', 'aria-label': '자석 브레이크 레버 (위아래로)'}); app.stage.appendChild(lv); lv.addEventListener('pointerdown', e => { e.stopPropagation(); dragLv = true; lv.setPointerCapture(e.pointerId); setLv(e); }); lv.addEventListener('pointermove', e => { if (dragLv) setLv(e); }); lv.addEventListener('pointerup', () => dragLv = false);
+function setLv(e){ const r = lv.getBoundingClientRect(); lev = Math.max(0, Math.min(1, 1 - (e.clientY - r.top - 24) / (r.height - 48))); }
+addEventListener('keydown', e => { if (phase !== 'drop' && phase !== 'ready') return; if (e.key === 'ArrowUp') { lev = Math.min(1, lev + .08); e.preventDefault(); } if (e.key === 'ArrowDown') { lev = Math.max(0, lev - .08); e.preventDefault(); } });
+function drawLv(){ const d = devicePixelRatio || 1, r = lv.getBoundingClientRect(); if (!r.width) return; if (lv.width !== Math.round(r.width * d)) { lv.width = Math.round(r.width * d); lv.height = Math.round(r.height * d); } const g = lv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const W = r.width, H = r.height; g.clearRect(0, 0, W, H);
+  g.fillStyle = '#2a1650'; g.fillRect(W / 2 - 6, 24, 12, H - 48); for (let k = 0; k <= 4; k++) { const yy = 24 + (H - 48) * k / 4; g.fillStyle = '#ff9ad8'; g.fillRect(W / 2 + 10, yy - 1, 10, 2); g.font = '700 9px sans-serif'; g.fillText(`${100 - k * 25}`, W / 2 + 22, yy + 3); }
+  const ky = 24 + (H - 48) * (1 - lev); g.fillStyle = '#ff5ab4'; g.beginPath(); g.arc(W / 2, ky, 18, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('🧲', W / 2, ky + 4); g.font = '800 10px sans-serif'; g.fillText('브레이크', W / 2, 14); g.fillText(`${Math.round(lev * 100)}%`, W / 2, H - 6); }
+/* ---------- 흐름 ---------- */
+app.onStart = o => { mode = o.mode || 'std'; P = MODES[mode]; ri = -1; score = 0; starsAll = 0; ok = 0;
+  app.panel('유도 브레이크 수첩', '<p>구리판이 자석 사이를 지남 → <b>자기 선속 변화</b> → 유도 전류</p><p>렌츠: 유도 전류는 변화를 <b>방해</b> → 위로 미는 힘</p><p>패러데이: <b>빠를수록</b> 유도 전류·제동력이 큼</p><p>제동력 F = 14000 × 레버 × v (N)</p><p>감속 a = F/m − g, 한계 4g · 바닥 ≤ 4 m/s</p>'); nextRide(); };
+function nextRide(){ ri++; if (ri >= RIDES.length) return finish(); R = RIDES[ri]; y = R.H; v = 0; lev = 0; cd = 3; peakG = 0; ffH = 0; heat = 0; braked = false; phase = 'ready'; lv.hidden = false; app.setLevel(ri, RIDES.length); talk(`🎢 ${ri + 1}번 「${R.n}」 — 높이 ${R.H} m, 손님 ${R.ppl}명(곤돌라 ${mass()} kg). ${R.ppl < 6 ? '가벼워서 같은 레버에도 크게 감속해요! 살살.' : R.ppl > 20 ? '무거워서 제동이 덜 들어요. 일찍·세게!' : '3초 뒤 떨어져요!'}`, 'focus', 5.5); }
+function finish(){ if (phase === 'over') return; phase = 'over'; lv.hidden = true; const st = ok === RIDES.length && starsAll >= 10 ? 3 : ok >= RIDES.length - 1 ? 2 : 1;
+  app.finish({stars: st, title: ok === RIDES.length ? '무사고 운영 팀장 🎢' : '오늘 운행 끝', summary: `안전 운행 ${ok}/${RIDES.length} · 별 ${starsAll}/${RIDES.length * 3} · 점수 ${score}<br>과학 한 줄: 자석 사이를 지나는 구리판에 <b>유도 전류</b>가 생기고(패러데이 — 빠를수록 큼), 그 전류가 <b>운동을 방해</b>(렌츠)해서 닿지 않고 세울 수 있어요. 줄어든 에너지는 구리판의 열!`, best: score + '점', bestValue: score}); }
+function land(){ phase = 'done'; const sp = Math.abs(v), safe = sp <= 4 && peakG <= 4; let st = 0; if (safe) { st++; ok++; if (ffH >= R.H * .45) st++; if (peakG <= 3.2 && sp <= 2.5) st++; } starsAll += st; const pts = st * 90 + (safe ? Math.round(ffH * 3) : 0); score += pts; app.addScore(pts);
+  if (safe) { sfx.win(); app.confetti && app.confetti(14); } else sfx.bad(); talk(`${safe ? '✅ 무사히 도착! ' : sp > 4 ? `💥 ${sp.toFixed(1)} m/s 로 완충 장치에 쿵! ` : `😵 순간 감속 ${peakG.toFixed(1)}g — 너무 세게 당겼어요! `}자유 낙하 ${ffH.toFixed(0)} m(짜릿함) · 최대 감속 ${peakG.toFixed(1)}g · 구리판으로 간 열 ${(heat / 1e6).toFixed(2)} MJ. 별 ${st}.`, safe ? 'wow' : 'worry', 6.5); setTimeout(nextRide, auto ? 1600 : 6000); }
+/* ---------- 진행 ---------- */
+app.step = dt => { dt = Math.min(dt, .05); tt += dt; if (say) { say.life -= dt; if (say.life <= 0) say = null; } drawLv(); if (auto) autoStep();
+  if (phase === 'ready') { cd -= dt; if (cd <= 0) { phase = 'drop'; sfx.whoosh(); } return; } if (phase !== 'drop') return;
+  const m = mass(), n = 6, h = dt / n; for (let k = 0; k < n; k++) { const F = y < R.H * .62 ? K * lev * Math.max(0, -v) : 0, a = -G + F / m; v += a * h; y += v * h; heat += F * Math.max(0, -v) * h; const gl = Math.max(0, a / G); peakG = Math.max(peakG, gl); if (F < 200 && !braked) ffH = R.H - y; else braked = true; if (y <= 0) { y = 0; return land(); } } };
+function autoStep(){ if (phase !== 'drop' || !R) return; const m = mass(), sp = Math.max(.5, -v), aNeed = (sp * sp - 4) / (2 * Math.max(.5, y - 4)); if (!braked && aNeed < 1.6 * G) { lev = 0; return; } braked = true; lev = Math.max(0, Math.min(1, m * (aNeed + G) / (K * sp), m * (3.3 * G + G) / (K * sp))); }
+app.onDemo = on => { auto = on; };
+window.__auto = q => { auto = q; }; window.__st = () => ({ri, y: +y.toFixed(1), v: +v.toFixed(1), lev: +lev.toFixed(2), g: +peakG.toFixed(2), phase});
+/* ---------- 그리기 ---------- */
+function rr(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); }
+function wrapT(g, t, w){ const ls = []; let ln = ''; [...t].forEach(ch => { if (g.measureText(ln + ch).width > w && ln) { ls.push(ln); ln = ch; } else ln += ch; }); ls.push(ln); return ls; }
+app.draw = (g, W, H) => { const nar = W < 720; const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a0620'); sky.addColorStop(1, '#3a1650'); g.fillStyle = sky; g.fillRect(0, 0, W, H); if (!R) return;
+  g.fillStyle = '#fff'; for (let i = 0; i < 50; i++) { g.globalAlpha = .2 + .4 * Math.abs(Math.sin(tt * .6 + i)); g.fillRect((i * 113) % W, (i * 67) % (H * .6), 1.5, 1.5); } g.globalAlpha = 1;
+  const top = nar ? 150 : 90, gy = H - 40, sc = (gy - top) / 80, tx = nar ? W * .4 : W * .42, Y = h => gy - h * sc;
+  /* 놀이공원 불빛 */ for (let i = 0; i < 14; i++) { const x = (i + .5) * W / 14; g.fillStyle = ['#ff5ab4', '#ffd23f', '#5ae0ff'][i % 3]; g.globalAlpha = .25; g.beginPath(); g.arc(x, gy - 30 - (i % 3) * 20, 30, 0, 7); g.fill(); g.globalAlpha = 1; }
+  g.fillStyle = '#1a0e2a'; g.fillRect(0, gy, W, H - gy);
+  /* 탑 */ const tw = 26; g.fillStyle = '#d8d0e8'; g.fillRect(tx - tw / 2, Y(R.H + 6), tw, gy - Y(R.H + 6)); g.strokeStyle = '#8a80a0'; g.lineWidth = 1; for (let h = 0; h < R.H + 6; h += 3) { g.beginPath(); g.moveTo(tx - tw / 2, Y(h)); g.lineTo(tx + tw / 2, Y(h + 3)); g.stroke(); } for (let h = 0; h < R.H + 6; h += 2) { g.fillStyle = Math.sin(tt * 4 - h * .3) > .6 ? '#ff5ab4' : '#5a3a6a'; g.fillRect(tx - tw / 2 - 4, Y(h), 3, 3); g.fillRect(tx + tw / 2 + 1, Y(h), 3, 3); }
+  g.fillStyle = '#ff5ab4'; rr(g, tx - 40, Y(R.H + 9), 80, 14, 6); g.fill(); g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('SKY DROP', tx, Y(R.H + 9) + 11);
+  /* 자석 레일(아래 절반, 레버만큼 펼쳐짐) */ const rTop = R.H * .62; for (let h = 2; h < rTop; h += 2.2) { const ext = lev * 16; g.fillStyle = (Math.floor(h / 2.2) % 2) ? '#c03030' : '#3050c0'; g.fillRect(tx + tw / 2 + 4, Y(h + 1.6), 6 + ext, 1.6 * sc); g.fillRect(tx - tw / 2 - 10 - ext, Y(h + 1.6), 6 + ext, 1.6 * sc); }
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '700 10px sans-serif'; g.textAlign = 'left'; g.fillText('자석 레일 →', tx + tw / 2 + 26, Y(rTop * .5)); g.textAlign = 'right'; for (let h = 10; h <= R.H; h += 10) g.fillText(`${h} m`, tx - tw / 2 - 30, Y(h) + 3);
+  /* 완충 장치 */ g.fillStyle = '#5ae0a0'; rr(g, tx - 40, gy - 10, 80, 10, 4); g.fill();
+  /* 곤돌라 */ const gyY = Y(y), gw = 110, gh = 34, sp = -v, F = K * lev * Math.max(0, sp); g.save(); g.translate(tx, gyY);
+  if (F > 300) { /* 맴돌이 전류 */ for (let k = 0; k < 2; k++) { g.strokeStyle = `rgba(255,210,63,${Math.min(1, F / 60000)})`; g.lineWidth = 2.5; const cx = k ? 34 : -34; g.beginPath(); g.ellipse(cx, -gh * .5, 12, 8, 0, 0, 7); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(cx + 12, -gh * .5); g.lineTo(cx + 8, -gh * .5 - 6); g.lineTo(cx + 16, -gh * .5 - 5); g.fill(); } g.strokeStyle = '#5ae0ff'; g.fillStyle = '#5ae0ff'; g.lineWidth = 4; const al = Math.min(70, F / 1200); g.beginPath(); g.moveTo(gw / 2 + 24, 0); g.lineTo(gw / 2 + 24, -al); g.stroke(); g.beginPath(); g.moveTo(gw / 2 + 24, -al - 10); g.lineTo(gw / 2 + 17, -al); g.lineTo(gw / 2 + 31, -al); g.fill(); g.font = '800 10px sans-serif'; g.textAlign = 'left'; g.fillText('운동을 방해하는 힘', gw / 2 + 34, -al / 2); }
+  g.fillStyle = '#c87a3a'; g.fillRect(-gw / 2 + 6, -gh - 2, gw - 12, 6); const fc = phase === 'done' ? (Math.abs(v) <= 4 && peakG <= 4 ? 'happy' : 'worry') : sp > 12 ? 'wow' : 'happy'; const n = Math.min(8, Math.ceil(R.ppl / 3)); for (let k = 0; k < n; k++) { const im = RF[fc][k % 4]; if (im.complete) g.drawImage(im, -gw / 2 + 4 + k * (gw - 8) / n, -gh - 26 + (sp > 12 ? -4 : 0), (gw - 8) / n, 30); }
+  g.fillStyle = '#2a1650'; rr(g, -gw / 2, -gh + 4, gw, gh - 6, 8); g.fill(); g.strokeStyle = '#ff5ab4'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(-gw / 2 + 6, -gh + 10, gw - 12, 3); g.restore();
+  if (phase === 'ready') { g.fillStyle = '#fff'; g.font = '900 48px sans-serif'; g.textAlign = 'center'; g.fillText(Math.ceil(cd), tx, Y(R.H * .5)); }
+  hud(g, W, H, nar); };
+function hud(g, W, H, nar){ const m = mass(), sp = Math.max(0, -v), a = -G + K * lev * sp / m; const bw = nar ? W - 16 : 330; g.fillStyle = 'rgba(18,10,30,.9)'; rr(g, 8, 8, bw, nar ? 66 : 92, 12); g.fill(); g.strokeStyle = '#ff5ab4'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffe9f8'; g.font = `800 ${nar ? 11.5 : 13}px sans-serif`; g.textAlign = 'left';
+  g.fillText(`🎢 ${R.n} · 높이 ${y.toFixed(0)} m · 곤돌라 ${m} kg`, 18, 28); if (P.vmeter) g.fillText(`속력 ${sp.toFixed(1)} m/s (${(sp * 3.6).toFixed(0)} km/h)`, 18, 48); if (P.gmeter) { const gl = Math.max(0, a / G); g.fillText(`감속 ${gl.toFixed(1)}g · 최대 ${peakG.toFixed(1)}g`, nar ? 18 : 18, nar ? 64 : 68); g.fillStyle = '#3a2a4a'; g.fillRect(nar ? 180 : 170, nar ? 54 : 58, 120, 10); g.fillStyle = gl > 4 ? '#ff5a5a' : gl > 3 ? '#ffd23f' : '#5ae0a0'; g.fillRect(nar ? 180 : 170, nar ? 54 : 58, 120 * Math.min(1, gl / 5), 10); g.fillStyle = '#ff5a5a'; g.fillRect((nar ? 180 : 170) + 96, nar ? 52 : 56, 2, 14); }
+  if (!nar) { g.fillStyle = '#c8b8e0'; g.font = '700 10.5px sans-serif'; g.fillText(`제동력 F = 14000 × ${lev.toFixed(2)} × ${sp.toFixed(1)} = ${(K * lev * sp / 1000).toFixed(1)} kN`, 18, 86); }
+  if (say) { const fs = nar ? 12 : 13.5, sw2 = nar ? W - 16 : Math.min(W - 360 - 120, 560), sx = nar ? 8 : 350, sy = nar ? 80 : 8; g.font = `700 ${fs}px sans-serif`; const ls = wrapT(g, say.t, sw2 - 68).slice(0, 5), sh2 = Math.max(54, 14 + ls.length * fs * 1.45); g.globalAlpha = Math.min(1, say.life * 3); g.fillStyle = 'rgba(255,240,250,.97)'; rr(g, sx, sy, sw2, sh2, 12); g.fill(); g.strokeStyle = '#2a1650'; g.lineWidth = 2; g.stroke(); const fi = HR[face] || HR.smile; if (fi.complete) g.drawImage(fi, sx + 4, sy + 2, 48, 50); g.fillStyle = '#2a1650'; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, sx + 58, sy + 19 + i * fs * 1.45)); g.globalAlpha = 1; } }
+app.attract = (g, W, H, tm) => { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a0620'); sky.addColorStop(1, '#3a1650'); g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = '#d8d0e8'; g.fillRect(W / 2 - 10, H * .1, 20, H * .9); const ph = (tm * .4) % 1, yy = H * .15 + H * .7 * Math.min(1, ph * ph * 2); g.fillStyle = '#2a1650'; g.fillRect(W / 2 - 45, yy, 90, 22); g.strokeStyle = '#ff5ab4'; g.strokeRect(W / 2 - 45, yy, 90, 22); };
+app.demo = [
+  {say: '3, 2, 1 — 곤돌라가 <b>자유 낙하</b>! 처음엔 레버를 내려 두어 짜릿하게.', until: () => phase === 'drop', wait: 1500},
+  {say: '중간쯤에서 오른쪽 <b>레버를 위로</b>! 구리판에 <b>유도 전류</b>(노란 고리)가 생겨 운동을 <b>방해하는 힘</b>(파란 화살표)이 생겨요.', until: () => phase === 'done', wait: 2500},
+  {say: '느려질수록 제동력도 약해지죠? 유도 전류는 <b>빠를수록</b> 커요(패러데이 법칙). 이제 직접!', wait: 2500}];
+</script>
+</body>
+</html>
