@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쉼표 공원 · 3D 데모</title>
+<title>쉼표 공원</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#efe6d2;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#2a1a12}
@@ -47,6 +47,7 @@ aside header h2{margin:0;font-size:18px;flex:1}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px #2a1a12}
 .val{color:#2a1a12;font-weight:700}
 .pop{position:fixed;background:#fffbf2;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;display:grid;gap:6px;z-index:4}
+#gate{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#efe6d2;padding:24px;text-align:center}#gate h1{margin:0 0 12px;font-size:30px}#gate p{font-size:17px;max-width:420px;margin:0 auto 10px;line-height:1.5}#gate .small{font-size:14px;color:#6a5646}
 @media (max-width:600px){#mini{top:56px;width:110px;height:74px}.demo{display:none}.toast{top:136px}.bar button{padding:9px 10px}}
 </style>
 </head>
@@ -56,10 +57,11 @@ aside header h2{margin:0;font-size:18px;flex:1}
 <div class="top">
   <span class="pill"><b>🎡 쉼표 공원</b></span>
   <span class="pill" id="who">지금 12명</span>
-  <span class="pill demo">3D 데모 · 저장·통신 없음</span>
+  <span class="pill" id="net">연결 중…</span>
 </div>
 <canvas id="mini" width="150" height="100" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
+<div id="gate" hidden><div><h1>🎡 쉼표 공원</h1><p id="gateMsg"></p><p class="small">우리 학교 선생님만 들어오는 쉼터예요. 접속 기록과 채팅은 저장하지 않아요.</p></div></div>
 <div class="card" id="card" hidden><h3 id="cT"></h3><p id="cP"></p><div class="row" id="cR"></div></div>
 <div class="pop" id="pop" hidden></div>
 
@@ -113,13 +115,14 @@ aside header h2{margin:0;font-size:18px;flex:1}
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 import { makeChibi, animChibi, turnChibi, lodChibi, actChibi } from './chibi.js';
+import { cleanLook, cleanNick } from './look.js';
 
 /* ───── 값 ───── */
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const $ = id => document.getElementById(id);
 const SKIN = ['#fbe0c8', '#f2c49b', '#e0a878', '#c98a5a', '#9a6440', '#6e4428'];
 const NICK = ['이끼', '솔잎', '물결', '구름', '바람', '이슬', '노을', '달빛', '모래', '들꽃', '은행', '단풍', '새벽', '조약돌'];
-const NEAR = 9, BX = 62, BZ = 44;               // 말이 들리는 거리 · 공원 끝
+const NEAR = 9, BX = 62, BZ = 44;               // NEAR 는 park-room.js 와 같게               // 말이 들리는 거리 · 공원 끝
 const ZONES = [
   { id: 'plaza', name: '광장', x: 0, z: 0, r: 9, col: '#e4d2ab' },
   { id: 'sci', name: '과학 마을', x: -34, z: 0, r: 14, col: '#d2e3d6' },
@@ -211,11 +214,10 @@ function setGlow(r) { const s = 2.2 + r.lan * .22; r.glow.scale.set(s * 1.3, s, 
 /* 선생님 정원: 땅 12칸 */
 const PLOTS = [];
 for (let i = 0; i < 12; i++) { const c = i % 6, rr = Math.floor(i / 6), mine = i === 2, x = -16 + c * 6.4, z = 25 + rr * 7.5;
-  const p = { x, z, mine, owner: mine ? null : pick(NICK), deco: [], g: new THREE.Group() }; S.add(p.g);
+  const p = { x, z, mine, owner: null, deco: [], g: new THREE.Group() }; S.add(p.g);
   add(new THREE.BoxGeometry(5.4, .18, 6), lam(mine ? '#ffe2a0' : '#f3ead2'), x, .09, z);
   if (mine) for (const [dx, dz, w, d] of [[0, -3, 5.6, .14], [0, 3, 5.6, .14], [-2.75, 0, .14, 6.1], [2.75, 0, .14, 6.1]]) add(new THREE.BoxGeometry(w, .32, d), lam('#c9852a'), x + dx, .16, z + dz);
-  const sg = textSprite([[mine ? '내 땅' : p.owner, 60]], 300, 110, mine ? 'rgba(255,226,160,.95)' : undefined); sg.scale.multiplyScalar(.32); sg.position.set(x, 1.3, z - 3.4); S.add(sg);
-  if (!mine) for (let k = 0, n = Math.floor(rnd(2, 7)); k < n; k++) addDeco(p, pick(['tree', 'flower', 'lantern', 'bench']), true);
+  const sg = textSprite([[mine ? '내 땅' : '빈 땅', 60]], 300, 110, mine ? 'rgba(255,226,160,.95)' : undefined); sg.scale.multiplyScalar(.32); sg.position.set(x, 1.3, z - 3.4); S.add(sg);
   PLOTS.push(p); }
 function addDeco(p, t, quiet) {
   if (p.deco.length >= 12) return toast('땅 한 칸에 12개까지 놓을 수 있어요');
@@ -257,15 +259,14 @@ function rebuild(a) { if (a.g) a.holder.remove(a.g); a.g = makeChibi(THREE, figO
   a.holder.scale.set(wK, hK, wK); a.g.userData.av.head.scale.set(1 / wK, 1 / hK, 1 / wK); }
 
 let saved = null; try { saved = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
-const me = makeAv(saved || Object.assign(randomLook(), { nick: '나' }), 0, 6);
-const LINES = ['이 기구 수업에 써 보셨어요?', '3교시 끝! 잠깐 쉬어요', '커피 한 잔 하실 분', '등 달고 갑니다 🏮', '발해 성곽 재밌네요', '정원 예쁘게 꾸미셨네요', '오늘 급식 맛있었어요', '종 한 번 쳐 볼까요?'];
-const spot = () => { const z = pick(ZONES); return [z.x + rnd(-z.r, z.r) * 1.1, z.z + rnd(-z.r, z.r) * .8]; };
-const bots = NICK.slice(0, 11).map(n => { const [x, z] = spot(), a = makeAv(Object.assign(randomLook(), { nick: n }), x, z); a.wait = rnd(0, 4); a.next = rnd(3, 12); return a; });
+const me = makeAv(saved ? Object.assign(cleanLook(saved), { nick: cleanNick(saved.nick) || '' }) : Object.assign(randomLook(), { nick: '' }), rnd(-4, 4), rnd(5, 9));
+const bots = [], peers = new Map();   // 다른 선생님(서버가 알려 준 사람만)
 const hidden = new Set();
 
 /* 이름표 · 말풍선 (화면 위 글자) */
 const LB = $('labels');
-for (const a of [me, ...bots]) { a.tag = document.createElement('div'); a.tag.className = 'tag' + (a === me ? ' me' : ''); a.bub = document.createElement('div'); a.bub.className = 'bub'; a.bub.hidden = true; LB.append(a.tag, a.bub); }
+function labels(a) { a.tag = document.createElement('div'); a.tag.className = 'tag' + (a === me ? ' me' : ''); a.bub = document.createElement('div'); a.bub.className = 'bub'; a.bub.hidden = true; LB.append(a.tag, a.bub); }
+labels(me);
 const PV3 = new THREE.Vector3();
 function placeLabels() {
   for (const a of [me, ...bots]) {
@@ -273,7 +274,7 @@ function placeLabels() {
     const far = a.holder.position.distanceTo(me.holder.position) > 40, off = PV3.z > 1 || far;
     a.tag.hidden = off; if (off) { a.bub.hidden = true; continue; }
     const x = (PV3.x + 1) / 2 * innerWidth, y = (1 - PV3.y) / 2 * innerHeight;
-    a.tag.textContent = a === me ? (a.L.nick === '나' ? '나' : a.L.nick + ' (나)') : hidden.has(a.L.nick) ? a.L.nick + ' · 가림' : a.L.nick;
+    a.tag.textContent = a === me ? (a.L.nick ? a.L.nick + ' (나)' : '나') : hidden.has(a.L.nick) ? a.L.nick + ' · 가림' : a.L.nick;
     a.tag.style.left = x + 'px'; a.tag.style.top = y + 'px';
     const show = a.say && !hidden.has(a.L.nick) && (a === me || a.holder.position.distanceTo(me.holder.position) < NEAR);
     a.bub.hidden = !show; if (show) { a.bub.textContent = a.say; a.bub.style.left = x + 'px'; a.bub.style.top = (y - 26) + 'px'; }
@@ -303,16 +304,15 @@ const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBas
 function say(a, t) { a.say = t; a.sayT = 10; }
 function showPop(b, x, y) { const P = $('pop'), isH = hidden.has(b.L.nick);
   P.innerHTML = `<b>${b.L.nick}</b><span style="color:#6a5646">키 ${b.L.h}cm</span><button class="soft" data-k="w">👋 손 흔들어 주기</button><button class="soft" data-k="h">${isH ? '가리기 풀기' : '말풍선 가리기'}</button>`;
-  P.querySelector('[data-k=w]').onclick = () => { actChibi(me.g, 'wave', 1.6); setTimeout(() => actChibi(b.g, 'wave', 1.6), 500); hidePop(); };
+  P.querySelector('[data-k=w]').onclick = () => { actChibi(me.g, 'wave', 1.6); net({ t: 'emo', i: 1 }); hidePop(); };
   P.querySelector('[data-k=h]').onclick = () => { isH ? hidden.delete(b.L.nick) : hidden.add(b.L.nick); toast(isH ? `${b.L.nick} 님 말풍선을 다시 봐요` : `${b.L.nick} 님 말풍선을 내 화면에서만 가렸어요`); hidePop(); };
   P.style.left = Math.min(x, innerWidth - 190) + 'px'; P.style.top = Math.max(10, y - 140) + 'px'; P.hidden = false; }
 function hidePop() { $('pop').hidden = true; }
 let tt = 0; function toast(s) { const T = $('toast'); T.textContent = s; T.hidden = false; clearTimeout(tt); tt = setTimeout(() => T.hidden = true, 2800); }
 const msg = $('msg'), near = () => bots.filter(b => b.holder.position.distanceTo(me.holder.position) < NEAR);
-function send() { const t = msg.value.trim(); if (!t) return; say(me, t); msg.value = ''; const n = near();
-  if (n.length) setTimeout(() => { const b = pick(n); say(b, pick(['좋아요!', '저도요 ㅎㅎ', '같이 가요', '오 그거 좋네요'])); actChibi(b.g, 'wave', 1.2); }, 1300); else toast('근처에 아무도 없어서 아무도 못 들었어요'); }
+function send() { const t = msg.value.trim(); if (!t) return; if (!net({ t: 'say', s: t })) return toast('아직 연결되지 않았어요'); msg.value = ''; if (!near().length) toast('근처에 아무도 없어서 아무도 못 들었어요'); }
 $('bSend').onclick = send; msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
-$('bWave').onclick = () => { actChibi(me.g, 'wave', 1.8); near().forEach((b, i) => setTimeout(() => actChibi(b.g, 'wave', 1.4), 400 + i * 250)); };
+$('bWave').onclick = () => { actChibi(me.g, 'wave', 1.8); net({ t: 'emo', i: 1 }); };
 
 /* ───── 가까이 간 곳 카드 ───── */
 let cardKey = '';
@@ -325,10 +325,10 @@ function updateCard() {
   if (r) return setCard('r' + r.name, r.name, `${Z[r.z].name} · ${r.topic} · 🏮 ${r.lan}명이 수업에 썼어요`, [
     ['▶ 타 보기', () => toast('실제 판: 이 수업 앱이 새 탭으로 열려요')], ['우리 반에서 열기', () => toast('실제 판: 교사 화면에서 이 앱을 바로 열어요'), 1],
     ['🏮 등 달기', () => { r.lan++; setGlow(r); r.g.remove(r.sign); r.sign = signFor(r); r.sign.position.set(0, 4.7, 0); r.g.add(r.sign); cardKey = ''; toast('등을 달았어요. 기구가 더 밝아져요'); }, 1]]);
-  if (P2(BELL.x, BELL.z) < 3.6) return setCard('bell', '종각', '종을 치면 공원에 있는 모두에게 들려요', [['🔔 종 치기', () => { bellT = 2.4; toast('뎅— 종소리가 공원에 울렸어요'); bots.forEach((b, i) => setTimeout(() => actChibi(b.g, 'wave', 1.4), 300 + i * 120)); }]]);
+  if (P2(BELL.x, BELL.z) < 3.6) return setCard('bell', '종각', '종을 치면 공원에 있는 모두에게 들려요', [['🔔 종 치기', () => { bellT = 2.4; net({ t: 'emo', i: 2 }); toast('뎅— 종소리가 공원에 울렸어요'); }]]);
   const p = PLOTS.find(p => p.mine && P2(p.x, p.z) < 3.6);
   if (p) return setCard('plot' + p.deco.length, '내 땅', `소품 ${p.deco.length}/12 · 지나가는 선생님들이 봐요`, [['🌲 나무', () => addDeco(p, 'tree')], ['🌸 꽃', () => addDeco(p, 'flower'), 1], ['🏮 등', () => addDeco(p, 'lantern'), 1], ['🪑 벤치', () => addDeco(p, 'bench'), 1], ['치우기', () => { const d = p.deco.pop(); if (d) p.g.remove(d); cardKey = ''; }, 1]]);
-  const o = PLOTS.find(p => !p.mine && P2(p.x, p.z) < 3.6);
+  const o = PLOTS.find(p => !p.mine && p.owner && P2(p.x, p.z) < 3.6);
   if (o) return setCard('o' + o.x + o.z, `${o.owner} 님의 땅`, `소품 ${o.deco.length}개`, [['👍 예뻐요', () => toast(`${o.owner} 님 정원에 👍를 남겼어요`), 1]]);
   if (BENCH.some(b => P2(b.x, b.z) < 2.6)) return setCard('bench', '연못가 벤치', '잠깐 쉬어 가요. 소리는 기본으로 꺼져 있어요', [['🍵 차 한 잔', () => { me.L.prop = 'cup'; rebuild(me); toast('따뜻한 차를 들었어요'); }, 1]]);
   setCard('', '', '', []);
@@ -343,7 +343,8 @@ SKIN.forEach(c => { const b = document.createElement('button'); b.style.backgrou
 const F = { fNick: 'nick', fH: 'h', fW: 'w', fB: 'build', fHs: 'hairStyle', fHair: 'hair', fOut: 'outfit', fCol: 'color', fAcc: 'accent', fPants: 'pants', fShoes: 'shoes', fHat: 'hat', fHatC: 'hatColor', fFace: 'face', fBeard: 'beard', fProp: 'prop' };
 function fill() { for (const [id, k] of Object.entries(F)) $(id).value = me.L[k]; $('fGl').checked = !!me.L.glasses; $('sSkin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === me.L.skin)); lab(); }
 function lab() { $('vH').textContent = me.L.h + 'cm'; $('vW').textContent = me.L.w + 'kg'; $('pvTxt').textContent = `${me.L.h}cm · ${me.L.w}kg`; }
-function apply() { me.L.nick = (me.L.nick || '').trim().slice(0, 6) || '나'; rebuild(me); pvAv.L = me.L; rebuild(pvAv); try { localStorage.setItem(LS, JSON.stringify(me.L)); } catch (e) {} fill(); }
+function apply() { me.L.nick = cleanNick(me.L.nick) || me.L.nick || ''; rebuild(me); pvAv.L = me.L; rebuild(pvAv); try { localStorage.setItem(LS, JSON.stringify(me.L)); } catch (e) {} fill(); clearTimeout(lookT); lookT = setTimeout(() => net({ t: 'look', look: me.L, nick: me.L.nick }), 300); }
+let lookT = 0;
 let slideT = 0, pvT = 0;
 for (const [id, k] of Object.entries(F)) $(id).addEventListener('input', e => { me.L[k] = ['h', 'w'].includes(k) ? +e.target.value : e.target.value;
   if (k === 'h' || k === 'w') { lab(); clearTimeout(slideT); slideT = setTimeout(apply, 60); } else if (k === 'nick') lab(); else apply(); });
@@ -362,12 +363,11 @@ function frame() {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   if (!moveAv(me, dt, 5.2)) ring.visible = false;
-  for (const b of bots) { if (b.wait > 0) { b.wait -= dt; animChibi(b.g, dt, 0); } else if (!moveAv(b, dt, 2.2)) { [b.tx, b.tz] = spot(); b.wait = rnd(1, 6); }
-    if ((b.next -= dt) < 0) { say(b, pick(LINES)); b.next = rnd(9, 20); }
+  for (const b of bots) { const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2));
     lodChibi(b.g, b.holder.position.distanceTo(me.holder.position) > 28 ? 1 : 0); }
   for (const a of [me, ...bots]) if (a.sayT > 0 && (a.sayT -= dt) <= 0) a.say = '';
   if (bellT > 0) { bellT -= dt; bell.rotation.z = Math.sin(bellT * 9) * .35 * (bellT / 2.4); }
-  hear.position.set(me.holder.position.x, .03, me.holder.position.z);
+  hear.position.set(me.holder.position.x, .03, me.holder.position.z); sendPos();
   const tp = me.holder.position, cp = Math.cos(pitch);
   FWD.set(tp.x + Math.sin(yaw) * cp * dist, Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, 1.3, tp.z);
   R.render(S, cam); placeLabels(); updateCard();
@@ -382,8 +382,50 @@ function frame() {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
-window.__park = { me, bots, RIDES, PLOTS };   // 점검용
+
+/* ───── 서버 잇기: 입장권 → 세션 → 같이 놀기 방 ───── */
+const NET = { ws: null, id: 0, retry: 0, fail: 0, last: [0, 0, 0], at: 0 };
+const setNet = t => { $('net').textContent = t; };
+function gate(t) { $('gateMsg').textContent = t; $('gate').hidden = false; }
+function net(o) { const ws = NET.ws; if (!ws || ws.readyState !== 1 || !NET.id) return false; ws.send(JSON.stringify(o)); return true; }
+const posOf = a => [Math.round(a.holder.position.x * 10) / 10, Math.round(a.holder.position.z * 10) / 10, Math.round(a.g.rotation.y * 100) / 100];
+function sendPos() {   // 움직이는 동안 0.3초마다, 멈추면 0.6초 뒤 한 번 더(서버의 0.5초 묶음이 마지막 자리를 놓치지 않게)
+  if (!NET.id) return; const p = posOf(me), now = performance.now(), moved = Math.hypot(p[0] - NET.last[0], p[1] - NET.last[1]) > .15 || Math.abs(p[2] - NET.last[2]) > .2;
+  if ((moved && now - NET.at > 300) || (!moved && NET.dirty && now - NET.at > 600)) { NET.dirty = moved; NET.last = p; NET.at = now; net({ t: 'p', p }); } else if (moved) NET.dirty = true; }
+function addPeer(i) { if (i.id === NET.id || peers.has(i.id)) return; const p = i.p || [rnd(-4, 4), rnd(5, 9), 0], a = makeAv(Object.assign(cleanLook(i.look), { nick: i.nick }), p[0], p[1]);
+  a.id = i.id; a.tx = p[0]; a.tz = p[1]; a.sp = 0; a.g.rotation.y = p[2] || 0; labels(a); peers.set(i.id, a); bots.push(a); }
+function dropPeer(id) { const a = peers.get(id); if (!a) return; peers.delete(id); bots.splice(bots.indexOf(a), 1); S.remove(a.holder); a.tag.remove(); a.bub.remove(); }
+const who = id => id === NET.id ? me : peers.get(id);
+function onMsg(m) {
+  if (m.t === 'hello') { NET.id = m.id; me.L.nick = m.nick; [...peers.keys()].forEach(dropPeer); (m.roster || []).forEach(addPeer); setNet('같이 노는 중'); NET.at = 0; NET.dirty = true; }
+  else if (m.t === 'join') addPeer(m);
+  else if (m.t === 'bye') dropPeer(m.id);
+  else if (m.t === 'ps') for (const [id, x, z] of m.a || []) { const a = peers.get(id); if (a) { a.tx = x; a.tz = z; } }
+  else if (m.t === 'look') { const a = who(m.id); if (a === me) me.L.nick = m.nick; else if (a) { a.L = Object.assign(cleanLook(m.look), { nick: m.nick }); rebuild(a); } }
+  else if (m.t === 'say') { const a = who(m.f); if (a) say(a, String(m.s || '')); }
+  else if (m.t === 'emo') { const a = who(m.f); if (!a) return; actChibi(a.g, 'wave', 1.6); if (m.i === 2) { bellT = 2.4; toast(`${a.L.nick} 님이 종을 쳤어요`); } }
+  else if (m.t === 'deny') { NET.deny = m.why; }
+}
+function connect() {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); NET.ws = ws; NET.id = 0; setNet(NET.retry ? '다시 잇는 중…' : '연결 중…');
+  ws.onopen = () => { NET.retry = 0; NET.fail = 0; ws.send(JSON.stringify({ t: 'hi', nick: me.L.nick, look: me.L, p: posOf(me) })); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+  ws.onclose = async e => { NET.id = 0; [...peers.keys()].forEach(dropPeer);
+    if (e.code === 4000) return setNet('다른 창에서 들어와 여기는 쉬어요');
+    if (NET.deny === 'full') { NET.deny = ''; setNet('꽉 찼어요 · 잠시 뒤 다시'); }
+    if (++NET.fail >= 3) { const ok = await fetch('/api/me').then(r => r.json()).catch(() => ({})); if (!ok.ok) return gate('들어온 지 오래되어 다시 확인이 필요해요. 02 교사 화면에서 [🎡 쉼표 공원]을 다시 눌러 주세요.'); }
+    setTimeout(connect, Math.min(15000, 1000 * 2 ** NET.retry++)); setNet('다시 잇는 중…'); };
+}
+setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); }, 30000);   // 서버를 깨우지 않는 연결 유지 신호
+(async () => {
+  const m = location.hash.match(/pass=([A-Za-z0-9_\-.]+)/);
+  if (m) { history.replaceState(null, '', location.pathname); const r = await fetch('/api/enter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass: m[1] }) }).catch(() => null);
+    if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; return gate(j.error || '입장권을 확인하지 못했어요. 02에서 다시 눌러 주세요.'); } }
+  const ok = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
+  if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎡 쉼표 공원]을 눌러 들어와 주세요.');
+  connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
+})();
+window.__park = { me, bots, peers, RIDES, PLOTS, NET };   // 점검용
 </script>
 </body>
 </html>
