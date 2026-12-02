@@ -32,7 +32,7 @@ export const HALLS = [
   { id: 'eth', name: '도덕관', ic: '⚖️', col: '#6a7a3a', style: 'hanok', kind: 'book', games: [
     G('도덕', '딜레마 심판대', '도덕적 판단과 근거', '근거를 살펴 판단하고 그 결과 따라가기')] },
   { id: 'chn', name: '중국어관', ic: '🀄', col: '#b0302a', style: 'pavilion', kind: 'one', games: [
-    G('공통', '성조 리듬', '발음 · 성조', '네 줄 리듬으로 성조 듣고 맞히기')] },
+    G('공통', '성조 리듬', '발음 · 성조', '성조 곡선 소리를 듣고 노트가 선에 닿을 때 1~4성을 누르는 리듬 게임 (60초)', 'chn-tone')] },
   { id: 'info', name: '정보관', ic: '🤖', col: '#3a4a6a', style: 'modern', kind: 'one', games: [
     G('공통', '로봇 길 찾기', '알고리즘과 프로그래밍', '명령 블록(순차·반복·조건)으로 로봇이 배터리를 모으고 깃발에 닿게 — 블록은 적을수록 ★', 'info-robot')] },
   { id: 'mus', name: '음악관', ic: '🎵', col: '#a0407a', style: 'shell', kind: 'one', games: [

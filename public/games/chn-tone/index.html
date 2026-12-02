@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성조 리듬</title>
+<style>
+/* 중국어관 · 성조 리듬 (중국어 발음 · 성조) — 음절 노트가 네 줄 위에서 내려오며 그 음절의 성조 곡선을 소리로 들려준다.
+   노트가 판정선에 닿을 때 알맞은 성조 줄(1성 · 2성 · 3성 · 4성)을 누른다. 소리는 성조 곡선(오도 표기 1성 55 · 2성 35 · 3성 214 · 4성 51)을 따라 높낮이가 바뀌는 허밍으로
+   브라우저가 직접 만든다(실제 원어민 발음이 아님 — 화면에 밝힘). 노트에는 한자 · 성조 표시를 뺀 병음 · 뜻이 보이고, 맞히면 성조 표시가 붙는다. 60초. 기록은 이 브라우저에만. */
+:root{--bg:#2a0d0d;--ink:#fff3e6;--mut:#e0b8a0;--c:#ffd166;--l1:#ff6b6b;--l2:#ffb347;--l3:#6bcB77;--l4:#4d96ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#5a1a1a,var(--bg));color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","PingFang SC","Noto Sans SC",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;max-width:720px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.field{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-radius:18px;overflow:hidden;background:rgba(0,0,0,.25)}
+.lane{position:relative;border-left:1px solid rgba(255,255,255,.06)}
+.line{position:absolute;left:0;right:0;height:4px;background:var(--c);box-shadow:0 0 14px var(--c);bottom:90px}
+.note{position:absolute;left:30%;right:30%;top:0;z-index:2;border-radius:14px;padding:6px 4px;text-align:center;background:rgba(255,255,255,.92);color:#2a0d0d;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.note b{display:block;font-size:26px;line-height:1.1}.note span{font-size:13px;font-weight:800}.note small{display:block;font-size:11px;color:#7a4a3a}
+.note.ok{background:#b8ffcf}.note.no{background:#ffc2c2}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{font:inherit;border:0;border-radius:14px;min-height:74px;font-weight:900;font-size:18px;color:#1a0505;cursor:pointer;display:grid;place-items:center;gap:0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.keys button svg{width:56px;height:26px}.keys button small{font-size:11px;font-weight:700;opacity:.75}
+.keys button:active,.keys button.hit{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.k1{background:var(--l1)}.k2{background:var(--l2)}.k3{background:var(--l3)}.k4{background:var(--l4)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.judge{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-weight:900;font-size:22px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.note2{position:absolute;right:8px;top:6px;font-size:11px;color:var(--mut)}
+.over{position:fixed;inset:0;background:rgba(20,5,5,.72);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#3a1414;border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:22px;max-width:460px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#ffd166,#ff9a3a);color:#2a0f04;font-weight:900;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>성조 리듬<small>소리의 높낮이를 듣고, 노트가 노란 선에 닿을 때 알맞은 성조를 눌러요</small></h1><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="cb">0</b><span>연속</span></div><div class="chip"><b id="tm">60</b><span>초</span></div></header>
+  <div class="field" id="field"><div class="lane"></div><div class="lane"></div><div class="lane"></div><div class="lane"></div><div class="line"></div><div class="judge" id="judge"></div><div class="note2">소리: 성조 곡선 허밍(원어민 발음 아님)</div></div>
+  <div class="keys" id="keys"></div>
+</div>
+<div class="over" id="start"><div><h2>🀄 성조 리듬</h2><p>1성 ‾ 높고 평평 · 2성 ／ 올라감 · 3성 ⌄ 내려갔다 올라감 · 4성 ＼ 떨어짐<br>키보드 <b>D F J K</b> 또는 아래 단추. 스피커를 켜 주세요 🔊</p><div class="row"><button class="go" id="go">시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  /* [한자, 성조 표시 병음, 성조, 뜻] — 一 처럼 성조가 바뀌는 글자는 넣지 않음 */
+  const W = [['妈', 'mā', 1, '엄마'], ['麻', 'má', 2, '삼(마)'], ['马', 'mǎ', 3, '말'], ['骂', 'mà', 4, '꾸짖다'], ['书', 'shū', 1, '책'], ['茶', 'chá', 2, '차'], ['水', 'shuǐ', 3, '물'], ['看', 'kàn', 4, '보다'],
+    ['他', 'tā', 1, '그'], ['来', 'lái', 2, '오다'], ['好', 'hǎo', 3, '좋다'], ['是', 'shì', 4, '~이다'], ['吃', 'chī', 1, '먹다'], ['学', 'xué', 2, '배우다'], ['我', 'wǒ', 3, '나'], ['去', 'qù', 4, '가다'],
+    ['高', 'gāo', 1, '높다'], ['年', 'nián', 2, '해 · 년'], ['写', 'xiě', 3, '쓰다'], ['卖', 'mài', 4, '팔다'], ['飞', 'fēi', 1, '날다'], ['钱', 'qián', 2, '돈'], ['你', 'nǐ', 3, '너'], ['在', 'zài', 4, '~에 있다']];
+  const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const CH = { 1: [5, 5], 2: [3, 5], 3: [2, 1, 4], 4: [5, 1] }, LV = v => 140 * 2 ** ((v - 1) / 6);   // 오도 1~5 → 주파수(한 단계 = 2반음)
+  const ICON = { 1: 'M4 6H52', 2: 'M4 22L52 4', 3: 'M4 12Q22 28 34 22T52 4', 4: 'M4 4L52 22' };
+  $('keys').innerHTML = [1, 2, 3, 4].map(t => `<button class="k${t}" data-t="${t}">${t}성<svg viewBox="0 0 56 26"><path d="${ICON[t]}" stroke="#1a0505" stroke-width="4" fill="none" stroke-linecap="round"/></svg><small>${'DFJK'[t - 1]}</small></button>`).join('');
+  let ac = null, S, last, rec = 0, FALL = 2.2; try { rec = +localStorage.getItem('park-chntone') || 0; } catch (e) {}
+  function hum(t, at) { const pts = CH[t], dur = t === 3 ? .7 : .55, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1100;
+    pts.forEach((v, i) => o.frequency[i ? 'linearRampToValueAtTime' : 'setValueAtTime'](LV(v), at + dur * i / (pts.length - 1)));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.18, at + .04); g.gain.setValueAtTime(.18, at + dur - .08); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(f).connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + .02); }
+  function start() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); S = { t: 60, score: 0, combo: 0, hit: 0, miss: 0, notes: [], gap: .6, on: true }; document.querySelectorAll('.note').forEach(e => e.remove()); $('start').hidden = $('end').hidden = true; last = performance.now(); requestAnimationFrame(loop); }
+  function spawn() { const w = W[Math.floor(Math.random() * W.length)], lane = $('field') /* 노트는 가운데 한 줄로(줄 위치가 답을 알려 주지 않게) */, el = document.createElement('div'); el.className = 'note'; el.innerHTML = `<b>${w[0]}</b><span>${strip(w[1])}</span><small>${w[3]}</small>`;
+    lane.appendChild(el); S.notes.push({ w, el, age: 0 }); hum(w[2], ac.currentTime + .05); }
+  function hit(t) { if (!S || !S.on) return; const k = $('keys').querySelector(`[data-t="${t}"]`); k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 90);
+    const n = S.notes.filter(n => !n.done).sort((a, b) => b.age - a.age)[0]; if (!n) return; const off = Math.abs(n.age - FALL); if (off > .45) return judge('너무 일러요', '#e0b8a0');
+    n.done = true; const ok = n.w[2] === t; n.el.classList.add(ok ? 'ok' : 'no'); n.el.querySelector('span').textContent = n.w[1];
+    if (ok) { S.combo++; S.hit++; const p = off < .15 ? 30 : 15; S.score += p + Math.min(20, S.combo); judge(off < .15 ? `완벽! ${n.w[1]} ${n.w[2]}성` : `좋아요 ${n.w[1]}`, '#b8ffcf'); } else { S.combo = 0; S.miss++; judge(`✘ ${n.w[1]}는 ${n.w[2]}성`, '#ffc2c2'); }
+    setTimeout(() => n.el.remove(), 380); ui(); }
+  let jt = 0; function judge(t, c) { const j = $('judge'); j.textContent = t; j.style.color = c; clearTimeout(jt); jt = setTimeout(() => j.textContent = '', 700); }
+  function ui() { $('sc').textContent = S.score; $('cb').textContent = S.combo; $('tm').textContent = Math.max(0, Math.ceil(S.t)); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; S.t -= dt; S.gap -= dt; const H = $('field').clientHeight, lineY = H - 90 - 30;
+    if (S.gap <= 0 && S.t > FALL) { spawn(); S.gap = Math.max(.9, 1.7 - (60 - S.t) * .012); }
+    for (const n of S.notes) { n.age += dt; if (!n.done) { n.el.style.transform = `translateY(${n.age / FALL * lineY}px)`; if (n.age > FALL + .45) { n.done = true; S.combo = 0; S.miss++; n.el.classList.add('no'); n.el.querySelector('span').textContent = n.w[1]; judge(`놓침 — ${n.w[1]} ${n.w[2]}성`, '#ffc2c2'); setTimeout(() => n.el.remove(), 380); } } }
+    S.notes = S.notes.filter(n => n.el.isConnected); ui(); if (S.t <= 0) return end(); requestAnimationFrame(loop); }
+  function end() { S.on = false; const acc = S.hit + S.miss ? Math.round(S.hit / (S.hit + S.miss) * 100) : 0, best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-chntone', rec); } catch (e) {} }
+    $('eT').textContent = '🎶 한 곡 끝!'; $('eL').textContent = `점수 ${S.score} · 정확도 ${acc}% · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`; $('end').hidden = false; $('again').focus(); }
+  $('keys').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); hit(+b.dataset.t); } });
+  addEventListener('keydown', e => { const t = { KeyD: 1, KeyF: 2, KeyJ: 3, KeyK: 4, Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 }[e.code]; if (t && !e.repeat) hit(t); if (e.key === 'Enter' && !$('start').hidden) start(); });
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__ct = { W, CH, strip, st: () => S, start, hit, FALL };   // 점검용
+}
+</script>
+</body>
+</html>

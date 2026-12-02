@@ -160,5 +160,13 @@ ok(uniq, '색 그러데이션: 단계마다 모든 타일의 색이 서로 달�
 const solve = await p.evaluate(() => { __ah.load(0); const S = __ah.st(); for (let p = 0; p < S.pos.length; p++) { if (S.pos[p] === p) continue; const q = S.pos.indexOf(p); __ah.tap(p); __ah.tap(q); } return { on: S.on, win: !document.getElementById('win').hidden }; });
 ok(solve.win, '색 그러데이션: 모두 제자리로 옮기면 완성', solve);
 
-ok(!errs.length, '열여덟 게임 화면 오류 없음', errs);
+// ── 중국어 성조 리듬: 성조 표시와 성조 번호가 맞는지 · 노트에서 성조 표시를 뺀다 · 판정
+await p.goto(G('chn-tone'));
+const ct = await p.evaluate(() => { const mark = { 1: /[āēīōūǖ]/, 2: /[áéíóúǘ]/, 3: /[ǎěǐǒǔǚ]/, 4: /[àèìòùǜ]/ }; const bad = __ct.W.filter(w => !mark[w[2]].test(w[1])).map(w => w[1]);
+  return { bad, strip: __ct.strip('shuǐ'), c3: __ct.CH[3].join('') }; });
+ok(!ct.bad.length, '성조 리듬: 낱말마다 병음 성조 표시와 성조 번호가 일치', ct.bad); ok(ct.strip === 'shui' && ct.c3 === '214', '노트에는 성조 표시를 뺀 병음(shui) · 3성 곡선 214', ct);
+const play = await p.evaluate(async () => { __ct.start(); const S = __ct.st(); S.gap = 99; await new Promise(r => setTimeout(r, 50)); S.gap = 0; await new Promise(r => setTimeout(r, 100)); const n = S.notes[0]; n.age = __ct.FALL; __ct.hit(n.w[2]); return { score: S.score, hit: S.hit }; });
+ok(play.hit === 1 && play.score > 0, '선에 닿을 때 맞는 성조를 누르면 점수', play);
+
+ok(!errs.length, '열아홉 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
