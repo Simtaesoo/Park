@@ -149,5 +149,16 @@ ok(rb.every(r => r.ok), '로봇 길 찾기: 8단계 모두 정답 프로그램�
 ok(rb.every(r => r.n <= r.par), '정답 프로그램이 ★★★ 기준(블록 수) 안에 든다', rb.map(r => [r.n, r.par]));
 ok(await p.evaluate(() => /벽/.test(__rb.simulate([{ op: 'R' }, { op: 'F' }], __rb.LV[0]).why)), '벽(판 밖)으로 가면 부딪힘');
 
-ok(!errs.length, '열여섯 게임 화면 오류 없음', errs);
+// ── 음악 음정 계단 · 미술 색 그러데이션
+await p.goto(G('mus-steps'));
+const ms = await p.evaluate(() => ({ c4: __ms.freq(0), e4: __ms.freq(2), c5: __ms.freq(7), b3: __ms.freq(-1), n: __ms.name(4) }));
+ok(Math.abs(ms.c4 - 261.63) < .01 && Math.abs(ms.e4 - 329.63) < .05 && Math.abs(ms.c5 - 523.25) < .05 && Math.abs(ms.b3 - 246.94) < .05 && ms.n === '솔', '음정 계단: 다장조 음높이(도 261.63 Hz · 미 329.63 · 높은 도 523.25 · 낮은 시 246.94)', ms);
+await p.goto(G('art-hue'));
+const ah = await p.evaluate(() => __ah.LV.map((L, i) => { __ah.load(i); const S = __ah.st(), cols = new Set(); for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) cols.add(document.querySelector('#grid').children.length); return null; }));
+const uniq = await p.evaluate(() => __ah.LV.every((L, i) => { __ah.load(i); const bs = [...document.querySelectorAll('#grid button')]; const S = __ah.st(); const set = new Set(S.pos.map((_, j) => j).map(j => { const t = j; return getComputedStyle(bs[S.pos.indexOf(t)]).backgroundColor; })); return set.size === bs.length; }));
+ok(uniq, '색 그러데이션: 단계마다 모든 타일의 색이 서로 달라 제자리가 하나뿐', uniq);
+const solve = await p.evaluate(() => { __ah.load(0); const S = __ah.st(); for (let p = 0; p < S.pos.length; p++) { if (S.pos[p] === p) continue; const q = S.pos.indexOf(p); __ah.tap(p); __ah.tap(q); } return { on: S.on, win: !document.getElementById('win').hidden }; });
+ok(solve.win, '색 그러데이션: 모두 제자리로 옮기면 완성', solve);
+
+ok(!errs.length, '열여덟 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

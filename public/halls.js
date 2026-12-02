@@ -36,8 +36,8 @@ export const HALLS = [
   { id: 'info', name: '정보관', ic: '🤖', col: '#3a4a6a', style: 'modern', kind: 'one', games: [
     G('공통', '로봇 길 찾기', '알고리즘과 프로그래밍', '명령 블록(순차·반복·조건)으로 로봇이 배터리를 모으고 깃발에 닿게 — 블록은 적을수록 ★', 'info-robot')] },
   { id: 'mus', name: '음악관', ic: '🎵', col: '#a0407a', style: 'shell', kind: 'one', games: [
-    G('공통', '음정 계단', '음악 요소 · 가락', '소리를 듣고 높낮이 계단 오르기')] },
+    G('공통', '음정 계단', '음악 요소 · 가락 · 음정', '두 음을 듣고 둘째 음이 몇 도 위·아래인지 계단에서 고르기 (6초 · 목숨 3)', 'mus-steps')] },
   { id: 'art', name: '미술관', ic: '🎨', col: '#d6803a', style: 'atelier', kind: 'one', games: [
-    G('공통', '색 그러데이션', '조형 요소 · 색', '뒤섞인 색 타일을 명도·채도 순서로 맞추기')] },
+    G('공통', '색 그러데이션', '조형 요소 · 색의 3요소', '뒤섞인 색 타일을 바꿔 명도 · 채도 · 색상 그러데이션 되살리기', 'art-hue')] },
 ];
 export const ready = h => h.games.filter(g => g.dir);

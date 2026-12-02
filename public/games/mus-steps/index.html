@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음정 계단</title>
+<style>
+/* 음악관 · 음정 계단 (2022 개정 음악 · 음악 요소 — 가락: 음의 높낮이 · 음정)
+   두 음을 차례로 듣고(다장조 음계 안), 둘째 음이 첫 음에서 몇 계단 위 · 아래인지 계단을 눌러 고른다(같은 음 = 1도, 한 계단 = 2도 …).
+   한 문제 6초 · 목숨 3 · 연속 정답이면 다음 문제가 더 빨리 온다. 소리는 브라우저가 직접 만든다(녹음 파일 없음). 최고 기록은 이 브라우저에만. */
+:root{--bg:#2a1030;--ink:#fff0fb;--mut:#d9b3d6;--c:#ffd166;--ok:#7be0a0;--bad:#ff7a8a}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:radial-gradient(120% 90% at 50% 100%,#5a2a6a,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:12px;display:grid;gap:12px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.stair{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;align-items:end;height:300px;padding:10px;background:rgba(0,0,0,.2);border-radius:18px;position:relative}
+.stair button{font:inherit;border:0;border-radius:10px 10px 4px 4px;background:linear-gradient(#ffb3e0,#c95aa0);color:#2a0a24;font-weight:900;cursor:pointer;display:grid;align-content:start;padding-top:6px;box-shadow:0 4px 0 #7a2a60;font-size:13px}
+.stair button small{font-size:10px;font-weight:700;opacity:.75}
+.stair button.zero{background:linear-gradient(#fff3c4,#ffd166);box-shadow:0 4px 0 #b8902a}
+.stair button.ok{background:linear-gradient(#b8ffd8,#3a9a6a)}.stair button.no{background:linear-gradient(#ffc2c9,#c4453a)}
+.me{position:absolute;width:36px;height:36px;transition:left .3s,bottom .3s;pointer-events:none}
+.clock{height:8px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden}.clock i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--bad))}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+.go,button.ctl{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:#5a2a6a;color:var(--ink);font-weight:800;cursor:pointer}.go{background:linear-gradient(#ffd166,#ff9a3a);color:#2a0f04}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.msg{text-align:center;min-height:26px;font-weight:800}
+.over{position:fixed;inset:0;background:rgba(20,5,20,.7);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#3a1a42;border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:22px;max-width:460px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>음정 계단<small>두 음을 듣고, 둘째 음이 몇 계단 위 · 아래인지 골라요</small></h1><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="cb">0</b><span>연속</span></div><div class="chip"><b id="hp">♥♥♥</b><span>목숨</span></div></header>
+  <div class="clock" aria-hidden="true"><i id="clk"></i></div>
+  <div class="stair" id="stair"></div>
+  <div class="row"><button class="ctl" id="again1">🔁 다시 듣기</button></div>
+  <div class="msg" id="msg" role="status"></div>
+</div>
+<div class="over" id="start"><div><h2>🎼 음정 계단</h2><p>첫 음(노란 계단) 다음에 나오는 둘째 음을 듣고, 몇 계단 움직였는지 눌러요.<br>같은 음 = <b>1도</b>, 한 계단 = <b>2도</b>, 두 계단 = <b>3도</b> … (다장조 음계)<br>스피커를 켜 주세요 🔊</p><div class="row"><button class="go" id="go">시작!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), NAMES = ['도', '레', '미', '파', '솔', '라', '시'], SEMI = [0, 2, 4, 5, 7, 9, 11];
+  const freq = i => 261.63 * 2 ** ((SEMI[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7)) / 12);   // i: 다장조 음계 자리(0 = 가운데 도)
+  const name = i => NAMES[((i % 7) + 7) % 7] + (i >= 7 ? '′' : i < 0 ? '(낮은)' : '');
+  let ac = null, S, last, rec = 0; try { rec = +localStorage.getItem('park-musstep') || 0; } catch (e) {}
+  function tone(f, at, dur = .55) { const o = ac.createOscillator(), g = ac.createGain(), o2 = ac.createOscillator(), g2 = ac.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.35, at + .02); g.gain.exponentialRampToValueAtTime(.001, at + dur); g2.gain.setValueAtTime(.06, at); g2.gain.exponentialRampToValueAtTime(.001, at + dur * .6);
+    o.connect(g).connect(ac.destination); o2.connect(g2).connect(ac.destination); o.start(at); o2.start(at); o.stop(at + dur + .05); o2.stop(at + dur + .05); }
+  function play() { if (!ac || !S.cur) return; const t = ac.currentTime + .05; tone(freq(S.cur.a), t); tone(freq(S.cur.b), t + .7); }
+  $('stair').innerHTML = Array.from({ length: 11 }, (_, j) => { const d = j - 5, h = 40 + (d + 5) * 22; return `<button data-d="${d}" style="height:${h}px" class="${d === 0 ? 'zero' : ''}" aria-label="${d === 0 ? '같은 음' : (d > 0 ? d + '계단 위' : -d + '계단 아래')}">${d === 0 ? '1도' : `${Math.abs(d) + 1}도`}<small>${d === 0 ? '같은 음' : d > 0 ? '▲' : '▼'}</small></button>`; }).join('') +
+    `<svg class="me" id="me" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="16" r="11" fill="#ffd166"/><circle cx="14" cy="15" r="2" fill="#2a0a24"/><circle cx="22" cy="15" r="2" fill="#2a0a24"/><path d="M13 20q5 4 10 0" stroke="#2a0a24" stroke-width="2" fill="none"/><path d="M28 6v14" stroke="#2a0a24" stroke-width="2"/><ellipse cx="25" cy="21" rx="4" ry="3" fill="#2a0a24"/></svg>`;
+  function hop(d) { const b = $('stair').querySelector(`[data-d="${d}"]`), me = $('me'); me.style.left = (b.offsetLeft + b.offsetWidth / 2 - 18) + 'px'; me.style.bottom = (b.offsetHeight + 14) + 'px'; }
+  function start() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); S = { score: 0, combo: 0, hp: 3, n: 0, on: true }; $('start').hidden = $('end').hidden = true; next(); last = performance.now(); requestAnimationFrame(loop); }
+  function next() { const lim = Math.min(5, 2 + Math.floor(S.n / 4)); let a, d; do { a = Math.floor(Math.random() * 8) - 1; d = Math.floor(Math.random() * (2 * lim + 1)) - lim; } while (a + d < -2 || a + d > 9);
+    S.cur = { a, b: a + d, d, t: Math.max(3.5, 6 - S.combo * .2), max: 0, lock: false }; S.cur.max = S.cur.t; S.n++; $('stair').querySelectorAll('button').forEach(b => b.classList.remove('ok', 'no')); hop(0); $('msg').textContent = `첫 음은 ${name(a)} — 둘째 음은?`; play(); }
+  function pick(d) { const c = S && S.cur; if (!S || !S.on || !c || c.lock) return; c.lock = true; const ok = d === c.d, btn = $('stair').querySelector(`[data-d="${d}"]`); hop(d);
+    btn.classList.add(ok ? 'ok' : 'no'); if (!ok) $('stair').querySelector(`[data-d="${c.d}"]`).classList.add('ok');
+    const deg = Math.abs(c.d) + 1, dir = c.d === 0 ? '같은 음(1도)' : `${deg}도 ${c.d > 0 ? '위' : '아래'}`; if (ok) { S.combo++; S.score += 10 + Math.min(20, (S.combo - 1) * 2); } else { S.combo = 0; S.hp--; }
+    $('msg').textContent = `${ok ? '✔' : '✘'} ${name(c.a)} → ${name(c.b)} : ${dir}`; ui(); setTimeout(() => S.hp > 0 ? next() : end(), ok ? 900 : 1700); }
+  function ui() { $('sc').textContent = S.score; $('cb').textContent = S.combo; $('hp').textContent = '♥'.repeat(Math.max(0, S.hp)) + '♡'.repeat(3 - Math.max(0, S.hp)); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; const c = S.cur; if (c && !c.lock) { c.t -= dt; $('clk').style.width = Math.max(0, c.t / c.max * 100) + '%'; if (c.t <= 0) { c.lock = true; S.hp--; S.combo = 0; $('stair').querySelector(`[data-d="${c.d}"]`).classList.add('ok'); $('msg').textContent = `⏱ ${name(c.a)} → ${name(c.b)}`; ui(); setTimeout(() => S.hp > 0 ? next() : end(), 1500); } } requestAnimationFrame(loop); }
+  function end() { S.on = false; const best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-musstep', rec); } catch (e) {} } $('eT').textContent = '🎵 목숨을 다 썼어요'; $('eL').textContent = `점수 ${S.score} · ${S.n}문제 · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`; $('end').hidden = false; $('again').focus(); }
+  $('stair').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.d); });
+  $('again1').onclick = play; $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__ms = { st: () => S, start, pick, freq, name };   // 점검용
+}
+</script>
+</body>
+</html>
