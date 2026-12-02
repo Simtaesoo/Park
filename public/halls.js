@@ -34,7 +34,7 @@ export const HALLS = [
   { id: 'chn', name: '중국어관', ic: '🀄', col: '#b0302a', style: 'pavilion', kind: 'one', games: [
     G('공통', '성조 리듬', '발음 · 성조', '네 줄 리듬으로 성조 듣고 맞히기')] },
   { id: 'info', name: '정보관', ic: '🤖', col: '#3a4a6a', style: 'modern', kind: 'one', games: [
-    G('공통', '로봇 길 찾기', '알고리즘과 프로그래밍', '명령 블록(순차·반복·조건)으로 로봇 움직이기')] },
+    G('공통', '로봇 길 찾기', '알고리즘과 프로그래밍', '명령 블록(순차·반복·조건)으로 로봇이 배터리를 모으고 깃발에 닿게 — 블록은 적을수록 ★', 'info-robot')] },
   { id: 'mus', name: '음악관', ic: '🎵', col: '#a0407a', style: 'shell', kind: 'one', games: [
     G('공통', '음정 계단', '음악 요소 · 가락', '소리를 듣고 높낮이 계단 오르기')] },
   { id: 'art', name: '미술관', ic: '🎨', col: '#d6803a', style: 'atelier', kind: 'one', games: [

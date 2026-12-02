@@ -139,5 +139,15 @@ await p.goto(G('kor-debate'));
 const kd = await p.evaluate(async () => { __kd.start(); const S = __kd.st(), ans = S.cur.ans; __kd.playKey(ans); const ai = S.ai; await new Promise(r => setTimeout(r, 1800)); const wrong = Object.keys(__kd.F).find(k => k !== S.cur.ans && document.querySelector(`[data-k="${k}"]`)); __kd.playKey(wrong); return { ai, me: S.me, hasOk: __kd.R.some(r => r[2] === 'ok') }; });
 ok(kd.ai < 100 && kd.me < 100, '근거 토론: 맞는 반박은 상대 막대 −, 틀리면 내 막대 −', kd); ok(kd.hasOk, '타당한 근거(인정이 정답)도 섞여 있다', kd);
 
-ok(!errs.length, '열다섯 게임 화면 오류 없음', errs);
+// ── 정보 로봇 길 찾기: 단계마다 정답 프로그램이 있고 ★★★ 기준(블록 수) 안에 든다 · 벽에 부딪히면 실패
+await p.goto(G('info-robot'));
+const F = { op: 'F' }, L = { op: 'L' }, Rr = { op: 'R' }, E = { op: 'END' }, REP = n => ({ op: 'REP', n }), IFW = { op: 'IFW' };
+const SOL = [[REP(4), F, E], [F, Rr, REP(2), F, E, L, F], [REP(7), F, E], [REP(2), F, F, Rr, E, REP(2), F, L, F, E, F], [REP(3), F, E, Rr, REP(2), F, E, Rr, REP(3), F, E],
+  [REP(3), F, E, REP(2), Rr, E, F, L, REP(2), F, E, Rr, REP(2), F, E, REP(2), Rr, E, REP(2), F, E, Rr, F, L, F], [REP(8), IFW, F, E], [REP(12), IFW, F, E]];
+const rb = await p.evaluate(SOL => SOL.map((P, i) => { const r = __rb.simulate(P, __rb.LV[i]); return { i, ok: r.ok, n: P.filter(x => x.op !== 'END').length, par: __rb.LV[i].par, why: r.why }; }), SOL);
+ok(rb.every(r => r.ok), '로봇 길 찾기: 8단계 모두 정답 프로그램으로 성공', rb.filter(r => !r.ok));
+ok(rb.every(r => r.n <= r.par), '정답 프로그램이 ★★★ 기준(블록 수) 안에 든다', rb.map(r => [r.n, r.par]));
+ok(await p.evaluate(() => /벽/.test(__rb.simulate([{ op: 'R' }, { op: 'F' }], __rb.LV[0]).why)), '벽(판 밖)으로 가면 부딪힘');
+
+ok(!errs.length, '열여섯 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로봇 길 찾기</title>
+<style>
+/* 정보관 · 로봇 길 찾기 (2022 개정 정보 · 알고리즘과 프로그래밍 — 순차 · 반복 · 조건)
+   명령 블록(앞으로 · 왼쪽으로 돌기 · 오른쪽으로 돌기 · 반복 n 번 { } · 만약 앞이 벽이면 { })으로 프로그램을 짜서 로봇이 배터리를 모두 모으고 깃발에 닿게 한다.
+   블록을 적게 쓸수록 별이 많다(같은 일을 더 짧게 = 반복의 힘). 단계 기록은 이 브라우저에만. */
+:root{--bg:#0e1a2b;--card:#16263d;--ink:#e8f2ff;--mut:#8fa8c8;--c:#4ab8ff;--ok:#7dffb0;--line:#24405f}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:radial-gradient(110% 80% at 50% 0%,#1b3150,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:12px;display:grid;gap:10px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.lv{display:flex;gap:4px}.lv button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;font-size:12px}.lv button.on{background:var(--c);color:#06203a}.lv button.ok{background:#2f7a5a}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.board{aspect-ratio:1;display:grid;gap:3px;background:#0a1422;border:1px solid var(--line);border-radius:16px;padding:8px;position:relative}
+.board .t{border-radius:6px;background:#2c5a8a;display:grid;place-items:center;font-size:clamp(14px,3vw,26px);box-shadow:inset 0 0 0 2px #3a6ea4}
+.board .t.w{background:repeating-linear-gradient(0deg,#4a2e2a 0 9px,#2a1a18 9px 11px);box-shadow:inset 0 -4px 0 #1a100e}.board .t.v{background:transparent}
+.bot{position:absolute;display:grid;place-items:center;transition:transform .28s ease,left .28s ease,top .28s ease}
+.bot svg{width:80%;height:80%}
+.code{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;align-content:start}
+.code h2{margin:0;font-size:14px;color:var(--mut)}
+.prog{min-height:140px;background:#0a1422;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.prog .ln{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:#1c3352;cursor:pointer}.prog .ln.in{margin-left:22px}.prog .ln.hot{outline:2px solid var(--ok)}.prog .ln.end{background:#2a3a52;color:var(--mut);font-size:13px}
+.prog .ln:hover{background:#3a2a3a}.prog .ln:after{content:'✕';margin-left:auto;opacity:.4;font-size:12px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;border:0;border-radius:10px;min-height:42px;padding:0 12px;background:#24405f;color:var(--ink);font-weight:800;cursor:pointer}
+button.go{background:linear-gradient(#7dffb0,#2ab878);color:#06231a}button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+select{font:inherit;border-radius:8px;border:0;background:#0a1422;color:var(--ink);padding:4px}
+.msg{min-height:24px;font-weight:800;color:var(--ok)}
+.over{position:fixed;inset:0;background:rgba(4,10,20,.72);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#16263d;border:1px solid var(--line);border-radius:20px;padding:22px;max-width:440px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+[hidden]{display:none!important}
+@media (max-width:700px){.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>로봇 길 찾기<small>명령 블록으로 로봇이 🔋를 모두 모으고 🏁에 닿게 해요 — 블록은 적을수록 ★</small></h1><div class="lv" id="lv"></div></header>
+  <div class="main">
+    <div class="board" id="board" aria-label="격자 지도"></div>
+    <div class="code"><h2 id="goal"></h2>
+      <div class="pal"><button data-op="F">⬆ 앞으로</button><button data-op="L">↺ 왼쪽으로 돌기</button><button data-op="R">↻ 오른쪽으로 돌기</button><button data-op="REP">🔁 반복 <select id="rn" aria-label="반복 횟수"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select> 번</button><button data-op="IFW">❓ 만약 앞이 벽이면 오른쪽으로</button><button data-op="END">} 묶음 끝</button></div>
+      <div class="prog" id="prog" aria-label="내 프로그램 (줄을 누르면 지워져요)"></div>
+      <div class="row" style="justify-content:flex-start"><button class="go" id="run">▶ 실행</button><button id="clr">모두 지우기</button><span id="cnt" style="color:var(--mut);align-self:center"></span></div>
+      <div class="msg" id="msg" role="status"></div></div>
+  </div>
+</div>
+<div class="over" id="win" hidden><div><h2 id="wT"></h2><p id="wL"></p><div class="row"><button class="go" id="next">다음 단계 ▶</button><button id="stay">더 짧게 다시</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], ICON = { F: '⬆ 앞으로', L: '↺ 왼쪽으로 돌기', R: '↻ 오른쪽으로 돌기', END: '} 묶음 끝' };
+  /* 단계: 지도(# 벽 · . 길 · B 배터리 · G 깃발 · S 출발(방향 N/E/S/W)) · 별 기준(블록 수) */
+  const LV = [
+    { m: ['S...G'], d: 1, par: 2, tip: '반복을 쓰면 "앞으로"를 여러 번 쓰지 않아도 돼요.' },
+    { m: ['S..', '#.#', '#.G'], d: 1, par: 6, tip: '돌기는 제자리에서 방향만 바꿔요.' },
+    { m: ['SB.B.B.G'], d: 1, par: 2, tip: '같은 일을 되풀이 — 반복 7번 { 앞으로 }' },
+    { m: ['S.B#', '##.#', '#B.#', '#.##', '#..G'], d: 1, par: 9, tip: '계단 모양: 같은 동작 묶음이 되풀이돼요.' },
+    { m: ['S...', '###.', 'G...'], d: 1, par: 8, tip: '같은 "앞으로"가 이어지면 반복으로 묶어요.' },
+    { m: ['S..B', '#..#', 'B..#', '#..G'], d: 1, par: 19, tip: '배터리를 모두 모아야 깃발이 열려요. 오른쪽으로 두 번 돌면 뒤돌기!' },
+    { m: ['S..B', '###.', 'G.B.'], d: 1, par: 3, tip: '조건 블록: 반복 { 만약 앞이 벽이면 오른쪽 · 앞으로 } — 앞이 벽일 때만 돌아요.' },
+    { m: ['S.....', '#####.', 'G.B...'], d: 1, par: 5, tip: '반복 안에 "만약 앞이 벽이면" — 벽을 따라 저절로 꺾여요.' },
+  ];
+  let k = 0, prog = [], done = {}, run = null; try { done = JSON.parse(localStorage.getItem('park-robot') || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem('park-robot', JSON.stringify(done)); } catch (e) {} };
+  function parse(m) { const o = { w: m[0].length, h: m.length, wall: new Set(), bat: new Set(), goal: null, s: null }; m.forEach((r, y) => [...r].forEach((c, x) => { const q = y * 100 + x; if (c === '#') o.wall.add(q); if (c === 'B') o.bat.add(q); if (c === 'G') o.goal = q; if (c === 'S') o.s = [x, y]; })); return o; }
+  function load(i) { k = i; const L = LV[k], M = parse(L.m); $('goal').textContent = `단계 ${k + 1} · 🔋 ${M.bat.size}개 모으고 🏁 · ★★★ = 블록 ${L.par}개 이하 · ${L.tip}`; prog = []; $('msg').textContent = ''; $('win').hidden = true; draw(M, M.s[0], M.s[1], L.d, new Set()); list(); lvBar(); }
+  function lvBar() { $('lv').innerHTML = LV.map((_, i) => `<button class="${i === k ? 'on' : done[i] ? 'ok' : ''}" data-i="${i}" aria-label="단계 ${i + 1}">${i + 1}</button>`).join(''); }
+  function draw(M, x, y, d, got) { const b = $('board'); b.style.gridTemplateColumns = `repeat(${M.w},1fr)`; b.style.gridTemplateRows = `repeat(${M.h},1fr)`; b.style.aspectRatio = `${M.w}/${M.h}`;
+    let h = ''; for (let yy = 0; yy < M.h; yy++) for (let xx = 0; xx < M.w; xx++) { const q = yy * 100 + xx; h += `<div class="t ${M.wall.has(q) ? 'w' : ''}">${M.bat.has(q) && !got.has(q) ? '🔋' : q === M.goal ? '🏁' : ''}</div>`; }
+    b.innerHTML = h + `<div class="bot" id="bot"><svg viewBox="0 0 40 40"><g id="bg"><circle cx="20" cy="22" r="13" fill="#4ab8ff"/><rect x="13" y="16" width="14" height="8" rx="4" fill="#0a1422"/><circle cx="17" cy="20" r="2" fill="#7dffb0"/><circle cx="23" cy="20" r="2" fill="#7dffb0"/><path d="M20 4l6 8h-12z" fill="#ffd166"/></g></svg></div>`; place(M, x, y, d); }
+  function place(M, x, y, d) { const bot = $('bot'), b = $('board'), pad = 8, gap = 3, cw = (b.clientWidth - pad * 2 - gap * (M.w - 1)) / M.w, ch = (b.clientHeight - pad * 2 - gap * (M.h - 1)) / M.h;
+    Object.assign(bot.style, { width: cw + 'px', height: ch + 'px', left: pad + x * (cw + gap) + 'px', top: pad + y * (ch + gap) + 'px' }); bot.querySelector('#bg').setAttribute('transform', `rotate(${d * 90} 20 20)`); }
+  function list() { let dep = 0; $('prog').innerHTML = prog.length ? prog.map((p, i) => { if (p.op === 'END') dep = Math.max(0, dep - 1); const s = `<div class="ln${dep ? ' in' : ''}${p.op === 'END' ? ' end' : ''}" data-i="${i}">${p.op === 'REP' ? `🔁 반복 ${p.n} 번 {` : p.op === 'IFW' ? '❓ 만약 앞이 벽이면 {오른쪽으로 돌기}' : ICON[p.op]}</div>`; if (p.op === 'REP') dep++; return s; }).join('') : '<div style="color:var(--mut)">위 블록을 눌러 프로그램을 만들어요</div>';
+    $('cnt').textContent = `블록 ${prog.filter(p => p.op !== 'END').length}개`; }
+  /* 프로그램 펼치기: 반복은 '묶음 끝'까지(없으면 끝까지)를 n 번 */
+  function flat(P, from = 0, to = P.length) { const out = []; for (let i = from; i < to; i++) { const p = P[i]; if (p.op === 'END') continue;
+      if (p.op === 'REP') { let dep = 1, j = i + 1; for (; j < to; j++) { if (P[j].op === 'REP') dep++; if (P[j].op === 'END' && !--dep) break; } const body = flat(P, i + 1, j); for (let r = 0; r < p.n; r++) out.push(...body); i = j; }
+      else out.push({ op: p.op, src: i }); } return out; }
+  function simulate(P, L) { const M = parse(L.m); let [x, y] = M.s, d = L.d; const got = new Set(), steps = [], free = (a, b) => a >= 0 && b >= 0 && a < M.w && b < M.h && !M.wall.has(b * 100 + a);
+    for (const s of flat(P).slice(0, 400)) { if (s.op === 'L') d = (d + 3) % 4; else if (s.op === 'R') d = (d + 1) % 4; else if (s.op === 'IFW') { const [dx, dy] = DIR[d]; if (!free(x + dx, y + dy)) d = (d + 1) % 4; }
+      else { const [dx, dy] = DIR[d]; if (!free(x + dx, y + dy)) { steps.push({ x, y, d, src: s.src, bump: true }); return { steps, ok: false, why: '벽에 부딪혔어요', M, got }; } x += dx; y += dy; if (M.bat.has(y * 100 + x)) got.add(y * 100 + x); }
+      steps.push({ x, y, d, src: s.src, got: new Set(got) }); }
+    const ok = y * 100 + x === M.goal && got.size === M.bat.size; return { steps, ok, why: ok ? '' : y * 100 + x === M.goal ? `🔋 ${M.bat.size - got.size}개를 아직 못 모았어요` : '깃발에 닿지 못했어요', M, got }; }
+  function go() { if (run) return; const L = LV[k], r = simulate(prog, L), M = r.M; let i = 0; draw(M, M.s[0], M.s[1], L.d, new Set()); $('msg').textContent = '';
+    run = setInterval(() => { const s = r.steps[i++]; document.querySelectorAll('.prog .ln').forEach(e => e.classList.remove('hot')); if (!s) { clearInterval(run); run = null; return finish(r); }
+      const ln = document.querySelector(`.prog .ln[data-i="${s.src}"]`); if (ln) ln.classList.add('hot'); if (s.got) draw(M, s.x, s.y, s.d, s.got); else place(M, s.x, s.y, s.d); }, 300); }
+  function finish(r) { if (!r.ok) { $('msg').style.color = '#ff9a8a'; $('msg').textContent = '😵 ' + r.why + ' — 프로그램을 고쳐 봐요'; return; } const n = prog.filter(p => p.op !== 'END').length, par = LV[k].par, st = n <= par ? 3 : n <= par + 3 ? 2 : 1;
+    done[k] = Math.max(done[k] || 0, st); save(); lvBar(); $('wT').textContent = `🏁 성공! ${'★'.repeat(st)}${'☆'.repeat(3 - st)}`; $('wL').textContent = `블록 ${n}개 (★★★ 기준 ${par}개)`; $('next').hidden = k >= LV.length - 1; $('win').hidden = false; $('msg').style.color = ''; }
+  document.querySelector('.pal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || e.target.tagName === 'SELECT' || run) return; const op = b.dataset.op; prog.push(op === 'REP' ? { op, n: +$('rn').value } : { op }); list(); });
+  $('prog').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l || run) return; prog.splice(+l.dataset.i, 1); list(); });
+  $('lv').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !run) load(+b.dataset.i); });
+  $('run').onclick = go; $('clr').onclick = () => { if (!run) { prog = []; list(); } }; $('next').onclick = () => load(k + 1); $('stay').onclick = () => { $('win').hidden = true; };
+  addEventListener('resize', () => { if (!run) load(k); }); load(0);
+  window.__rb = { LV, simulate, flat, set: P => { prog = P; list(); }, load };   // 점검용
+}
+</script>
+</body>
+</html>
