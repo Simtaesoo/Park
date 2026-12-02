@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지도 레이스</title>
+<script src="worldland.js"></script>
+<style>
+/* 사회관 지리 · 지도 레이스 (2022 개정 사회 지리 영역 — 세계 여러 지역 · 위치와 지역)
+   단서(도시 이름 · 나라 · 지리 특징)를 보고 세계 지도에 위치를 찍는다. 실제 거리(km, 대원 거리)가 가까울수록 점수. 지도봇과 10라운드 겨룬다(한 라운드 15초).
+   지도: Natural Earth 1:110m 해안선(퍼블릭 도메인), 도시 좌표는 대략(소수 둘째 자리). 기록은 이 브라우저에만. */
+:root{--sea:#bfe0f2;--land:#f2e6c9;--ink:#1f2f3a;--mut:#5f7380;--c:#e2503a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#eaf4f9;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto auto 1fr;gap:8px;padding:10px;max-width:1100px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:#fff;border-radius:12px;padding:4px 12px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.clue{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.clue b{font-size:22px}.clue p{margin:0;color:var(--mut)}.clue .t{margin-left:auto;font-weight:900;font-size:20px;color:var(--c);font-variant-numeric:tabular-nums}
+.map{position:relative;min-height:0}.map canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.res{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(31,47,58,.9);color:#fff;border-radius:14px;padding:8px 14px;font-weight:700;text-align:center}.res:empty{display:none}
+.over{position:fixed;inset:0;background:rgba(20,30,40,.45);display:grid;place-items:center;padding:16px;z-index:5}.over>div{background:#fff;border-radius:20px;padding:22px;max-width:460px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#ff8a6a,#e2503a);color:#fff;font-weight:900;cursor:pointer}
+button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>지도 레이스<small>단서를 보고 세계 지도에 위치를 찍어요 — 가까울수록 점수</small></h1><div class="chip"><b id="rd">1/10</b><span>라운드</span></div><div class="chip"><b id="sMe">0</b><span>나</span></div><div class="chip"><b id="sAi">0</b><span>지도봇</span></div></header>
+  <div class="clue" aria-live="polite"><div><b id="cn"></b><p id="cl"></p><p id="hint" style="font-size:12px"></p></div><span class="t" id="tm">15</span></div>
+  <div class="map"><canvas id="cv" aria-label="세계 지도. 누른 곳이 내 답이에요."></canvas><div class="res" id="res" role="status"></div></div>
+</div>
+<div class="over" id="start"><div><h2>🌏 지도 레이스</h2><p>도시 이름과 단서를 보고 지도에서 그 위치를 눌러요. 실제 거리가 가까울수록 점수가 커요(최대 1000점).<br>지도봇과 10라운드 대결!</p><div class="row"><button class="go" id="go">출발!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
+  /* [도시, 위도, 경도, 단서] */
+  const C = [['서울', 37.57, 126.98, '한강이 흐르는 대한민국의 수도'], ['도쿄', 35.68, 139.69, '일본의 수도, 혼슈섬 동쪽 해안'], ['베이징', 39.90, 116.40, '중국의 수도, 화베이 평원'], ['뉴델리', 28.61, 77.21, '인도의 수도, 갠지스강 유역 북서쪽'],
+    ['카이로', 30.04, 31.24, '나일강 하류, 이집트의 수도'], ['나이로비', -1.29, 36.82, '적도 가까운 고원 도시, 케냐의 수도'], ['런던', 51.51, -0.13, '템스강, 영국의 수도'], ['파리', 48.86, 2.35, '센강, 프랑스의 수도'],
+    ['모스크바', 55.76, 37.62, '러시아의 수도, 동유럽 평원'], ['뉴욕', 40.71, -74.01, '미국 북동부 대서양 연안의 대도시'], ['리우데자네이루', -22.91, -43.17, '브라질 남동부 대서양 연안의 항구 도시'], ['부에노스아이레스', -34.60, -58.38, '라플라타강 하구, 아르헨티나의 수도'],
+    ['시드니', -33.87, 151.21, '오스트레일리아 남동부 해안의 대도시'], ['케이프타운', -33.92, 18.42, '아프리카 남쪽 끝 가까운 항구 도시'], ['멕시코시티', 19.43, -99.13, '높은 고원에 자리한 멕시코의 수도'], ['이스탄불', 41.01, 28.98, '보스포루스 해협 — 유럽과 아시아에 걸친 도시'],
+    ['싱가포르', 1.35, 103.82, '말레이반도 남쪽 끝의 도시 국가'], ['리야드', 24.71, 46.68, '아라비아반도 사막 한가운데, 사우디아라비아의 수도'], ['토론토', 43.65, -79.38, '온타리오호 연안, 캐나다 최대 도시'], ['리마', -12.05, -77.04, '태평양 연안 사막 기후, 페루의 수도'],
+    ['자카르타', -6.21, 106.85, '자와섬, 인도네시아의 수도'], ['방콕', 13.76, 100.50, '짜오프라야강 하류, 타이의 수도'], ['울란바토르', 47.89, 106.91, '초원 지대의 내륙 도시, 몽골의 수도'], ['레이캬비크', 64.15, -21.94, '북대서양의 화산섬 나라 아이슬란드의 수도'],
+    ['마나우스', -3.12, -60.02, '아마존강 중류 열대 우림 속 브라질 도시'], ['앵커리지', 61.22, -149.90, '미국 알래스카주의 가장 큰 도시']];
+  const R = 6371, rad = x => x * Math.PI / 180, km = (a, b, c, d) => { const p = rad(c - a), q = rad(d - b), h = Math.sin(p / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(q / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const pts = d => Math.round(1000 * Math.exp(-d / 1500));
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-socmap') || 0; } catch (e) {}
+  /* 보는 범위: 경도 −180~180 · 위도 80~−58 (정거 원통 도법). 세로 화면은 지도를 높이에 맞춰 키우고 옆으로 끌어 본다 */
+  const N = 80, SO = -58, SPAN = N - SO; let pan = 0;
+  const view = () => { const W = cv.width, H = cv.height, s = Math.max(Math.min(W / 360, H / SPAN), W < H ? H / SPAN * .8 : 0), mw = 360 * s; if (mw <= W) pan = 0; else pan = Math.max(W - mw, Math.min(0, pan)); return { s, ox: mw <= W ? (W - mw) / 2 : pan, oy: Math.max(0, (H - SPAN * s) / 2) }; };
+  const center = lon => { const v = view(); pan = cv.width / 2 - (lon + 180) * v.s; };
+  const XY = (lat, lon) => { const v = view(); return [v.ox + (lon + 180) * v.s, v.oy + (N - lat) * v.s]; };
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  function draw() { const W = cv.width, H = cv.height, d = devicePixelRatio || 1, v0 = view(); g.clearRect(0, 0, W, H); g.fillStyle = '#bfe0f2'; g.fillRect(v0.ox, v0.oy, 360 * v0.s, SPAN * v0.s);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = d; for (let lo = -180; lo <= 180; lo += 30) { const [x] = XY(0, lo); g.beginPath(); g.moveTo(x, XY(N, 0)[1]); g.lineTo(x, XY(SO, 0)[1]); g.stroke(); } for (let la = -30; la <= 60; la += 30) { const [, y] = XY(la, 0); g.beginPath(); g.moveTo(XY(0, -180)[0], y); g.lineTo(XY(0, 180)[0], y); g.stroke(); }
+    g.strokeStyle = 'rgba(226,80,58,.35)'; g.setLineDash([6 * d, 6 * d]); const [, ye] = XY(0, 0); g.beginPath(); g.moveTo(XY(0, -180)[0], ye); g.lineTo(XY(0, 180)[0], ye); g.stroke(); g.setLineDash([]);
+    const v = view(); g.save(); g.beginPath(); g.rect(v.ox, v.oy, 360 * v.s, SPAN * v.s); g.clip(); g.fillStyle = '#f2e6c9'; g.strokeStyle = '#b8a47a'; g.lineWidth = d;
+    for (const ring of WORLDLAND.rings) for (const sh of [-360, 0, 360]) { g.beginPath(); let pl = null; for (let i = 0; i < ring.length; i += 2) { let lo = ring[i]; if (pl !== null) { while (lo - pl > 180) lo -= 360; while (pl - lo > 180) lo += 360; } pl = lo; const [x, y] = XY(ring[i + 1], lo + sh); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); g.stroke(); } g.restore();
+    if (!S || !S.cur) return; const c = S.cur;
+    const pin = (lat, lon, col, label, at = 'up') => { const [x, y] = XY(lat, lon); g.fillStyle = col; g.beginPath(); g.arc(x, y - 10 * d, 7 * d, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 5 * d, y - 7 * d); g.lineTo(x, y); g.lineTo(x + 5 * d, y - 7 * d); g.fill(); if (label) { g.font = `800 ${12 * d}px system-ui`; g.textAlign = at === 'up' ? 'center' : at === 'l' ? 'right' : 'left'; g.lineWidth = 3 * d; g.strokeStyle = 'rgba(255,255,255,.9)'; const tx = at === 'l' ? x - 10 * d : at === 'r' ? x + 10 * d : x, ty = at === 'dn' ? y + 15 * d : at === 'up' ? y - 20 * d : y - 7 * d; if (at === 'dn') g.textAlign = 'center'; g.strokeText(label, tx, ty); g.fillStyle = '#1f2f3a'; g.fillText(label, tx, ty); } };
+    if (c.me) pin(c.me[0], c.me[1], '#e2503a', '나', 'l'); if (c.done) { if (c.ai) pin(c.ai[0], c.ai[1], '#4a6ad6', '지도봇', 'r'); pin(c.lat, c.lon, '#2a9a5a', c.name, 'dn'); if (c.me) { const a = XY(...c.me), b = XY(c.lat, c.lon); g.strokeStyle = '#e2503a'; g.setLineDash([4 * d, 4 * d]); g.lineWidth = 2 * d; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]); } } }
+  function start() { S = { list: [...C].sort(() => Math.random() - .5).slice(0, 10), i: -1, me: 0, ai: 0, on: true }; $('start').hidden = $('end').hidden = true; next(); last = performance.now(); requestAnimationFrame(loop); }
+  function next() { S.i++; if (S.i >= S.list.length) return end(); const [name, lat, lon, clue] = S.list[S.i]; S.cur = { name, lat, lon, t: 15 }; $('cn').textContent = name; $('cl').textContent = clue; $('rd').textContent = `${S.i + 1}/${S.list.length}`; $('res').textContent = ''; center(60); draw(); }
+  function answer(lat, lon) { const c = S.cur; if (!S.on || c.done) return; c.done = true; if (lat !== null) c.me = [lat, lon];
+    const err = 300 + Math.random() * 2600, ang = Math.random() * Math.PI * 2; c.ai = [Math.max(SO + 2, Math.min(N - 2, c.lat + Math.sin(ang) * err / 111)), ((c.lon + Math.cos(ang) * err / 111 / Math.max(.3, Math.cos(rad(c.lat))) + 540) % 360) - 180];
+    const dMe = c.me ? km(c.lat, c.lon, ...c.me) : Infinity, dAi = km(c.lat, c.lon, ...c.ai), pMe = c.me ? pts(dMe) : 0, pAi = pts(dAi); S.me += pMe; S.ai += pAi; center(c.lon);
+    $('sMe').textContent = S.me; $('sAi').textContent = S.ai; $('res').textContent = c.me ? `${c.name}까지 ${Math.round(dMe).toLocaleString()} km — +${pMe}점 · 지도봇 ${Math.round(dAi).toLocaleString()} km` : `⏱ 시간 초과 — 지도봇 +${pAi}`; draw(); setTimeout(next, 2300); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; const c = S.cur; if (c && !c.done) { c.t -= dt; $('tm').textContent = Math.max(0, Math.ceil(c.t)); if (c.t <= 0) answer(null); } requestAnimationFrame(loop); }
+  function end() { S.on = false; const win = S.me > S.ai, best = S.me > rec; if (best) { rec = S.me; try { localStorage.setItem('park-socmap', rec); } catch (e) {} }
+    $('eT').textContent = win ? '🏆 지도봇을 이겼어요!' : '지도봇이 이겼어요'; $('eL').textContent = `나 ${S.me} : ${S.ai} 지도봇 · ${best ? '🎉 내 최고 점수!' : `내 최고 ${rec}`}`; $('end').hidden = false; $('again').focus(); }
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, pan, moved: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 8) down.moved = true; if (down.moved) { pan = down.pan + dx * (devicePixelRatio || 1); draw(); } });
+  cv.addEventListener('pointerup', e => { const dn = down; down = null; if (!dn || dn.moved || !S || !S.on || !S.cur || S.cur.done) return; const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, v = view(), x = (e.clientX - r.left) * d, y = (e.clientY - r.top) * d;
+    const lon = (x - v.ox) / v.s - 180, lat = N - (y - v.oy) / v.s; if (lon < -180 || lon > 180 || lat < SO || lat > N) return; answer(lat, lon); });
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('hint').textContent = matchMedia('(orientation: portrait)').matches ? '지도를 옆으로 끌어 볼 수 있어요' : ''; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  new ResizeObserver(size).observe(cv);
+  window.__sm = { C, km, pts, st: () => S, start, answer };   // 점검용
+}
+</script>
+</body>
+</html>

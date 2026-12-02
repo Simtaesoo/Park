@@ -168,5 +168,13 @@ ok(!ct.bad.length, '성조 리듬: 낱말마다 병음 성조 표시와 성조 �
 const play = await p.evaluate(async () => { __ct.start(); const S = __ct.st(); S.gap = 99; await new Promise(r => setTimeout(r, 50)); S.gap = 0; await new Promise(r => setTimeout(r, 100)); const n = S.notes[0]; n.age = __ct.FALL; __ct.hit(n.w[2]); return { score: S.score, hit: S.hit }; });
 ok(play.hit === 1 && play.score > 0, '선에 닿을 때 맞는 성조를 누르면 점수', play);
 
-ok(!errs.length, '열아홉 게임 화면 오류 없음', errs);
+
+// ── 지도 레이스: 대원 거리 · 점수 · 한 라운드
+await p.goto(G('soc-map'));
+const sm = await p.evaluate(() => ({ sk: Math.round(__sm.km(37.57, 126.98, 35.68, 139.69)), p0: __sm.pts(0), coords: __sm.C.every(c => Math.abs(c[1]) <= 70 && Math.abs(c[2]) <= 180 && c[3]), land: WORLDLAND.rings.length }));
+ok(sm.sk > 1100 && sm.sk < 1220 && sm.p0 === 1000 && sm.coords && sm.land > 50, '지도 레이스: 서울–도쿄 약 1160 km · 정확하면 1000점 · 도시 좌표가 지도 안', sm);
+const smr = await p.evaluate(() => { __sm.start(); const c = __sm.st().cur; __sm.answer(c.lat, c.lon); return __sm.st().me; });
+ok(smr === 1000, '도시 자리를 정확히 찍으면 1000점', smr);
+
+ok(!errs.length, '스무 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
