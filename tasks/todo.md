@@ -33,4 +33,4 @@
 
 ## 4단계: 콘텐츠 묶음 (핵심 운영 뒤 · 보상 없음)
 - [x] C1 놀이공원 구역 — 롤러코스터(같이 타기)·관람차·회전목마 (public/rides.js, 벽시계로 움직여 서버 부담 없음 · tests/fun.local.mjs)
-- [ ] C2 낚시터 · 운동장 미니게임
+- [x] C2 낚시터(쉼터 숲 연못 나무 다리) · 운동장 투호 — `public/minigames.js`, 기록은 이 기기에만(park-fish · park-tuho), 점검 `tests/mini.local.mjs`
