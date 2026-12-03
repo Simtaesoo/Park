@@ -50,11 +50,13 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'rest', name: '쉼터 숲', x: 0, z: -68, w: 40, d: 36, col: '#c5d6a8' },
     { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
     { id: 'obby', name: '점프 코스', x: -70, z: 38, w: 56, d: 40, col: '#bcdbe8' },
+    { id: 'fun', name: '놀이공원', x: 72, z: 6, w: 48, d: 52, col: '#f2d0c8' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
   road(0, -52, 0, 52, 5);   // 남북 큰길(쉼터 숲 ↔ 광장 ↔ 정원)
   { const t = sand.clone(); t.needsUpdate = true; t.repeat.set(16, 2); const ring = add(new T.RingGeometry(31, 36, 96, 1), new T.MeshLambertMaterial({ map: t }), 0, .022, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; }   // 과목관을 잇는 둥근 길
   for (const sx of [-1, 1]) road(sx * 15, 0, sx * 31, 0, 4);   // 광장 → 둥근 길(동 · 서)
+  road(36, 0, 50, 0, 4);   // 둥근 길 → 놀이공원 입구(동쪽)
 
   /* ── 글씨 팻말 ── */
   const sprite = (lines, w = 512, hh = 140, bg = 'rgba(255,251,242,.95)', scale = 1) => { const t = tex(w, hh, (g) => { g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, w - 8, hh - 8, 24); g.fill(); g.strokeStyle = 'rgba(42,26,18,.22)'; g.lineWidth = 4; g.stroke(); g.textAlign = 'center';

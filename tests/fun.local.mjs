@@ -1,0 +1,39 @@
+// 놀이공원 점검: 선생님 둘(A · B). A가 코스터 · 관람차 · 회전목마를 타면 B 화면에도 A가 그 자리에 보이는지, 기구가 두 화면에서 같은 자리인지.
+// NODE_PATH=$(npm root -g) PARK_KEY=… node tests/fun.local.mjs [사진 폴더] ../02   (wrangler dev --port 8787 이 떠 있어야 함)
+import path from 'node:path'; import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const OUT = process.argv[2] ? path.resolve(process.argv[2]) : null, P02 = path.resolve(process.argv[3] || '../02'), PARK = 'http://127.0.0.1:8787';
+process.env.PARK_URL = PARK; const { call: api } = await import(path.join(P02, 'tests/_mock.mjs'));
+let fails = 0; const ok = (c, n, x) => { console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x ?? '')); if (!c) fails++; };
+const AT = (await api('login', { role: 'admin', code: process.env.ADMIN_CODE })).token; const tok = {};
+for (const n of ['놀이선생가', '놀이선생나']) { await api('teacherSave', { name: n }, AT); const t0 = (await api('login', { role: 'teacher', id: n, pw: '123456' })).token; tok[n] = (await api('changePw', { old: '123456', pw: 'fun123456' }, t0)).token; }
+const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const open = async n => { const p = await (await br.newContext({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 1 })).newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.goto((await api('parkPass', {}, tok[n])).url); await p.waitForFunction(() => window.__park && __park.NET.id > 0, null, { timeout: 60000 }); return p; };
+const A = await open('놀이선생가'), B = await open('놀이선생나');
+const put = (p, x, z) => p.evaluate(([x, z]) => { const m = __park.me; m.holder.position.set(x, 0, z); m.tx = x; m.tz = z; }, [x, z]);
+await put(A, 58, 9); await put(B, 56, 4); await A.waitForTimeout(1500);
+const st = await A.evaluate(() => { const c = __park.RD.coaster; return { minY: c.minY, top: c.top, ride: c.RIDE, cyc: c.CYCLE, vmax: Math.max(...c.P.map((_, k) => c.speedAt(k))) }; });
+ok(st.minY > 1.4 && st.top > 13 && st.ride > 12 && st.ride < 60 && st.vmax < 16, '코스터: 길이 땅 위 · 꼭대기 13 m 넘음 · 한 바퀴 12~60초 · 가장 빠를 때 16 m/s 아래', st);
+/* 기다렸다가 탈 수 있을 때 A가 탄다 */
+await A.waitForFunction(() => __park.RD.coastOpen(__park.NOW()).ok, null, { timeout: 70000 });
+await A.evaluate(() => __park.board('coaster')); await A.waitForTimeout(1500);
+const seen = await B.evaluate(() => { const a = __park.bots[0]; return a && a.ride && a.ride.k; }); ok(seen === 'coaster', 'B 화면에서 A가 코스터에 탔다', seen);
+if (OUT) await A.screenshot({ path: path.join(OUT, 'f-board.png') });
+await A.waitForFunction(() => { const r = __park.me.ride; return r && __park.NOW() > r.until - (__park.RD.coaster.RIDE * .6); }, null, { timeout: 40000 });
+const pa = await A.evaluate(() => [__park.me.holder.position.x, __park.me.holder.position.y, __park.me.holder.position.z]), pb = await B.evaluate(() => { const p = __park.bots[0].holder.position; return [p.x, p.y, p.z]; });
+ok(Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) < 2.5 && pa[1] > 1.2, '달리는 동안 두 화면의 A 자리가 같다(벽시계)', { pa, pb });
+if (OUT) { await A.screenshot({ path: path.join(OUT, 'f-ride-a.png') }); await B.evaluate(() => { const m = __park.me; m.holder.position.set(70, 0, 0); m.tx = 70; m.tz = 0; }); await B.waitForTimeout(1200); await B.screenshot({ path: path.join(OUT, 'f-ride-b.png') }); }
+await A.waitForFunction(() => !__park.me.ride, null, { timeout: 60000 }); await A.waitForTimeout(1200);
+ok(await B.evaluate(() => !__park.bots[0].ride && __park.bots[0].holder.position.y === 0), '다 돌면 A가 내리고 B 화면에서도 내렸다');
+/* 관람차 · 회전목마 */
+await put(A, 86, -5.5); await A.waitForTimeout(800); await A.evaluate(() => __park.board('wheel')); await A.waitForTimeout(1500);
+ok(await B.evaluate(() => __park.bots[0].ride && __park.bots[0].ride.k === 'wheel'), 'B 화면: A가 관람차에 탔다');
+const g2 = await Promise.all([A.evaluate(() => __park.me.ride.g), B.evaluate(() => __park.bots[0].ride.g)]); ok(g2[0] === g2[1], '두 화면이 같은 곤돌라', g2);
+await A.waitForTimeout(6000); if (OUT) await A.screenshot({ path: path.join(OUT, 'f-wheel.png') });
+await A.evaluate(() => __park.getOff(true)); await A.waitForTimeout(1000); ok(await B.evaluate(() => !__park.bots[0].ride), '내리기를 누르면 B 화면에서도 내렸다');
+await put(A, 62, -5); await A.waitForTimeout(800); await A.evaluate(() => __park.board('caro')); await A.waitForTimeout(1500);
+const h2 = await Promise.all([A.evaluate(() => __park.me.ride.h), B.evaluate(() => __park.bots[0].ride && __park.bots[0].ride.h)]); ok(h2[0] === h2[1], '회전목마: 두 화면이 같은 말', h2);
+await A.waitForTimeout(3000); if (OUT) { await A.screenshot({ path: path.join(OUT, 'f-caro.png') }); await put(B, 52, 0); await B.waitForTimeout(2500); await B.screenshot({ path: path.join(OUT, 'f-gate.png') }); }
+ok(!A.errs.length && !B.errs.length, '두 화면 오류 없음', [A.errs, B.errs]);
+await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

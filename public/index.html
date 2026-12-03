@@ -131,6 +131,7 @@ import { cleanLook, cleanNick } from './look.js';
 import { buildWorld } from './world.js';
 import { HALLS } from './halls.js';
 import { createObby, COURSES } from './obby.js';
+import { createRides, STATION, WHEEL_GATE, CARO_GATE } from './rides.js';
 
 /* ───── 값 ───── */
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -150,6 +151,8 @@ addEventListener('resize', resize); resize();
 const WD = buildWorld(THREE, S, R, { lowEnd }), { BX, BZ, BELL, bell, BENCH, PLOTS, add } = WD;
 WD.addHalls(HALLS); const HS = WD.HALLS;
 let bellT = 0;
+/* 놀이공원 기구: 벽시계로 움직여 모든 화면에서 같은 자리(rides.js) */
+const RD = createRides({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite }), NOW = () => Date.now() / 1000;
 function addDeco(p, t) { if (!WD.addDeco(p, t)) return toast('땅 한 칸에 12개까지 놓을 수 있어요'); cardKey = ''; }
 
 /* ───── 캐릭터 ───── */
@@ -205,7 +208,7 @@ $('obDR').onclick = () => OB.enter(OB.state().ci); $('obDN').onclick = () => OB.
 const PV3 = new THREE.Vector3();
 function placeLabels() {
   for (const a of [me, ...bots]) {
-    PV3.set(a.holder.position.x, 2.05 * a.hK + .15, a.holder.position.z).project(cam);
+    PV3.set(a.holder.position.x, a.holder.position.y + 2.05 * a.hK + .15, a.holder.position.z).project(cam);
     const far = a.holder.position.distanceTo(me.holder.position) > 40, off = PV3.z > 1 || far;
     a.tag.hidden = off; if (off) { a.bub.hidden = true; continue; }
     const x = (PV3.x + 1) / 2 * innerWidth, y = (1 - PV3.y) / 2 * innerHeight;
@@ -223,14 +226,14 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on) return;
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
   if (ray.ray.intersectPlane(PLANE, HIT)) { me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -260,6 +263,13 @@ function updateCard() {
   if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
     h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
   if (!OB.on && P2(OB.pad.x, OB.pad.z) < 3.4) { const R = OB.rec(); return setCard('obby', '🏃 포물선 점프 코스 · 수학 중3', '꼭짓점 (p, q)를 정해 내 캐릭터로 뛰어요. 밟은 발판은 몇 초 뒤 무너져요. 기록은 이 기기에만.', COURSES.map((c, i) => [`${c.name}${R['c' + i] ? ` · ${R['c' + i].t}초 ${'★'.repeat(R['c' + i].s)}` : ''}`, () => OB.enter(i), i ? 1 : 0])); }
+  if (me.ride) { const k = me.ride.k, left = Math.max(0, Math.ceil(me.ride.until - NOW())); return setCard('ride' + k + (k === 'coaster' ? (left > 0 ? 'a' : 'b') : ''), k === 'coaster' ? '🎢 별빛 코스터 타는 중' : k === 'wheel' ? '🎡 하늘 관람차 타는 중' : '🎠 회전목마 타는 중',
+      k === 'coaster' ? '안전바가 내려와 있어요. 한 바퀴 돌고 승강장에 서면 내려요. 꼭대기에서 내려올수록 빨라져요(위치 에너지 → 운동 에너지).' : k === 'wheel' ? '한 바퀴(80초) 돌면 내려요. 끌어서 둘러보세요.' : '언제든 내릴 수 있어요.',
+      k === 'coaster' ? [] : [['내리기', () => getOff(true), 1]]); }
+  if (P2(STATION.x, STATION.z) < 4.5) { const o = RD.coastOpen(NOW()); return setCard('coast' + o.ok + (o.ok ? '' : Math.min(9, Math.floor(o.wait / 10))), '🎢 별빛 코스터', o.ok ? `곧 출발해요 — 타면 ${o.wait}초 뒤 같이 출발! 탄 선생님은 모두 같은 기차에 앉아요.` : `지금 달리는 중이에요. 약 ${o.wait}초 뒤 다음 기차를 탈 수 있어요.`, o.ok ? [['🎢 타기', () => board('coaster')]] : []); }
+  if (P2(WHEEL_GATE.x, WHEEL_GATE.z) < 3.6) return setCard('wheel', '🎡 하늘 관람차', '맨 아래로 내려온 곤돌라에 타요. 한 바퀴 80초 · 꼭대기 약 23 m.', [['🎡 타기', () => board('wheel')]]);
+  if (P2(CARO_GATE.x, CARO_GATE.z) < 3.6) return setCard('caro', '🎠 회전목마', '가장 가까운 말에 올라타요. 24초에 한 바퀴.', [['🎠 타기', () => board('caro')]]);
+  if (P2(50, 0) < 4) return setCard('fungate', '🎡 놀이공원', '롤러코스터 · 관람차 · 회전목마를 다른 선생님과 같이 타요. 기구는 모든 화면에서 같은 시각에 같은 자리에 있어요.', [['🎢 코스터 승강장으로', () => walkTo(STATION.x, STATION.z)], ['🎡 관람차', () => walkTo(WHEEL_GATE.x, WHEEL_GATE.z), 1], ['🎠 회전목마', () => walkTo(CARO_GATE.x, CARO_GATE.z), 1]]);
   if (P2(BELL.x, BELL.z) < 3.6) return setCard('bell', '종각', '종을 치면 공원에 있는 모두에게 들려요', [['🔔 종 치기', () => { bellT = 2.4; net({ t: 'emo', i: 2 }); toast('뎅— 종소리가 공원에 울렸어요'); }]]);
   const p = PLOTS.find(p => p.mine && P2(p.x, p.z) < 3.6);
   if (p) return setCard('plot' + p.deco.length, '내 땅', `소품 ${p.deco.length}/12 · 지나가는 선생님들이 봐요`, [['🌲 나무', () => addDeco(p, 'tree')], ['🌸 꽃', () => addDeco(p, 'flower'), 1], ['🏮 등', () => addDeco(p, 'lantern'), 1], ['🪑 벤치', () => addDeco(p, 'bench'), 1], ['치우기', () => { const d = p.deco.pop(); if (d) p.g.remove(d); cardKey = ''; }, 1]]);
@@ -269,6 +279,19 @@ function updateCard() {
   setCard('', '', '', []);
 }
 
+/* ───── 놀이공원 타기 · 내리기 (emo 4 코스터 · 5 관람차 · 6 회전목마 · 7 내림 — 자리는 받은 시각으로 모두가 같게 계산) ───── */
+const EXIT = { coaster: [STATION.x - 3, STATION.z - 1.5], wheel: [WHEEL_GATE.x - 2, WHEEL_GATE.z + 1.5], caro: [CARO_GATE.x - 2, CARO_GATE.z + 1.5] };
+function rideOf(k, a, t) { if (k === 'coaster') return { k, seat: RD.seatOf(a === me ? NET.id || 1 : a.id), until: RD.coastEnd(t) };
+  if (k === 'wheel') return { k, g: RD.wheelLow(t), until: t + 80 };
+  return { k, h: RD.horseNear(CARO_GATE.x, CARO_GATE.z, t), until: Infinity }; }   // 타는 곳에서 가장 가까운 말 — 모든 화면이 같은 말을 고른다
+function board(k) { if (me.ride) return; if (k === 'coaster' && !RD.coastOpen(NOW()).ok) return toast('기차가 출발했어요. 다음 기차를 기다려요'); me.ride = rideOf(k, me, NOW()); net({ t: 'emo', i: { coaster: 4, wheel: 5, caro: 6 }[k] }); cardKey = ''; ring.visible = false; if (k === 'wheel') { dist = 17; yaw = -Math.PI / 2; pitch = .3; dragAt = performance.now() - 2000; } }
+function walkTo(x, z) { me.tx = x; me.tz = z; ring.position.set(x, .05, z); ring.visible = true; cardKey = ''; }
+function getOff(tell) { const a = me; if (!a.ride) return; const [x, z] = EXIT[a.ride.k]; a.ride = null; a.holder.position.set(x, 0, z); a.tx = x; a.tz = z; if (tell) net({ t: 'emo', i: 7 }); cardKey = ''; NET.dirty = true; NET.at = 0; }
+function rideTick(a, t, dt) { const r = a.ride; if (t >= r.until) { if (a === me) { getOff(true); toast(r.k === 'coaster' ? '🎢 도착! 즐거우셨나요?' : '🎡 한 바퀴 다 돌았어요'); } else { const [x, z] = EXIT[r.k]; a.ride = null; a.holder.position.set(x, 0, z); a.tx = x; a.tz = z; } return; }
+  const st = RD.seat(r, t); a.holder.position.copy(st.v); a.g.rotation.y = st.ry; a.tx = st.v.x; a.tz = st.v.z; animChibi(a.g, dt, 0);
+  const av = a.g.userData.av; if (av) { av.legs[0].rotation.x = av.legs[1].rotation.x = -1.35; av.body.position.y = 0;   /* 앉은 자세 */
+    if (r.k === 'coaster' && st.t && st.t.y < -.25) { av.arms[0].rotation.z = -2.6; av.arms[1].rotation.z = 2.6; av.arms[0].rotation.x = av.arms[1].rotation.x = 0; } }   // 내리막에서 두 손 번쩍
+  return st; }
 /* ───── 과목관 게임: 체험관 안의 창으로 연다(새 탭 아님). 게임은 public/games/<폴더>/ ───── */
 let riding = null;
 function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
@@ -303,7 +326,8 @@ function moveAv(a, dt, speed) { const p = a.holder.position, dx = a.tx - p.x, dz
   const v = Math.min(d, speed * dt); p.x += dx / d * v; p.z += dz / d * v; turnChibi(a.g, dx, dz, dt * 10); a.sp = Math.min(1, a.sp + dt * 6); animChibi(a.g, dt, a.sp * (speed > 4 ? 1.1 : .8)); return true; }
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
-  if (OB.on) OB.tick(dt); else {
+  const nowS = NOW(); RD.tick(nowS); let myRide = null;
+  if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2); if (!walking) ring.visible = false;
@@ -311,13 +335,14 @@ function frame() {
   if (performance.now() - dragAt > 3000) { let want = null; if (walking && Math.hypot(mx0, mz0) > 1.5) want = Math.atan2(-mx0, -mz0); else if (nearHall) want = Math.atan2(-nearHall.x, -nearHall.z);
     if (want !== null) { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += d * Math.min(1, dt * (walking ? 1.4 : 2.5)); } }
   }
-  for (const b of bots) { const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2));
+  for (const b of bots) { if (b.ride) { rideTick(b, nowS, dt); continue; } const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2));
     lodChibi(b.g, b.holder.position.distanceTo(me.holder.position) > 28 ? 1 : 0); }
   for (const a of [me, ...bots]) if (a.sayT > 0 && (a.sayT -= dt) <= 0) a.say = '';
   if (bellT > 0) { bellT -= dt; bell.rotation.z = Math.sin(bellT * 9) * .35 * (bellT / 2.4); }
   hear.position.set(me.holder.position.x, .03, me.holder.position.z); sendPos();
   const tp = me.holder.position, cp = Math.cos(pitch);
-  if (!OB.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, 1.3, tp.z); }
+  if (myRide && me.ride && me.ride.k === 'coaster' && performance.now() - dragAt > 1500) { const t = myRide.t; const hx = t.x / (Math.hypot(t.x, t.z) || 1), hz = t.z / (Math.hypot(t.x, t.z) || 1); FWD.set(tp.x - hx * 6, tp.y + 2.9, tp.z - hz * 6); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x + hx * 10, tp.y + .8 + t.y * 5, tp.z + hz * 10); }   // 코스터: 뒤에서 앞을 보며 같이 달림
+  else if (!OB.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
   WD.tick(dt, tp);
   if (!riding) R.render(S, cam); placeLabels(); updateCard();
   if (!dress.hidden) { pvT += dt; pvAv.holder.rotation.y = Math.sin(pvT * .7) * .7; if (pvAv.g) animChibi(pvAv.g, dt, 0); pvR.render(pvS, pvC); }
@@ -334,7 +359,7 @@ function gate(t) { $('gateMsg').textContent = t; $('gate').hidden = false; }
 function net(o) { const ws = NET.ws; if (!ws || ws.readyState !== 1 || !NET.id) return false; ws.send(JSON.stringify(o)); return true; }
 const posOf = a => [Math.round(a.holder.position.x * 10) / 10, Math.round(a.holder.position.z * 10) / 10, Math.round(a.g.rotation.y * 100) / 100];
 function sendPos() {   // 움직이는 동안 0.3초마다, 멈추면 0.6초 뒤 한 번 더(서버의 0.5초 묶음이 마지막 자리를 놓치지 않게)
-  if (!NET.id) return; const p = posOf(me), now = performance.now(), moved = Math.hypot(p[0] - NET.last[0], p[1] - NET.last[1]) > .15 || Math.abs(p[2] - NET.last[2]) > .2;
+  if (!NET.id || me.ride) return; const p = posOf(me), now = performance.now(), moved = Math.hypot(p[0] - NET.last[0], p[1] - NET.last[1]) > .15 || Math.abs(p[2] - NET.last[2]) > .2;
   if ((moved && now - NET.at > 300) || (!moved && NET.dirty && now - NET.at > 600)) { NET.dirty = moved; NET.last = p; NET.at = now; net({ t: 'p', p }); } else if (moved) NET.dirty = true; }
 function addPeer(i) { if (i.id === NET.id || peers.has(i.id)) return; const p = i.p || [rnd(-4, 4), rnd(5, 9), 0], a = makeAv(Object.assign(cleanLook(i.look), { nick: i.nick }), p[0], p[1]);
   a.id = i.id; a.tx = p[0]; a.tz = p[1]; a.sp = 0; a.g.rotation.y = p[2] || 0; labels(a); peers.set(i.id, a); bots.push(a); }
@@ -347,7 +372,7 @@ function onMsg(m) {
   else if (m.t === 'ps') for (const [id, x, z] of m.a || []) { const a = peers.get(id); if (a) { a.tx = x; a.tz = z; } }
   else if (m.t === 'look') { const a = who(m.id); if (a === me) me.L.nick = m.nick; else if (a) { a.L = Object.assign(cleanLook(m.look), { nick: m.nick }); rebuild(a); } }
   else if (m.t === 'say') { const a = who(m.f); if (a) say(a, String(m.s || '')); }
-  else if (m.t === 'emo') { const a = who(m.f); if (!a) return; if (m.i === 3) return say(a, '🎮 과목관 게임 중'); actChibi(a.g, 'wave', 1.6); if (m.i === 2) { bellT = 2.4; toast(`${a.L.nick} 님이 종을 쳤어요`); } }
+  else if (m.t === 'emo') { const a = who(m.f); if (!a) return; if (m.i === 3) return say(a, '🎮 과목관 게임 중'); if (a !== me && m.i >= 4 && m.i <= 6) { a.ride = rideOf(['coaster', 'wheel', 'caro'][m.i - 4], a, NOW()); return; } if (a !== me && m.i === 7) { if (a.ride) { const [x, z] = EXIT[a.ride.k]; a.ride = null; a.holder.position.set(x, 0, z); a.tx = x; a.tz = z; } return; } actChibi(a.g, 'wave', 1.6); if (m.i === 2) { bellT = 2.4; toast(`${a.L.nick} 님이 종을 쳤어요`); } }
   else if (m.t === 'deny') { NET.deny = m.why; }
 }
 function connect() {
@@ -369,7 +394,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
   connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
 })();
-window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB };   // 점검용
+window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW };   // 점검용
 </script>
 </body>
 </html>
