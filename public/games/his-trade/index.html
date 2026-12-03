@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교역로 잇기</title>
+<script src="../soc-map/worldland.js"></script>
+<style>
+/* 역사관 역사① · 교역로 잇기 ([9역04-01] 송과 몽골 제국 시기 유라시아 · 인도양 교역권의 성장)
+   13~14세기 상인이 되어 주문(어느 도시가 어느 물품을 원하는지)을 받고, 물품이 나는 도시에서 지도 위 길을 하나씩 이어 대상(낙타) · 배를 보낸다.
+   규칙 = 그 시기 교역의 특징: 몽골 제국의 역참(잠치)으로 육로가 빠르고 안전해짐(모형: 육로 속도 일정),
+   인도양 바닷길은 계절풍을 탄다 — 여름(남서 계절풍)엔 동쪽으로, 겨울(북동 계절풍)엔 서쪽으로 가는 배가 빠르다(30초마다 계절이 바뀜).
+   지중해 뱃길은 계절풍과 상관없이 보통 속도. 옆 상단 '상인봇'이 늦게 주문을 받아 가장 빠른 길로 보낸다 — 먼저 닿는 쪽이 주문을 가진다.
+   도시 위치는 대략(현재 지명 좌표), 길은 실제 길을 단순하게 이은 모식. 속도 · 기한 · 값은 놀이용 모형 값.
+   해안선: Natural Earth(퍼블릭 도메인, ../soc-map/worldland.js). 기록은 이 브라우저에만. */
+:root{--bg:#2a2016;--ink:#fbf1dc;--mut:#cdb894;--gold:#e9b44c;--sea:#1f4f6a;--land:#d9c08a;--me:#e2503a;--ai:#5a7ad6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr;gap:8px;padding:10px;max-width:1200px;margin:0 auto}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:21px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:3px 12px;text-align:center}.chip b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.main{display:grid;grid-template-columns:1fr 270px;gap:8px;min-height:0}
+.map{position:relative;min-height:0;border-radius:16px;overflow:hidden;border:2px solid #5a4428}.map canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pan-y}
+.side{display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-height:0}
+.season{border-radius:14px;padding:8px 10px;background:linear-gradient(90deg,#1f4f6a,#2f6f8a);font-weight:800}.season small{display:block;font-weight:500;color:#cfe6f2}
+.orders{overflow:auto;display:grid;gap:6px;align-content:start}
+.ord{font:inherit;text-align:left;border:2px solid transparent;border-radius:12px;padding:8px 10px;background:#fbf1dc;color:#2a1a0a;cursor:pointer;position:relative;overflow:hidden}
+.ord b{display:block}.ord small{color:#7a5a2a}.ord i{position:absolute;left:0;bottom:0;height:4px;background:var(--me)}
+.ord.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}.ord.ai{opacity:.55}.ord.go{background:#e6f3dc}
+.help{font-size:13px;color:var(--mut);background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px}
+.btn{font:inherit;border:0;border-radius:12px;min-height:40px;padding:0 12px;background:#5a4428;color:var(--ink);font-weight:800;cursor:pointer}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#f3c860,#c98a2a);color:#2a1408;font-weight:900;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(20,12,4,.7);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}.over>div{background:#3a2c1c;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px;max-width:520px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+@media (max-width:760px){html,body{overflow:auto}.wrap{height:auto}.main{grid-template-columns:1fr}.map{height:56vh}.side{grid-template-rows:auto auto auto}header h1{flex-basis:100%}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>교역로 잇기<small>13~14세기 몽골 제국 시기 — 주문받은 물품을 길을 이어 보내요</small></h1><div class="chip"><b id="tm">150</b><span>남은 초</span></div><div class="chip"><b id="me">0</b><span>내 금화</span></div><div class="chip"><b id="ai">0</b><span>상인봇</span></div></header>
+  <div class="main">
+    <div class="map"><canvas id="cv" aria-label="유라시아 · 인도양 교역 지도. 도시를 눌러 길을 이어요."></canvas></div>
+    <div class="side">
+      <div class="season" id="season" aria-live="polite"></div>
+      <div class="orders" id="orders" aria-label="주문 목록"></div>
+      <div class="help" id="help">① 주문을 누르면 물품이 나는 도시가 빛나요.<br>② 이웃 도시를 차례로 눌러 받을 도시까지 이으면 출발!<br><button class="btn" id="undo" style="margin-top:6px">↶ 한 칸 지우기</button></div>
+    </div>
+  </div>
+</div>
+<div class="over" id="start"><div><h2>🐫 교역로 잇기</h2><p>몽골 제국이 유라시아를 하나로 이으면서 육로와 바닷길 교역이 크게 늘었어요. 나는 상인! 도시들의 주문을 받아 <b>물품이 나는 곳에서 원하는 곳까지</b> 길을 이어 보내요.</p>
+  <p>🐫 <b>육로</b>: 역참 덕분에 늘 같은 빠르기<br>⛵ <b>인도양 바닷길</b>: 여름엔 동쪽, 겨울엔 서쪽으로 가는 배가 계절풍을 타 빨라요<br>먼저 닿아야 주문을 가져요 — 상인봇과 150초 대결!</p><div class="row"><button class="go" id="go">출발!</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d'), GAME = 150, SEASON = 30;
+  /* 도시 [이름, 위도, 경도] — 현재 지명 좌표 대략 */
+  const N = { dadu: ['대도(베이징)', 39.9, 116.4], hang: ['항저우', 30.27, 120.15], quan: ['취안저우', 24.87, 118.68], kara: ['카라코룸', 47.2, 102.8], dun: ['둔황', 40.14, 94.66],
+    sam: ['사마르칸트', 39.65, 66.96], tab: ['타브리즈', 38.08, 46.29], bag: ['바그다드', 33.31, 44.36], kon: ['콘스탄티노폴리스', 41.01, 28.98], ven: ['베네치아', 45.44, 12.33],
+    ale: ['알렉산드리아', 31.2, 29.92], cai: ['카이로', 30.04, 31.24], ade: ['아덴', 12.8, 45.03], hor: ['호르무즈', 27.1, 56.45], cal: ['캘리컷', 11.25, 75.78], mal: ['믈라카 해협', 2.5, 101.0] };
+  /* 길 [가, 나, 종류] land = 육로(오아시스길 · 초원길 · 운하), sea = 인도양 바닷길, med = 지중해 뱃길 */
+  const E = [['dadu', 'kara', 'land'], ['kara', 'sam', 'land'], ['dadu', 'dun', 'land'], ['dun', 'sam', 'land'], ['dadu', 'hang', 'land'], ['hang', 'quan', 'land'], ['sam', 'tab', 'land'], ['tab', 'bag', 'land'], ['tab', 'kon', 'land'], ['tab', 'hor', 'land'], ['bag', 'cai', 'land'], ['cai', 'ale', 'land'],
+    ['quan', 'mal', 'sea'], ['mal', 'cal', 'sea'], ['cal', 'hor', 'sea'], ['cal', 'ade', 'sea'], ['ade', 'cai', 'sea'], ['ale', 'ven', 'med'], ['kon', 'ven', 'med']];
+  /* 물품: 어디서 나는가 (그 시기 대표 교역품, 대략) */
+  const GOODS = [['비단', 'hang'], ['도자기', 'quan'], ['후추', 'cal'], ['향신료', 'mal'], ['말', 'hor'], ['양탄자', 'tab'], ['유리 그릇', 'ven'], ['면직물', 'cal']];
+  const ICON = { 비단: '🧵', 도자기: '🏺', 후추: '🌶️', 향신료: '🌿', 말: '🐎', 양탄자: '🧶', '유리 그릇': '🫙', 면직물: '👕' };
+  const SPEED = { land: 520, med: 650, fair: 900, against: 320 };   // km / 초 (놀이용 모형 값)
+  const R = 6371, rad = x => x * Math.PI / 180, km = (a, b) => { const [, la1, lo1] = N[a], [, la2, lo2] = N[b], p = rad(la2 - la1), q = rad(lo2 - lo1), h = Math.sin(p / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(q / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const adj = {}; for (const [a, b, k] of E) { (adj[a] = adj[a] || []).push([b, k]); (adj[b] = adj[b] || []).push([a, k]); }
+  const kindOf = (a, b) => (adj[a].find(x => x[0] === b) || [])[1];
+  /* 계절: 0 = 여름(남서 계절풍 → 동쪽으로 가는 배가 빠름), 1 = 겨울(북동 계절풍 → 서쪽으로) */
+  const seasonAt = t => Math.floor(t / SEASON) % 2;
+  const legSpeed = (a, b, t) => { const k = kindOf(a, b); if (k !== 'sea') return SPEED[k]; const east = N[b][2] > N[a][2]; return (seasonAt(t) === 0) === east ? SPEED.fair : SPEED.against; };
+  /* 길 따라 걸리는 시간(출발 시각 t 부터, 구간마다 그때의 계절로) */
+  function travel(path, t0) { let t = t0; for (let i = 1; i < path.length; i++) t += km(path[i - 1], path[i]) / legSpeed(path[i - 1], path[i], t); return t - t0; }
+  /* 상인봇: 출발 시각 기준 가장 빨리 닿는 길(다익스트라, 구간마다 그때 계절) */
+  function fastest(from, to, t0) { const best = { [from]: t0 }, prev = {}, Q = [from], seen = new Set(); while (Q.length) { Q.sort((x, y) => best[x] - best[y]); const u = Q.shift(); if (seen.has(u)) continue; seen.add(u); if (u === to) break;
+      for (const [v] of adj[u]) { const t = best[u] + km(u, v) / legSpeed(u, v, best[u]); if (best[v] === undefined || t < best[v]) { best[v] = t; prev[v] = u; Q.push(v); } } }
+    const path = [to]; while (path[0] !== from) path.unshift(prev[path[0]]); return path; }
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-histrade') || 0; } catch (e) {}
+  /* 지도 보기: 경도 0~135, 위도 58~−2 */
+  const LO0 = 0, LO1 = 135, LA0 = 58, LA1 = -2; let pan = 0;   /* 세로 화면은 높이에 맞춰 키우고 옆으로 끌어 본다 */
+  const view = () => { const W = cv.width, H = cv.height, s = Math.max(Math.min(W / (LO1 - LO0), H / (LA0 - LA1)), W < H ? H / (LA0 - LA1) * .75 : 0), mw = (LO1 - LO0) * s; if (mw <= W) pan = 0; else pan = Math.max(W - mw, Math.min(0, pan)); return { s, ox: mw <= W ? (W - mw) / 2 : pan, oy: Math.max(0, (H - (LA0 - LA1) * s) / 2) }; };
+  const XY = (lat, lon) => { const v = view(); return [v.ox + (lon - LO0) * v.s, v.oy + (LA0 - lat) * v.s]; }, P = id => XY(N[id][1], N[id][2]);
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; draw(); }
+  function start() { S = { t: 0, me: 0, ai: 0, orders: [], next: 2, sel: null, path: [], runs: [], on: true, id: 0, done: 0 }; $('start').hidden = $('end').hidden = true; last = performance.now(); requestAnimationFrame(loop); }
+  function spawn() { const [good, src] = GOODS[Math.floor(Math.random() * GOODS.length)]; const dests = Object.keys(N).filter(k => k !== src && k !== 'mal' && km(src, k) > 2500); const dst = dests[Math.floor(Math.random() * dests.length)];
+    const o = { id: ++S.id, good, src, dst, born: S.t, life: 40, pay: Math.round(km(src, dst) / 50 / 10) * 10 + 40, by: null, aiAt: S.t + 7 + Math.random() * 6 }; S.orders.push(o); renderOrders(); return o; }
+  function pickOrder(id) { const o = S.orders.find(x => x.id === id); if (!o || o.by === 'me') return; S.sel = o; S.path = [o.src]; renderOrders(); draw(); }
+  function tapCity(id) { if (!S || !S.on || !S.sel) return; const p = S.path, lastC = p[p.length - 1]; if (id === lastC) return; if (!kindOf(lastC, id)) { flash(`${N[lastC][0]}에서 ${N[id][0]}(으)로 바로 가는 길은 없어요`); return; } if (p.includes(id)) { flash('같은 도시를 두 번 지나지 않아요'); return; }
+    p.push(id); if (id === S.sel.dst) launch('me', S.sel, [...p]); draw(); }
+  function launch(who, o, path) { const dur = travel(path, S.t); S.runs.push({ who, o, path, t0: S.t, dur }); if (who === 'me') { o.by = 'me'; S.sel = null; S.path = []; flash(`출발! ${path.map(k => N[k][0]).join(' → ')} · 약 ${dur.toFixed(0)}초`); } else o.aiGo = true; renderOrders(); }
+  let flashT = 0; function flash(s) { $('help').firstChild.textContent = s; flashT = 3; }
+  function renderOrders() { $('orders').innerHTML = S.orders.map(o => `<button class="ord${S.sel === o ? ' on' : ''}${o.by === 'me' ? ' go' : ''}${o.aiGo ? ' ai' : ''}" data-id="${o.id}"><b>${ICON[o.good]} ${o.good} → ${N[o.dst][0]}</b><small>${N[o.src][0]}에서 · 💰${o.pay}${o.by === 'me' ? ' · 🚚 가는 중' : ''}${o.aiGo ? ' · 상인봇도 출발' : ''}</small><i style="width:${Math.max(0, 1 - (S.t - o.born) / o.life) * 100}%"></i></button>`).join('') || '<p class="help">주문을 기다리는 중…</p>'; }
+  function step(dt) { if (!S.on) return; S.t += dt; if (flashT > 0 && (flashT -= dt) <= 0) $('help').firstChild.textContent = '① 주문을 누르면 물품이 나는 도시가 빛나요.';
+    if (S.t >= S.next && S.orders.length < 4) { spawn(); S.next = S.t + 7 + Math.random() * 4; }
+    for (const o of S.orders) if (!o.aiGo && S.t >= o.aiAt) launch('ai', o, fastest(o.src, o.dst, S.t));
+    for (const r of [...S.runs]) if (S.t - r.t0 >= r.dur) { S.runs.splice(S.runs.indexOf(r), 1); const o = r.o; if (!S.orders.includes(o)) continue; S[r.who] += o.pay; if (r.who === 'me') S.done++; S.orders.splice(S.orders.indexOf(o), 1); S.runs = S.runs.filter(x => x.o !== o); if (S.sel === o) { S.sel = null; S.path = []; } if (r.who === 'me') flash(`💰 ${N[o.dst][0]}에 ${o.good} 도착! +${o.pay}`); renderOrders(); }
+    for (const o of [...S.orders]) if (S.t - o.born > o.life && !S.runs.some(r => r.o === o)) { S.orders.splice(S.orders.indexOf(o), 1); if (S.sel === o) { S.sel = null; S.path = []; } renderOrders(); }
+    if (S.t >= GAME) end(); }
+  function sea() { const s = seasonAt(S ? S.t : 0); $('season').innerHTML = s === 0 ? `🌞 여름 — 남서 계절풍<small>인도양에서 동쪽으로 가는 배가 빨라요 · ${SEASON - Math.floor((S ? S.t : 0) % SEASON)}초 뒤 바뀜</small>` : `❄️ 겨울 — 북동 계절풍<small>인도양에서 서쪽으로 가는 배가 빨라요 · ${SEASON - Math.floor((S ? S.t : 0) % SEASON)}초 뒤 바뀜</small>`; }
+  let ordT = 0; function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); $('tm').textContent = Math.max(0, Math.ceil(GAME - S.t)); $('me').textContent = S.me; $('ai').textContent = S.ai; sea(); if ((ordT += dt) > .5) { ordT = 0; renderOrders(); } draw(); if (S.on) requestAnimationFrame(loop); }
+  function posOn(path, f) { /* 길 위 위치: f = 0~1 (시간 비율, 구간 시간에 맞춰) */ const seg = []; let t = 0; for (let i = 1; i < path.length; i++) { const d = km(path[i - 1], path[i]); seg.push(d); t += d; } let x = f * t; for (let i = 0; i < seg.length; i++) { if (x <= seg[i] || i === seg.length - 1) { const a = P(path[i]), b = P(path[i + 1]), u = Math.min(1, x / seg[i]); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, kindOf(path[i], path[i + 1])]; } x -= seg[i]; } }
+  function draw() { const W = cv.width, H = cv.height, d = devicePixelRatio || 1, v = view(); g.fillStyle = '#1f4f6a'; g.fillRect(0, 0, W, H);
+    g.save(); g.fillStyle = '#d9c08a'; g.strokeStyle = '#a88a50'; g.lineWidth = d; for (const ring of WORLDLAND.rings) for (const sh of [-360, 0, 360]) { g.beginPath(); let pl = null; for (let i = 0; i < ring.length; i += 2) { let lo = ring[i]; if (pl !== null) { while (lo - pl > 180) lo -= 360; while (pl - lo > 180) lo += 360; } pl = lo; const [x, y] = XY(ring[i + 1], lo + sh); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); g.stroke(); } g.restore();
+    /* 계절풍 화살표(인도양) */ const s = seasonAt(S ? S.t : 0); g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.fillStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3 * d; const tt = (S ? S.t : 0); for (let i = 0; i < 3; i++) { const lat = 5 + i * 4, ph = ((tt * 4 + i * 5) % 20); const lo0 = s === 0 ? 55 + ph : 95 - ph, lo1 = s === 0 ? lo0 + 8 : lo0 - 8, la1 = s === 0 ? lat + 3 : lat - 3; const [x0, y0] = XY(lat, lo0), [x1, y1] = XY(la1, lo1); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); const an = Math.atan2(y1 - y0, x1 - x0); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 9 * d * Math.cos(an - .5), y1 - 9 * d * Math.sin(an - .5)); g.lineTo(x1 - 9 * d * Math.cos(an + .5), y1 - 9 * d * Math.sin(an + .5)); g.fill(); } g.restore();
+    /* 길 */ for (const [a, b, k] of E) { const [x0, y0] = P(a), [x1, y1] = P(b); g.strokeStyle = k === 'land' ? 'rgba(120,70,20,.85)' : 'rgba(230,245,255,.75)'; g.lineWidth = 2.5 * d; g.setLineDash(k === 'land' ? [] : [7 * d, 5 * d]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } g.setLineDash([]);
+    /* 내가 잇는 길 */ if (S && S.path.length) { g.strokeStyle = '#e2503a'; g.lineWidth = 5 * d; g.beginPath(); S.path.forEach((k, i) => { const [x, y] = P(k); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+    /* 도시 */ const lastC = S && S.sel ? S.path[S.path.length - 1] : null, nb = lastC ? adj[lastC].map(x => x[0]) : [];
+    for (const id in N) { const [x, y] = P(id), isSrc = S && S.sel && S.sel.src === id, isDst = S && S.sel && S.sel.dst === id, can = nb.includes(id) && !S.path.includes(id); const r = (id === 'mal' ? 4 : 6) * d;
+      if (isSrc || isDst || can) { g.fillStyle = isDst ? 'rgba(233,180,76,.45)' : can ? 'rgba(255,255,255,.3)' : 'rgba(226,80,58,.4)'; g.beginPath(); g.arc(x, y, r + (6 + Math.sin((S.t || 0) * 6) * 2) * d, 0, 7); g.fill(); }
+      g.fillStyle = id === 'mal' ? '#cfe6f2' : '#fbf1dc'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 2 * d; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+      g.font = `700 ${(W / d < 520 ? 10 : 11.5) * d}px system-ui`; g.textAlign = 'center'; g.lineWidth = 3 * d; g.strokeStyle = 'rgba(42,26,10,.85)'; const ly = id === 'quan' || id === 'cai' || id === 'ade' || id === 'cal' ? y + 18 * d : y - 11 * d; g.strokeText(N[id][0], x, ly); g.fillStyle = isDst ? '#ffd76a' : '#fff'; g.fillText(N[id][0], x, ly); }
+    /* 가는 대상 · 배 */ if (S) for (const r of S.runs) { const p = posOn(r.path, Math.min(1, (S.t - r.t0) / r.dur)); if (!p) continue; g.font = `${20 * d}px system-ui`; g.textAlign = 'center'; g.fillText(p[2] === 'land' ? '🐫' : '⛵', p[0], p[1] + 7 * d); g.fillStyle = r.who === 'me' ? '#e2503a' : '#5a7ad6'; g.beginPath(); g.arc(p[0] + 12 * d, p[1] - 10 * d, 5 * d, 0, 7); g.fill(); }
+    g.font = `600 ${11 * d}px system-ui`; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('━ 육로   ╍ 바닷길   도시 위치는 대략 · 길은 모식', 10 * d, H - 10 * d); }
+  function cityAt(cx, cy) { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, x = (cx - r.left) * d, y = (cy - r.top) * d; let best = null, bd = 26 * d; for (const id in N) { const [px, py] = P(id), dd = Math.hypot(px - x, py - y); if (dd < bd) { bd = dd; best = id; } } return best; }
+  function end() { S.on = false; const win = S.me > S.ai, best = S.me > rec; if (best) { rec = S.me; try { localStorage.setItem('park-histrade', rec); } catch (e) {} }
+    $('eT').textContent = win ? '🏆 상인봇보다 많이 벌었어요!' : S.me === S.ai ? '무승부!' : '상인봇이 이겼어요'; $('eL').innerHTML = `내 금화 ${S.me} : ${S.ai} 상인봇 · 배달 ${S.done}건 · ${best ? '🎉 내 최고!' : `내 최고 ${rec}`}<br><br><b>정리</b> — 송 · 원(몽골) 시기에는 비단 · 도자기 · 후추 · 향신료 같은 물품이 육로와 바닷길로 유라시아 · 인도양을 오갔어요. 몽골 제국은 역참으로 넓은 땅을 이었고, 인도양의 배는 계절풍을 이용했어요. 취안저우 같은 항구 도시가 크게 번성했어요.`;
+    $('end').hidden = false; $('again').focus(); }
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, pan, moved: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 8) down.moved = true; if (down.moved) { pan = down.pan + dx * (devicePixelRatio || 1); draw(); } });
+  cv.addEventListener('pointerup', e => { const dn = down; down = null; if (!dn || dn.moved) return; const id = cityAt(e.clientX, e.clientY); if (id) tapCity(id); });
+  $('orders').addEventListener('click', e => { const b = e.target.closest('.ord'); if (b) pickOrder(+b.dataset.id); });
+  $('undo').onclick = () => { if (S && S.path.length > 1) { S.path.pop(); draw(); } };
+  $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 금화 ${rec}` : '';
+  new ResizeObserver(size).observe(cv); sea();
+  window.__ht = { N, E, GOODS, km, travel, fastest, legSpeed, seasonAt, st: () => S, start, spawn, pickOrder, tapCity, step };   // 점검용
+}
+</script>
+</body>
+</html>

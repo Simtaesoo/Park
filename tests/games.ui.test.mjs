@@ -199,5 +199,15 @@ const ed3 = await p.evaluate(() => { const S = __ed.st(); S.deck = []; S.phase =
   __ed.pickB(btn('f', 'a')); __ed.judge(); return { bad, done: S.phase === 'done', j: document.querySelector('#syl .j').textContent }; });
 ok(ed3.bad && ed3.done && /그러므로/.test(ed3.j), '심판대: 다른 문제의 짝은 안 이어지고, 같은 문제의 짝이면 판단이 선다', ed3);
 
-ok(!errs.length, '스물두 게임 화면 오류 없음', errs);
+
+// ── 교역로 잇기: 계절풍 방향 · 길 연결 · 배달
+await p.goto(G('his-trade'));
+const ht = await p.evaluate(() => ({ sumE: __ht.legSpeed('quan', 'mal', 0) === __ht.legSpeed('mal', 'cal', 0) ? 'x' : 'ok', eastSummer: __ht.legSpeed('cal', 'mal', 0) > __ht.legSpeed('mal', 'cal', 0), westWinter: __ht.legSpeed('mal', 'cal', 31) > __ht.legSpeed('cal', 'mal', 31), land: __ht.legSpeed('dadu', 'kara', 0) === __ht.legSpeed('dadu', 'kara', 31),
+  conn: Object.keys(__ht.N).every(k => __ht.fastest('hang', k, 0).length > 0), src: __ht.GOODS.every(([, s]) => __ht.N[s]) }));
+ok(ht.eastSummer && ht.westWinter && ht.land && ht.conn && ht.src, '교역로: 여름엔 동쪽 · 겨울엔 서쪽 배가 빠르고, 육로는 계절과 상관없고, 모든 도시가 이어진다', ht);
+const ht2 = await p.evaluate(() => { __ht.start(); const S = __ht.st(); S.orders = []; const o = { id: 99, good: '비단', src: 'hang', dst: 'sam', born: 0, life: 99, pay: 100, aiAt: 999 }; S.orders.push(o); __ht.pickOrder(99);
+  __ht.tapCity('sam'); const blocked = S.path.length === 1; __ht.tapCity('dadu'); __ht.tapCity('dun'); __ht.tapCity('sam'); const going = S.runs.length === 1; for (let i = 0; i < 600; i++) __ht.step(.05); return { blocked, going, me: S.me }; });
+ok(ht2.blocked && ht2.going && ht2.me === 100, '교역로: 이웃이 아닌 도시는 못 잇고, 항저우→대도→둔황→사마르칸트로 이으면 배달되어 금화', ht2);
+
+ok(!errs.length, '스물세 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
