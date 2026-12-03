@@ -220,7 +220,7 @@ $('obDR').onclick = () => OB.enter(OB.state().ci); $('obDN').onclick = () => OB.
 const PV3 = new THREE.Vector3();
 function placeLabels() {
   for (const a of [me, ...bots]) {
-    PV3.set(a.holder.position.x, a.holder.position.y + 2.05 * a.hK + .15, a.holder.position.z).project(cam);
+    PV3.set(a.holder.position.x, a.holder.position.y + (2.05 + (a.g ? a.g.position.y : 0)) * a.hK + .15, a.holder.position.z).project(cam);
     const far = a.holder.position.distanceTo(me.holder.position) > 40, off = PV3.z > 1 || far;
     a.tag.hidden = off; if (off) { a.bub.hidden = true; continue; }
     const x = (PV3.x + 1) / 2 * innerWidth, y = (1 - PV3.y) / 2 * innerHeight;
@@ -238,14 +238,14 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on) return;
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on || G3) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
   if (ray.ray.intersectPlane(PLANE, HIT)) { me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on || G3) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -281,7 +281,7 @@ function updateCard() {
   if (P2(AR.ENT.x, AR.ENT.z) < 4) { const R = (() => { try { return JSON.parse(localStorage.getItem('park-arena')) || {}; } catch (e) { return {}; } })(); return setCard('arena', '🎈 물풍선 배틀 섬 · 수학', `8명이 겨루는 3D 서바이벌. ? 상자의 수학 문제를 맞혀 물풍선을 모으고, 다가오는 구름을 피해 끝까지 버텨요. 상대는 이 화면의 로봇 7명이에요.${Object.keys(R).length ? ' 내 최고: ' + Object.entries(R).map(([k, v]) => `${k} ${v}등`).join(' · ') : ''}`, [['🎈 섬에 들어가기', () => { AR.enter(); cardKey = ''; }]]); }
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
   if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
-    h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world === 'arena' ? goArena() : g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
+    h.games.map(g => [g.world || g.g3 ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.g3 ? openG3(h, g) : g.world === 'arena' ? goArena() : g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world || g.g3 ? 0 : 1]));
   if (!OB.on && P2(OB.pad.x, OB.pad.z) < 3.4) { const R = OB.rec(); return setCard('obby', '🏃 포물선 점프 코스 · 수학 중3', '꼭짓점 (p, q)를 정해 내 캐릭터로 뛰어요. 밟은 발판은 몇 초 뒤 무너져요. 기록은 이 기기에만.', COURSES.map((c, i) => [`${c.name}${R['c' + i] ? ` · ${R['c' + i].t}초 ${'★'.repeat(R['c' + i].s)}` : ''}`, () => OB.enter(i), i ? 1 : 0])); }
   if (me.ride) { const k = me.ride.k, left = Math.max(0, Math.ceil(me.ride.until - NOW())); return setCard('ride' + k + (k === 'coaster' ? (left > 0 ? 'a' : 'b') : ''), k === 'coaster' ? '🎢 별빛 코스터 타는 중' : k === 'wheel' ? '🎡 하늘 관람차 타는 중' : '🎠 회전목마 타는 중',
       k === 'coaster' ? '안전바가 내려와 있어요. 한 바퀴 돌고 승강장에 서면 내려요. 꼭대기에서 내려올수록 빨라져요(위치 에너지 → 운동 에너지).' : k === 'wheel' ? '한 바퀴(80초) 돌면 내려요. 끌어서 둘러보세요.' : '언제든 내릴 수 있어요.',
@@ -338,6 +338,14 @@ function fitFrame() { const f = $('rF'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 =
   Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
 function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
   $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = true; ring.visible = false; placeBoard(); $('rBack').focus(); net({ t: 'emo', i: 3 }); NET.dirty = true; NET.at = 0; }
+/* ───── 과목관 3D 게임: 따로 꾸민 무대(장면)로 들어가 내 캐릭터로 한다(public/g3/<이름>.js, 처음 열 때 불러옴). 다른 선생님 화면에는 과목관 앞에 «🎮 과목관 게임 중»으로 보인다 ───── */
+let G3 = null; const G3C = {};
+async function openG3(h, g) { if (G3) return; toast('🎮 게임 무대를 준비하는 중…');
+  try { const mod = await import(`./g3/${g.g3}.js`); const game = G3C[g.g3] || (G3C[g.g3] = mod.create({ T: THREE, look: () => me.L, randLook: randomLook, chibi: L => makeChibi(THREE, figOf(L)), animChibi, turnChibi, actChibi, exit: closeG3, toast }));
+    G3 = game; G3.hall = h; for (const q of document.querySelectorAll('.bar,.top,#mini,#card,#labels')) q.hidden = true; game.cam.aspect = innerWidth / innerHeight; game.cam.updateProjectionMatrix(); game.enter(); net({ t: 'emo', i: 3 }); }
+  catch (e) { toast('게임을 열지 못했어요. 다시 눌러 주세요'); G3 = null; } }
+function closeG3() { if (!G3) return; G3.exit(); G3 = null; for (const q of document.querySelectorAll('.bar,.top,#mini,#card,#labels')) q.hidden = false; cardKey = ''; clock.getDelta(); }
+addEventListener('resize', () => { if (G3) { G3.cam.aspect = innerWidth / innerHeight; G3.cam.updateProjectionMatrix(); } });
 function goArena() { me.holder.position.set(AR.ENT.x - 2, 0, AR.ENT.z - 2); me.tx = AR.ENT.x - 2; me.tz = AR.ENT.z - 2; yaw = Math.atan2(-(70 - AR.ENT.x), -(60 - AR.ENT.z)); cardKey = ''; toast('물풍선 배틀 섬 다리 앞이에요. [🎈 섬에 들어가기]를 눌러요'); }
 function goObby() { me.holder.position.set(OB.pad.x + 1.5, 0, OB.pad.z); me.tx = OB.pad.x + 1.5; me.tz = OB.pad.z; yaw = Math.PI / 2; cardKey = ''; toast('점프 코스 입구예요. 코스를 골라 시작해요'); }
 function closeRide() { const h = riding; $('ride').hidden = true; $('rF').src = 'about:blank'; $('rF').classList.remove('on'); riding = null; if (BD.g) { S.remove(BD.g); BD.g = null; } for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = false;
@@ -378,6 +386,7 @@ function hop(a, dt) { if (!(a.jy > 0)) return; a.jv -= 20 * dt; a.jy = Math.max(
 function myJump() { if (riding || MG.on || OB.on || me.ride) return; if (jump(me)) net({ t: 'emo', i: 8 }); }
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
+  if (G3) { G3.tick(dt); R.render(G3.S, G3.cam); sendPos(); requestAnimationFrame(frame); return; }   // 3D 게임 무대: 체험관 장면은 그리지 않고 쉬게 둔다
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
   if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
@@ -449,7 +458,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
   connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
 })();
-window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG, AR };   // 점검용
+window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG, AR, openG3, closeG3, get G3() { return G3; } };   // 점검용
 </script>
 </body>
 </html>
