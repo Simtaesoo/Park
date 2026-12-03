@@ -15,7 +15,7 @@
 
 ## 3단계: 마무리
 - [ ] T6 내 땅 꾸미기(가명 id당 한 칸) + 기구에 등 달기(하루 1번)
-- [ ] T7 사용량 지킴이 — 하루 무료 한도 20% 넘으면 새 입장 막기(UTC 0시 초기화)
+- [x] T7 사용량 지킴이 — 하루 무료 한도 20% 넘으면 새 입장 막기(UTC 0시 초기화 · 방 요청 2만 · 깨어 있는 시간 약 2만 초 · park-room.js LIMIT · room.test)
 - [x] T8 02 메뉴 [수업지원 › 🎡 쉼표 공원](모든 교사) · 설명서 DOC 항목 · manual 14·helpbot 23 통과 · main 배포 (2026-12-02)
 - [x] ✅ 확인 3 (선생님) — Cloudflare(다른 계정) `park` 연결 · 주소 park.sts06140103-f29.workers.dev · `PARK_KEY` 를 park 워커 Secret과 Vercel 02(gyulgyul)에 같은 값으로
 

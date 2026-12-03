@@ -1,6 +1,6 @@
 // 같이 놀기 방(park-room.js) 점검 — 가짜 io 로 Cloudflare 없이 돌린다.  node tests/room.test.mjs
 import assert from 'node:assert/strict';
-import { RoomCore, ROOM_SIZE, FLUSH, NEAR } from '../park-room.js';
+import { RoomCore, ROOM_SIZE, FLUSH, NEAR, LIMIT } from '../park-room.js';
 
 let T = 1000, fails = 0;
 const test = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '\n    ', e.message); } };
@@ -92,6 +92,22 @@ test('말은 80자까지 · 1초에 한 번 · 빈 말은 무시', () => {
 test('말은 어디에도 저장하지 않는다(메모에 글이 남지 않음)', () => {
   const R = room(), A = R.join('pa', { p: [0, 0, 0] }).ws; T += 2000; R.tx(A, { t: 'say', s: '비밀 이야기' });
   assert.ok(!JSON.stringify(A.att).includes('비밀'));
+});
+
+test('사용량 지킴이: 하루 한도의 20%를 넘으면 새 입장만 막고, 들어와 있는 사람은 그대로 · 다음 날(UTC 0시) 다시 열림', () => {
+  T = Date.UTC(2026, 11, 3, 3); const R = room(); let saved = null; R.io.save = u => { saved = u; }; const A = R.join('pa', { p: [0, 0, 0] }).ws;
+  R.use.req = LIMIT.req; assert.equal(R.join('pb').why, 'rest'); assert.ok(R.status().rest);
+  T += 2000; R.tx(A, { t: 'p', p: [1, 1, 0] }); assert.ok(!A.closed, '들어와 있던 사람은 그대로'); assert.ok(saved && saved.req >= LIMIT.req, '사용량을 저장');
+  T = Date.UTC(2026, 11, 4, 0, 1); assert.equal(R.join('pc').why, 'ok', '다음 날은 다시 열림');
+  const R2 = room(); R2.load(saved); T = Date.UTC(2026, 11, 3, 5); assert.equal(R2.join('pd').why, 'ok', '저장된 값이 어제 것이면 막지 않음');
+  T = Date.UTC(2026, 11, 3, 4); const R3 = room(); R3.load({ day: '2026-12-03', req: 0, sec: LIMIT.sec, at: T }); assert.equal(R3.join('pe').why, 'rest', '깨어 있던 시간이 넘어도 막음');
+  T = 1000;
+});
+test('사용량: 메시지 20개 = 요청 1개, 깨어 있는 시간은 메시지 사이 10초까지만 센다', () => {
+  T = Date.UTC(2026, 11, 3, 3); const R = room(), A = R.join('pa', { p: [0, 0, 0] }).ws, r0 = R.use.req, s0 = R.use.sec;
+  for (let i = 0; i < 40; i++) { T += 100; R.tx(A, { t: 'p', p: [i * .1, 0, 0] }); } assert.ok(Math.abs(R.use.req - r0 - 2) < 1e-9, R.use.req - r0);
+  const s1 = R.use.sec; assert.ok(Math.abs(s1 - s0 - 4) < 1e-6, s1 - s0); T += 3600e3; R.tx(A, { t: 'p', p: [0, 0, 0] }); assert.ok(Math.abs(R.use.sec - s1 - 10) < 1e-6, '오래 조용했으면 10초만');
+  T = 1000;
 });
 
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

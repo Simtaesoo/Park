@@ -39,7 +39,7 @@ export default {
 };
 
 /* 같이 놀기 방 하나 = 이 객체 하나. WebSocket Hibernation API — 조용할 때는 잠들어 사용 시간이 늘지 않는다.
-   저장소에는 '쓴 입장권 번호'(5분 뒤 지움)만 둔다. 위치 · 말은 저장하지 않는다. */
+   저장소에는 '쓴 입장권 번호'(5분 뒤 지움)와 오늘 사용량(날짜 · 요청 수 · 깨어 있던 초)만 둔다. 위치 · 말은 저장하지 않는다. */
 export class ParkRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -48,7 +48,8 @@ export class ParkRoom extends DurableObject {
       att: ws => { try { return ws.deserializeAttachment(); } catch (e) { return null; } },
       put: (ws, o) => { try { ws.serializeAttachment(o); } catch (e) {} },
       send: (ws, s) => { try { ws.send(s); } catch (e) {} }, close: (ws, c, w) => { try { ws.close(c, w); } catch (e) {} },
-      now: () => Date.now() });
+      now: () => Date.now(), save: u => { ctx.storage.put('use', u).catch(() => {}); } });
+    ctx.blockConcurrencyWhile(async () => { this.core.load(await ctx.storage.get('use')); });
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch (e) {}   // 연결 유지 신호는 객체를 깨우지 않음
   }
   async fetch(req) {

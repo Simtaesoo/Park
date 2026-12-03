@@ -12,6 +12,12 @@ export const FLUSH = 500;                       // 위치 묶어 보내기 간�
 export const BOUND = { x: 240, z: 104 };        // 체험관 끝(이 밖의 위치는 버림) — public/world.js 의 BX · BZ 보다 조금 넓게
 export const NEAR = 9;                          // 말이 들리는 거리(화면의 바닥 원과 같게)
 export const SAY_LEN = 80, SAY_GAP = 1000;       // 한 번에 80자 · 1초에 한 번
+/* 사용량 지킴이(T7): Cloudflare 무료 한도(하루 · UTC 0시 = 한국 오전 9시에 새로 셈)의 20%를 넘으면 새 입장을 막는다. 이미 들어온 사람은 그대로.
+   - 방(Durable Object) 요청: 하루 100,000 → 20% = 20,000. 들어오는 WebSocket 메시지 20개 = 요청 1개, 입장 한 번 = 요청 2개(/use · /ws).
+   - 깨어 있는 시간: 하루 13,000 GB-s → 20% = 2,600 GB-s. 128 MB 로 어림하면 약 20,800초. 메시지 사이 10초가 넘으면 그 사이는 잠든 것으로 보고 10초만 센다.
+   어림이 빗나가면 SHARE 를 낮춘다. 세는 값(날짜 · 요청 · 초)만 저장하고 누가 썼는지는 남기지 않는다. */
+export const SHARE = .2, LIMIT = { req: 100000 * SHARE, sec: 13000 * SHARE / .125 };
+const dayOf = t => new Date(t).toISOString().slice(0, 10);
 const cleanSay = v => typeof v === 'string' ? [...v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, SAY_LEN).join('') : '';
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const okPos = p => Array.isArray(p) && p.length === 3 && p.every(num) && Math.abs(p[0]) <= BOUND.x && Math.abs(p[1]) <= BOUND.z;
@@ -19,10 +25,16 @@ const r1 = v => Math.round(v * 10) / 10;
 
 /* io: {list() 열린 연결들, alive(ws), att(ws), put(ws, o), send(ws, s), close(ws, code, why), now()} */
 export class RoomCore {
-  constructor(io) { this.io = io; this.pos = new Map(); this.last = 0; this.rate = new Map(); this.n = { in: 0, out: 0 }; }
+  constructor(io) { this.io = io; this.pos = new Map(); this.last = 0; this.rate = new Map(); this.n = { in: 0, out: 0 }; this.use = { day: '', req: 0, sec: 0, at: 0 }; this.dirty = 0; }
+  /* 사용량 */
+  load(u) { if (u && typeof u === 'object' && typeof u.day === 'string') this.use = { day: u.day, req: +u.req || 0, sec: +u.sec || 0, at: +u.at || 0 }; }
+  count(req) { const t = this.io.now(), d = dayOf(t), u = this.use; if (u.day !== d) { u.day = d; u.req = 0; u.sec = 0; u.at = 0; }
+    u.req += req; u.sec += u.at ? Math.min(10, Math.max(0, (t - u.at) / 1000)) : 10; u.at = t;
+    if (++this.dirty >= 200 || req >= 1) { this.dirty = 0; if (this.io.save) this.io.save({ ...u }); } }
+  over() { const u = this.use; return u.day === dayOf(this.io.now()) && (u.req >= LIMIT.req || u.sec >= LIMIT.sec); }
   conns(except) { const a = []; for (const ws of this.io.list()) { if (ws === except || !this.io.alive(ws)) continue; const o = this.io.att(ws); if (o) a.push({ ws, a: o }); } return a; }
-  status() { return { n: this.conns().length, max: ROOM_SIZE }; }
-  canJoin(pid) { if (!pid) return 'nopass'; const c = this.conns(); return c.length - (c.some(x => x.a.pid === pid) ? 1 : 0) >= ROOM_SIZE ? 'full' : 'ok'; }
+  status() { return { n: this.conns().length, max: ROOM_SIZE, rest: this.over() }; }
+  canJoin(pid) { if (!pid) return 'nopass'; this.count(2); if (this.over()) return 'rest'; const c = this.conns(); return c.length - (c.some(x => x.a.pid === pid) ? 1 : 0) >= ROOM_SIZE ? 'full' : 'ok'; }
   send(ws, s) { this.n.out++; this.io.send(ws, typeof s === 'string' ? s : JSON.stringify(s)); }
   cast(s, except) { if (typeof s !== 'string') s = JSON.stringify(s); for (const c of this.conns(except)) if (c.a.j) this.send(c.ws, s); }
   info(a) { return { id: a.id, nick: a.nick, look: a.look, p: this.pos.get(a.id) || a.p || null }; }
@@ -35,7 +47,7 @@ export class RoomCore {
   drop(ws) { const a = this.io.att(ws); if (!a) return; this.io.put(ws, null); this.pos.delete(a.id); this.rate.delete(a.id); if (a.j) this.cast({ t: 'bye', id: a.id }, ws); }
   uniq(n, ws) { const used = new Set(this.conns(ws).filter(c => c.a.j).map(c => c.a.nick)); let out = n, k = 2; while (used.has(out)) out = [...n].slice(0, 5).join('') + k++; return out; }
   msg(ws, raw) {
-    this.n.in++;
+    this.n.in++; this.count(1 / 20);
     const a = this.io.att(ws); if (!a || typeof raw !== 'string' || raw.length > 2000) return;
     const t = this.io.now(), r = this.rate.get(a.id) || { t, n: 0 }; if (t - r.t > 1000) { r.t = t; r.n = 0; } r.n++; this.rate.set(a.id, r);
     if (r.n > 60) { this.drop(ws); this.io.close(ws, 4005, 'flood'); return; } if (r.n > 20) return;
