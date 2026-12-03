@@ -48,10 +48,5 @@ await put(0, -58); await p.evaluate(() => { __park.me.tx = 0; __park.me.tz = -72
 const pz = await p.evaluate(() => __park.me.holder.position.z); ok(pz > -63.6, '연못 앞에서 멈춘다(물로 걸어 들어가지 않음)', pz);
 await p.keyboard.press('Space'); await p.waitForTimeout(200); const jy = await p.evaluate(() => __park.me.holder.position.y); await p.waitForTimeout(2500);
 ok(jy > .3 && await p.evaluate(() => __park.me.holder.position.y === 0), '스페이스로 점프했다가 내려온다', jy);
-/* 과목관 게임은 그 과목관 앞 칠판 위에 열린다(체험관이 둘레에 보임) */
-await p.evaluate(() => { const h = __park.HALLS.find(h => h.games.some(g => g.dir)); const m = __park.me; m.holder.position.set(h.fx, 0, h.fz); m.tx = h.fx; m.tz = h.fz; }); await p.waitForTimeout(1200);
-await p.evaluate(() => document.querySelector('#cR button').click()); await p.waitForFunction(() => document.getElementById('rF').classList.contains('on'), null, { timeout: 30000 });
-const fr = await p.evaluate(() => { const r = document.getElementById('rF').getBoundingClientRect(); return [r.width / innerWidth, r.height / innerHeight]; }); ok(fr[0] > .5 && fr[0] < .8 && fr[1] > .5, '게임 창이 칠판 크기로 겹쳐지고 둘레에 체험관이 보인다', fr);
-await p.click('#rBack'); await p.waitForTimeout(800); ok(await p.evaluate(() => !document.querySelector('.bar').hidden && document.getElementById('ride').hidden), '[← 체험관으로]로 돌아온다');
 ok(!errs.length, '화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

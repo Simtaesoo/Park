@@ -341,9 +341,9 @@ function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · 
 /* ───── 과목관 3D 게임: 따로 꾸민 무대(장면)로 들어가 내 캐릭터로 한다(public/g3/<이름>.js, 처음 열 때 불러옴). 다른 선생님 화면에는 과목관 앞에 «🎮 과목관 게임 중»으로 보인다 ───── */
 let G3 = null; const G3C = {};
 async function openG3(h, g) { if (G3) return; toast('🎮 게임 무대를 준비하는 중…');
-  try { const mod = await import(`./g3/${g.g3}.js`); const game = G3C[g.g3] || (G3C[g.g3] = mod.create({ T: THREE, look: () => me.L, randLook: randomLook, chibi: L => makeChibi(THREE, figOf(L)), animChibi, turnChibi, actChibi, exit: closeG3, toast }));
+  try { const mod = await import(`./g3/${g.g3}.js`); const game = G3C[g.g3] || (G3C[g.g3] = mod.create({ T: THREE, look: () => me.L, randLook: randomLook, chibi: L => makeChibi(THREE, L && L.robe ? L : figOf(L)), animChibi, turnChibi, actChibi, exit: closeG3, toast }));
     G3 = game; G3.hall = h; for (const q of document.querySelectorAll('.bar,.top,#mini,#card,#labels')) q.hidden = true; game.cam.aspect = innerWidth / innerHeight; game.cam.updateProjectionMatrix(); game.enter(); net({ t: 'emo', i: 3 }); }
-  catch (e) { toast('게임을 열지 못했어요. 다시 눌러 주세요'); G3 = null; } }
+  catch (e) { console.error(e); toast('게임을 열지 못했어요. 다시 눌러 주세요'); G3 = null; } }
 function closeG3() { if (!G3) return; G3.exit(); G3 = null; for (const q of document.querySelectorAll('.bar,.top,#mini,#card,#labels')) q.hidden = false; cardKey = ''; clock.getDelta(); }
 addEventListener('resize', () => { if (G3) { G3.cam.aspect = innerWidth / innerHeight; G3.cam.updateProjectionMatrix(); } });
 function goArena() { me.holder.position.set(AR.ENT.x - 2, 0, AR.ENT.z - 2); me.tx = AR.ENT.x - 2; me.tz = AR.ENT.z - 2; yaw = Math.atan2(-(70 - AR.ENT.x), -(60 - AR.ENT.z)); cardKey = ''; toast('물풍선 배틀 섬 다리 앞이에요. [🎈 섬에 들어가기]를 눌러요'); }

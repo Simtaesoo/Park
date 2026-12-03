@@ -25,5 +25,13 @@ ok(await p.evaluate(() => __park.G3.test.st().me.done > 0), '주차 칸에 멈�
 if (OUT) await p.screenshot({ path: path.join(OUT, 's-end.png') });
 await p.evaluate(() => clearInterval(__drv)); await p.click('#g3 [data-c=e] [data-q]'); await p.waitForTimeout(600);
 ok(await p.evaluate(() => !__park.G3 && !document.querySelector('.bar').hidden && document.getElementById('g3').hidden), '[나가기]로 체험관으로 돌아온다');
+/* 모든 과목관 3D 게임: 카드 단추로 열려 시작 카드가 뜨고 [나가기]로 돌아온다 */
+for (const [hid, title] of await p.evaluate(() => __park.HALLS.flatMap(h => h.games.filter(g => g.g3).map(g => [h.id, g.title])))) {
+  await p.evaluate(([hid, title]) => { const h = __park.HALLS.find(h => h.id === hid); __park.openG3(h, h.games.find(g => g.title === title)); }, [hid, title]);
+  const opened = await p.waitForFunction(() => __park.G3 && [...document.querySelectorAll('#g3 [data-c=s]')].some(c => !c.hidden), null, { timeout: 30000 }).then(() => true, () => false);
+  if (OUT) await p.screenshot({ path: path.join(OUT, `all-${hid}.png`) });
+  await p.evaluate(() => __park.closeG3()); await p.waitForTimeout(300);
+  ok(opened && await p.evaluate(() => !__park.G3 && !document.querySelector('.bar').hidden), `${title}: 열리고 돌아온다`);
+}
 ok(!errs.length, '화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);
