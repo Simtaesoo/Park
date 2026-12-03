@@ -176,5 +176,15 @@ ok(sm.sk > 1100 && sm.sk < 1220 && sm.p0 === 1000 && sm.coords && sm.land > 50, 
 const smr = await p.evaluate(() => { __sm.start(); const c = __sm.st().cur; __sm.answer(c.lat, c.lon); return __sm.st().me; });
 ok(smr === 1000, '도시 자리를 정확히 찍으면 1000점', smr);
 
-ok(!errs.length, '스무 게임 화면 오류 없음', errs);
+
+// ── 장터 가격 게임: 균형 가격 · 변화 방향 · 균형에서 거래가 가장 많다
+await p.goto(G('soc-market'));
+const mk = await p.evaluate(() => { const E = __mk.DAYS.map(d => __mk.eq(d).P); const d0 = __mk.DAYS[0], tr = P => Math.min(__mk.qd(P, d0), __mk.qs(P, d0));
+  return { E, peak: [600, 800, 1200, 1500].every(P => tr(P) < tr(1000)), law: __mk.qd(1200, d0) < __mk.qd(800, d0) && __mk.qs(1200, d0) > __mk.qs(800, d0) }; });
+ok(mk.E.join() === '1000,1250,1250,750,750,1500', '장터: 날마다 균형 가격(보통 1000 · 수요↑/공급↓ 1250 · 공급↑/수요↓ 750 · 둘 다 1500)', mk.E);
+ok(mk.peak && mk.law, '장터: 값이 오르면 수요량↓ 공급량↑, 거래량은 균형 가격에서 가장 많다', mk);
+const mk2 = await p.evaluate(() => { __mk.start(); __mk.setP(1000); for (let i = 0; i < 520; i++) __mk.step(.05); return { me: __mk.st().me, ai: __mk.st().ai, eod: !document.getElementById('eod').hidden }; });
+ok(mk2.eod && Math.round(mk2.me) === 500 && mk2.ai <= mk2.me, '장터: 첫날 균형 가격에 두면 25분 × 20개 = 500개, 장터봇보다 같거나 많음', mk2);
+
+ok(!errs.length, '스물한 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

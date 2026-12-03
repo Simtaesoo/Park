@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장터 가격 게임</title>
+<style>
+/* 사회관 일반사회 · 장터 가격 게임 ([9사(일사)09-02] 수요 법칙 · 공급 법칙과 시장 가격 결정, [9사(일사)09-03] 수요 · 공급 변화 요인과 가격 변동)
+   붕어빵 장터의 값표를 실시간으로 움직여 하루(25초) 동안 거래량을 가장 많이 만든다. 값이 높으면 사려는 양(수요량)이 줄고 팔려는 양(공급량)이 늘어
+   남는 빵이 쌓이고(초과 공급), 낮으면 줄이 길어진다(초과 수요). 거래량 = 둘 가운데 작은 쪽 → 두 양이 같아지는 균형 가격에서 가장 많다.
+   날마다 수요 · 공급 변화 요인(날씨 · 재료값 · 가게 수 · 손님 수)이 생기고, 먼저 가격이 오를지 내릴지 예측한다. 옆 장터의 '장터봇'은 늦게 따라 움직인다.
+   모형 값(가정): 수요량 = 40 − 0.02 × 가격(+변화), 공급량 = 0.02 × 가격(+변화), 1분마다 개수. 실제 시장의 곡선은 곧은 선이 아니고 요인도 훨씬 많다 — 원리를 보이는 모형.
+   기록은 이 브라우저에만. */
+:root{--bg:#fff4e2;--ink:#3a2414;--mut:#8a6a50;--red:#d9472b;--blue:#2f6fd0;--ok:#2f9a5a}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:12px;display:grid;gap:10px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:#fff;border-radius:12px;padding:4px 12px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.news{background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 1px 6px rgba(0,0,0,.06);font-weight:700;display:flex;gap:8px;align-items:center}.news i{font-style:normal;font-size:22px}.news small{display:block;font-weight:500;color:var(--mut)}
+canvas{width:100%;aspect-ratio:16/8;background:#ffe9c8;border-radius:18px;display:block;box-shadow:inset 0 0 0 2px #f3d2a4}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:14px}.bars .b{height:14px;border-radius:7px;background:#f1dcc0;overflow:hidden}.bars .b i{display:block;height:100%;transition:width .15s}
+.price{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.price input{flex:1;accent-color:var(--red);height:34px}.price b{font-size:24px;min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
+.price button{font:inherit;width:44px;height:44px;border:0;border-radius:12px;background:#ffe0c2;font-weight:900;font-size:20px;cursor:pointer}
+.st{text-align:center;font-weight:800;min-height:24px}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#ff8a5a,#d9472b);color:#fff;font-weight:900;cursor:pointer}
+.ghost{font:inherit;border:2px solid #e9c9a6;border-radius:12px;min-height:46px;padding:0 14px;background:#fff;font-weight:800;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(58,36,20,.45);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}.over>div{background:#fff;border-radius:20px;padding:20px;max-width:500px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.over svg{width:100%;max-width:420px}
+@media (max-width:560px){header h1{flex-basis:100%}canvas{aspect-ratio:16/10}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>장터 가격 게임<small>값표를 움직여 하루 동안 붕어빵을 가장 많이 사고팔게 해요</small></h1><div class="chip"><b id="day">1/6</b><span>날</span></div><div class="chip"><b id="tm">25</b><span>남은 분</span></div><div class="chip"><b id="me">0</b><span>내 장터 거래</span></div><div class="chip"><b id="ai">0</b><span>장터봇</span></div></header>
+  <div class="news" aria-live="polite"><i id="nI">🐟</i><div><span id="nT"></span><small id="nS"></small></div></div>
+  <canvas id="cv" width="900" height="450" aria-label="붕어빵 가게 — 왼쪽은 사려는 손님 줄, 오른쪽은 팔려고 만든 붕어빵"></canvas>
+  <div class="bars"><span>🙋 사려는 양(수요량)</span><div class="b"><i id="bD" style="background:var(--blue)"></i></div><b id="vD">0</b><span>🐟 팔려는 양(공급량)</span><div class="b"><i id="bS" style="background:var(--red)"></i></div><b id="vS">0</b></div>
+  <div class="price"><button id="dn" aria-label="값 100원 내리기">−</button><input type="range" id="pr" min="300" max="2000" step="50" value="1000" aria-label="붕어빵 한 개 값"><button id="up" aria-label="값 100원 올리기">+</button><b id="pv">1,000원</b></div>
+  <div class="st" id="st" role="status"></div>
+</div>
+<div class="over" id="start"><div><h2>🐟 장터 가격 게임</h2><p>나는 붕어빵 장터의 값을 정하는 사람이에요. 값이 바뀌면 <b>사려는 사람</b>과 <b>팔려는 가게</b>의 양이 달라져요.<br>실제로 팔린 개수 = 둘 가운데 <b>작은 쪽</b>. 하루 25분(25초) 동안 거래를 가장 많이 만들어 옆 장터의 장터봇을 이겨요!</p><div class="row"><button class="go" id="go">장터 열기</button></div><p id="rec"></p></div></div>
+<div class="over" id="pred" hidden><div><h2 id="pT"></h2><p id="pS"></p><p><b>보통 날(균형 가격 1,000원)과 비교하면, 오늘 붕어빵 값은…</b></p><div class="row"><button class="ghost" data-g="1">⬆ 오를 것</button><button class="ghost" data-g="0">그대로</button><button class="ghost" data-g="-1">⬇ 내릴 것</button></div></div></div>
+<div class="over" id="eod" hidden><div><h2 id="eT"></h2><svg id="gr" viewBox="0 0 420 260" aria-label="오늘의 수요 · 공급 그래프"></svg><p id="eL"></p><div class="row"><button class="go" id="nx">다음 날 ▶</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id), DAY = 25, BASE = 1000, cv = $('cv'), g = cv.getContext('2d');
+  /* 날마다: 소식 · 수요 변화(dD) · 공급 변화(dS) · 까닭. 수요량 = 40 − 0.02P + dD, 공급량 = 0.02P + dS */
+  const DAYS = [
+    { i: '🐟', t: '장터 첫날 — 보통 날', s: '오늘은 특별한 일이 없어요. 값표를 움직여 줄과 남는 빵을 살펴봐요.', dD: 0, dS: 0, why: '변화 없음' },
+    { i: '🥶', t: '한파! 갑자기 추워졌어요', s: '따뜻한 간식을 찾는 사람이 늘었어요.', dD: 10, dS: 0, why: '수요 증가 → 같은 값에서 사려는 양이 늘어 균형 가격이 올라요' },
+    { i: '🌾', t: '밀가루 · 팥 값이 올랐어요', s: '붕어빵 하나를 만드는 비용(생산비)이 커졌어요.', dD: 0, dS: -10, why: '공급 감소 → 같은 값에서 팔려는 양이 줄어 균형 가격이 올라요' },
+    { i: '🏪', t: '장터에 붕어빵 가게가 여럿 새로 생겼어요', s: '파는 가게(공급자) 수가 늘었어요.', dD: 0, dS: 10, why: '공급 증가 → 같은 값에서 팔려는 양이 늘어 균형 가격이 내려가요' },
+    { i: '📚', t: '시험 기간이라 장터 손님이 줄었어요', s: '사러 오는 사람(소비자) 수가 줄었어요.', dD: -10, dS: 0, why: '수요 감소 → 같은 값에서 사려는 양이 줄어 균형 가격이 내려가요' },
+    { i: '❄️', t: '한파 + 재료값 상승이 함께 왔어요', s: '사려는 사람은 늘고, 만드는 비용은 커졌어요.', dD: 10, dS: -10, why: '수요 증가 + 공급 감소 → 두 변화 모두 균형 가격을 올려요(크게 오름)' },
+  ];
+  /* 날마다 균형은 보통 날(1,000원)에서 새로 출발한 것으로 본다 — 변화 요인 하나씩을 견주기 위해 */
+  const qd = (P, d) => Math.max(0, 40 - .02 * P + d.dD), qs = (P, d) => Math.max(0, .02 * P + d.dS);
+  const eq = d => { const P = (40 + d.dD - d.dS) / .04; return { P, Q: .02 * P + d.dS }; };   // 40 − .02P + dD = .02P + dS
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-socmkt') || 0; } catch (e) {}
+  const won = n => Math.round(n).toLocaleString() + '원';
+  function setP(v) { if (!S) return; S.P = Math.max(300, Math.min(2000, Math.round(v / 50) * 50)); $('pr').value = S.P; $('pv').textContent = won(S.P); }
+  function start() { S = { k: -1, P: BASE, me: 0, ai: 0, aiP: 1400, prev: BASE, on: false, guess: null, okG: 0, t: 0, dayMe: 0, dayAi: 0, hist: [] }; $('start').hidden = true; nextDay(); }
+  function nextDay() { S.k++; $('eod').hidden = true; if (S.k >= DAYS.length) return end(); const d = DAYS[S.k]; S.d = d; S.t = DAY; S.dayMe = S.dayAi = 0; S.sum = 0; S.prev = BASE;
+    $('day').textContent = `${S.k + 1}/${DAYS.length}`; $('nI').textContent = d.i; $('nT').textContent = d.t; $('nS').textContent = d.s;
+    if (S.k === 0) { S.guess = null; begin(); } else { $('pT').textContent = `${d.i} ${d.t}`; $('pS').textContent = d.s; $('pred').hidden = false; $('pred').querySelector('button').focus(); } }
+  function begin() { $('pred').hidden = true; S.on = true; last = performance.now(); requestAnimationFrame(loop); }
+  function step(dt) { if (!S.on) return; const d = S.d, D = qd(S.P, d), Q = qs(S.P, d), tr = Math.min(D, Q);
+    S.dayMe += tr * dt; S.me += tr * dt; S.sum += S.P * dt;
+    /* 장터봇: 2초마다 줄이 길면 50원 올리고 빵이 남으면 50원 내린다(늦게 따라감) */
+    S.aiT = (S.aiT || 0) + dt; if (S.aiT >= 2) { S.aiT = 0; const ad = qd(S.aiP, d) - qs(S.aiP, d); if (Math.abs(ad) > 1) S.aiP += ad > 0 ? 50 : -50; }
+    const at = Math.min(qd(S.aiP, d), qs(S.aiP, d)); S.dayAi += at * dt; S.ai += at * dt;
+    S.t -= dt; if (S.t <= 0) { S.t = 0; S.on = false; eod(); } }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); ui(); draw(now / 1000); if (S.on) requestAnimationFrame(loop); }
+  function ui() { const d = S.d, D = qd(S.P, d), Q = qs(S.P, d); $('tm').textContent = Math.ceil(S.t); $('me').textContent = Math.floor(S.me); $('ai').textContent = Math.floor(S.ai);
+    $('bD').style.width = Math.min(100, D / 50 * 100) + '%'; $('bS').style.width = Math.min(100, Q / 50 * 100) + '%'; $('vD').textContent = Math.round(D) + '개'; $('vS').textContent = Math.round(Q) + '개';
+    const gap = D - Q; $('st').textContent = Math.abs(gap) < 1.5 ? '⚖️ 사려는 양 ≈ 팔려는 양 — 줄도 남는 빵도 거의 없어요' : gap > 0 ? `🙋 초과 수요: 사려는 양이 ${Math.round(gap)}개 더 많아 줄이 길어요` : `🐟 초과 공급: 팔려는 양이 ${Math.round(-gap)}개 더 많아 빵이 남아요`;
+    $('st').style.color = Math.abs(gap) < 1.5 ? 'var(--ok)' : gap > 0 ? 'var(--blue)' : 'var(--red)'; }
+  /* 가게 그림: 왼쪽 손님 줄(초과 수요만큼 더 김) · 가운데 가게 · 오른쪽 남은 빵 상자(초과 공급만큼) */
+  function person(x, y, s, hue, bob) { g.save(); g.translate(x, y + Math.sin(bob) * 1.5); g.scale(s, s);
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(0, 46, 14, 4, 0, 0, 7); g.fill();
+    g.fillStyle = '#3a3040'; g.fillRect(-7, 26, 5, 20); g.fillRect(2, 26, 5, 20);
+    g.fillStyle = `hsl(${hue} 55% 50%)`; g.beginPath(); g.roundRect(-11, 2, 22, 28, 8); g.fill();
+    g.fillStyle = '#f4c9a0'; g.beginPath(); g.arc(-12, 20, 3.5, 0, 7); g.arc(12, 20, 3.5, 0, 7); g.fill();
+    g.beginPath(); g.arc(0, -8, 11, 0, 7); g.fill(); g.fillStyle = `hsl(${(hue * 7) % 40 + 10} 40% 22%)`; g.beginPath(); g.arc(0, -11, 11, Math.PI * 1.05, Math.PI * 1.95); g.fill();
+    g.fillStyle = '#2a1a10'; g.beginPath(); g.arc(-4, -7, 1.5, 0, 7); g.arc(4, -7, 1.5, 0, 7); g.fill(); g.strokeStyle = '#a0583a'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, -4, 3, .2, Math.PI - .2); g.stroke();
+    g.fillStyle = 'rgba(255,120,120,.35)'; g.beginPath(); g.arc(-7, -3, 2.2, 0, 7); g.arc(7, -3, 2.2, 0, 7); g.fill(); g.restore(); }
+  function fish(x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#d99a3a'; g.beginPath(); g.ellipse(0, 0, 14, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(11, 0); g.lineTo(20, -7); g.lineTo(20, 7); g.fill();
+    g.strokeStyle = '#a86a1a'; g.lineWidth = 1.2; for (let i = -6; i <= 6; i += 4) { g.beginPath(); g.arc(i, 0, 4, -1, 1); g.stroke(); } g.fillStyle = '#5a3010'; g.beginPath(); g.arc(-8, -2, 1.4, 0, 7); g.fill(); g.restore(); }
+  function draw(t) { const W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+    g.fillStyle = '#ffe2b8'; g.fillRect(0, 0, W, H * .62); g.fillStyle = '#e8c896'; g.fillRect(0, H * .62, W, H);
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ff9a7a' : '#ffd36a'; g.beginPath(); g.moveTo(i * 110 - 20, 0); g.quadraticCurveTo(i * 110 + 35, 40, i * 110 + 90, 0); g.fill(); }
+    /* 가게 */ const sx = W * .42; g.fillStyle = '#b8603a'; g.fillRect(sx, H * .2, 220, 30); g.fillStyle = '#fff'; g.font = '800 20px system-ui'; g.textAlign = 'center'; g.fillText('붕어빵', sx + 110, H * .2 + 22);
+    g.fillStyle = '#8a4a2a'; g.fillRect(sx + 8, H * .2 + 30, 8, 120); g.fillRect(sx + 204, H * .2 + 30, 8, 120); g.fillStyle = '#c98a5a'; g.fillRect(sx - 6, H * .52, 232, 60); g.fillStyle = '#a86a3a'; g.fillRect(sx - 6, H * .52, 232, 10);
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(sx + 60, H * .36, 100, 40, 10); g.fill(); g.fillStyle = '#d9472b'; g.font = '900 22px system-ui'; g.fillText(S ? won(S.P) : '', sx + 110, H * .36 + 28);
+    if (!S || !S.d) return; const d = S.d, D = qd(S.P, d), Q = qs(S.P, d), short = Math.max(0, D - Q), surp = Math.max(0, Q - D), tr = Math.min(D, Q);
+    /* 손님 줄: 거래되는 손님(가게 앞) + 못 산 손님(초과 수요) */ const n = Math.min(14, Math.round(tr / 5) + Math.round(short / 2.5));
+    for (let i = 0; i < n; i++) { const x = sx - 34 - i * 34, y = H * .5 - (i % 2) * 6; if (x < 14) break; person(x, y, 1.35, (i * 47) % 360, t * 6 + i); }
+    if (short > 1.5) { g.fillStyle = 'rgba(47,111,208,.9)'; g.font = '800 16px system-ui'; g.textAlign = 'left'; g.fillText(`못 산 손님 ${Math.round(short)}명/분`, 12, H * .9); }
+    /* 판 빵 · 남는 빵 */ for (let i = 0; i < Math.min(8, Math.round(tr / 5)); i++) fish(sx + 30 + (i % 4) * 46, H * .56 + Math.floor(i / 4) * 16 + 14, .9);
+    const box = Math.min(30, Math.round(surp)); for (let i = 0; i < box; i++) fish(sx + 260 + (i % 5) * 36, H * .86 - Math.floor(i / 5) * 18, .8);
+    if (surp > 1.5) { g.fillStyle = 'rgba(217,71,43,.95)'; g.font = '800 16px system-ui'; g.textAlign = 'right'; g.fillText(`남는 빵 ${Math.round(surp)}개/분`, W - 12, H * .97); } }
+  /* 하루 끝: 수요 · 공급 그래프(가로 = 양, 세로 = 가격) */
+  function graph(d, myAvg) { const X = q => 50 + q * 7, Y = P => 230 - (P - 300) / 1700 * 200, line = f => { let s = ''; for (let P = 300; P <= 2000; P += 50) s += `${s ? 'L' : 'M'}${X(f(P, d)).toFixed(1)} ${Y(P).toFixed(1)}`; return s; }, e = eq(d);
+    return `<line x1="50" y1="30" x2="50" y2="230" stroke="#8a6a50"/><line x1="50" y1="230" x2="400" y2="230" stroke="#8a6a50"/><text x="44" y="24" font-size="12" text-anchor="end" fill="#8a6a50">가격</text><text x="404" y="250" font-size="12" text-anchor="end" fill="#8a6a50">양(개/분)</text>
+      <path d="${line(qd)}" stroke="#2f6fd0" stroke-width="3" fill="none"/><path d="${line(qs)}" stroke="#d9472b" stroke-width="3" fill="none"/><text x="${X(qd(300, d)) - 6}" y="${Y(300) - 8}" font-size="13" fill="#2f6fd0" font-weight="800" text-anchor="end">수요</text><text x="${X(qs(2000, d)) - 4}" y="${Y(2000) + 4}" font-size="13" fill="#d9472b" font-weight="800" text-anchor="end">공급</text>
+      <line x1="50" y1="${Y(e.P)}" x2="${X(e.Q)}" y2="${Y(e.P)}" stroke="#2f9a5a" stroke-dasharray="4 3"/><circle cx="${X(e.Q)}" cy="${Y(e.P)}" r="6" fill="#2f9a5a"/><text x="46" y="${Y(e.P) + 4}" font-size="12" text-anchor="end" fill="#2f9a5a" font-weight="800">${e.P}</text>
+      <line x1="50" y1="${Y(myAvg)}" x2="400" y2="${Y(myAvg)}" stroke="#3a2414" stroke-opacity=".35" stroke-dasharray="2 4"/><text x="396" y="${Y(myAvg) - 4}" font-size="11" text-anchor="end" fill="#3a2414">내 평균 값 ${Math.round(myAvg / 10) * 10}</text>`; }
+  function eod() { const d = S.d, e = eq(d), best = e.Q * DAY, myAvg = S.sum / DAY, dir = Math.sign(e.P - S.prev); let gl = ''; if (S.guess !== null) { const ok = S.guess === dir; if (ok) { S.okG++; S.me += 20; } gl = ok ? ' · 🎯 예측 적중 +20' : ` · 예측: 실제로는 ${dir > 0 ? '올랐어요' : dir < 0 ? '내렸어요' : '그대로'}`; }
+    S.hist.push({ t: d.t, P: e.P, me: Math.round(S.dayMe) }); $('eT').textContent = `${S.k + 1}일째 장 마감 — 균형 가격 ${won(e.P)}`; $('gr').innerHTML = graph(d, myAvg);
+    $('eL').innerHTML = `${d.why}.<br>오늘 내 장터 거래 ${Math.round(S.dayMe)}개 (가장 많이 할 수 있는 양 ${Math.round(best)}개) · 장터봇 ${Math.round(S.dayAi)}개${gl}`; $('me').textContent = Math.floor(S.me);
+    $('nx').textContent = S.k < DAYS.length - 1 ? '다음 날 ▶' : '결과 보기'; $('eod').hidden = false; $('nx').focus(); }
+  function end() { const win = S.me > S.ai, sc = Math.round(S.me), best = sc > rec; if (best) { rec = sc; try { localStorage.setItem('park-socmkt', rec); } catch (e) {} }
+    $('eT').textContent = win ? '🏆 장터봇보다 거래를 많이 만들었어요!' : '장터봇이 이겼어요'; $('gr').innerHTML = '';
+    $('eL').innerHTML = `나 ${sc} : ${Math.round(S.ai)} 장터봇 · 예측 적중 ${S.okG}/${DAYS.length - 1} · ${best ? '🎉 내 최고!' : `내 최고 ${rec}`}<br><br><b>정리</b> — 값이 오르면 사려는 양은 줄고(수요 법칙) 팔려는 양은 늘어요(공급 법칙). 두 양이 같아지는 곳에서 시장 가격(균형 가격)이 정해지고, 수요 · 공급이 변하면 가격도 변해요.`;
+    $('nx').textContent = '다시 하기'; $('nx').onclick = () => { $('eod').hidden = true; $('nx').onclick = nextDay; $('start').hidden = false; $('go').focus(); }; $('eod').hidden = false; }
+  $('pr').oninput = e => setP(+e.target.value); $('dn').onclick = () => setP(S ? S.P - 100 : 0); $('up').onclick = () => setP(S ? S.P + 100 : 0);
+  addEventListener('keydown', e => { if (!S || !S.on) return; if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { setP(S.P + 50); e.preventDefault(); } if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { setP(S.P - 50); e.preventDefault(); } });
+  $('pred').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.guess = +b.dataset.g; begin(); } });
+  $('go').onclick = start; $('nx').onclick = nextDay; $('rec').textContent = rec ? `내 최고 기록 ${rec}` : ''; draw(0);
+  window.__mk = { DAYS, qd, qs, eq, st: () => S, start, setP, step, begin };   // 점검용
+}
+</script>
+</body>
+</html>
