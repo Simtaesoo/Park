@@ -186,5 +186,18 @@ ok(mk.peak && mk.law, '장터: 값이 오르면 수요량↓ 공급량↑, 거�
 const mk2 = await p.evaluate(() => { __mk.start(); __mk.setP(1000); for (let i = 0; i < 520; i++) __mk.step(.05); return { me: __mk.st().me, ai: __mk.st().ai, eod: !document.getElementById('eod').hidden }; });
 ok(mk2.eod && Math.round(mk2.me) === 500 && mk2.ai <= mk2.me, '장터: 첫날 균형 가격에 두면 25분 × 20개 = 500개, 장터봇보다 같거나 많음', mk2);
 
-ok(!errs.length, '스물한 게임 화면 오류 없음', errs);
+
+// ── 딜레마 심판대: 사건마다 원리 · 사실 짝이 판단과 맞물리는지 · 가르기 · 판단 세우기
+await p.goto(G('eth-dilemma'));
+const ed = await p.evaluate(() => __ed.CASES.every(C => ['a', 'b'].every(g => C.c.some(c => c[1] === 'p' && c[2] === g) && C.c.some(c => c[1] === 'f' && c[2] === g) && C.j[g]) && C.c.filter(c => c[1] === 'x').every(c => c[2])));
+ok(ed, '심판대: 사건마다 원리 · 사실 짝 둘과 판단, 근거가 못 되는 말에는 까닭이 있다');
+const ed2 = await p.evaluate(async () => { __ed.start(); const S = __ed.st(); const k = S.card.c[1]; __ed.sort(k); const s1 = S.score; await new Promise(r => setTimeout(r, 700)); __ed.sort(S.card.c[1] === 'p' ? 'f' : 'p'); return { s1, hp: S.hp }; });
+ok(ed2.s1 === 10 && ed2.hp === 2, '심판대: 바르게 가르면 +10, 틀리면 목숨 −1', ed2);
+const ed3 = await p.evaluate(() => { const S = __ed.st(); S.deck = []; S.phase = 'sort'; document.querySelectorAll('.card').forEach(e => e.remove()); S.card = null; S.hp = 3;
+  /* 판단 세우기로 바로 */ document.getElementById('sort').hidden = true; return true; }) && await p.evaluate(async () => { const S = __ed.st(); S.deck = []; await new Promise(r => setTimeout(r, 1600));
+  const btn = (t, g) => document.querySelector(`#build [data-t="${t}"][data-g="${g}"]`); __ed.pickB(btn('p', 'a')); __ed.pickB(btn('f', 'b')); __ed.judge(); const bad = S.phase === 'build';
+  __ed.pickB(btn('f', 'a')); __ed.judge(); return { bad, done: S.phase === 'done', j: document.querySelector('#syl .j').textContent }; });
+ok(ed3.bad && ed3.done && /그러므로/.test(ed3.j), '심판대: 다른 문제의 짝은 안 이어지고, 같은 문제의 짝이면 판단이 선다', ed3);
+
+ok(!errs.length, '스물두 게임 화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

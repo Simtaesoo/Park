@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딜레마 심판대</title>
+<style>
+/* 도덕관 · 딜레마 심판대 (중학교 도덕 — 도덕적 판단과 도덕적 추론: 도덕 원리 + 사실 판단 → 도덕 판단)
+   1단계(실시간): 사건마다 떨어지는 말 카드를 바닥에 닿기 전에 [도덕 원리] · [사실 판단] · [근거가 못 됨] 으로 가른다.
+     도덕 원리 = '~해야 한다'처럼 옳고 그름의 기준이 되는 말, 사실 판단 = 참 · 거짓을 확인할 수 있는 말,
+     근거가 못 됨 = 다수 · 소문 · 들키지 않음 · 내 감정처럼 판단의 까닭으로 삼기 어려운 말.
+   2단계: 원리 카드 하나와 사실 카드 하나를 이어 도덕 판단을 세운다(같은 문제를 말하는 둘이어야 이어진다).
+   한 사건에 옳은 판단이 하나뿐이라고 정하지 않는다 — 이어지는 짝이 둘이면 판단도 둘 다 인정한다.
+   카드 문장은 수업용으로 지은 예. 기록은 이 브라우저에만. */
+:root{--bg:#1f2a24;--wood:#7a4a2a;--ink:#f6efe2;--mut:#c9bca6;--p:#e0b24a;--f:#5ab0d8;--x:#d86a5a}
+*{box-sizing:border-box}html{min-height:100%}body{min-height:100vh}html,body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#33473b,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:12px;display:grid;gap:10px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{margin:0;font-size:22px;flex:1}header h1 small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:4px 12px;text-align:center}.chip b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.chip span{font-size:11px;color:var(--mut)}
+.case{background:linear-gradient(#f6efe2,#e9dcc2);color:#2a1e12;border-radius:14px;padding:10px 14px;box-shadow:0 6px 0 #5a3a20;font-weight:700}.case small{display:block;color:#7a5a3a;font-weight:600}
+.lane{position:relative;height:330px;border-radius:18px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 40px,transparent 40px 80px),rgba(0,0,0,.25);overflow:hidden;border:2px solid rgba(255,255,255,.08)}
+.card{position:absolute;left:50%;width:min(92%,520px);transform:translateX(-50%);background:#fffaf0;color:#2a1e12;border-radius:14px;padding:12px 16px;font-weight:800;font-size:18px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.card.p{background:#ffe9a8}.card.f{background:#cfeeff}.card.x{background:#ffd0c8}
+.floor{position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--x),#ffb0a0,var(--x))}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bins button{font:inherit;border:0;border-radius:14px;min-height:64px;font-weight:900;cursor:pointer;color:#1a1208;box-shadow:0 5px 0 rgba(0,0,0,.35)}.bins button small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.bins button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.b1{background:var(--p)}.b2{background:var(--f)}.b3{background:var(--x)}
+.msg{text-align:center;min-height:24px;font-weight:800}
+.build{display:grid;gap:10px}.build h3{margin:0}.pool{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pool div{display:grid;gap:6px;align-content:start}
+.pool button{font:inherit;text-align:left;border:2px solid transparent;border-radius:12px;padding:8px 10px;cursor:pointer;font-weight:700}.pool .p button{background:#ffe9a8}.pool .f button{background:#cfeeff}.pool button.on{border-color:#fff;box-shadow:0 0 0 3px #2a1e12 inset}
+.syl{background:#fffaf0;color:#2a1e12;border-radius:14px;padding:10px 14px;display:grid;gap:4px}.syl p{margin:0}.syl .j{border-top:2px solid #2a1e12;padding-top:6px;font-weight:900}
+.go{font:inherit;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:linear-gradient(#f0c860,#c98a2a);color:#2a1408;font-weight:900;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.over{position:fixed;inset:0;background:rgba(10,16,12,.7);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}.over>div{background:#2b3a31;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px;max-width:500px;width:100%;text-align:center}
+.over h2{margin:0 0 6px}.over p{color:var(--mut);margin:6px 0}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.key{display:grid;gap:6px;text-align:left;font-size:14px;margin:10px 0}.key span{border-radius:10px;padding:6px 10px;color:#1a1208;font-weight:700}
+@media (max-width:560px){header h1{flex-basis:100%}.pool{grid-template-columns:1fr}.card{font-size:16px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>딜레마 심판대<small>말 카드를 갈라 근거를 모으고, 원리 + 사실로 판단을 세워요</small></h1><div class="chip"><b id="no">1/5</b><span>사건</span></div><div class="chip"><b id="sc">0</b><span>점수</span></div><div class="chip"><b id="cb">0</b><span>연속</span></div><div class="chip"><b id="hp">♥♥♥</b><span>목숨</span></div></header>
+  <div class="case" id="case"></div>
+  <section id="sort">
+    <div class="lane" id="lane"><div class="floor"></div></div>
+    <div class="bins" style="margin-top:10px"><button class="b1" data-k="p">⚖️ 도덕 원리<small>~해야 한다 (1)</small></button><button class="b2" data-k="f">🔍 사실 판단<small>참 · 거짓 확인 (2)</small></button><button class="b3" data-k="x">🚫 근거가 못 됨<small>다수 · 감정 · 들킴 (3)</small></button></div>
+  </section>
+  <section class="build" id="build" hidden>
+    <h3>⚖️ 판단 세우기 — 원리 하나와 사실 하나를 골라 이어요</h3>
+    <div class="pool"><div class="p" id="poolP"></div><div class="f" id="poolF"></div></div>
+    <div class="syl" id="syl" hidden></div>
+    <div class="row"><button class="go" id="judge">판단 내리기</button></div>
+  </section>
+  <div class="msg" id="msg" role="status"></div>
+</div>
+<div class="over" id="start"><div><h2>⚖️ 딜레마 심판대</h2><p>사건마다 사람들의 말이 위에서 떨어져요. 바닥에 닿기 전에 알맞은 칸을 눌러 갈라요.</p>
+  <div class="key"><span style="background:var(--p)">⚖️ 도덕 원리 — 옳고 그름의 기준 (예: 약속은 지켜야 한다)</span><span style="background:var(--f)">🔍 사실 판단 — 참 · 거짓을 확인할 수 있는 말 (예: 약속 시간이 3시다)</span><span style="background:var(--x)">🚫 근거가 못 됨 — 다수 · 소문 · 들키지 않음 · 내 기분</span></div>
+  <p>그다음 <b>원리 + 사실 → 판단</b>으로 이어 판결해요. 틀리게 가르면 목숨이 줄어요.</p><div class="row"><button class="go" id="go">심판 시작</button></div><p id="rec"></p></div></div>
+<div class="over" id="end" hidden><div><h2 id="eT"></h2><p id="eL"></p><div class="row"><button class="go" id="again">다시 하기</button></div></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  /* 사건: 상황 · 카드[글, 종류 p/f/x, 짝 이름] · 판단{짝 이름: 판단 문장}. x 카드의 세 번째 칸은 왜 근거가 못 되는지 */
+  const CASES = [
+    { t: '시험 중에 친구가 몰래 쪽지를 보는 것을 봤어요.', c: [['공정한 경쟁의 규칙은 지켜야 한다', 'p', 'a'], ['친구가 잘못을 바로잡도록 돕는 것이 참된 우정이다', 'p', 'b'], ['쪽지를 보면 다른 학생들의 점수에 불공정한 영향을 준다', 'f', 'a'], ['말하지 않으면 친구가 같은 행동을 되풀이할 수 있다', 'f', 'b'], ['다들 모른 척하니까 괜찮다', 'x', '많은 사람이 한다고 옳아지지는 않아요'], ['그 친구가 원래 마음에 안 들었다', 'x', '내 감정은 옳고 그름의 기준이 아니에요']],
+      j: { a: '선생님께 사실을 알려야 한다', b: '먼저 친구와 이야기해 스스로 바로잡게 해야 한다' } },
+    { t: '길에서 현금과 신분증이 든 지갑을 주웠어요.', c: [['남의 물건은 주인에게 돌려주어야 한다', 'p', 'a'], ['남을 속여 이익을 얻어서는 안 된다', 'p', 'b'], ['지갑 속 신분증으로 주인을 찾을 수 있다', 'f', 'a'], ['돈만 빼고 돌려주면 주인은 무엇이 없어졌는지 모르고 속게 된다', 'f', 'b'], ['아무도 보지 않았다', 'x', '들키지 않는다고 옳은 일이 되지는 않아요'], ['유명한 사람도 그랬다더라', 'x', '소문이나 남의 행동은 판단의 근거가 아니에요']],
+      j: { a: '경찰서나 분실물 센터를 통해 주인에게 돌려주어야 한다', b: '돈까지 그대로 주인에게 돌려주어야 한다' } },
+    { t: '반 단체 대화방에 한 친구를 놀리는 글이 계속 올라와요.', c: [['다른 사람의 인격을 존중해야 한다', 'p', 'a'], ['어려움에 처한 사람을 도와야 한다', 'p', 'b'], ['놀리는 글은 그 친구에게 큰 상처를 준다', 'f', 'a'], ['그 친구는 지금 혼자라고 느끼고 있다', 'f', 'b'], ['재미있으니까 괜찮다', 'x', '내가 즐겁다는 것은 남을 해쳐도 되는 까닭이 아니에요'], ['다른 애들도 다 웃었다', 'x', '많은 사람이 한다고 옳아지지는 않아요']],
+      j: { a: '놀림에 함께하지 말고 멈추자고 말해야 한다', b: '그 친구에게 따로 연락해 위로하고 믿을 만한 어른께 알려야 한다' } },
+    { t: '동생이 아끼는 장난감을 내가 망가뜨렸는데, 아무도 몰라요.', c: [['자기가 한 잘못에는 책임을 져야 한다', 'p', 'a'], ['다른 사람에게 정직해야 한다', 'p', 'b'], ['말하지 않으면 동생이 엉뚱한 사람을 의심할 수 있다', 'f', 'a'], ['숨기면 동생이 물을 때마다 거짓말을 해야 한다', 'f', 'b'], ['어차피 오래된 장난감이다', 'x', '물건이 오래됐다고 잘못이 사라지지는 않아요'], ['말하면 혼날 것이다', 'x', '내가 손해를 볼까 봐서는 옳고 그름을 정할 수 없어요']],
+      j: { a: '내가 했다고 말하고 고칠 방법을 찾아야 한다', b: '솔직하게 말하고 사과해야 한다' } },
+    { t: '카페에서 음료를 주문해요. 일회용 컵과 개인 컵 가운데 무엇을 쓸까요?', c: [['다음 세대도 깨끗한 환경에서 살 수 있어야 한다', 'p', 'a'], ['공동체에 피해를 주는 행동은 줄여야 한다', 'p', 'b'], ['플라스틱 컵은 자연에서 분해되는 데 아주 오랜 시간이 걸린다', 'f', 'a'], ['버려진 컵이 길과 바다를 더럽힌다', 'f', 'b'], ['나 하나쯤은 괜찮다', 'x', '모두가 그렇게 생각하면 피해가 커져요'], ['다른 나라가 더 많이 버린다', 'x', '남이 더 한다고 내 행동이 옳아지지는 않아요']],
+      j: { a: '개인 컵을 쓰는 것이 바람직하다', b: '일회용 컵 쓰기를 줄여야 한다' } },
+  ];
+  const NAME = { p: '도덕 원리', f: '사실 판단', x: '근거가 못 됨' };
+  let S, last, rec = 0; try { rec = +localStorage.getItem('park-ethdil') || 0; } catch (e) {}
+  const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function start() { S = { k: -1, score: 0, combo: 0, hp: 3, on: true, good: 0, made: 0 }; $('start').hidden = $('end').hidden = true; nextCase(); last = performance.now(); requestAnimationFrame(loop); }
+  function nextCase() { S.k++; if (S.k >= CASES.length) return end(); const C = CASES[S.k]; S.C = C; S.deck = shuf(C.c); S.card = null; S.phase = 'sort'; S.speed = 62 + S.k * 10;   // 초당 px
+    $('no').textContent = `${S.k + 1}/${CASES.length}`; $('case').innerHTML = `<small>사건 ${S.k + 1}</small>${C.t}`; $('sort').hidden = false; $('build').hidden = true; $('msg').textContent = ''; drop(); ui(); }
+  function drop() { const lane = $('lane'); lane.querySelectorAll('.card').forEach(e => e.remove()); if (!S.deck.length) return toBuild(); const c = S.deck.shift(), el = document.createElement('div'); el.className = 'card'; el.textContent = `“${c[0]}”`; lane.appendChild(el); S.card = { c, el, y: -70 }; }
+  function sort(k) { if (!S || !S.on || S.phase !== 'sort' || !S.card || S.card.done) return; const cd = S.card, ok = cd.c[1] === k; cd.done = true; cd.el.classList.add(cd.c[1]);
+    if (ok) { S.combo++; S.good++; S.score += 10 + Math.min(10, (S.combo - 1) * 2); $('msg').textContent = `✔ ${NAME[k]}${cd.c[1] === 'x' ? ' — ' + cd.c[2] : ''}`; }
+    else { S.combo = 0; S.hp--; $('msg').textContent = `✘ 이 말은 「${NAME[cd.c[1]]}」${cd.c[1] === 'x' ? ' — ' + cd.c[2] : cd.c[1] === 'p' ? ' — 옳고 그름의 기준을 말해요' : ' — 참인지 거짓인지 확인할 수 있어요'}`; }
+    ui(); setTimeout(() => S.hp > 0 ? drop() : end(), ok ? 650 : 1500); }
+  function toBuild() { S.phase = 'build'; S.selP = S.selF = null; $('sort').hidden = true; $('build').hidden = false; $('syl').hidden = true; $('judge').disabled = false;
+    const P = shuf(S.C.c.filter(c => c[1] === 'p')), F = shuf(S.C.c.filter(c => c[1] === 'f'));
+    $('poolP').innerHTML = '<b>⚖️ 도덕 원리</b>' + P.map(c => `<button data-t="p" data-g="${c[2]}">${c[0]}</button>`).join(''); $('poolF').innerHTML = '<b>🔍 사실 판단</b>' + F.map(c => `<button data-t="f" data-g="${c[2]}">${c[0]}</button>`).join('');
+    $('msg').textContent = '두 근거가 같은 문제를 말해야 판단으로 이어져요'; }
+  function pickB(btn) { if (S.phase !== 'build') return; const t = btn.dataset.t; $('build').querySelectorAll(`[data-t="${t}"]`).forEach(b => b.classList.toggle('on', b === btn)); S[t === 'p' ? 'selP' : 'selF'] = btn; }
+  function judge() { if (S.phase !== 'build') return; const p = S.selP, f = S.selF; if (!p || !f) { $('msg').textContent = '원리 하나와 사실 하나를 골라요'; return; }
+    const syl = $('syl'); syl.hidden = false;
+    if (p.dataset.g === f.dataset.g) { const j = S.C.j[p.dataset.g]; S.score += 30; S.made++; S.phase = 'done'; $('judge').disabled = true;
+      syl.innerHTML = `<p>⚖️ ${p.textContent}.</p><p>🔍 ${f.textContent}.</p><p class="j">→ 그러므로 ${j}.</p>`; $('msg').textContent = '✔ 원리와 사실이 이어져 판단이 섰어요 (+30) — 다른 짝으로 다른 판단을 세울 수도 있어요';
+      ui(); setTimeout(nextCase, 2600); }
+    else { S.score = Math.max(0, S.score - 5); syl.innerHTML = `<p>⚖️ ${p.textContent}.</p><p>🔍 ${f.textContent}.</p><p class="j">→ ? 두 말이 서로 다른 문제를 말하고 있어요</p>`; $('msg').textContent = '✘ 원리가 이 사실에 들어맞지 않아요 — 같은 문제를 말하는 짝을 찾아요 (−5)'; ui(); } }
+  function ui() { $('sc').textContent = S.score; $('cb').textContent = S.combo; $('hp').textContent = '♥'.repeat(Math.max(0, S.hp)) + '♡'.repeat(3 - Math.max(0, S.hp)); }
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.on) return; const cd = S.card;
+    if (S.phase === 'sort' && cd && !cd.done) { cd.y += S.speed * dt; cd.el.style.top = cd.y + 'px'; if (cd.y > $('lane').clientHeight - cd.el.offsetHeight - 6) { cd.done = true; cd.el.classList.add(cd.c[1]); S.combo = 0; S.hp--; $('msg').textContent = `⏱ 바닥에 닿았어요 — 「${NAME[cd.c[1]]}」였어요`; ui(); setTimeout(() => S.hp > 0 ? drop() : end(), 1400); } }
+    requestAnimationFrame(loop); }
+  function end() { S.on = false; const all = S.k >= CASES.length, best = S.score > rec; if (best) { rec = S.score; try { localStorage.setItem('park-ethdil', rec); } catch (e) {} }
+    $('eT').textContent = all ? '⚖️ 다섯 사건을 모두 심판했어요!' : '목숨을 다 썼어요'; $('eL').innerHTML = `점수 ${S.score} · 바르게 가른 말 ${S.good}개 · 세운 판단 ${S.made}개 · ${best ? '🎉 내 최고!' : `내 최고 ${rec}`}<br><br><b>정리</b> — 도덕 판단은 <b>도덕 원리</b>와 <b>사실 판단</b>을 근거로 세워요. 다수의 행동 · 소문 · 들키지 않음 · 내 기분은 판단의 근거가 되기 어려워요.`;
+    $('end').hidden = false; $('again').focus(); }
+  document.querySelector('.bins').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sort(b.dataset.k); });
+  addEventListener('keydown', e => { const k = { 1: 'p', 2: 'f', 3: 'x' }[e.key]; if (k) sort(k); });
+  $('build').addEventListener('click', e => { const b = e.target.closest('.pool button'); if (b) pickB(b); });
+  $('judge').onclick = judge; $('go').onclick = start; $('again').onclick = () => { $('end').hidden = true; $('start').hidden = false; $('go').focus(); }; $('rec').textContent = rec ? `내 최고 점수 ${rec}` : '';
+  window.__ed = { CASES, st: () => S, start, sort, judge, pickB };   // 점검용
+}
+</script>
+</body>
+</html>
