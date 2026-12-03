@@ -135,6 +135,7 @@ import { HALLS } from './halls.js';
 import { createObby, COURSES } from './obby.js';
 import { createRides, STATION, WHEEL_GATE, CARO_GATE } from './rides.js';
 import { createMini } from './minigames.js';
+import { createArena } from './arena.js';
 
 /* ───── 값 ───── */
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -191,6 +192,7 @@ function rebuild(a) { if (a.g) a.holder.remove(a.g); a.g = makeChibi(THREE, figO
 let saved = null; try { saved = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
 const me = makeAv(saved ? Object.assign(cleanLook(saved), { nick: cleanNick(saved.nick) || '' }) : Object.assign(randomLook(), { nick: '' }), rnd(-4, 4), rnd(8, 12));
 const MG = createMini({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite, me, cam, toast: (m) => toast(m), animChibi, actChibi });   // 낚시터 · 투호(기록은 이 기기에만)
+const AR = createArena({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite, me, cam, view: () => yaw, chibi: () => makeChibi(THREE, figOf(randomLook())), ui: on => { for (const q of document.querySelectorAll('.bar,.top,#mini,#card')) q.hidden = on; cardKey = ''; } });   // 수학 물풍선 배틀 섬(로봇 7명 · 기록은 이 기기에만)
 const bots = [], peers = new Map();   // 다른 선생님(서버가 알려 준 사람만)
 const hidden = new Set();
 
@@ -230,14 +232,14 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding) return;
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
   if (ray.ray.intersectPlane(PLANE, HIT)) { me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -264,10 +266,11 @@ function setCard(key, title, sub, btns) { if (key === cardKey) return; cardKey =
   btns.forEach(([label, fn, soft]) => { const b = document.createElement('button'); b.textContent = label; if (soft) b.className = 'soft'; b.onclick = fn; row.appendChild(b); }); }
 const P2 = (x, z) => Math.hypot(me.holder.position.x - x, me.holder.position.z - z);
 function updateCard() {
-  if (riding) return setCard('', '', '', []);
+  if (riding || AR.on) return setCard('', '', '', []);
+  if (P2(AR.ENT.x, AR.ENT.z) < 4) { const R = (() => { try { return JSON.parse(localStorage.getItem('park-arena')) || {}; } catch (e) { return {}; } })(); return setCard('arena', '🎈 물풍선 배틀 섬 · 수학', `8명이 겨루는 3D 서바이벌. ? 상자의 수학 문제를 맞혀 물풍선을 모으고, 다가오는 구름을 피해 끝까지 버텨요. 상대는 이 화면의 로봇 7명이에요.${Object.keys(R).length ? ' 내 최고: ' + Object.entries(R).map(([k, v]) => `${k} ${v}등`).join(' · ') : ''}`, [['🎈 섬에 들어가기', () => { AR.enter(); cardKey = ''; }]]); }
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
   if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
-    h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
+    h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world === 'arena' ? goArena() : g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
   if (!OB.on && P2(OB.pad.x, OB.pad.z) < 3.4) { const R = OB.rec(); return setCard('obby', '🏃 포물선 점프 코스 · 수학 중3', '꼭짓점 (p, q)를 정해 내 캐릭터로 뛰어요. 밟은 발판은 몇 초 뒤 무너져요. 기록은 이 기기에만.', COURSES.map((c, i) => [`${c.name}${R['c' + i] ? ` · ${R['c' + i].t}초 ${'★'.repeat(R['c' + i].s)}` : ''}`, () => OB.enter(i), i ? 1 : 0])); }
   if (me.ride) { const k = me.ride.k, left = Math.max(0, Math.ceil(me.ride.until - NOW())); return setCard('ride' + k + (k === 'coaster' ? (left > 0 ? 'a' : 'b') : ''), k === 'coaster' ? '🎢 별빛 코스터 타는 중' : k === 'wheel' ? '🎡 하늘 관람차 타는 중' : '🎠 회전목마 타는 중',
       k === 'coaster' ? '안전바가 내려와 있어요. 한 바퀴 돌고 승강장에 서면 내려요. 꼭대기에서 내려올수록 빨라져요(위치 에너지 → 운동 에너지).' : k === 'wheel' ? '한 바퀴(80초) 돌면 내려요. 끌어서 둘러보세요.' : '언제든 내릴 수 있어요.',
@@ -324,6 +327,7 @@ function fitFrame() { const f = $('rF'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 =
   Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
 function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
   $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = true; ring.visible = false; placeBoard(); $('rBack').focus(); net({ t: 'emo', i: 3 }); NET.dirty = true; NET.at = 0; }
+function goArena() { me.holder.position.set(AR.ENT.x - 2, 0, AR.ENT.z - 2); me.tx = AR.ENT.x - 2; me.tz = AR.ENT.z - 2; yaw = Math.atan2(-(70 - AR.ENT.x), -(60 - AR.ENT.z)); cardKey = ''; toast('물풍선 배틀 섬 다리 앞이에요. [🎈 섬에 들어가기]를 눌러요'); }
 function goObby() { me.holder.position.set(OB.pad.x + 1.5, 0, OB.pad.z); me.tx = OB.pad.x + 1.5; me.tz = OB.pad.z; yaw = Math.PI / 2; cardKey = ''; toast('점프 코스 입구예요. 코스를 골라 시작해요'); }
 function closeRide() { const h = riding; $('ride').hidden = true; $('rF').src = 'about:blank'; $('rF').classList.remove('on'); riding = null; if (BD.g) { S.remove(BD.g); BD.g = null; } for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = false;
   if (h) { me.holder.position.set(h.fx, 0, h.fz); me.tx = h.fx; me.tz = h.fz; yaw = Math.atan2(-h.x, -h.z); } cardKey = ''; clock.getDelta(); }
@@ -364,7 +368,7 @@ function myJump() { if (riding || MG.on || OB.on || me.ride) return; if (jump(me
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
-  if (riding) { animChibi(me.g, dt, 0); } else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
+  if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2, true); hop(me, dt); if (!walking) ring.visible = false;
@@ -380,7 +384,7 @@ function frame() {
   const tp = me.holder.position, cp = Math.cos(pitch);
   if (myRide && me.ride && me.ride.k === 'coaster' && performance.now() - dragAt > 1500) { const t = myRide.t; const hx = t.x / (Math.hypot(t.x, t.z) || 1), hz = t.z / (Math.hypot(t.x, t.z) || 1); FWD.set(tp.x - hx * 6, tp.y + 2.9, tp.z - hz * 6); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x + hx * 10, tp.y + .8 + t.y * 5, tp.z + hz * 10); }   // 코스터: 뒤에서 앞을 보며 같이 달림
   else if (riding && BD.g) { BD.t += dt; cam.position.lerp(BD.cam, Math.min(1, dt * 5)); FWD.copy(BD.look); cam.lookAt(FWD); if (cam.position.distanceTo(BD.cam) < .05 && !$('rF').classList.contains('on')) { cam.position.copy(BD.cam); cam.lookAt(BD.look); fitFrame(); $('rF').classList.add('on'); } }
-  else if (!OB.on && !MG.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
+  else if (!OB.on && !MG.on && !AR.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
   WD.tick(dt, tp);
   if (!riding || !$('rF').classList.contains('on') || (BD.n = (BD.n + 1) % 5) === 0) { R.render(S, cam); if (riding && $('rF').classList.contains('on')) fitFrame(); } placeLabels(); updateCard();
   if (!dress.hidden) { pvT += dt; pvAv.holder.rotation.y = Math.sin(pvT * .7) * .7; if (pvAv.g) animChibi(pvAv.g, dt, 0); pvR.render(pvS, pvC); }
@@ -433,7 +437,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
   connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
 })();
-window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG };   // 점검용
+window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG, AR };   // 점검용
 </script>
 </body>
 </html>

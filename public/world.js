@@ -51,6 +51,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
     { id: 'obby', name: '점프 코스', x: -70, z: 38, w: 56, d: 40, col: '#bcdbe8' },
     { id: 'fun', name: '놀이공원', x: 72, z: 6, w: 48, d: 52, col: '#f2d0c8' },
+    { id: 'arena', name: '물풍선 섬', x: 70, z: 60, w: 52, d: 50, col: '#bfe3ee' },
     { id: 'yard', name: '학교 운동장', x: -70, z: -46, w: 42, d: 56, col: '#e6d3a8' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
@@ -58,6 +59,7 @@ export function buildWorld(T, S, R, opt = {}) {
   { const t = sand.clone(); t.needsUpdate = true; t.repeat.set(16, 2); const ring = add(new T.RingGeometry(31, 36, 96, 1), new T.MeshLambertMaterial({ map: t }), 0, .022, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; }   // 과목관을 잇는 둥근 길
   for (const sx of [-1, 1]) road(sx * 15, 0, sx * 31, 0, 4);   // 광장 → 둥근 길(동 · 서)
   road(36, 0, 50, 0, 4);   // 둥근 길 → 놀이공원 입구(동쪽)
+  road(31, 18, 51, 42, 3);   // 둥근 길 → 물풍선 배틀 섬(북동쪽)
   road(-31, -18, -57, -33, 3);   // 둥근 길 → 운동장(서남쪽, 과목관 두 채 사이 210°)
 
   /* ── 글씨 팻말 ── */
@@ -140,9 +142,11 @@ export function buildWorld(T, S, R, opt = {}) {
     add(new T.BoxGeometry(4.4, .4, 4.4), lam('#8a6a42'), 0, .2, 0, g); const r = add(new T.ConeGeometry(3.9, 1.6, 4), lam('#4a4f55'), 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; }
 
   /* ── 막힌 곳: 걸어서 못 들어가는 곳(연못 · 분수 · 건물). 나무 다리는 걸을 수 있다 ── */
+  W.ROUND = [{ x: 70, z: 60, r: 20 }];
   const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }];   // 정자 기단 · (아래에서 본관 · 조회대 · 과목관이 더해짐)
   W.solid = (x, z, rr = .35) => {
     if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수
+    for (const c of W.ROUND) if (Math.hypot(x - c.x, z - c.z) < c.r + rr) return true;   // 둥근 곳(물풍선 섬)
     if ((x / (8.45 + rr)) ** 2 + ((z + 70) / (6.5 + rr)) ** 2 < 1 && !(Math.abs(x + 3.5) < .9 && z > -65.8)) return true;   // 연못(나무 다리는 빼고)
     for (const b of SOLID) { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.ry || 0), s = Math.sin(b.ry || 0), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < b.hw + rr && Math.abs(lz) < b.hd + rr) return true; }
     return false; };
