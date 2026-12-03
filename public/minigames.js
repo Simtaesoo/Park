@@ -8,7 +8,7 @@
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const FISH = [   // [이름, 최소 cm, 최대 cm, 힘(0~1), 좋아하는 거리(m)]
   ['피라미', 8, 15, .25, 3], ['붕어', 15, 32, .45, 5], ['잉어', 30, 70, .8, 9], ['메기', 30, 60, .7, 8], ['쏘가리', 20, 45, .6, 7]];
-export const DOCK = { x: -3.5, z: -62.4 }, YARD = { x: -66, z: -34 }, POT = { x: -66, z: -38.2, mouth: .58, r: .17 };
+export const DOCK = { x: -3.5, z: -62.4 }, YARD = { x: -87, z: -36 }, POT = { x: -87, z: -40.2, mouth: .58, r: .17 };   // 투호는 학교 운동장 북서쪽 모서리
 /* 투호 화살 한 번: 좌우 조준 a(−1 ~ 1, 라디안 아님 — 0.2 rad 배), 힘 w(0 ~ 1) → 결과 */
 export const ARROW = { h0: 1.25, deg: 45, vMin: 5.0, vMax: 6.4, g: 9.8 };
 export function tuhoShot(a, w) {
@@ -24,8 +24,7 @@ export function createMini({ T, S, add, lam, sprite, me, cam, toast, animChibi, 
   /* ── 낚시터: 나무 다리 · 팻말 ── */
   add(new T.BoxGeometry(1.6, .2, 3.6), lam('#9a6a3a'), DOCK.x, .35, DOCK.z - 1.4, g); for (const [dx, dz] of [[-.7, -3], [.7, -3], [-.7, 0], [.7, 0]]) add(new T.CylinderGeometry(.08, .08, .8, 6), lam('#6a4a2a'), DOCK.x + dx, .1, DOCK.z + dz, g);
   const fs = sprite([['🎣 낚시터', 52], ['우리 민물고기 · 잡으면 놓아줘요', 26, '#7a5a2a']], 460, 120, undefined, .6); fs.position.set(DOCK.x + 2.4, 2.4, DOCK.z + .6); g.add(fs);
-  /* ── 운동장: 흙 마당 · 던지는 선 · 항아리 ── */
-  const yard = add(new T.PlaneGeometry(14, 12), lam('#d9c39a'), YARD.x, .025, YARD.z - 2, g, false); yard.rotation.x = -Math.PI / 2; yard.receiveShadow = true;
+  /* ── 운동장(학교 운동장 흙은 world.js): 던지는 선 · 항아리 ── */
   add(new T.BoxGeometry(2.4, .03, .08), lam('#fffaf0'), YARD.x, .05, YARD.z - .45, g, false);
   const pot = new T.Group(); pot.position.set(POT.x, 0, POT.z); g.add(pot);
   const prof = [[0, 0], [.16, 0], [.2, .08], [.22, .26], [.17, .4], [.12, .48], [.13, .56], [.17, .58]].map(([x, y]) => new T.Vector2(x, y));

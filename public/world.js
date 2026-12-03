@@ -51,7 +51,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
     { id: 'obby', name: '점프 코스', x: -70, z: 38, w: 56, d: 40, col: '#bcdbe8' },
     { id: 'fun', name: '놀이공원', x: 72, z: 6, w: 48, d: 52, col: '#f2d0c8' },
-    { id: 'yard', name: '운동장', x: -66, z: -36, w: 22, d: 20, col: '#e6d3a8' },
+    { id: 'yard', name: '학교 운동장', x: -70, z: -46, w: 42, d: 56, col: '#e6d3a8' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
   road(0, -52, 0, 52, 5);   // 남북 큰길(쉼터 숲 ↔ 광장 ↔ 정원)
@@ -77,6 +77,7 @@ export function buildWorld(T, S, R, opt = {}) {
     const n = h.games.filter(x => x.dir).length, tag = h.kind === 'grade' ? h.games.map(x => x.gr).join('·') : h.games.map(x => x.gr).join(' · ');
     hall(g, h); const sp = sprite([[h.ic + ' ' + h.name, 58], [`${tag} · ${n ? `게임 ${n}개` : '준비 중'}`, 32, n ? '#7a5a2a' : '#9a8a7a']], 480, 140, undefined, .85); sp.position.set(0, 9.2, 0); g.add(sp);
     if (n) { const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .45 })); gl.scale.set(7, 5, 1); gl.position.set(0, 2.2, 4.2); g.add(gl); }
+    SOLID.push({ x, z, hw: 4.7, hd: 3.7, ry: g.rotation.y });
     W.HALLS.push(Object.assign({}, h, { x, z, fx: Math.cos(a) * 37.5, fz: Math.sin(a) * 37.5, g }));
   });
   function hall(g, h) {   // 과목다운 건물(크기 약 8 × 6). 문(+z 쪽)이 광장을 본다
@@ -138,6 +139,66 @@ export function buildWorld(T, S, R, opt = {}) {
   { const g = new T.Group(); g.position.set(12, 0, -74); S.add(g); for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) add(new T.CylinderGeometry(.14, .16, 2.8, 8), lam('#9a3426'), dx, 1.4, dz, g);
     add(new T.BoxGeometry(4.4, .4, 4.4), lam('#8a6a42'), 0, .2, 0, g); const r = add(new T.ConeGeometry(3.9, 1.6, 4), lam('#4a4f55'), 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; }
 
+  /* ── 막힌 곳: 걸어서 못 들어가는 곳(연못 · 분수 · 건물). 나무 다리는 걸을 수 있다 ── */
+  const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }];   // 정자 기단 · (아래에서 본관 · 조회대 · 과목관이 더해짐)
+  W.solid = (x, z, rr = .35) => {
+    if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수
+    if ((x / (8.45 + rr)) ** 2 + ((z + 70) / (6.5 + rr)) ** 2 < 1 && !(Math.abs(x + 3.5) < .9 && z > -65.8)) return true;   // 연못(나무 다리는 빼고)
+    for (const b of SOLID) { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.ry || 0), s = Math.sin(b.ry || 0), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < b.hw + rr && Math.abs(lz) < b.hd + rr) return true; }
+    return false; };
+
+  /* ── 학교: 본관(시계탑) · 운동장(트랙 · 골대) · 조회대 · 교기 게양대 · 교문 · 농구대 · 철봉 ── */
+  { const SX = -71, FZ = -50;   // 운동장 가운데
+    const dirt = tex(256, 256, (g, w) => { g.fillStyle = '#dcc394'; g.fillRect(0, 0, w, w); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#cfb47f', '#e6cfa2', '#d2b888'][i % 3]; g.globalAlpha = rnd(.3, .7); g.fillRect(rnd(0, w), rnd(0, w), rnd(1, 3), rnd(1, 3)); } });
+    dirt.wrapS = dirt.wrapT = T.RepeatWrapping; dirt.repeat.set(8, 8);
+    const field = add(new T.PlaneGeometry(38, 38), new T.MeshLambertMaterial({ map: dirt }), SX, .025, FZ, S, false); field.rotation.x = -Math.PI / 2; field.receiveShadow = true;
+    /* 트랙: 흰 선 세 줄(직선 16 m + 반원) · 안쪽은 축구장 */
+    const lane = (rx, w) => { const sh = new T.Shape(), L = 8; sh.absarc(L, 0, rx + w, -Math.PI / 2, Math.PI / 2, false); sh.absarc(-L, 0, rx + w, Math.PI / 2, Math.PI * 1.5, false);
+      const hole = new T.Path(); hole.absarc(L, 0, rx, -Math.PI / 2, Math.PI / 2, false); hole.absarc(-L, 0, rx, Math.PI / 2, Math.PI * 1.5, false); sh.holes.push(hole);
+      const m = add(new T.ShapeGeometry(sh, 32), lam('#fffaf0'), SX, .035, FZ, S, false); m.rotation.x = -Math.PI / 2; };
+    lane(7, .12); lane(8.2, .12); lane(9.4, .12);
+    { const m = add(new T.PlaneGeometry(.12, 14), lam('#fffaf0'), SX, .036, FZ, S, false); m.rotation.x = -Math.PI / 2; const c = add(new T.RingGeometry(2.6, 2.72, 40), lam('#fffaf0'), SX, .036, FZ, S, false); c.rotation.x = -Math.PI / 2; }
+    /* 축구 골대 둘(양 끝) */
+    for (const sd of [-1, 1]) { const g = new T.Group(); g.position.set(SX + sd * 13.5, 0, FZ); g.rotation.y = sd * Math.PI / 2; S.add(g);
+      for (const px of [-2.5, 2.5]) add(new T.CylinderGeometry(.07, .07, 2.2, 8), lam('#fffaf0'), px, 1.1, 0, g); const bar = add(new T.CylinderGeometry(.07, .07, 5.1, 8), lam('#fffaf0'), 0, 2.2, 0, g); bar.rotation.z = Math.PI / 2;
+      const net = add(new T.PlaneGeometry(5, 2.2, 10, 5), new T.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: .5 }), 0, 1.1, -.9, g, false); net.rotation.x = .45; }
+    /* 본관: 3층 교사동 + 가운데 시계탑. 앞(창문 · 현관)이 운동장(−z)을 본다 */
+    const BZc = -22, facade = tex(1024, 320, (g, w, hh) => { g.fillStyle = '#efe6d4'; g.fillRect(0, 0, w, hh); g.fillStyle = '#d9cdb5'; for (const y of [104, 210]) g.fillRect(0, y, w, 6);
+      for (let f = 0; f < 3; f++) for (let k = 0; k < 14; k++) { if (f === 0 && (k === 6 || k === 7)) continue; const x = 18 + k * 72, y = 22 + f * 106;
+        g.fillStyle = '#5a6f86'; g.fillRect(x, y, 56, 66); g.fillStyle = '#a9c8de'; g.fillRect(x + 4, y + 4, 22, 58); g.fillRect(x + 30, y + 4, 22, 58);
+        g.fillStyle = ['#f1e3b8', '#e8c9c0', '#cfe0c8'][(k + f) % 3]; g.fillRect(x + 4, y + 4, 22, 14); g.fillRect(x + 30, y + 4, 22, 14); }   // 창문 · 커튼
+      g.fillStyle = '#6a4a32'; g.fillRect(450, 236, 124, 84); g.fillStyle = '#a9c8de'; g.fillRect(460, 246, 48, 74); g.fillRect(516, 246, 48, 74); });
+    const wall = lam('#efe6d4'), front = new T.MeshLambertMaterial({ map: facade }), bld = add(new T.BoxGeometry(34, 10, 7), [wall, wall, lam('#8a8a86'), wall, wall, front], SX, 5, BZc);
+    add(new T.BoxGeometry(35, .5, 8), lam('#6f7c86'), SX, 10.2, BZc);   // 옥상 난간
+    add(new T.BoxGeometry(5, 14.5, 5), wall, SX, 7.25, BZc + .8); add(new T.BoxGeometry(5.6, .6, 5.6), lam('#6f7c86'), SX, 14.8, BZc + .8);
+    const clk = document.createElement('canvas'); clk.width = clk.height = 256; const ct = new T.CanvasTexture(clk); ct.colorSpace = T.SRGBColorSpace;
+    const drawClock = () => { const g = clk.getContext('2d'), d = new Date(), H = d.getHours() % 12 + d.getMinutes() / 60, M = d.getMinutes(); g.clearRect(0, 0, 256, 256);
+      g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = '#2a1a12'; g.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.lineWidth = i % 3 ? 4 : 9; g.beginPath(); g.moveTo(128 + Math.sin(a) * 100, 128 - Math.cos(a) * 100); g.lineTo(128 + Math.sin(a) * 114, 128 - Math.cos(a) * 114); g.stroke(); }
+      const hand = (a, l, wd) => { g.lineWidth = wd; g.lineCap = 'round'; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * l, 128 - Math.cos(a) * l); g.stroke(); };
+      hand(H / 12 * Math.PI * 2, 62, 12); hand(M / 60 * Math.PI * 2, 92, 7); ct.needsUpdate = true; };
+    drawClock(); W.clockAt = -1; W.drawClock = drawClock;
+    const face = add(new T.CircleGeometry(1.8, 40), new T.MeshBasicMaterial({ map: ct, transparent: true }), SX, 12, BZc + .8 - 2.52, S, false); face.rotation.y = Math.PI;
+    const plate = sprite([['🏫 체험관 학교 본관', 50]], 520, 100, undefined, .75); plate.position.set(SX, 8.1, BZc - 4); S.add(plate);
+    add(new T.BoxGeometry(5.6, .3, 2.6), lam('#cdbf9f'), SX, .15, BZc - 4.6); add(new T.BoxGeometry(5.6, .3, .3), lam('#6f7c86'), SX, 3.4, BZc - 5.6);   // 현관 계단 · 차양
+    SOLID.push({ x: SX, z: BZc, hw: 17, hd: 3.5 }, { x: SX, z: BZc + .8, hw: 2.5, hd: 2.5 });
+    /* 조회대(본관 앞) · 교기 게양대 */
+    add(new T.BoxGeometry(5, 1.1, 2.6), lam('#c9b48e'), SX, .55, -29.5); add(new T.BoxGeometry(5.2, .12, 2.8), lam('#8a6a42'), SX, 1.16, -29.5); add(new T.BoxGeometry(1.4, .55, 1), lam('#cdbf9f'), SX, .28, -31.2);
+    SOLID.push({ x: SX, z: -29.5, hw: 2.5, hd: 1.3 });
+    const flag = tex(192, 128, (g) => { g.fillStyle = '#2f6b4a'; g.fillRect(0, 0, 192, 128); g.strokeStyle = '#f0c850'; g.lineWidth = 5; g.strokeRect(8, 8, 176, 112);   // 교기(학교 깃발): 초록 바탕 · 책 모양 교표
+      g.fillStyle = '#f0c850'; g.beginPath(); g.arc(96, 56, 30, 0, 7); g.fill(); g.fillStyle = '#2f6b4a'; g.beginPath(); g.moveTo(74, 48); g.quadraticCurveTo(85, 40, 96, 48); g.quadraticCurveTo(107, 40, 118, 48); g.lineTo(118, 70); g.quadraticCurveTo(107, 62, 96, 70); g.quadraticCurveTo(85, 62, 74, 70); g.fill();
+      g.fillStyle = '#fffaf0'; g.font = '700 20px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('체험관 학교', 96, 112); });
+    add(new T.CylinderGeometry(.08, .1, 9, 8), lam('#d8dde2'), SX + 7, 4.5, -28.5); add(new T.SphereGeometry(.16, 10, 8), lam('#e0b040'), SX + 7, 9.1, -28.5);
+    const fl = add(new T.PlaneGeometry(1.8, 1.2, 8, 1), new T.MeshLambertMaterial({ map: flag, side: T.DoubleSide }), SX + 7.95, 8.2, -28.5, S, false); W.flag = fl;
+    /* 교문: 운동장으로 들어오는 길 끝 */
+    for (const [x, z] of [[-55.6, -29.4], [-58.4, -36.6]]) { add(new T.BoxGeometry(.9, 2.4, .9), lam('#b9aa8c'), x, 1.2, z); add(new T.BoxGeometry(1.1, .2, 1.1), lam('#8a7a5c'), x, 2.5, z); SOLID.push({ x, z, hw: .5, hd: .5 }); }
+    const gs = sprite([['🏫 체험관 학교', 52], ['운동장 · 투호 · 본관', 28, '#7a5a2a']], 420, 120, undefined, .6); gs.position.set(-55, 3.4, -33); S.add(gs);
+    /* 농구대 · 철봉 */
+    { const g = new T.Group(); g.position.set(-88, 0, -64); g.rotation.y = 1.2; S.add(g); add(new T.CylinderGeometry(.1, .12, 3.3, 8), lam('#3a5a8a'), 0, 1.65, -.6, g); add(new T.BoxGeometry(1.8, 1.1, .08), lam('#fffaf0'), 0, 3.35, 0, g);
+      add(new T.TorusGeometry(.24, .03, 6, 20), lam('#e0603a'), 0, 3.0, .3, g).rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 3; i++) { const x = -86 + i * 2.2, hh = 1.2 + i * .35; for (const s2 of [-1, 1]) add(new T.CylinderGeometry(.06, .06, hh, 6), lam('#5a6a7a'), x + s2 * 1, hh / 2, -71); const b = add(new T.CylinderGeometry(.03, .03, 2, 6), lam('#c0c6cc'), x, hh, -71); b.rotation.z = Math.PI / 2; }
+  }
+
   /* ── 소나무 · 석등 (한 번에 그리기) ── */
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), V3 = new T.Vector3(), SCL = new T.Vector3(), E = new T.Euler();
   const busy = (x, z, pad) => Math.hypot(x, z) < 52 + pad || ZONES.some(q => Math.abs(x - q.x) < q.w / 2 + pad && Math.abs(z - q.z) < q.d / 2 + pad) || (Math.abs(x) < 4.5 + pad && Math.abs(z) < 56);
@@ -192,6 +253,8 @@ export function buildWorld(T, S, R, opt = {}) {
     const a = pg.attributes.position.array; for (let i = 0; i < NP; i++) { a[i * 3 + 1] -= dt * (night ? .15 : .7); a[i * 3] += Math.sin(tt * .8 + seed[i]) * dt * .6; a[i * 3 + 2] += Math.cos(tt * .6 + seed[i]) * dt * .4; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = rnd(10, 14); a[i * 3] = rnd(-30, 30); a[i * 3 + 2] = rnd(-30, 30); } }
     pg.attributes.position.needsUpdate = true;
     for (const m of W.water) m.emissiveIntensity = .12 + Math.sin(tt * 1.7) * .05;
+    const mm = new Date().getMinutes(); if (mm !== W.clockAt) { W.clockAt = mm; W.drawClock(); }
+    { const a = W.flag.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) + .9; a.setZ(i, Math.sin(x * 3 - tt * 4) * .12 * x); } a.needsUpdate = true; }
   };
   /* ── 작은 지도 ── */
   W.mini = (g, w, hh, me, others, yaw) => {

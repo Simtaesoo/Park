@@ -47,7 +47,8 @@ aside header h2{margin:0;font-size:18px;flex:1}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px #2a1a12}
 .val{color:#2a1a12;font-weight:700}
 .pop{position:fixed;background:#fffbf2;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;display:grid;gap:6px;z-index:4}
-#ride{position:fixed;inset:0;z-index:7;background:#fffbf2;display:flex;flex-direction:column}#ride .rbar{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #eadfca}#ride .rt{flex:1;min-width:0;display:grid}#ride .rt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}#ride .rt span{font-size:12px;color:#6a5646;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ride .rlink{background:#efe2c8;color:#2a1a12;text-decoration:none;font-weight:600;border-radius:12px;padding:9px 12px;white-space:nowrap;font-size:14px}#rF{flex:1;border:0;width:100%;background:#fff}
+#ride{position:fixed;inset:0;z-index:7;pointer-events:none}#ride .rbar{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));width:min(860px,calc(100% - 16px));display:flex;gap:8px;align-items:center;padding:6px 8px;background:rgba(255,251,242,.95);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.16)}#ride .rt{flex:1;min-width:0;display:grid}#ride .rt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}#ride .rt span{font-size:12px;color:#6a5646;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ride .rlink{background:#efe2c8;color:#2a1a12;text-decoration:none;font-weight:600;border-radius:12px;padding:8px 11px;white-space:nowrap;font-size:14px}
+#rF{pointer-events:auto;position:absolute;border:0;background:#fff;border-radius:4px;visibility:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)}#rF.on{visibility:visible}
 #ob{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px}#ob>*{pointer-events:auto}#ob .obtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(255,251,242,.92);border-radius:16px;padding:6px 8px;align-self:flex-start;max-width:100%}#ob .obtop b{font-size:15px}.oblife{width:90px;height:8px;border-radius:4px;background:#e3d5b8;overflow:hidden}.oblife i{display:block;height:100%;background:#3a9a6a;transition:width .1s}#ob .obmsg{align-self:center;background:rgba(42,26,18,.85);color:#fff5e0;border-radius:999px;padding:8px 16px;font-weight:700;min-height:0}#ob .obmsg:empty{display:none}#ob .obbox{align-self:center;background:rgba(255,251,242,.95);border-radius:18px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-width:min(620px,100%);display:grid;gap:6px}.obnext{font-size:14px;color:#6a5646;text-align:center}.obeq{font-size:22px;font-weight:800;color:#2f6fae;text-align:center;font-variant-numeric:tabular-nums}.obrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.obk{display:flex;align-items:center;gap:6px;background:#f4ecdb;border-radius:14px;padding:4px}.obk span{display:grid;text-align:center;font-size:12px;color:#6a5646;min-width:70px}.obk b{font-size:20px;color:#2a1a12}.obk button{min-width:44px;min-height:44px;padding:0}#obJ{min-height:52px;font-size:18px;padding:0 20px}#obJ small{font-size:11px;font-weight:500;opacity:.8}#ob .obdone{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffbf2;border-radius:20px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(420px,calc(100% - 24px))}#ob .obdone h2{margin:0 0 6px}#ob .obdone p{margin:4px 0}
 #gate{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#efe6d2;padding:24px;text-align:center}#gate h1{margin:0 0 12px;font-size:30px}#gate p{font-size:17px;max-width:420px;margin:0 auto 10px;line-height:1.5}#gate .small{font-size:14px;color:#6a5646}
 @media (max-width:600px){#mini{top:56px;width:110px;height:74px}.demo{display:none}.toast{top:136px}.bar button{padding:9px 10px}}
@@ -80,6 +81,7 @@ aside header h2{margin:0;font-size:18px;flex:1}
 <div class="bar">
   <button class="soft" id="bDress" aria-haspopup="dialog">👕 꾸미기</button>
   <button class="soft" id="bWave" aria-label="손 흔들기">👋</button>
+  <button class="soft" id="bJump" aria-label="점프 (스페이스)">⤴️</button>
   <input id="msg" maxlength="80" placeholder="가까운 사람에게 말하기 · 학생 이름·성적은 적지 마세요" aria-label="가까운 사람에게 말하기">
   <button id="bSend">보내기</button>
 </div>
@@ -228,14 +230,14 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on) return;
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
   if (ray.ray.intersectPlane(PLANE, HIT)) { me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -252,6 +254,7 @@ let tt = 0; function toast(s) { const T = $('toast'); T.textContent = s; T.hidde
 const msg = $('msg'), near = () => bots.filter(b => b.holder.position.distanceTo(me.holder.position) < NEAR);
 function send() { const t = msg.value.trim(); if (!t) return; if (!net({ t: 'say', s: t })) return toast('아직 연결되지 않았어요'); msg.value = ''; if (!near().length) toast('근처에 아무도 없어서 아무도 못 들었어요'); }
 $('bSend').onclick = send; msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
+$('bJump').onclick = myJump;
 $('bWave').onclick = () => { actChibi(me.g, 'wave', 1.8); net({ t: 'emo', i: 1 }); };
 
 /* ───── 가까이 간 곳 카드 ───── */
@@ -261,6 +264,7 @@ function setCard(key, title, sub, btns) { if (key === cardKey) return; cardKey =
   btns.forEach(([label, fn, soft]) => { const b = document.createElement('button'); b.textContent = label; if (soft) b.className = 'soft'; b.onclick = fn; row.appendChild(b); }); }
 const P2 = (x, z) => Math.hypot(me.holder.position.x - x, me.holder.position.z - z);
 function updateCard() {
+  if (riding) return setCard('', '', '', []);
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
   if (h) return setCard('h' + h.id, `${h.ic} ${h.name}`, h.kind === 'grade' ? '학년을 골라 들어가요 (2022 개정 교육과정 단원)' : h.kind === 'book' ? '영역을 골라 들어가요 (2022 개정 교육과정 단원)' : '학년 구분 없이 함께 쓰는 게임이에요',
     h.games.map(g => [g.world ? `▶ ${g.gr} ${g.title} (3D)` : g.dir ? `▶ ${g.gr} ${g.title}` : `${g.gr} ${g.title} · 준비 중`, () => g.world ? goObby() : g.dir ? openGame(h, g) : toast(`${g.gr} ${g.title}: ${g.blurb} — 지금 만들고 있어요`), g.dir || g.world ? 0 : 1]));
@@ -297,12 +301,33 @@ function rideTick(a, t, dt) { const r = a.ride; if (t >= r.until) { if (a === me
   const av = a.g.userData.av; if (av) { av.legs[0].rotation.x = av.legs[1].rotation.x = -1.35; av.body.position.y = 0;   /* 앉은 자세 */
     if (r.k === 'coaster' && st.t && st.t.y < -.25) { av.arms[0].rotation.z = -2.6; av.arms[1].rotation.z = 2.6; av.arms[0].rotation.x = av.arms[1].rotation.x = 0; } }   // 내리막에서 두 손 번쩍
   return st; }
-/* ───── 과목관 게임: 체험관 안의 창으로 연다(새 탭 아님). 게임은 public/games/<폴더>/ ───── */
-let riding = null;
+/* ───── 과목관 게임: 다른 화면으로 넘어가지 않고, 그 과목관 앞에 칠판을 세워 그 위에서 한다.
+   칠판(3D)의 네 귀퉁이를 화면에 비춰 그 자리에 게임 창(iframe)을 겹친다. 둘레로 체험관이 그대로 보이고, 내 캐릭터는 칠판 옆에 선다.
+   다른 선생님 화면에는 내가 그 과목관 앞에서 «🎮 과목관 게임 중»으로 보인다. 게임은 public/games/<폴더>/ ───── */
+let riding = null; const BD = { g: null, W: 0, H: 0, c: new THREE.Vector3(), u: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3(), t: 0, n: 0 };
+const BC = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function boardSize() { const wide = innerWidth > 700, aw = innerWidth * (wide ? .68 : .98), top = 64, ah = innerHeight - top - (wide ? innerHeight * .14 : 8); return { aw, ah, top, W: 7, H: clamp(7 * ah / aw, 2.5, 16) }; }
+function placeBoard() { const h = riding, z = boardSize(); if (BD.g) S.remove(BD.g); const g = BD.g = new THREE.Group(); BD.W = z.W; BD.H = z.H;
+  BD.u.set(h.fx - h.x, 0, h.fz - h.z).normalize(); const y0 = .5, cy = y0 + z.H / 2; BD.c.set(h.x + BD.u.x * 5.4, cy, h.z + BD.u.z * 5.4);
+  g.position.set(BD.c.x, 0, BD.c.z); g.rotation.y = Math.atan2(BD.u.x, BD.u.z); S.add(g);
+  const wood = WD.lam('#8a5a2b'); WD.add(new THREE.PlaneGeometry(z.W, z.H), WD.lam('#2f4a3a', { emissive: '#1c2e24', emissiveIntensity: .5 }), 0, cy, .02, g, false);   // 칠판 면(게임 창이 겹쳐지는 곳)
+  for (const [w, hh, x, y] of [[z.W + .5, .25, 0, y0 + z.H + .12], [z.W + .5, .25, 0, y0 - .12], [.25, z.H + .5, -z.W / 2 - .12, cy], [.25, z.H + .5, z.W / 2 + .12, cy]]) WD.add(new THREE.BoxGeometry(w, hh, .18), wood, x, y, 0, g);
+  WD.add(new THREE.BoxGeometry(z.W, .08, .3), wood, 0, y0 - .2, .16, g); for (const x of [-z.W / 2 + .4, z.W / 2 - .4]) WD.add(new THREE.BoxGeometry(.16, y0 + .2, .16), wood, x, (y0 + .2) / 2 - .1, -.05, g);
+  /* 카메라: 칠판이 게임 창 자리(가운데 · 위 막대 아래)를 꼭 채우는 거리 */
+  const tn = Math.tan(cam.fov * Math.PI / 360), d = (z.H / 2) / (z.ah / innerHeight * tn); BD.cam.set(BD.c.x + BD.u.x * d, cy, BD.c.z + BD.u.z * d);
+  const rcy = z.top + z.ah / 2, off = (rcy - innerHeight / 2) / (innerHeight / 2) * d * tn; BD.look.set(BD.c.x, cy + off, BD.c.z); BD.cam.y += off;
+  /* 내 캐릭터는 칠판 오른쪽 옆에 서서 칠판을 본다 */
+  const sx = -BD.u.z, sz = BD.u.x, px = BD.c.x + sx * (z.W / 2 + .55) + BD.u.x * 1.4, pz = BD.c.z + sz * (z.W / 2 + .55) + BD.u.z * 1.4;
+  me.holder.position.set(px, 0, pz); me.tx = px; me.tz = pz; me.g.rotation.y = Math.atan2(BD.c.x - px, BD.c.z - pz); BD.t = 0; $('rF').classList.remove('on'); }
+function fitFrame() { const f = $('rF'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const cy = .5 + BD.H / 2;
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { BC[i].set(a * BD.W / 2, cy + b * BD.H / 2, .02); BD.g.localToWorld(BC[i]).project(cam); const x = (BC[i].x + 1) / 2 * innerWidth, y = (1 - BC[i].y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
 function openGame(h, g) { riding = h; $('rT').textContent = `${h.ic} ${g.gr} · ${g.title}`; $('rU').textContent = `${h.name} · ${g.unit} · ${g.blurb}`; $('rOpen').href = 'games/' + g.dir + '/';
-  $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; $('rBack').focus(); net({ t: 'emo', i: 3 }); }
+  $('rF').src = 'games/' + g.dir + '/'; $('ride').hidden = false; for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = true; ring.visible = false; placeBoard(); $('rBack').focus(); net({ t: 'emo', i: 3 }); NET.dirty = true; NET.at = 0; }
 function goObby() { me.holder.position.set(OB.pad.x + 1.5, 0, OB.pad.z); me.tx = OB.pad.x + 1.5; me.tz = OB.pad.z; yaw = Math.PI / 2; cardKey = ''; toast('점프 코스 입구예요. 코스를 골라 시작해요'); }
-function closeRide() { $('ride').hidden = true; $('rF').src = 'about:blank'; riding = null; clock.getDelta(); }
+function closeRide() { const h = riding; $('ride').hidden = true; $('rF').src = 'about:blank'; $('rF').classList.remove('on'); riding = null; if (BD.g) { S.remove(BD.g); BD.g = null; } for (const q of document.querySelectorAll('.bar,.top,#mini')) q.hidden = false;
+  if (h) { me.holder.position.set(h.fx, 0, h.fz); me.tx = h.fx; me.tz = h.fz; yaw = Math.atan2(-h.x, -h.z); } cardKey = ''; clock.getDelta(); }
+addEventListener('resize', () => { if (riding) placeBoard(); });
 $('rBack').onclick = closeRide; addEventListener('keydown', e => { if (e.key === 'Escape' && riding) closeRide(); });
 
 /* ───── 꾸미기 ───── */
@@ -326,30 +351,38 @@ $('bRnd').onclick = () => { const n = me.L.nick; me.L = Object.assign(randomLook
 
 /* ───── 매 틀 ───── */
 const mini = $('mini'), mg = mini.getContext('2d'), clock = new THREE.Clock(), FWD = new THREE.Vector3(); let signT = 0;
-function moveAv(a, dt, speed) { const p = a.holder.position, dx = a.tx - p.x, dz = a.tz - p.z, d = Math.hypot(dx, dz);
-  if (d < .08) { a.sp = Math.max(0, a.sp - dt * 6); animChibi(a.g, dt, a.sp); return false; }
-  const v = Math.min(d, speed * dt); p.x += dx / d * v; p.z += dz / d * v; turnChibi(a.g, dx, dz, dt * 10); a.sp = Math.min(1, a.sp + dt * 6); animChibi(a.g, dt, a.sp * (speed > 4 ? 1.1 : .8)); return true; }
+function moveAv(a, dt, speed, block) { const p = a.holder.position, dx = a.tx - p.x, dz = a.tz - p.z, d = Math.hypot(dx, dz), air = a.jy > 0;
+  if (d < .08) { a.sp = Math.max(0, a.sp - dt * 6); animChibi(a.g, dt, a.sp, air); return false; }
+  const v = Math.min(d, speed * dt); let nx = p.x + dx / d * v, nz = p.z + dz / d * v;
+  if (block && WD.solid(nx, nz) && !WD.solid(p.x, p.z)) {   // 연못 · 건물에 막히면 옆으로 미끄러지고, 그것도 막히면 멈춘다
+    if (!WD.solid(nx, p.z)) nz = p.z; else if (!WD.solid(p.x, nz)) nx = p.x; else { a.tx = p.x; a.tz = p.z; ring.visible = false; animChibi(a.g, dt, 0, air); return false; } }
+  p.x = nx; p.z = nz; turnChibi(a.g, dx, dz, dt * 10); a.sp = Math.min(1, a.sp + dt * 6); animChibi(a.g, dt, a.sp * (speed > 4 ? 1.1 : .8), air); return true; }
+/* 점프: 제자리에서도, 걸으면서도. 높이 약 1.2 m(처음 속력 7 m/s, 중력은 놀이용 20 m/s²). 다른 화면에는 emo 8로 알린다 */
+function jump(a) { if (a.jy > 0 || a.ride) return false; a.jv = 7; a.jy = .001; return true; }
+function hop(a, dt) { if (!(a.jy > 0)) return; a.jv -= 20 * dt; a.jy = Math.max(0, a.jy + a.jv * dt); a.holder.position.y = a.jy; }
+function myJump() { if (riding || MG.on || OB.on || me.ride) return; if (jump(me)) net({ t: 'emo', i: 8 }); }
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
-  if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
+  if (riding) { animChibi(me.g, dt, 0); } else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
-  const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2); if (!walking) ring.visible = false;
+  const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2, true); hop(me, dt); if (!walking) ring.visible = false;
   // 카메라가 저절로 따라 돎: 걸으면 등 뒤로, 과목관 앞에 서면 광장 쪽에서 건물을 보게. 손으로 돌린 뒤 3초는 그대로 둠
   if (performance.now() - dragAt > 3000) { let want = null; if (walking && Math.hypot(mx0, mz0) > 1.5) want = Math.atan2(-mx0, -mz0); else if (nearHall) want = Math.atan2(-nearHall.x, -nearHall.z);
     if (want !== null) { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += d * Math.min(1, dt * (walking ? 1.4 : 2.5)); } }
   }
-  for (const b of bots) { if (b.ride) { rideTick(b, nowS, dt); continue; } const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2));
+  for (const b of bots) { if (b.ride) { rideTick(b, nowS, dt); continue; } const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2)); hop(b, dt);
     lodChibi(b.g, b.holder.position.distanceTo(me.holder.position) > 28 ? 1 : 0); }
   for (const a of [me, ...bots]) if (a.sayT > 0 && (a.sayT -= dt) <= 0) a.say = '';
   if (bellT > 0) { bellT -= dt; bell.rotation.z = Math.sin(bellT * 9) * .35 * (bellT / 2.4); }
   hear.position.set(me.holder.position.x, .03, me.holder.position.z); sendPos();
   const tp = me.holder.position, cp = Math.cos(pitch);
   if (myRide && me.ride && me.ride.k === 'coaster' && performance.now() - dragAt > 1500) { const t = myRide.t; const hx = t.x / (Math.hypot(t.x, t.z) || 1), hz = t.z / (Math.hypot(t.x, t.z) || 1); FWD.set(tp.x - hx * 6, tp.y + 2.9, tp.z - hz * 6); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x + hx * 10, tp.y + .8 + t.y * 5, tp.z + hz * 10); }   // 코스터: 뒤에서 앞을 보며 같이 달림
+  else if (riding && BD.g) { BD.t += dt; cam.position.lerp(BD.cam, Math.min(1, dt * 5)); FWD.copy(BD.look); cam.lookAt(FWD); if (cam.position.distanceTo(BD.cam) < .05 && !$('rF').classList.contains('on')) { cam.position.copy(BD.cam); cam.lookAt(BD.look); fitFrame(); $('rF').classList.add('on'); } }
   else if (!OB.on && !MG.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
   WD.tick(dt, tp);
-  if (!riding) R.render(S, cam); placeLabels(); updateCard();
+  if (!riding || !$('rF').classList.contains('on') || (BD.n = (BD.n + 1) % 5) === 0) { R.render(S, cam); if (riding && $('rF').classList.contains('on')) fitFrame(); } placeLabels(); updateCard();
   if (!dress.hidden) { pvT += dt; pvAv.holder.rotation.y = Math.sin(pvT * .7) * .7; if (pvAv.g) animChibi(pvAv.g, dt, 0); pvR.render(pvS, pvC); }
   WD.mini(mg, mini.width, mini.height, tp, bots.map(b => b.holder.position), yaw);   // 작은 지도
   $('who').textContent = `지금 ${bots.length + 1}명 · 근처 ${near().length}명`;
@@ -377,7 +410,7 @@ function onMsg(m) {
   else if (m.t === 'ps') for (const [id, x, z] of m.a || []) { const a = peers.get(id); if (a) { a.tx = x; a.tz = z; } }
   else if (m.t === 'look') { const a = who(m.id); if (a === me) me.L.nick = m.nick; else if (a) { a.L = Object.assign(cleanLook(m.look), { nick: m.nick }); rebuild(a); } }
   else if (m.t === 'say') { const a = who(m.f); if (a) say(a, String(m.s || '')); }
-  else if (m.t === 'emo') { const a = who(m.f); if (!a) return; if (m.i === 3) return say(a, '🎮 과목관 게임 중'); if (a !== me && m.i >= 4 && m.i <= 6) { a.ride = rideOf(['coaster', 'wheel', 'caro'][m.i - 4], a, NOW()); return; } if (a !== me && m.i === 7) { if (a.ride) { const [x, z] = EXIT[a.ride.k]; a.ride = null; a.holder.position.set(x, 0, z); a.tx = x; a.tz = z; } return; } actChibi(a.g, 'wave', 1.6); if (m.i === 2) { bellT = 2.4; toast(`${a.L.nick} 님이 종을 쳤어요`); } }
+  else if (m.t === 'emo') { const a = who(m.f); if (!a) return; if (m.i === 3) return say(a, '🎮 과목관 게임 중'); if (a !== me && m.i >= 4 && m.i <= 6) { a.ride = rideOf(['coaster', 'wheel', 'caro'][m.i - 4], a, NOW()); return; } if (a !== me && m.i === 8) { jump(a); return; } if (m.i === 8) return; if (a !== me && m.i === 7) { if (a.ride) { const [x, z] = EXIT[a.ride.k]; a.ride = null; a.holder.position.set(x, 0, z); a.tx = x; a.tz = z; } return; } actChibi(a.g, 'wave', 1.6); if (m.i === 2) { bellT = 2.4; toast(`${a.L.nick} 님이 종을 쳤어요`); } }
   else if (m.t === 'deny') { NET.deny = m.why; }
 }
 function connect() {
