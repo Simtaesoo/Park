@@ -82,6 +82,7 @@ aside header h2{margin:0;font-size:18px;flex:1}
   <button class="soft" id="bDress" aria-haspopup="dialog">👕 꾸미기</button>
   <button class="soft" id="bWave" aria-label="손 흔들기">👋</button>
   <button class="soft" id="bJump" aria-label="점프 (스페이스)">⤴️</button>
+  <button class="soft" id="bVeh" aria-haspopup="true" aria-label="탈것 고르기">🚗 탈것</button>
   <input id="msg" maxlength="80" placeholder="가까운 사람에게 말하기 · 학생 이름·성적은 적지 마세요" aria-label="가까운 사람에게 말하기">
   <button id="bSend">보내기</button>
 </div>
@@ -136,6 +137,7 @@ import { createObby, COURSES } from './obby.js';
 import { createRides, STATION, WHEEL_GATE, CARO_GATE } from './rides.js';
 import { createMini } from './minigames.js';
 import { createArena } from './arena.js';
+import { VEH, RIDES, makeVehicle, poseRider } from './vehicles.js';
 
 /* ───── 값 ───── */
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -187,7 +189,11 @@ function bodyK(L) { const bmi = L.w / Math.pow(L.h / 100, 2), B = { slim: [.92, 
 function makeAv(L, x, z) { const a = { L, holder: new THREE.Group(), tx: x, tz: z, say: '', sayT: 0, sp: 0 }; a.holder.position.set(x, 0, z); S.add(a.holder); rebuild(a); return a; }
 function rebuild(a) { if (a.g) a.holder.remove(a.g); a.g = makeChibi(THREE, figOf(a.L)); a.holder.add(a.g); const { hK, wK } = bodyK(a.L); a.hK = hK;
   a.holder.scale.set(wK, hK, wK); a.g.userData.av.head.scale.set(1 / wK, 1 / hK, 1 / wK);
-  a.g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; }); }
+  a.g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
+  if (a.veh) { a.holder.remove(a.veh); a.veh = null; } if (a.L.ride && a.L.ride !== 'none' && VEH[a.L.ride]) { a.veh = makeVehicle(THREE, a.L.ride, a.L.color); a.veh.scale.set(1 / wK, 1 / hK, 1 / wK); a.holder.add(a.veh); } }
+/* 탈것: 탄 동안 사람을 자리 높이로 올리고 자세를 잡고, 바퀴 · 말 다리를 지나온 거리만큼 움직인다. 놀이기구 · 게임 중에는 탈것을 숨긴다 */
+function vehTick(a, dt, busy) { const on = a.veh && !a.ride && !busy; if (a.veh) a.veh.visible = !!on; const p = a.holder.position, ds = Math.hypot(p.x - (a.px ?? p.x), p.z - (a.pz ?? p.z)); a.px = p.x; a.pz = p.z;
+  if (!on) { if (a.vOn) { a.g.position.y = 0; a.vOn = 0; } return; } a.vOn = 1; a.g.position.y = VEH[a.L.ride].seat * (VEH[a.L.ride].sc || 1) / a.hK; a.veh.rotation.y = a.g.rotation.y; a.veh.userData.anim(Math.min(ds, 3), a.sp); poseRider(a.g.userData.av, a.L.ride, performance.now() / 1000, a.sp); }
 
 let saved = null; try { saved = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
 const me = makeAv(saved ? Object.assign(cleanLook(saved), { nick: cleanNick(saved.nick) || '' }) : Object.assign(randomLook(), { nick: '' }), rnd(-4, 4), rnd(8, 12));
@@ -250,13 +256,18 @@ function showPop(b, x, y) { const P = $('pop'), isH = hidden.has(b.L.nick);
   P.innerHTML = `<b>${b.L.nick}</b><span style="color:#6a5646">키 ${b.L.h}cm</span><button class="soft" data-k="w">👋 손 흔들어 주기</button><button class="soft" data-k="h">${isH ? '가리기 풀기' : '말풍선 가리기'}</button>`;
   P.querySelector('[data-k=w]').onclick = () => { actChibi(me.g, 'wave', 1.6); net({ t: 'emo', i: 1 }); hidePop(); };
   P.querySelector('[data-k=h]').onclick = () => { isH ? hidden.delete(b.L.nick) : hidden.add(b.L.nick); toast(isH ? `${b.L.nick} 님 말풍선을 다시 봐요` : `${b.L.nick} 님 말풍선을 내 화면에서만 가렸어요`); hidePop(); };
-  P.style.left = Math.min(x, innerWidth - 190) + 'px'; P.style.top = Math.max(10, y - 140) + 'px'; P.hidden = false; }
+  P.dataset.k = 'peer'; P.style.bottom = P.style.width = ''; P.style.left = Math.min(x, innerWidth - 190) + 'px'; P.style.top = Math.max(10, y - 140) + 'px'; P.hidden = false; }
 function hidePop() { $('pop').hidden = true; }
 let tt = 0; function toast(s) { const T = $('toast'); T.textContent = s; T.hidden = false; clearTimeout(tt); tt = setTimeout(() => T.hidden = true, 2800); }
 const msg = $('msg'), near = () => bots.filter(b => b.holder.position.distanceTo(me.holder.position) < NEAR);
 function send() { const t = msg.value.trim(); if (!t) return; if (!net({ t: 'say', s: t })) return toast('아직 연결되지 않았어요'); msg.value = ''; if (!near().length) toast('근처에 아무도 없어서 아무도 못 들었어요'); }
 $('bSend').onclick = send; msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
 $('bJump').onclick = myJump;
+/* 탈것 고르기: 고르면 꾸미기 값에 들어가 이 기기에 기억되고 다른 선생님 화면에도 보인다 */
+$('bVeh').onclick = e => { const P = $('pop'); if (!P.hidden && P.dataset.k === 'veh') return hidePop(); P.dataset.k = 'veh'; P.innerHTML = '<b>탈것 고르기</b><small>맵이 넓으니 타고 다녀요 (빠르기는 놀이용)</small>';
+  const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px';
+  for (const k of RIDES) { const v = VEH[k], b = document.createElement('button'); b.className = (me.L.ride || 'none') === k ? '' : 'soft'; b.textContent = `${v.ic} ${v.name}`; b.title = `빠르기 ${v.spd} m/s`; b.onclick = () => { me.L.ride = k; apply(); hidePop(); toast(k === 'none' ? '🚶 내려서 걸어요' : `${v.ic} ${v.name}에 탔어요 — 걷기보다 ${(v.spd / VEH.none.spd).toFixed(1)}배 빨라요`); }; grid.appendChild(b); }
+  P.appendChild(grid); const r = e.currentTarget.getBoundingClientRect(); P.style.left = Math.max(8, Math.min(innerWidth - 260, r.left - 60)) + 'px'; P.style.top = ''; P.style.bottom = (innerHeight - r.top + 8) + 'px'; P.style.width = '250px'; P.hidden = false; };
 $('bWave').onclick = () => { actChibi(me.g, 'wave', 1.8); net({ t: 'emo', i: 1 }); };
 
 /* ───── 가까이 간 곳 카드 ───── */
@@ -371,13 +382,14 @@ function frame() {
   if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
-  const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, 5.2, true); hop(me, dt); if (!walking) ring.visible = false;
+  const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, (VEH[me.L.ride] || VEH.none).spd, true); hop(me, dt); if (!walking) ring.visible = false;
   // 카메라가 저절로 따라 돎: 걸으면 등 뒤로, 과목관 앞에 서면 광장 쪽에서 건물을 보게. 손으로 돌린 뒤 3초는 그대로 둠
   if (performance.now() - dragAt > 3000) { let want = null; if (walking && Math.hypot(mx0, mz0) > 1.5) want = Math.atan2(-mx0, -mz0); else if (nearHall) want = Math.atan2(-nearHall.x, -nearHall.z);
     if (want !== null) { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += d * Math.min(1, dt * (walking ? 1.4 : 2.5)); } }
   }
-  for (const b of bots) { if (b.ride) { rideTick(b, nowS, dt); continue; } const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2)); hop(b, dt);
+  for (const b of bots) { if (b.ride) { rideTick(b, nowS, dt); continue; } const gap = Math.hypot(b.tx - b.holder.position.x, b.tz - b.holder.position.z); if (gap > 25) { b.holder.position.set(b.tx, 0, b.tz); } moveAv(b, dt, Math.max(2.4, gap * 2.2)); hop(b, dt); vehTick(b, dt, false);
     lodChibi(b.g, b.holder.position.distanceTo(me.holder.position) > 28 ? 1 : 0); }
+  vehTick(me, dt, !!(riding || AR.on || MG.on || OB.on));
   for (const a of [me, ...bots]) if (a.sayT > 0 && (a.sayT -= dt) <= 0) a.say = '';
   if (bellT > 0) { bellT -= dt; bell.rotation.z = Math.sin(bellT * 9) * .35 * (bellT / 2.4); }
   hear.position.set(me.holder.position.x, .03, me.holder.position.z); sendPos();

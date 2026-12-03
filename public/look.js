@@ -8,10 +8,11 @@ export const LOOK = {
   face: ['smile', 'happy', 'wink', 'wow', 'focus', 'worry'],
   beard: ['none', 'mustache', 'short'],
   prop: ['none', 'cup', 'book', 'tablet', 'scroll', 'basket'],
+  ride: ['none', 'kick', 'bike', 'carriage', 'horse', 'scooter', 'car'],   // 탈것(vehicles.js 의 VEH 와 같은 목록)
 };
 export const COLORS = ['skin', 'hair', 'color', 'accent', 'pants', 'shoes', 'hatColor'];
 export const DEFAULT_LOOK = { h: 165, w: 60, build: 'avg', skin: '#f2c49b', hairStyle: 'short', hair: '#2b1d16', outfit: 'tee', color: '#2e6fe0', accent: '#b5452f',
-  pants: '#3a4a6a', shoes: '#5a3a22', hat: 'none', hatColor: '#2e6fe0', glasses: false, face: 'smile', beard: 'none', prop: 'none' };
+  pants: '#3a4a6a', shoes: '#5a3a22', hat: 'none', hatColor: '#2e6fe0', glasses: false, face: 'smile', beard: 'none', prop: 'none', ride: 'none' };
 export const NICKS = ['이끼', '솔잎', '물결', '구름', '바람', '이슬', '노을', '달빛', '모래', '들꽃', '은행', '단풍', '새벽', '조약돌', '반딧불', '고사리', '보리', '파도', '자갈', '별빛'];
 
 const HEX = /^#[0-9a-f]{6}$/i;
