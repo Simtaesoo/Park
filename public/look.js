@@ -8,7 +8,8 @@ export const LOOK = {
   face: ['smile', 'happy', 'wink', 'wow', 'focus', 'worry'],
   beard: ['none', 'mustache', 'short'],
   prop: ['none', 'cup', 'book', 'tablet', 'scroll', 'basket'],
-  ride: ['none', 'kick', 'bike', 'carriage', 'horse', 'scooter', 'car', 'skate', 'camel', 'cart', 'hover', 'dino', 'unicorn', 'jeep', 'moto'],   // 탈것(vehicles.js 의 VEH 와 같은 목록)
+  ride: ['none', 'kick', 'bike', 'carriage', 'horse', 'scooter', 'car', 'skate', 'camel', 'cart', 'hover', 'dino', 'unicorn', 'jeep', 'moto',
+    'roller', 'unicycle', 'trike', 'ewheel', 'patrol', 'firetruck', 'tractor', 'train', 'elephant', 'giraffe', 'ostrich', 'turtle', 'panda', 'lion', 'pig', 'snail', 'balloon', 'broom', 'carpet', 'duckboat'],   /* 탈것(vehicles.js 의 VEH 와 같은 목록) */
 };
 export const COLORS = ['skin', 'hair', 'color', 'accent', 'pants', 'shoes', 'hatColor'];
 export const DEFAULT_LOOK = { h: 165, w: 60, build: 'avg', skin: '#f2c49b', hairStyle: 'short', hair: '#2b1d16', outfit: 'tee', color: '#2e6fe0', accent: '#b5452f',
