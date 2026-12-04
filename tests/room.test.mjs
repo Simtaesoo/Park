@@ -52,6 +52,12 @@ test('모르는 메시지 · 깨진 글 · 너무 긴 글은 무시', () => {
   assert.equal(A.got.length, n);
 });
 
+test('놀이기구 번호(emo 9 자이로드롭 · 10 바이킹 · 11 회전 그네 · 12)는 그대로 전달하고 그보다 큰 값은 12 로 줄인다', () => {
+  const R = room(), A = R.join('pa').ws, B = R.join('pb').ws;
+  for (const i of [4, 9, 10, 11, 12]) { T += 2000; R.tx(B, { t: 'emo', i }); assert.equal(last(A, 'emo').i, i, `emo ${i}`); }
+  T += 2000; R.tx(B, { t: 'emo', i: 99 }); assert.equal(last(A, 'emo').i, 12); T += 2000; R.tx(B, { t: 'emo', i: -3 }); assert.equal(last(A, 'emo').i, 0);
+});
+
 test('1초에 20번 넘게 보내면 무시, 60번 넘으면 내보냄', () => {
   const R = room(), A = R.join('pa').ws, B = R.join('pb').ws; T += 2000; const n = A.got.length;
   for (let i = 0; i < 25; i++) R.tx(B, { t: 'emo', i: 1 }); assert.equal(A.got.length - n, 20);

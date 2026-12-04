@@ -6,7 +6,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 export function buildWorld(T, S, R, opt = {}) {
-  const W = { BX: 95, BZ: 86 };
+  const W = { BX: 190, BZ: 100 };
   const LM = new Map(), lam = (c, o) => { const k = c + JSON.stringify(o || {}); if (!LM.has(k)) LM.set(k, new T.MeshLambertMaterial(Object.assign({ color: c }, o))); return LM.get(k); };
   const add = (geo, mat, x, y, z, par, sh) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sh !== false) { m.castShadow = true; m.receiveShadow = true; } (par || S).add(m); return m; };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -15,7 +15,7 @@ export function buildWorld(T, S, R, opt = {}) {
   /* ── 빛 · 하늘 · 안개 (시각에 따라) ── */
   const h = new Date().getHours(), night = h < 6 || h >= 19, eve = !night && h >= 16, morn = !night && h < 9;
   const SKY = night ? ['#1d2a4a', '#5a6a8c'] : eve ? ['#6f8fc4', '#f6c79a'] : morn ? ['#8fb3df', '#f7e3c8'] : ['#7fb0e6', '#eef0e6'];
-  S.fog = new T.Fog(SKY[1], 45, 170); S.background = new T.Color(SKY[1]);
+  S.fog = new T.Fog(SKY[1], 45, 230); S.background = new T.Color(SKY[1]);
   const hemi = new T.HemisphereLight(night ? 0x9fb0e0 : 0xfff3df, night ? 0x2a3040 : 0x7d8a5a, night ? .9 : 1.55);
   const sun = new T.DirectionalLight(eve ? 0xffc890 : night ? 0xb0c4ff : 0xfff6e8, night ? .45 : 2.1);
   sun.castShadow = true; sun.shadow.mapSize.set(opt.lowEnd ? 1024 : 2048, opt.lowEnd ? 1024 : 2048); const SC = sun.shadow.camera; SC.left = SC.bottom = -26; SC.right = SC.top = 26; SC.near = 1; SC.far = 120; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
@@ -51,6 +51,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'gar', name: '선생님 정원', x: 0, z: 66, w: 44, d: 30, col: '#dfe4bf' },
     { id: 'obby', name: '점프 코스', x: -70, z: 38, w: 56, d: 40, col: '#bcdbe8' },
     { id: 'fun', name: '놀이공원', x: 72, z: 6, w: 48, d: 52, col: '#f2d0c8' },
+    { id: 'fun2', name: '놀이공원 동쪽', x: 143, z: 30, w: 94, d: 112, col: '#f2d0c8' },
     { id: 'arena', name: '물풍선 섬', x: 70, z: 60, w: 52, d: 50, col: '#bfe3ee' },
     { id: 'yard', name: '학교 운동장', x: -70, z: -46, w: 42, d: 56, col: '#e6d3a8' },
   ];
@@ -59,6 +60,7 @@ export function buildWorld(T, S, R, opt = {}) {
   { const t = sand.clone(); t.needsUpdate = true; t.repeat.set(16, 2); const ring = add(new T.RingGeometry(31, 36, 96, 1), new T.MeshLambertMaterial({ map: t }), 0, .022, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; }   // 과목관을 잇는 둥근 길
   for (const sx of [-1, 1]) road(sx * 15, 0, sx * 31, 0, 4);   // 광장 → 둥근 길(동 · 서)
   road(36, 0, 50, 0, 4);   // 둥근 길 → 놀이공원 입구(동쪽)
+  road(50, 0, 150, 0, 4); road(118, 0, 118, 72, 3); road(104, 46, 118, 46, 3); road(118, 55.5, 132, 55.5, 3); road(113, 61, 118, 61, 3);   /* 놀이공원 안 큰길 · 자이로드롭 · 바이킹 · 회전 그네로 가는 길 */
   road(31, 18, 51, 42, 3);   // 둥근 길 → 물풍선 배틀 섬(북동쪽)
   road(-31, -18, -57, -33, 3);   // 둥근 길 → 운동장(서남쪽, 과목관 두 채 사이 210°)
 
@@ -142,8 +144,8 @@ export function buildWorld(T, S, R, opt = {}) {
     add(new T.BoxGeometry(4.4, .4, 4.4), lam('#8a6a42'), 0, .2, 0, g); const r = add(new T.ConeGeometry(3.9, 1.6, 4), lam('#4a4f55'), 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; }
 
   /* ── 막힌 곳: 걸어서 못 들어가는 곳(연못 · 분수 · 건물). 나무 다리는 걸을 수 있다 ── */
-  W.ROUND = [{ x: 70, z: 60, r: 20 }];
-  const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }];   // 정자 기단 · (아래에서 본관 · 조회대 · 과목관이 더해짐)
+  W.ROUND = [{ x: 70, z: 60, r: 20 }, { x: 132, z: 62, r: 3.4 }, { x: 113, z: 72, r: 3.9 }];   /* 물풍선 섬 · 자이로드롭 탑 · 회전 그네 탑 */
+  const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }, { x: 112, z: 46, hw: 6.2, hd: 7.5 }];   /* 정자 기단 · 바이킹 틀 (아래에서 본관 · 조회대 · 과목관이 더해짐) */
   W.solid = (x, z, rr = .35) => {
     if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수
     for (const c of W.ROUND) if (Math.hypot(x - c.x, z - c.z) < c.r + rr) return true;   // 둥근 곳(물풍선 섬)

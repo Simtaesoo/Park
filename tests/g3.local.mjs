@@ -2,7 +2,7 @@
 // NODE_PATH=$(npm root -g) PARK_KEY=… node tests/g3.local.mjs [사진 폴더] ../02   (wrangler dev --port 8787 이 떠 있어야 함)
 import path from 'node:path'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const OUT = process.argv[2] ? path.resolve(process.argv[2]) : null, P02 = path.resolve(process.argv[3] || '../02'), PARK = 'http://127.0.0.1:8787';
+const OUT = process.argv[2] ? path.resolve(process.argv[2]) : null, P02 = path.resolve(process.argv[3] || '../02'), PARK = process.env.PARK_URL || 'http://127.0.0.1:8787';
 process.env.PARK_URL = PARK; const { call: api } = await import(path.join(P02, 'tests/_mock.mjs'));
 let fails = 0; const ok = (c, n, x) => { console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x ?? '')); if (!c) fails++; };
 const AT = (await api('login', { role: 'admin', code: process.env.ADMIN_CODE })).token, n = '썰매선생가';

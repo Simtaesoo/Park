@@ -2,7 +2,7 @@
 // NODE_PATH=$(npm root -g) PARK_KEY=… node tests/obby.ui.local.mjs <사진 폴더> ../02
 import path from 'node:path'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const OUT = path.resolve(process.argv[2] || '.'), P02 = path.resolve(process.argv[3] || '../02'); process.env.PARK_URL = 'http://127.0.0.1:8787';
+const OUT = path.resolve(process.argv[2] || '.'), P02 = path.resolve(process.argv[3] || '../02'); process.env.PARK_URL = process.env.PARK_URL || 'http://127.0.0.1:8787';
 const { call: api } = await import(path.join(P02, 'tests/_mock.mjs'));
 const AT = (await api('login', { role: 'admin', code: process.env.ADMIN_CODE })).token; await api('teacherSave', { name: '점프선생' }, AT);
 const t0 = (await api('login', { role: 'teacher', id: '점프선생', pw: '123456' })).token, TT = (await api('changePw', { old: '123456', pw: 'jump12345' }, t0)).token;

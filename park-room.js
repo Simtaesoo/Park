@@ -60,7 +60,7 @@ export class RoomCore {
     if (okPos(m.p)) this.pos.set(a.id, m.p.map(r1));
     if (m.t === 'look') { a.look = cleanLook(m.look); const n = cleanNick(m.nick); if (n && n !== a.nick) a.nick = this.uniq(n, ws); this.io.put(ws, a); this.cast({ t: 'look', id: a.id, nick: a.nick, look: a.look }); }
     else if (m.t === 'say') this.say(ws, a, m.s, t);
-    else if (m.t === 'emo') this.cast({ t: 'emo', f: a.id, i: Math.max(0, Math.min(8, m.i | 0)) }, ws);
+    else if (m.t === 'emo') this.cast({ t: 'emo', f: a.id, i: Math.max(0, Math.min(12, m.i | 0)) }, ws);
     this.flush();
   }
   /* 말: 저장하지 않고, 말한 사람 근처(NEAR)에 있는 사람에게만 보낸다. 근처 판단은 서버가 아는 위치로 */

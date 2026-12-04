@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');   // 미리 깔린 playwright (NODE_PATH)
 
-const P02 = path.resolve(process.argv[2] || '../02'), PARK = process.env.PARK_URL_LOCAL || 'http://127.0.0.1:8787';
+const P02 = path.resolve(process.argv[2] || '../02'), PARK = process.env.PARK_URL || process.env.PARK_URL_LOCAL || 'http://127.0.0.1:8787';
 process.env.PARK_URL = PARK; if (!process.env.PARK_KEY) throw new Error('PARK_KEY 를 .dev.vars 와 같은 값으로 주세요');
 const { start } = await import(path.join(P02, 'tests/serve.mjs'));
 const { srv, port } = await start(0);
