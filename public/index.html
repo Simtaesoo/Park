@@ -260,7 +260,7 @@ $('bSend').onclick = send; msg.addEventListener('keydown', e => { if (e.key === 
 $('bJump').onclick = myJump;
 /* 탈것 고르기: 고르면 꾸미기 값에 들어가 이 기기에 기억되고 다른 선생님 화면에도 보인다 */
 $('bVeh').onclick = e => { const P = $('pop'); if (!P.hidden && P.dataset.k === 'veh') return hidePop(); P.dataset.k = 'veh'; P.innerHTML = '<b>탈것 고르기</b><small>맵이 넓으니 타고 다녀요 (빠르기는 놀이용)</small>';
-  const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px';
+  const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:min(58vh,380px);overflow-y:auto';
   for (const k of RIDES) { const v = VEH[k], b = document.createElement('button'); b.className = (me.L.ride || 'none') === k ? '' : 'soft'; b.textContent = `${v.ic} ${v.name}`; b.title = `빠르기 ${v.spd} m/s`; b.onclick = () => { me.L.ride = k; apply(); hidePop(); toast(k === 'none' ? '🚶 내려서 걸어요' : `${v.ic} ${v.name}에 탔어요 — 걷기보다 ${(v.spd / VEH.none.spd).toFixed(1)}배 빨라요`); }; grid.appendChild(b); }
   P.appendChild(grid); const r = e.currentTarget.getBoundingClientRect(); P.style.left = Math.max(8, Math.min(innerWidth - 260, r.left - 60)) + 'px'; P.style.top = ''; P.style.bottom = (innerHeight - r.top + 8) + 'px'; P.style.width = '250px'; P.hidden = false; };
 $('bWave').onclick = () => { actChibi(me.g, 'wave', 1.8); net({ t: 'emo', i: 1 }); };
