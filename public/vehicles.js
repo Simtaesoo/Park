@@ -2,6 +2,7 @@
    고른 탈것은 꾸미기 값(look.ride)에 들어가 다른 선생님 화면에도 같은 탈것으로 보인다(서버는 목록에 있는 값만 받음).
    빠르기(m/s)는 놀이용 값: 걷기 5.2 · 킥보드 7 · 자전거 8 · 꽃마차 8 · 말 11 · 스쿠터 12 · 슈퍼카 18 · 스케이트보드 6.5 · 낙타 9 · 골프카트 9.5 · 호버보드 10 · 아기공룡 11.5 · 유니콘 13 · 지프 14 · 오토바이 16.
    모양: 바퀴는 지나온 거리만큼 굴러가고, 말은 네 다리를 번갈아 딛는다. 사람은 앉거나(말은 다리를 벌려 걸터앉음) 킥보드는 선다. */
+import { makeChibi, animChibi } from './chibi.js';
 export const VEH = {
   none: { ic: '🚶', name: '걷기', spd: 5.2 },
   kick: { ic: '🛴', name: '전동 킥보드', spd: 7, seat: .2, stand: 1, sc: 1.15 },
@@ -37,10 +38,13 @@ export const VEH = {
   balloon: { ic: '🎈', name: '열기구', spd: 8.5, seat: .17, stand: 1, sc: .9, grp: 2 },
   broom: { ic: '🧹', name: '빗자루', spd: 12.5, seat: .1, straddle: 1, sp: .35, sc: 1.1, grp: 2 },
   carpet: { ic: '🧞', name: '마법 양탄자', spd: 11, seat: .05, sc: 1.1, grp: 2 },
+  piggy: { ic: '🧍', name: '목마 (목말)', spd: 6, seat: 1.22, straddle: 1, who: 'shoulder', sc: 1, grp: 3 },
+  backride: { ic: '🎒', name: '업기', spd: 6.5, seat: .3, who: 'back', sc: 1, grp: 3 },
+  sedan: { ic: '🏮', name: '가마', spd: 7, seat: .66, who: 'sedan', sc: 1, grp: 3 },
   duckboat: { ic: '🦆', name: '오리 보트', spd: 9.5, seat: .9, sc: 1.2, grp: 2 },
 };
 for (const k of ['horse', 'camel', 'dino', 'unicorn']) VEH[k].grp = 1; for (const k of ['carriage', 'hover']) VEH[k].grp = 2;
-export const GROUPS = ['🛞 바퀴 달린 것', '🐾 동물', '☁️ 하늘 · 재미'];
+export const GROUPS = ['🛞 바퀴 달린 것', '🐾 동물', '☁️ 하늘 · 재미', '🧑 사람'];
 export const RIDES = Object.keys(VEH);
 
 export function makeVehicle(T, k, col = '#d6402a') {
@@ -256,16 +260,43 @@ export function makeVehicle(T, k, col = '#d6402a') {
     const tl = add(new T.ConeGeometry(.25, .6, 10), yl, 0, 1.0, -1.15); tl.rotation.x = -2.2;
     add(new T.BoxGeometry(.7, .08, .8), '#3a8ad0', 0, 1.15, -.15);
     for (const [x, z] of [[-.62, .7], [.62, .7], [-.62, -.8], [.62, -.8]]) wheel(.28, .2, x, .28, z, '#ff7a9a'); }
-  let roll = 0, step = 0;
+  /* 🧑 사람 탈것: 친구(캐릭터)가 나를 태우고 걷는다. 모습은 탈것마다 고정(지어낸 인물). 걷기는 animChibi, 팔 자세는 매 틀 덮어 씀 */
+  const mates = [];
+  if (VEH[k].who) {
+    const FR = {
+      shoulder: [{ skin: '#8d5a3a', hair: '#1c1512', hairStyle: 'short', coat: 'hoodie', robe: '#2f8f6a', trim: '#f7f3ea', sash: '#e0b040', pants: '#3a4a6a', shoes: '#f0f0f0', face: 'happy', scale: 1.22, z: 0 }],
+      back: [{ skin: '#f4cfa8', hair: '#7a4426', hairStyle: 'braid', coat: 'cardigan', robe: '#e0a83a', trim: '#f7f3ea', sash: '#b5452f', pants: '#5a4a6a', shoes: '#4a3022', face: 'smile', scale: 1.12, z: 0 }],
+      sedan: [{ skin: '#e9b98d', hair: '#1c1512', hairStyle: 'cap', capColor: '#e8dcc0', coat: 'tunic', robe: '#6b8e4e', trim: '#e8dcc0', sash: '#b5452f', pants: '#d8d0b8', shoes: '#3a3028', face: 'focus', scale: 1, z: 1.35 },
+        { skin: '#a8714e', hair: '#1c1512', hairStyle: 'short', hat: 'gat', coat: 'tunic', robe: '#3f5f8f', trim: '#e8dcc0', sash: '#c0902f', pants: '#d8d0b8', shoes: '#3a3028', face: 'focus', scale: 1, z: -1.35 }],
+    }[VEH[k].who];
+    FR.forEach(f => { const c = makeChibi(T, f); c.scale.setScalar(f.scale); c.position.z = f.z; c.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; }); g.add(c); mates.push(c); });
+    if (VEH[k].who === 'sedan') {   /* 가마: 막대 둘 · 바닥 · 기둥 넷 · 지붕 · 휘장 */
+      const wood = '#7a4a26', red = '#a8342e', gold = '#d8b050';
+      for (const s of [-1, 1]) { add(new T.CylinderGeometry(.045, .045, 3.9, 8), wood, s * .33, .98, 0).rotation.x = Math.PI / 2; add(new T.BoxGeometry(.12, .1, .9), wood, s * .52, 1.06, 0); }
+      add(new T.BoxGeometry(1.16, .1, 1.6), '#8a5a30', 0, 1.14, .05);
+      for (const [x, z] of [[-.54, -.7], [.54, -.7], [-.54, .8], [.54, .8]]) add(new T.CylinderGeometry(.04, .04, 1.6, 8), red, x, 1.95, z);
+      add(new T.BoxGeometry(1.2, .08, 1.7), red, 0, 2.78, .05); add(new T.ConeGeometry(.95, .5, 4), red, 0, 3.07, .05).rotation.y = Math.PI / 4; add(new T.SphereGeometry(.07, 8, 6), gold, 0, 3.36, .05);
+      add(new T.BoxGeometry(1.2, .06, 1.7), gold, 0, 2.7, .05);
+      for (const s of [-1, 1]) { add(new T.BoxGeometry(.03, .5, 1.5), '#e8d49a', s * .55, 1.45, .05); add(new T.BoxGeometry(.04, .08, 1.5), gold, s * .55, 1.72, .05); add(new T.BoxGeometry(.03, .3, 1.6), '#e8d49a', s * .55, 2.55, .05); }
+      add(new T.BoxGeometry(1.1, 1.4, .03), '#e8d49a', 0, 1.95, -.72); }
+  }
+  let roll = 0, step = 0, last = performance.now();
   /* 한 틀: 움직인 거리(ds, m)와 빠르기 비율(sp 0~1) */
-  out.userData.anim = (ds, sp) => { roll += ds; step += ds; for (const w of wheels) w.p.rotation.x = roll / w.r;
+  out.userData.anim = (ds, sp) => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; roll += ds; step += ds;
+    mates.forEach((c, i) => { const a = c.userData.av, w = VEH[k].who; animChibi(c, dt, sp * (w === 'sedan' ? .75 : .85)); a.body.rotation.x = 0;
+      if (w === 'shoulder') { a.arms[0].rotation.set(-2.55, 0, -.35); a.arms[1].rotation.set(-2.55, 0, .35); }   /* 두 팔을 올려 어깨 위 내 다리를 잡음 */
+      else if (w === 'back') { a.body.rotation.x = .3; a.arms[0].rotation.set(.6, 0, -.2); a.arms[1].rotation.set(.6, 0, .2); }
+      else { a.arms[0].rotation.set(-1.9, 0, -.05); a.arms[1].rotation.set(-1.9, 0, .05); a.head.rotation.z = 0; } }); for (const w of wheels) w.p.rotation.x = roll / w.r;
     legs.forEach((p, i) => p.rotation.x = sp > .05 ? Math.sin(step * 2.4 + (i === 0 || i === 3 ? 0 : Math.PI)) * .55 * Math.min(1, sp) : 0);
     for (const t of tails) t.rotation.y = Math.sin(step * 2.4) * .35 * Math.min(1, sp + .2);
     const tm = performance.now() / 1000; if (hov) { const b = Math.sin(tm * 3.85) * .035; hov.position.y = hovY + b; hov.rotation.z = Math.sin(tm * 2) * .03; if (glow) glow.scale.setScalar(1 - b * 2); } for (const f of hooks) f(tm, sp); };
   return out;
 }
 /* 탄 사람 자세: 앉기(다리 앞으로) · 걸터앉기(말) · 서기(킥보드), 팔은 손잡이 쪽으로. 페달은 다리를 번갈아 */
-export function poseRider(av, k, t, sp) { const v = VEH[k]; if (!v || !av) return; const [L0, L1] = av.legs, [A0, A1] = av.arms; av.body.position.y = 0; av.body.rotation.x = 0;
+export function poseRider(av, k, t, sp) { const v = VEH[k]; if (!v || !av) return; const [L0, L1] = av.legs, [A0, A1] = av.arms; av.body.position.y = 0; av.body.position.z = 0; av.body.rotation.x = 0;
+  if (v.who === 'shoulder') { L0.rotation.set(-1.25, 0, -.55); L1.rotation.set(-1.25, 0, .55); A0.rotation.set(-.6, 0, .5); A1.rotation.set(-.6, 0, -.5); av.body.position.z = -.32; av.body.rotation.x = .05; return; }
+  if (v.who === 'back') { L0.rotation.set(-1.3, 0, -.7); L1.rotation.set(-1.3, 0, .7); A0.rotation.set(-1.6, 0, .35); A1.rotation.set(-1.6, 0, -.35); av.body.position.z = -.42; av.body.rotation.x = .08; return; }
+  if (v.who === 'sedan') { L0.rotation.set(-1.35, 0, 0); L1.rotation.set(-1.35, 0, 0); A0.rotation.set(-.3, 0, -.12); A1.rotation.set(-.3, 0, .12); av.body.position.z = -.1; return; }
   if (v.stand) { L0.rotation.x = L1.rotation.x = 0; L0.rotation.z = L1.rotation.z = 0; A0.rotation.x = A1.rotation.x = -1.1; A0.rotation.z = -.15; A1.rotation.z = .15; av.body.rotation.x = .08;
     if (v.balance) { A0.rotation.x = A1.rotation.x = -.1; A0.rotation.z = -1.0; A1.rotation.z = 1.0; L0.rotation.x = L1.rotation.x = .08; av.body.rotation.x = .12; } return; }
   if (v.straddle) { L0.rotation.x = L1.rotation.x = -.9; L0.rotation.z = -(v.sp || .45); L1.rotation.z = v.sp || .45; A0.rotation.x = A1.rotation.x = -.8; A0.rotation.z = A1.rotation.z = 0; return; }
