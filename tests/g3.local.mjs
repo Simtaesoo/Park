@@ -33,5 +33,13 @@ for (const [hid, title] of await p.evaluate(() => __park.HALLS.flatMap(h => h.ga
   await p.evaluate(() => __park.closeG3()); await p.waitForTimeout(300);
   ok(opened && await p.evaluate(() => !__park.G3 && !document.querySelector('.bar').hidden), `${title}: 열리고 돌아온다`);
 }
+/* 서쪽 퀴즈 파티 쇼 무대: 입구 카드 → 쇼 들어가기 → 시작 카드 → 나가기 */
+await p.evaluate(() => { const m = __park.me; m.holder.position.set(-50, 0, 0); m.tx = -50; m.tz = 0; }); await p.waitForTimeout(1200);
+ok(/퀴즈 파티 쇼/.test(await p.evaluate(() => document.getElementById('cT').textContent)), '서쪽 무대 앞에 퀴즈 파티 쇼 카드');
+if (OUT) await p.screenshot({ path: path.join(OUT, 'party-gate.png') });
+await p.evaluate(() => document.querySelector('#cR button').click());
+ok(await p.waitForFunction(() => __park.G3 && [...document.querySelectorAll('#g3 [data-c=s]')].some(c => !c.hidden), null, { timeout: 30000 }).then(() => true, () => false), '쇼에 들어가면 시작 카드');
+await p.click('#g3:not([hidden]) .modes button'); await p.waitForTimeout(6000); if (OUT) await p.screenshot({ path: path.join(OUT, 'party-run.png') });
+await p.evaluate(() => __park.closeG3()); await p.waitForTimeout(300); ok(await p.evaluate(() => !__park.G3), '쇼에서 나온다');
 ok(!errs.length, '화면 오류 없음', errs);
 await br.close(); console.log(fails ? `\n${fails}개 실패` : '\n모두 통과'); process.exit(fails ? 1 : 0);

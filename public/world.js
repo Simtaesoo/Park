@@ -54,6 +54,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'fun2', name: '놀이공원 동쪽', x: 143, z: 30, w: 94, d: 112, col: '#f2d0c8' },
     { id: 'arena', name: '물풍선 섬', x: 70, z: 60, w: 52, d: 50, col: '#bfe3ee' },
     { id: 'yard', name: '학교 운동장', x: -70, z: -46, w: 42, d: 56, col: '#e6d3a8' },
+    { id: 'party', name: '파티 쇼 무대', x: -58, z: 6, w: 18, d: 14, col: '#f6d3e4' },
   ];
   const Z = W.Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
   road(0, -52, 0, 52, 5);   // 남북 큰길(쉼터 숲 ↔ 광장 ↔ 정원)
@@ -62,6 +63,7 @@ export function buildWorld(T, S, R, opt = {}) {
   road(36, 0, 50, 0, 4);   // 둥근 길 → 놀이공원 입구(동쪽)
   road(50, 0, 150, 0, 4); road(118, 0, 118, 72, 3); road(104, 46, 118, 46, 3); road(118, 55.5, 132, 55.5, 3); road(113, 61, 118, 61, 3);   /* 놀이공원 안 큰길 · 자이로드롭 · 바이킹 · 회전 그네로 가는 길 */
   road(31, 18, 51, 42, 3);   // 둥근 길 → 물풍선 배틀 섬(북동쪽)
+  road(-31, 0, -50, 0, 4);   /* 둥근 길 → 퀴즈 파티 쇼 무대(서쪽) */
   road(-31, -18, -57, -33, 3);   // 둥근 길 → 운동장(서남쪽, 과목관 두 채 사이 210°)
 
   /* ── 글씨 팻말 ── */
@@ -69,6 +71,13 @@ export function buildWorld(T, S, R, opt = {}) {
     lines.forEach(([txt, size, col], i) => { g.font = `700 ${size}px system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif`; g.fillStyle = col || '#2a1a12'; let s = txt; while (g.measureText(s).width > w - 30 && s.length > 2) s = s.slice(0, -2) + '…'; g.fillText(s, w / 2, (hh / (lines.length + 1)) * (i + 1) + size * .35); }); });
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w / 100 * scale, hh / 100 * scale, 1); s.renderOrder = 2; return s; };
   W.sprite = sprite;
+  /* ── 퀴즈 파티 쇼 무대(서쪽 길 끝, 게임은 public/g3/party.js 의 따로 꾸민 무대에서) ── */
+  { const PX = -58, PZ = 6; add(new T.CylinderGeometry(5.2, 5.6, .5, 40), lam('#f4a6c8'), PX, .25, PZ); add(new T.CylinderGeometry(4.4, 4.4, .56, 40), lam('#fff2c6'), PX, .28, PZ);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = PX + Math.cos(a) * 5, z = PZ + Math.sin(a) * 5;
+      for (let k = 0; k < 6; k++) add(new T.CylinderGeometry(.22, .22, .5, 12), lam(k % 2 ? '#ffffff' : ['#e84a8a', '#3ab0e0', '#f2b42a'][i % 3]), x, .75 + k * .5, z);
+      add(new T.SphereGeometry(.42, 16, 12), lam(['#e84a8a', '#3ab0e0', '#f2b42a'][i % 3]), x, 3.9, z); }
+    const s = sprite([['🎪 퀴즈 파티 쇼', 60], ['12명이 겨루는 장애물 퀴즈 쇼', 34, '#8a3a5a']], 560, 170, undefined, .9); s.position.set(PX, 5.6, PZ); S.add(s);
+    W.PARTY = { x: -50, z: 0, stage: { x: PX, z: PZ, r: 5.6 } }; }
 
   for (const [x, z, name] of [[0, -50, '쉼터 숲'], [0, 50, '선생님 정원']]) { const s = sprite([[name, 56]], 380, 100, undefined, .7); s.position.set(x + 4.2, 3, z); S.add(s); add(new T.CylinderGeometry(.1, .12, 2.4, 8), lam('#6a4a2a'), x + 4.2, 1.2, z); }
 
@@ -144,7 +153,8 @@ export function buildWorld(T, S, R, opt = {}) {
     add(new T.BoxGeometry(4.4, .4, 4.4), lam('#8a6a42'), 0, .2, 0, g); const r = add(new T.ConeGeometry(3.9, 1.6, 4), lam('#4a4f55'), 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; }
 
   /* ── 막힌 곳: 걸어서 못 들어가는 곳(연못 · 분수 · 건물). 나무 다리는 걸을 수 있다 ── */
-  W.ROUND = [{ x: 70, z: 60, r: 20 }, { x: 132, z: 62, r: 3.4 }, { x: 113, z: 72, r: 3.9 }];   /* 물풍선 섬 · 자이로드롭 탑 · 회전 그네 탑 */
+  W.ROUND = [{ x: 70, z: 60, r: 20 }, { x: 132, z: 62, r: 3.4 }, { x: 113, z: 72, r: 3.9 }];
+  W.ROUND.push(W.PARTY.stage);   /* 퀴즈 파티 쇼 무대 */   /* 물풍선 섬 · 자이로드롭 탑 · 회전 그네 탑 */
   const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }, { x: 112, z: 46, hw: 6.2, hd: 7.5 }];   /* 정자 기단 · 바이킹 틀 (아래에서 본관 · 조회대 · 과목관이 더해짐) */
   W.solid = (x, z, rr = .35) => {
     if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수

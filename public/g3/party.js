@@ -88,14 +88,14 @@ export function create(ctx) {
     for (let i = 0; i < 20; i++) { const x = pick([-1, 1]) * rnd(xs[1] + 9, 42), z = rnd(zs[zs.length - 1] - 15, zs[0] + 12), s = rnd(2.5, 5.5), m = new T.Mesh(new T.SphereGeometry(s, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshPhongMaterial({ color: pick(PAL), shininess: 100, transparent: true, opacity: .82 })); m.position.set(x, -4.4, z); m.userData.own = 1; G.add(m); }
     for (let i = 0; i < 3; i++) { const beam = new T.Mesh(new T.ConeGeometry(3.2, 26, 16, 1, true), new T.MeshBasicMaterial({ color: pick(['#fff3a8', '#ffc4e3', '#b9e3ff']), transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide })); beam.userData.own = 1; const bx = (i - 1) * 16, bz = zs[Math.min(i, zs.length - 1)];
       beam.position.set(bx, y(bz) + 14, bz); G.add(beam); rd.anim.push(t => { beam.rotation.z = Math.sin(t * .7 + i * 2) * .35; beam.rotation.x = Math.cos(t * .55 + i) * .3; }); } }
-  function bunting(z, y, w) { const n = 11, G = rd.g; for (const px of [-w, w]) add(new T.CylinderGeometry(.14, .14, 7, 6), '#ffffff', px, y + 3.5, z, G);
-    for (let i = 0; i < n; i++) { const x = -w + (2 * w) * (i + .5) / n, sag = Math.sin((i + .5) / n * Math.PI) * 1.1; const f = new T.Mesh(new T.ConeGeometry(.42, .9, 3), new T.MeshLambertMaterial({ color: pick(PAL), side: T.DoubleSide })); f.rotation.x = Math.PI; f.position.set(x, y + 6.7 - sag, z); f.userData.own = 1; G.add(f); } }
+  function bunting(z, y, w) { const n = 11, G = rd.g; for (const px of [-w, w]) add(new T.CylinderGeometry(.14, .14, 10, 6), '#ffffff', px, y + 5, z, G);
+    for (let i = 0; i < n; i++) { const x = -w + (2 * w) * (i + .5) / n, sag = Math.sin((i + .5) / n * Math.PI) * 1.1; const f = new T.Mesh(new T.ConeGeometry(.3, .7, 3), new T.MeshLambertMaterial({ color: pick(PAL), side: T.DoubleSide })); f.rotation.x = Math.PI; f.position.set(x, y + 9.4 - sag, z); f.userData.own = 1; G.add(f); } }
   function archFinish(z, y) { const G = rd.g; for (const s of [-1, 1]) { add(new T.CylinderGeometry(.5, .5, 7, 12), '#ffd23f', s * 9, y + 3.5, z, G); }
     add(new T.BoxGeometry(18.6, .8, .8), '#ffffff', 0, y + 7, z, G); const f = lab('🏁 결승선', 640, 150, 100, '#ffd23f', '#5a3500', '#ffffff'); f.scale.set(9, 2.1, 1); f.position.set(0, y + 8.3, z); G.add(f);
     const ck = tex(T, 128, 32, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#1d2a3a' : '#ffffff'; g.fillRect(i * 8, j * 8, 8, 8); } }), m = new T.Mesh(new T.PlaneGeometry(18, 2), new T.MeshBasicMaterial({ map: ck })); m.rotation.x = -Math.PI / 2; m.position.set(0, y + .04, z); G.add(m); }
   /* ── 라운드 만들기 ── */
   function buildA() { newRound('A', 80); const rows = [-14, -27, -40, -53, -66];
-    slab(-TOPX, TOPX, 7, -86, 0, 0, 0); rd.finishZ = -80; rows.forEach(z => doorRow(z, 0)); archFinish(-80, 0); bunting(-7, 0, 9.4); bunting(-47, 0, 9.4);
+    slab(-TOPX, TOPX, 7, -86, 0, 0, 0); rd.finishZ = -80; rows.forEach(z => doorRow(z, 0)); archFinish(-80, 0); bunting(-47, 0, 9.4);
     for (const z of [-4, -26, -48, -70]) { stand(TOPX + 1.5, 0, z, 'z', 1); stand(-TOPX - 1.5, 0, z, 'z', -1); }
     party([-11.8, 11.8], [8, -14, -33, -60, -86], () => 0); crowdMesh(); rd.spawn = (i, n) => ({ x: -7.5 + (i % 6) * 3, z: 4.5 - Math.floor(i / 6) * 2.4, y: 0 }); rd.cam = 'run'; return rd; }
   function buildC() { newRound('C', 90); const P = 2.52, Q2 = 4.32, Q3 = 9;
@@ -103,7 +103,7 @@ export function create(ctx) {
     rd.finishZ = -94;
     const sw = slab(-5, 5, -72, -80, Q3, Q3, 0, (x, z) => Q3 + (-76 - z) * rd.tilt); rd.tilt = 0; rd.sw = sw;
     slab(-TOPX, TOPX, -80, -100, Q3, Q3, 1);
-    addBar(0, -27, P, 8.4, 1.0); addBar(0, -88, Q3, 8.4, -1.15); doorRow(-41, hTop(0, -41)); archFinish(-94, Q3); bunting(-8, 0, 9.4); bunting(-57, Q3 * .4 + 3, 9.4);
+    addBar(0, -27, P, 8.4, 1.0); addBar(0, -88, Q3, 8.4, -1.15); doorRow(-41, hTop(0, -41)); archFinish(-94, Q3);
     const sm = new T.Mesh(new T.BoxGeometry(10, .5, 8), [lam('#ffb3d1'), lam('#ffb3d1'), new T.MeshLambertMaterial({ map: FLOORS[2].clone() }), lam('#ffb3d1'), lam('#ffb3d1'), lam('#ffb3d1')]); sm.userData.own = 1; sm.castShadow = sm.receiveShadow = true; sm.position.set(0, Q3 - .3, -76); rd.g.add(sm); rd.smesh = sm; sw.m.visible = false;
     for (const z of [-6, -24, -42, -60, -86]) { stand(TOPX + 1.5, hTop(0, z) - .1, z, 'z', 1); stand(-TOPX - 1.5, hTop(0, z) - .1, z, 'z', -1); }
     party([-11.8, 11.8], [8, -20, -48, -76, -100], z => hTop(0, z)); crowdMesh(); rd.ballT = 0;
@@ -117,7 +117,7 @@ export function create(ctx) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, c = new T.Mesh(new T.ConeGeometry(.28, .85, 6), gold), gm = new T.Mesh(new T.SphereGeometry(.17, 10, 8), new T.MeshPhongMaterial({ color: CAND[i % 4], shininess: 120 })); c.position.set(Math.cos(a) * .9, .65, Math.sin(a) * .9); gm.position.set(Math.cos(a) * .9, 1.15, Math.sin(a) * .9); c.userData.own = gm.userData.own = 1; cr.add(c, gm); }
     rd.crown = cr; rd.anim.push(t => { cr.rotation.y = t * 1.4; cr.position.y = 15.1 + Math.sin(t * 2) * .22; });
     for (const z of [-4, -24, -46, -68, -92]) { const y = hTop(0, z); stand(TOPX + 1.5, y - .1, z, 'z', 1); stand(-TOPX - 1.5, y - .1, z, 'z', -1); }
-    party([-11.8, 11.8], [8, -28, -58, -88, -104], z => hTop(0, z)); bunting(-8, 0, 9.4); crowdMesh();
+    party([-11.8, 11.8], [8, -28, -58, -88, -104], z => hTop(0, z)); crowdMesh();
     rd.spawn = (i, n) => ({ x: -6 + (i % 5) * 3, z: 4.5 - Math.floor(i / 5) * 2.4, y: 0 }); rd.cam = 'run'; rd.finishZ = -999; void hs; return rd; }
   function buildB() { newRound('B', 120); const TS = 2.8, N = 6, o = -N * TS / 2; rd.tiles = []; rd.qn = 0; rd.ph = 'wait'; rd.pt = 1.2; rd.cz = 0;
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const z = (i < 3 ? 0 : 1) + (j < 3 ? 0 : 2), x0 = o + i * TS, z1 = o + j * TS, s = slab(x0 + .05, x0 + TS - .05, z1 + TS - .05, z1 + .05, 0, 0, z); s.m.material[2].color.set(CAND[z]); s.zone = z; s.cx = x0 + TS / 2; s.cz = z1 + TS / 2; s.vy = 0; s.sh = 0; s.m.position.y -= 0; rd.tiles.push(s); }
