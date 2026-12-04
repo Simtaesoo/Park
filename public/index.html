@@ -92,9 +92,6 @@ aside header h2{margin:0;font-size:18px;flex:1}
   <div class="pv"><span id="pvTxt"></span><canvas id="pv" width="260" height="290"></canvas></div>
   <div class="ctl">
     <label>별명 <input type="text" id="fNick" maxlength="6"></label>
-    <label>키 <span class="val" id="vH"></span><input type="range" id="fH" min="145" max="195" step="1"></label>
-    <label>몸무게 <span class="val" id="vW"></span><input type="range" id="fW" min="40" max="120" step="1"></label>
-    <label>체형 <select id="fB"><option value="slim">마른 편</option><option value="avg">보통</option><option value="soft">통통한 편</option><option value="strong">다부진 편</option></select></label>
     <label>피부색 <div class="sw" id="sSkin"></div></label>
     <div class="two">
       <label>머리 모양 <select id="fHs"><option value="short">짧은 머리</option><option value="bun">올린 머리</option><option value="braid">땋은 머리</option><option value="curly">곱슬</option><option value="bald">민머리</option><option value="cap">두건</option></select></label>
@@ -183,9 +180,7 @@ function figOf(L) {
   else f.coat = o;
   return f;
 }
-/* 키 · 몸무게 · 체형 → 세로·가로 비율. 머리는 거꾸로 줄여 둥근 모양 그대로 */
-function bodyK(L) { const bmi = L.w / Math.pow(L.h / 100, 2), B = { slim: [.92, 1], avg: [1, 1], soft: [1.1, .98], strong: [1.08, 1.02] }[L.build] || [1, 1];
-  return { hK: (.8 + (L.h - 145) / 50 * .45) * B[1], wK: clamp(.84 + (bmi - 19) * .04, .78, 1.45) * B[0] }; }
+function bodyK() { return { hK: 1, wK: 1 }; }   // 키 · 몸무게 · 체형은 고르지 않는다(모두 같은 몸집). 저장된 옛 값(h · w · build)은 그대로 두되 쓰지 않음
 function makeAv(L, x, z) { const a = { L, holder: new THREE.Group(), tx: x, tz: z, say: '', sayT: 0, sp: 0 }; a.holder.position.set(x, 0, z); S.add(a.holder); rebuild(a); return a; }
 function rebuild(a) { if (a.g) a.holder.remove(a.g); a.g = makeChibi(THREE, figOf(a.L)); a.holder.add(a.g); const { hK, wK } = bodyK(a.L); a.hK = hK;
   a.holder.scale.set(wK, hK, wK); a.g.userData.av.head.scale.set(1 / wK, 1 / hK, 1 / wK);
@@ -253,7 +248,7 @@ const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBas
 /* ───── 말 · 가리기 · 알림 ───── */
 function say(a, t) { a.say = t; a.sayT = 10; }
 function showPop(b, x, y) { const P = $('pop'), isH = hidden.has(b.L.nick);
-  P.innerHTML = `<b>${b.L.nick}</b><span style="color:#6a5646">키 ${b.L.h}cm</span><button class="soft" data-k="w">👋 손 흔들어 주기</button><button class="soft" data-k="h">${isH ? '가리기 풀기' : '말풍선 가리기'}</button>`;
+  P.innerHTML = `<b>${b.L.nick}</b><button class="soft" data-k="w">👋 손 흔들어 주기</button><button class="soft" data-k="h">${isH ? '가리기 풀기' : '말풍선 가리기'}</button>`;
   P.querySelector('[data-k=w]').onclick = () => { actChibi(me.g, 'wave', 1.6); net({ t: 'emo', i: 1 }); hidePop(); };
   P.querySelector('[data-k=h]').onclick = () => { isH ? hidden.delete(b.L.nick) : hidden.add(b.L.nick); toast(isH ? `${b.L.nick} 님 말풍선을 다시 봐요` : `${b.L.nick} 님 말풍선을 내 화면에서만 가렸어요`); hidePop(); };
   P.dataset.k = 'peer'; P.style.bottom = P.style.width = ''; P.style.left = Math.min(x, innerWidth - 190) + 'px'; P.style.top = Math.max(10, y - 140) + 'px'; P.hidden = false; }
@@ -359,14 +354,14 @@ const pvS = new THREE.Scene(), pvC = new THREE.PerspectiveCamera(30, 260 / 290, 
 pvS.add(new THREE.HemisphereLight(0xfff6e0, 0x8a8470, 1.9)); const pvL = new THREE.DirectionalLight(0xffffff, 1.4); pvL.position.set(2, 4, 5); pvS.add(pvL);
 const pvAv = { L: me.L, holder: new THREE.Group() }; pvS.add(pvAv.holder);
 SKIN.forEach(c => { const b = document.createElement('button'); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', '피부색'); b.onclick = () => { me.L.skin = c; apply(); }; $('sSkin').appendChild(b); });
-const F = { fNick: 'nick', fH: 'h', fW: 'w', fB: 'build', fHs: 'hairStyle', fHair: 'hair', fOut: 'outfit', fCol: 'color', fAcc: 'accent', fPants: 'pants', fShoes: 'shoes', fHat: 'hat', fHatC: 'hatColor', fFace: 'face', fBeard: 'beard', fProp: 'prop' };
+const F = { fNick: 'nick', fHs: 'hairStyle', fHair: 'hair', fOut: 'outfit', fCol: 'color', fAcc: 'accent', fPants: 'pants', fShoes: 'shoes', fHat: 'hat', fHatC: 'hatColor', fFace: 'face', fBeard: 'beard', fProp: 'prop' };
 function fill() { for (const [id, k] of Object.entries(F)) $(id).value = me.L[k]; $('fGl').checked = !!me.L.glasses; $('sSkin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === me.L.skin)); lab(); }
-function lab() { $('vH').textContent = me.L.h + 'cm'; $('vW').textContent = me.L.w + 'kg'; $('pvTxt').textContent = `${me.L.h}cm · ${me.L.w}kg`; }
+function lab() { $('pvTxt').textContent = me.L.nick || ''; }
 function apply() { me.L.nick = cleanNick(me.L.nick) || me.L.nick || ''; rebuild(me); pvAv.L = me.L; rebuild(pvAv); try { localStorage.setItem(LS, JSON.stringify(me.L)); } catch (e) {} fill(); clearTimeout(lookT); lookT = setTimeout(() => net({ t: 'look', look: me.L, nick: me.L.nick }), 300); }
 let lookT = 0;
 let slideT = 0, pvT = 0;
 for (const [id, k] of Object.entries(F)) $(id).addEventListener('input', e => { me.L[k] = ['h', 'w'].includes(k) ? +e.target.value : e.target.value;
-  if (k === 'h' || k === 'w') { lab(); clearTimeout(slideT); slideT = setTimeout(apply, 60); } else if (k === 'nick') lab(); else apply(); });
+  if (k === 'nick') lab(); else apply(); });
 $('fGl').addEventListener('change', e => { me.L.glasses = e.target.checked; apply(); });
 $('bDress').onclick = () => { dress.hidden = false; pvAv.L = me.L; rebuild(pvAv); fill(); };
 $('bClose').onclick = () => { dress.hidden = true; apply(); $('bDress').focus(); };
@@ -456,7 +451,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
     if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; return gate(j.error || '입장권을 확인하지 못했어요. 02에서 다시 눌러 주세요.'); } }
   const ok = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
-  connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 키·몸무게·옷'), 700);
+  connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 머리 · 옷 · 탈것'), 700);
 })();
 window.__park = { me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG, AR, openG3, closeG3, get G3() { return G3; } };   // 점검용
 </script>
