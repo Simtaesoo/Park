@@ -10,7 +10,8 @@ export const HALLS = [
     Object.assign(G('중1~3', '물풍선 배틀 섬', '학년별 수학 문제 · 서바이벌', '8명이 겨루는 3D 서바이벌 — ? 상자의 수학 문제를 맞혀 물풍선을 모으고, 다가오는 구름을 피해 끝까지 보송보송하기 (3D · 체험관 안)'), { world: 'arena' }),
     Object.assign(G('중3', '포물선 점프 코스', '이차함수와 그래프', '꼭짓점을 정해 내 캐릭터로 무너지는 발판을 건너뛰기 (3D · 체험관 안)'), { world: 'obby' })] },
   { id: 'eng', name: '영어관', ic: '🔤', col: '#3a7a5a', style: 'gable', kind: 'grade', games: [
-    Object.assign(G('중1', '단어 카트 레이스', '기본 어휘', '카트를 몰아 뜻에 맞는 철자 풍선을 차례로 지나가기 — 완성하면 부스터, 로봇 카트와 3바퀴 경주 (3D)', 'eng-rush'), { g3: 'eng-rush' })] },
+    Object.assign(G('중1', '단어 카트 레이스', '기본 어휘', '카트를 몰아 뜻에 맞는 철자 풍선을 차례로 지나가기 — 완성하면 부스터, 로봇 카트와 3바퀴 경주 (3D)', 'eng-rush'), { g3: 'eng-rush' }),
+    Object.assign(G('중1', '영어 말하기 도로', '말하기 · 발음', '아스팔트 길을 달리다 그림 벽 앞에서 그 낱말을 영어로 소리 내어 말하기 — 음성 인식이 알아들어야 벽이 부서짐 · 로봇 러너와 결승 경주 (3D · 마이크)', 'eng-speak'), { g3: 'eng-speak' })] },
   { id: 'sci', name: '과학관', ic: '🔭', col: '#5a5ad6', style: 'dome', kind: 'grade', games: [
     Object.assign(G('중1', '알짜힘 썰매 레이스', '힘의 작용', '내 캐릭터가 프로펠러 썰매를 타고 눈 계곡을 달려 주차 칸에 멈춰 세우기 — 썰매 위 힘 화살표 · 로봇 썰매와 실시간 경주 (3D)', 'sci-sled'), { g3: 'sci-sled' })] },
   { id: 'soc', name: '사회관', ic: '🌏', col: '#2a8a9a', style: 'globe', kind: 'book', games: [
@@ -20,7 +21,8 @@ export const HALLS = [
   { id: 'eth', name: '도덕관', ic: '⚖️', col: '#6a7a3a', style: 'hanok', kind: 'book', games: [
     Object.assign(G('도덕', '딜레마 심판대', '도덕적 판단과 추론', '떨어지는 말 카드를 집어 도덕 원리 · 사실 판단 · 근거가 못 됨 바구니에 넣고 판단 세우기 — 로봇 심판과 대결 (3D)', 'eth-dilemma'), { g3: 'eth-dilemma' })] },
   { id: 'chn', name: '중국어관', ic: '🀄', col: '#b0302a', style: 'pavilion', kind: 'one', games: [
-    Object.assign(G('공통', '성조 리듬 런', '발음 · 성조', '성조 소리를 듣고 박자에 맞춰 1~4성을 누르면 그 모양 언덕을 타고 넘기 — 로봇 러너와 점수 대결 (3D)', 'chn-tone'), { g3: 'chn-tone' })] },
+    Object.assign(G('공통', '성조 리듬 런', '발음 · 성조', '성조 소리를 듣고 박자에 맞춰 1~4성을 누르면 그 모양 언덕을 타고 넘기 — 로봇 러너와 점수 대결 (3D)', 'chn-tone'), { g3: 'chn-tone' }),
+    Object.assign(G('공통', '중국어 말하기 도로', '말하기 · 발음 · 성조', '아스팔트 길을 달리다 그림 벽 앞에서 그 낱말을 중국어로 성조를 살려 말하기 — 음성 인식이 그 한자로 알아들어야 벽이 부서짐 · 로봇 러너와 결승 경주 (3D · 마이크)', 'chn-speak'), { g3: 'chn-speak' })] },
   { id: 'info', name: '정보관', ic: '🤖', col: '#3a4a6a', style: 'modern', kind: 'one', games: [
     Object.assign(G('공통', '로봇 공장 탈출', '알고리즘과 프로그래밍', '명령 블록(순차 · 반복 · 조건)을 쌓아 공장 로봇이 배터리를 모으고 깃발에 닿게 — 로봇 코더와 경쟁 (3D)', 'info-robot'), { g3: 'info-robot' })] },
   { id: 'mus', name: '음악관', ic: '🎵', col: '#a0407a', style: 'shell', kind: 'one', games: [
