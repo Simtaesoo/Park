@@ -12,4 +12,5 @@
 ## 점검
 - `npm test` — 방 · 입장권 점검 (Cloudflare 없이)
 - `NODE_PATH=$(npm root -g) node tests/games.ui.test.mjs` — 게임 규칙 점검(파일을 브라우저로 바로 엶)
+- `python3 -m http.server 8790` → `NODE_PATH=$(npm root -g) node tests/speak.local.mjs` — 영어 · 중국어 말하기 도로 점검(마이크 대신 알아들은 말을 넣음)
 - 확인 1(로컬 전체 흐름): `.dev.vars` 에 `PARK_KEY=아무값` → `npx wrangler dev --port 8787` → `NODE_PATH=$(npm root -g) PARK_KEY=같은값 node tests/e2e.local.mjs ../02`
