@@ -1,6 +1,6 @@
 /* 학습콘텐츠 체험관 — 탈것. 아래 막대의 [🚗 탈것]에서 골라 타고, 다시 [🚶 걷기]로 내린다.
    고른 탈것은 꾸미기 값(look.ride)에 들어가 다른 선생님 화면에도 같은 탈것으로 보인다(서버는 목록에 있는 값만 받음).
-   빠르기(m/s)는 놀이용 값: 걷기 5.2 · 킥보드 7 · 자전거 8 · 꽃마차 8 · 말 11 · 스쿠터 12 · 슈퍼카 18 · 스케이트보드 6.5 · 낙타 9 · 골프카트 9.5 · 호버보드 10 · 아기공룡 11.5 · 유니콘 13 · 지프 14 · 오토바이 16.
+   빠르기(m/s)는 놀이용 값: 걷기 5.2 · 킥보드 7 · 자전거 8 · 꽃마차 8 · 말 11 · 스쿠터 12 · 슈퍼카 18 · 스케이트보드 6.5 · 낙타 9 · 골프카트 9.5 · 호버보드 10 · 어가 행렬 6.5 · 아기공룡 11.5 · 유니콘 13 · 지프 14 · 오토바이 16.
    모양: 바퀴는 지나온 거리만큼 굴러가고, 말은 네 다리를 번갈아 딛는다. 사람은 앉거나(말은 다리를 벌려 걸터앉음) 킥보드는 선다. */
 import { makeChibi, animChibi } from './chibi.js';
 export const VEH = {
@@ -42,9 +42,10 @@ export const VEH = {
   backride: { ic: '🎒', name: '업기', spd: 6.5, seat: .3, who: 'back', sc: 1, grp: 3 },
   sedan: { ic: '🏮', name: '가마', spd: 7, seat: .66, who: 'sedan', sc: 1, grp: 3 },
   duckboat: { ic: '🦆', name: '오리 보트', spd: 9.5, seat: .9, sc: 1.2, grp: 2 },
+  royal: { ic: '👑', name: '임금님 어가 행렬', spd: 6.5, seat: 1.62, who: 'royal', sc: 1, grp: 4, hi: '👑 임금님 납시오~! 열두 사람이 모시는 어가 행렬이에요' },
 };
 for (const k of ['horse', 'camel', 'dino', 'unicorn']) VEH[k].grp = 1; for (const k of ['carriage', 'hover']) VEH[k].grp = 2;
-export const GROUPS = ['🛞 바퀴 달린 것', '🐾 동물', '☁️ 하늘 · 재미', '🧑 사람'];
+export const GROUPS = ['🛞 바퀴 달린 것', '🐾 동물', '☁️ 하늘 · 재미', '🧑 사람', '👑 임금님'];
 export const RIDES = Object.keys(VEH);
 
 export function makeVehicle(T, k, col = '#d6402a') {
@@ -268,8 +269,9 @@ export function makeVehicle(T, k, col = '#d6402a') {
       back: [{ skin: '#f4cfa8', hair: '#7a4426', hairStyle: 'braid', coat: 'cardigan', robe: '#e0a83a', trim: '#f7f3ea', sash: '#b5452f', pants: '#5a4a6a', shoes: '#4a3022', face: 'smile', scale: 1.12, z: 0 }],
       sedan: [{ skin: '#e9b98d', hair: '#1c1512', hairStyle: 'cap', capColor: '#e8dcc0', coat: 'tunic', robe: '#6b8e4e', trim: '#e8dcc0', sash: '#b5452f', pants: '#d8d0b8', shoes: '#3a3028', face: 'focus', scale: 1, z: 1.35 },
         { skin: '#a8714e', hair: '#1c1512', hairStyle: 'short', hat: 'gat', coat: 'tunic', robe: '#3f5f8f', trim: '#e8dcc0', sash: '#c0902f', pants: '#d8d0b8', shoes: '#3a3028', face: 'focus', scale: 1, z: -1.35 }],
+      royal: royalTrain(),
     }[VEH[k].who];
-    FR.forEach(f => { const c = makeChibi(T, f); c.scale.setScalar(f.scale); c.position.z = f.z; c.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; }); g.add(c); mates.push(c); });
+    FR.forEach(f => { const c = makeChibi(T, f); c.scale.setScalar(f.scale); c.position.z = f.z; c.position.x = f.x || 0; c.userData.job = f.job; c.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; }); g.add(c); mates.push(c); });
     if (VEH[k].who === 'sedan') {   /* 가마: 막대 둘 · 바닥 · 기둥 넷 · 지붕 · 휘장 */
       const wood = '#7a4a26', red = '#a8342e', gold = '#d8b050';
       for (const s of [-1, 1]) { add(new T.CylinderGeometry(.045, .045, 3.9, 8), wood, s * .33, .98, 0).rotation.x = Math.PI / 2; add(new T.BoxGeometry(.12, .1, .9), wood, s * .52, 1.06, 0); }
@@ -279,13 +281,15 @@ export function makeVehicle(T, k, col = '#d6402a') {
       add(new T.BoxGeometry(1.2, .06, 1.7), gold, 0, 2.7, .05);
       for (const s of [-1, 1]) { add(new T.BoxGeometry(.03, .5, 1.5), '#e8d49a', s * .55, 1.45, .05); add(new T.BoxGeometry(.04, .08, 1.5), gold, s * .55, 1.72, .05); add(new T.BoxGeometry(.03, .3, 1.6), '#e8d49a', s * .55, 2.55, .05); }
       add(new T.BoxGeometry(1.1, 1.4, .03), '#e8d49a', 0, 1.95, -.72); }
+    if (VEH[k].who === 'royal') royalCar(T, g, add, M, hooks);
   }
   let roll = 0, step = 0, last = performance.now();
   /* 한 틀: 움직인 거리(ds, m)와 빠르기 비율(sp 0~1) */
   out.userData.anim = (ds, sp) => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; roll += ds; step += ds;
-    mates.forEach((c, i) => { const a = c.userData.av, w = VEH[k].who; animChibi(c, dt, sp * (w === 'sedan' ? .75 : .85)); a.body.rotation.x = 0;
+    mates.forEach((c, i) => { const a = c.userData.av, w = VEH[k].who; animChibi(c, dt, sp * (w === 'sedan' || w === 'royal' ? .75 : .85)); a.body.rotation.x = 0;
       if (w === 'shoulder') { a.arms[0].rotation.set(-2.55, 0, -.35); a.arms[1].rotation.set(-2.55, 0, .35); }   /* 두 팔을 올려 어깨 위 내 다리를 잡음 */
       else if (w === 'back') { a.body.rotation.x = .3; a.arms[0].rotation.set(.6, 0, -.2); a.arms[1].rotation.set(.6, 0, .2); }
+      else if (c.userData.job === 'flag' || c.userData.job === 'shade') { a.arms[0].rotation.set(-1.2, 0, .35); a.arms[1].rotation.set(-1.2, 0, -.35); }   /* 깃대 · 일산 대를 두 손으로 앞에 세워 듦 */
       else { a.arms[0].rotation.set(-1.9, 0, -.05); a.arms[1].rotation.set(-1.9, 0, .05); a.head.rotation.z = 0; } }); for (const w of wheels) w.p.rotation.x = roll / w.r;
     legs.forEach((p, i) => p.rotation.x = sp > .05 ? Math.sin(step * 2.4 + (i === 0 || i === 3 ? 0 : Math.PI)) * .55 * Math.min(1, sp) : 0);
     for (const t of tails) t.rotation.y = Math.sin(step * 2.4) * .35 * Math.min(1, sp + .2);
@@ -296,10 +300,72 @@ export function makeVehicle(T, k, col = '#d6402a') {
 export function poseRider(av, k, t, sp) { const v = VEH[k]; if (!v || !av) return; const [L0, L1] = av.legs, [A0, A1] = av.arms; av.body.position.y = 0; av.body.position.z = 0; av.body.rotation.x = 0;
   if (v.who === 'shoulder') { L0.rotation.set(-1.25, 0, -.55); L1.rotation.set(-1.25, 0, .55); A0.rotation.set(-.6, 0, .5); A1.rotation.set(-.6, 0, -.5); av.body.position.z = -.32; av.body.rotation.x = .05; return; }
   if (v.who === 'back') { L0.rotation.set(-1.3, 0, -.7); L1.rotation.set(-1.3, 0, .7); A0.rotation.set(-1.6, 0, .35); A1.rotation.set(-1.6, 0, -.35); av.body.position.z = -.42; av.body.rotation.x = .08; return; }
-  if (v.who === 'sedan') { L0.rotation.set(-1.35, 0, 0); L1.rotation.set(-1.35, 0, 0); A0.rotation.set(-.3, 0, -.12); A1.rotation.set(-.3, 0, .12); av.body.position.z = -.1; return; }
+  if (v.who === 'sedan' || v.who === 'royal') { L0.rotation.set(-1.35, 0, 0); L1.rotation.set(-1.35, 0, 0); A0.rotation.set(-.3, 0, -.12); A1.rotation.set(-.3, 0, .12); av.body.position.z = -.1; return; }
   if (v.stand) { L0.rotation.x = L1.rotation.x = 0; L0.rotation.z = L1.rotation.z = 0; A0.rotation.x = A1.rotation.x = -1.1; A0.rotation.z = -.15; A1.rotation.z = .15; av.body.rotation.x = .08;
     if (v.balance) { A0.rotation.x = A1.rotation.x = -.1; A0.rotation.z = -1.0; A1.rotation.z = 1.0; L0.rotation.x = L1.rotation.x = .08; av.body.rotation.x = .12; } return; }
   if (v.straddle) { L0.rotation.x = L1.rotation.x = -.9; L0.rotation.z = -(v.sp || .45); L1.rotation.z = v.sp || .45; A0.rotation.x = A1.rotation.x = -.8; A0.rotation.z = A1.rotation.z = 0; return; }
   const ped = v.pedal && sp > .05 ? Math.sin(t * 9) * .45 : 0; const lb = v.lb === undefined ? -1.35 : v.lb; L0.rotation.x = lb + ped; L1.rotation.x = lb - ped; L0.rotation.z = L1.rotation.z = 0;
   A0.rotation.x = A1.rotation.x = k === 'carriage' ? -.3 : -1.15; A0.rotation.z = -.1; A1.rotation.z = .1;
   if (v.out) { A0.rotation.x = A1.rotation.x = -.1; A0.rotation.z = -1.0 - Math.sin(t * 4) * .1; A1.rotation.z = 1.0 + Math.sin(t * 4) * .1; } }
+
+/* 👑 임금님 어가 행렬 — 지어낸 인물 열두 명: 앞 깃발 둘 · 가마꾼 여덟(막대 둘에 넷씩) · 뒤 일산 둘 */
+function royalTrain() {
+  const base = { skin: '#e9b98d', hair: '#1c1512', trim: '#f2d27a', pants: '#e8e0cc', shoes: '#2a2026', face: 'focus', scale: 1 };
+  const skins = ['#e9b98d', '#d8a47a', '#f2c49b', '#c48e64'], L = [];
+  [2.9, 1.75, -1.75, -2.9].forEach((z, i) => { for (const x of [-.98, .98]) L.push({ ...base, skin: skins[(i + (x > 0)) % 4], hairStyle: 'cap', capColor: '#f2d27a', coat: 'tunic', robe: '#b8282c', sash: '#f2c94a', x, z, job: 'bear' }); });
+  for (const x of [-1.15, 1.15]) L.push({ ...base, hairStyle: 'short', hat: 'gat', coat: 'po', robe: '#2a4a8a', sash: '#f2c94a', x, z: 4.3, job: 'flag' });
+  for (const x of [-1.6, 1.6]) L.push({ ...base, skin: '#d8a47a', hairStyle: 'short', hat: 'gat', coat: 'po', robe: '#2f6a4a', sash: '#f2c94a', x, z: -4.25, job: 'shade' });
+  return L; }
+let SCREEN = null;   /* 일월오봉도(해 · 달 · 다섯 봉우리) 그림 — 한 번만 그림 */
+function screenTex(T) { if (SCREEN) return SCREEN; const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d');
+  g.fillStyle = '#2a5a8a'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#c8342e'; g.beginPath(); g.arc(196, 40, 17, 0, 7); g.fill(); g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(60, 40, 15, 0, 7); g.fill();
+  const peaks = [[128, 46, 52], [72, 78, 42], [184, 78, 42], [24, 108, 34], [232, 108, 34]]; for (const [x, y, w] of peaks) { g.fillStyle = '#2f7a4a'; g.beginPath(); g.moveTo(x - w, 160); g.lineTo(x, y); g.lineTo(x + w, 160); g.fill(); g.fillStyle = '#e8e0c0'; g.beginPath(); g.moveTo(x - 7, y + 12); g.lineTo(x, y); g.lineTo(x + 7, y + 12); g.fill(); }
+  g.strokeStyle = '#e8f0f8'; g.lineWidth = 3; for (const x of [100, 156]) { g.beginPath(); g.moveTo(x, 110); g.lineTo(x, 160); g.stroke(); }
+  g.fillStyle = '#3a7ab8'; g.fillRect(0, 160, 256, 32); g.strokeStyle = '#f4f1ea'; g.lineWidth = 2; for (let x = 0; x < 256; x += 24) { g.beginPath(); g.arc(x + 12, 176, 9, Math.PI, 0); g.stroke(); }
+  g.strokeStyle = '#d8a83a'; g.lineWidth = 8; g.strokeRect(4, 4, 248, 184); return SCREEN = new T.CanvasTexture(c); }
+let FLAG = null;   /* 노란 바탕 · 빨간 불꽃 테두리 깃발 */
+function flagTex(T) { if (FLAG) return FLAG; const c = document.createElement('canvas'); c.width = 128; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = '#f2c230'; g.fillRect(0, 0, 128, 160); g.fillStyle = '#c8342e'; for (let y = 0; y < 160; y += 16) { g.beginPath(); g.moveTo(128, y); g.lineTo(106, y + 8); g.lineTo(128, y + 16); g.fill(); } g.fillRect(0, 150, 128, 10);
+  g.fillStyle = '#c8342e'; g.beginPath(); g.arc(56, 72, 26, 0, 7); g.fill(); g.fillStyle = '#f2c230'; g.beginPath(); g.arc(56, 72, 15, 0, 7); g.fill(); g.fillStyle = '#2a4a8a'; g.beginPath(); g.arc(56, 72, 7, 0, 7); g.fill();
+  return FLAG = new T.CanvasTexture(c); }
+function royalCar(T, g, add, M, hooks) {
+  const red = '#a8242a', dred = '#7a1a1e', wood = '#5a3420', gold = new T.MeshLambertMaterial({ color: '#f2c94a', emissive: '#6a4a08' }), jade = '#2f8a6a';
+  /* 긴 막대 둘(앞뒤 가로대) · 바닥 · 난간 */
+  for (const s of [-1, 1]) { add(new T.CylinderGeometry(.07, .07, 7.2, 10), wood, s * .98, 1.02, 0).rotation.x = Math.PI / 2; for (const z of [-3.62, 3.62]) add(new T.SphereGeometry(.11, 10, 8), gold, s * .98, 1.02, z); }
+  for (const z of [-3.35, 3.35]) add(new T.CylinderGeometry(.05, .05, 2.0, 8), wood, 0, 1.02, z).rotation.z = Math.PI / 2;
+  add(new T.BoxGeometry(2.3, .26, 2.9), dred, 0, 1.2, 0); add(new T.BoxGeometry(2.4, .07, 3.0), gold, 0, 1.36, 0); add(new T.BoxGeometry(2.0, .02, 2.6), '#c8342e', 0, 1.4, 0);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) add(new T.BoxGeometry(.04, .04, .4), gold, s * 1.16, 1.18, -1.05 + i * .7);
+  for (const s of [-1, 1]) { add(new T.BoxGeometry(.06, .06, 2.8), gold, s * 1.12, 1.72, 0); for (let i = 0; i < 8; i++) add(new T.CylinderGeometry(.025, .025, .32, 6), red, s * 1.12, 1.55, -1.3 + i * .37); }
+  add(new T.BoxGeometry(2.24, .06, .06), gold, 0, 1.72, -1.4);
+  /* 옥좌 · 방석 · 뒤 병풍(일월오봉도) */
+  add(new T.BoxGeometry(1.1, .3, .9), red, 0, 1.55, -.45); add(new T.BoxGeometry(1.0, .1, .82), '#f2c94a', 0, 1.74, -.45);
+  add(new T.BoxGeometry(1.2, .7, .12), red, 0, 2.0, -.95); add(new T.BoxGeometry(1.28, .1, .16), gold, 0, 2.38, -.95);
+  for (const s of [-1, 1]) { add(new T.BoxGeometry(.12, .5, .8), red, s * .6, 1.85, -.5); add(new T.SphereGeometry(.08, 8, 6), gold, s * .6, 2.12, -.12); }
+  const scr = new T.Mesh(new T.PlaneGeometry(2.0, 1.0), new T.MeshLambertMaterial({ map: screenTex(T) })); scr.position.set(0, 2.0, -1.36); g.add(scr);   /* 낮게: 뒤에서 보는 카메라에 내 모습이 가리지 않게 */
+  add(new T.BoxGeometry(2.1, 1.1, .06), gold, 0, 2.0, -1.4);
+  /* 붉은 기둥 넷(금 띠) · 두 겹 지붕 · 봉황 꼭대기 · 처마 끝 술 */
+  for (const [x, z] of [[-1.05, -1.3], [1.05, -1.3], [-1.05, 1.3], [1.05, 1.3]]) { add(new T.CylinderGeometry(.08, .09, 2.5, 10), red, x, 2.6, z); for (const y of [1.55, 3.7]) add(new T.CylinderGeometry(.11, .11, .1, 10), gold, x, y, z); }
+  add(new T.BoxGeometry(2.5, .16, 3.1), red, 0, 3.9, 0); add(new T.BoxGeometry(2.56, .06, 3.16), gold, 0, 3.8, 0);
+  for (const s of [-1, 1]) { add(new T.BoxGeometry(.04, .34, 3.0), jade, s * 1.24, 3.63, 0); add(new T.BoxGeometry(2.4, .34, .04), jade, 0, 3.63, s * 1.53); }   /* 처마 밑 단청 띠 */
+  const roof1 = add(new T.ConeGeometry(2.15, .9, 4), dred, 0, 4.42, 0); roof1.rotation.y = Math.PI / 4; roof1.scale.set(1, 1, 1.25);
+  add(new T.BoxGeometry(1.2, .5, 1.5), red, 0, 4.85, 0); add(new T.BoxGeometry(1.26, .06, 1.56), gold, 0, 4.62, 0);
+  const roof2 = add(new T.ConeGeometry(1.25, .75, 4), dred, 0, 5.45, 0); roof2.rotation.y = Math.PI / 4; roof2.scale.set(1, 1, 1.25);
+  add(new T.CylinderGeometry(.1, .14, .25, 10), gold, 0, 5.9, 0); add(new T.SphereGeometry(.2, 14, 10), gold, 0, 6.12, 0); add(new T.ConeGeometry(.1, .4, 8), gold, 0, 6.45, 0);
+  for (const s of [-1, 1]) { const w = add(new T.BoxGeometry(.04, .22, .5), gold, s * .2, 6.15, -.05); w.rotation.x = .5; w.rotation.z = s * .6; }   /* 봉황 날개 */
+  const tassels = [];
+  for (const [x, z] of [[-1.5, -1.9], [1.5, -1.9], [-1.5, 1.9], [1.5, 1.9]]) { add(new T.ConeGeometry(.12, .35, 6), gold, x, 4.05, z).rotation.x = Math.PI; const p = new T.Group(); p.position.set(x, 3.9, z); g.add(p); tassels.push(p);
+    add(new T.CylinderGeometry(.015, .015, .5, 4), '#c8342e', 0, -.25, 0, p); add(new T.SphereGeometry(.07, 8, 6), gold, 0, -.52, 0, p); add(new T.ConeGeometry(.08, .32, 8), '#c8342e', 0, -.72, 0, p).rotation.x = Math.PI; }
+  /* 옆 발(반쯤 걷어 올린 금빛 발) */
+  for (const s of [-1, 1]) for (const z of [-1.3, 1.3]) { const cu = add(new T.CylinderGeometry(.09, .09, .9, 8), '#e8c860', s * 1.08, 3.35, z * .55); cu.rotation.x = Math.PI / 2; }
+  /* 앞 깃발 둘(펄럭임) · 뒤 일산 둘(붉은 큰 양산) */
+  for (const x of [-1.15, 1.15]) { add(new T.CylinderGeometry(.03, .03, 4.2, 6), wood, x, 2.1, 4.62); add(new T.ConeGeometry(.07, .3, 8), gold, x, 4.35, 4.62);
+    const fg = new T.Group(); fg.position.set(x, 3.55, 4.62); g.add(fg); const f = new T.Mesh(new T.PlaneGeometry(1.0, 1.25), new T.MeshLambertMaterial({ map: flagTex(T), side: T.DoubleSide })); f.position.set(0, 0, -.52); f.rotation.y = Math.PI / 2; fg.add(f);
+    hooks.push((t, sp) => { fg.rotation.y = Math.sin(t * 3.2 + x) * (.15 + sp * .3); }); }
+  for (const x of [-1.6, 1.6]) { add(new T.CylinderGeometry(.03, .03, 3.6, 6), wood, x, 1.8, -4.55);
+    const sh = new T.Group(); sh.position.set(x, 3.6, -4.55); g.add(sh); add(new T.ConeGeometry(.85, .45, 16, 1, true), new T.MeshLambertMaterial({ color: '#b8242a', side: T.DoubleSide }), 0, .1, 0, sh); add(new T.CylinderGeometry(.86, .86, .22, 16, 1, true), new T.MeshLambertMaterial({ color: '#f2c94a', side: T.DoubleSide }), 0, -.2, 0, sh); add(new T.SphereGeometry(.08, 8, 6), gold, 0, .38, 0, sh);
+    hooks.push(t => { sh.rotation.y = t * .6; sh.rotation.z = Math.sin(t * 2 + x) * .05; }); }
+  /* 금빛 반짝이: 지붕에서 피어올라 흩어짐 — 다른 탈것과 달리 멀리서도 보이게 */
+  for (let i = 0; i < 10; i++) { const sp = add(new T.OctahedronGeometry(.08), new T.MeshBasicMaterial({ color: '#ffe066' }), 0, 0, 0); sp.castShadow = false;
+    hooks.push(t => { const u = (t * .45 + i / 10) % 1, a = i * 2.4 + t * .6; sp.position.set(Math.cos(a) * (1.2 + u * 1.3), 4.2 + u * 2.6, Math.sin(a) * (1.4 + u * 1.3)); sp.scale.setScalar(1.2 * (1 - u) + .1); sp.rotation.y = t * 3; }); }
+  hooks.push((t, sp) => { for (const [i, p] of tassels.entries()) { p.rotation.x = Math.sin(t * 4 + i) * (.08 + sp * .25); p.rotation.z = Math.cos(t * 3 + i) * .08; } });
+}
