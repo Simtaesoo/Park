@@ -2,6 +2,7 @@
    - 광장 둘레 둥근 길 바깥에 과목관(halls.js)이 하나씩, 저마다 그 과목다운 건물로 선다.
    - 많은 것(소나무 · 석등)은 한 번에 그리기(InstancedMesh)로 휴대폰에서도 가볍게.
    - 그림자는 내 캐릭터 둘레만(해가 나를 따라다님). 멀리는 안개와 하늘색이 섞인다. */
+import { buildZoo } from './zoo.js';
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
@@ -156,6 +157,7 @@ export function buildWorld(T, S, R, opt = {}) {
   W.ROUND = [{ x: 70, z: 60, r: 20 }, { x: 132, z: 62, r: 3.4 }, { x: 113, z: 72, r: 3.9 }];
   W.ROUND.push(W.PARTY.stage);   /* 퀴즈 파티 쇼 무대 */   /* 물풍선 섬 · 자이로드롭 탑 · 회전 그네 탑 */
   const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }, { x: 112, z: 46, hw: 6.2, hd: 7.5 }];   /* 정자 기단 · 바이킹 틀 (아래에서 본관 · 조회대 · 과목관이 더해짐) */
+  W.ZOO = buildZoo(T, S, W, opt);   // 중앙 광장 분수 둘레의 4개 동물 관람장
   W.solid = (x, z, rr = .35) => {
     if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수
     for (const c of W.ROUND) if (Math.hypot(x - c.x, z - c.z) < c.r + rr) return true;   // 둥근 곳(물풍선 섬)
@@ -265,6 +267,7 @@ export function buildWorld(T, S, R, opt = {}) {
   /* ── 매 틀: 해 · 꽃잎 · 물결이 나를 따라 ── */
   let tt = 0;
   W.tick = (dt, p) => {
+    W.ZOO.tick(dt, p);
     tt += dt; sun.position.set(p.x + 28, 42, p.z + 18); sun.target.position.set(p.x, 0, p.z); petals.position.set(p.x, 0, p.z);
     const a = pg.attributes.position.array; for (let i = 0; i < NP; i++) { a[i * 3 + 1] -= dt * (night ? .15 : .7); a[i * 3] += Math.sin(tt * .8 + seed[i]) * dt * .6; a[i * 3 + 2] += Math.cos(tt * .6 + seed[i]) * dt * .4; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = rnd(10, 14); a[i * 3] = rnd(-30, 30); a[i * 3 + 2] = rnd(-30, 30); } }
     pg.attributes.position.needsUpdate = true;
@@ -278,6 +281,7 @@ export function buildWorld(T, S, R, opt = {}) {
     g.clearRect(0, 0, w, hh); g.fillStyle = '#b9cc8c'; g.fillRect(0, 0, w, hh);
     for (const z of ZONES) { g.fillStyle = z.col; g.fillRect(X(z.x - z.w / 2), Y(z.z - z.d / 2), z.w * sx, z.d * sz); }
     g.fillStyle = '#e6d4ac'; g.fillRect(X(-2.5), Y(-52), 5 * sx, 104 * sz); g.strokeStyle = '#e6d4ac'; g.lineWidth = 5 * sx; g.beginPath(); g.ellipse(X(0), Y(0), 33.5 * sx, 33.5 * sz, 0, 0, 7); g.stroke();
+    g.fillStyle = '#55834f'; for (const b of W.ZOO.pens) g.fillRect(X(b.x-b.hw), Y(b.z-b.hd), b.hw*2*sx, b.hd*2*sz);
     for (const h of W.HALLS) { g.fillStyle = h.games.some(x => x.dir) ? h.col : '#b8ad96'; g.fillRect(X(h.x) - 3, Y(h.z) - 3, 6, 6); }
     g.fillStyle = '#7a6656'; for (const o of others) g.fillRect(X(o.x) - 1.5, Y(o.z) - 1.5, 3, 3);
     const mx = X(me.x), my = Y(me.z); g.fillStyle = '#d6402a'; g.beginPath(); g.arc(mx, my, 3.5, 0, 7); g.fill();

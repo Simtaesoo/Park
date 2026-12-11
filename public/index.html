@@ -191,7 +191,7 @@ function vehTick(a, dt, busy) { const on = a.veh && !a.ride && !busy; if (a.veh)
   if (!on) { if (a.vOn) { a.g.position.y = 0; a.vOn = 0; } return; } a.vOn = 1; a.g.position.y = VEH[a.L.ride].seat * (VEH[a.L.ride].sc || 1) / a.hK; a.veh.rotation.y = a.g.rotation.y; a.veh.userData.anim(Math.min(ds, 3), a.sp); poseRider(a.g.userData.av, a.L.ride, performance.now() / 1000, a.sp); }
 
 let saved = null; try { saved = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
-const me = makeAv(saved ? Object.assign(cleanLook(saved), { nick: cleanNick(saved.nick) || '' }) : Object.assign(randomLook(), { nick: '' }), rnd(-4, 4), rnd(8, 12));
+const me = makeAv(saved ? Object.assign(cleanLook(saved), { nick: cleanNick(saved.nick) || '' }) : Object.assign(randomLook(), { nick: '' }), rnd(-2.5, 2.5), rnd(9, 12));
 const MG = createMini({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite, me, cam, toast: (m) => toast(m), animChibi, actChibi });   // 낚시터 · 투호(기록은 이 기기에만)
 const AR = createArena({ T: THREE, S, add: WD.add, lam: WD.lam, sprite: WD.sprite, me, cam, view: () => yaw, chibi: () => makeChibi(THREE, figOf(randomLook())), ui: on => { for (const q of document.querySelectorAll('.bar,.top,#mini,#card')) q.hidden = on; cardKey = ''; } });   // 수학 물풍선 배틀 섬(로봇 7명 · 기록은 이 기기에만)
 const bots = [], peers = new Map();   // 다른 선생님(서버가 알려 준 사람만)
