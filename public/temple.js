@@ -5,7 +5,7 @@
 export const TEMPLE_AT = { x: -140, z: 0 };
 
 export function buildTemple(T, S, W, opt = {}) {
-  const { add, lam, sprite, tex } = W, TX = TEMPLE_AT.x, TZ = TEMPLE_AT.z, low = !!opt.lowEnd, night = !!W.night;
+  const { add, lam, sprite, tex } = W, TX = TEMPLE_AT.x, TZ = TEMPLE_AT.z, low = !!opt.lowEnd, night = !!W.night, SE = W.season || 'autumn', winter = SE === 'winter';
   const root = new T.Group(); root.name = 'temple'; root.position.set(TX, 0, TZ); root.rotation.y = Math.PI / 2; S.add(root);
   const wp = (lx, lz) => ({ x: TX + lz, z: TZ - lx });
   const solid = (lx, lz, hw, hd) => { const p = wp(lx, lz); W.SOLID.push({ x: p.x, z: p.z, hw: hd, hd: hw }); };
@@ -26,15 +26,17 @@ export function buildTemple(T, S, W, opt = {}) {
     g.strokeStyle = '#7a3220'; g.lineWidth = 3; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(14 + i * 20, 14); g.lineTo(14 + i * 20 - 120, 14 + 160); g.stroke(); g.beginPath(); g.moveTo(14 + i * 20 - 120, 14); g.lineTo(14 + i * 20, 14 + 160); g.stroke(); }
     for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { g.fillStyle = ['#e98aa0', '#f3d36a', '#9fd0c0'][(i + k) % 3]; g.beginPath(); g.arc(34 + i * 38, 34 + k * 38, 5, 0, 7); g.fill(); }
     g.strokeStyle = '#5a2414'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, w - 20); g.beginPath(); g.moveTo(w / 2, 10); g.lineTo(w / 2, w - 10); g.stroke(); });
-  const yard = tex(128, 128, (g, w) => { g.fillStyle = '#e8dcc2'; g.fillRect(0, 0, w, w); for (let i = 0; i < 1400; i++) { g.fillStyle = ['#d8caa8', '#f2e8d2', '#cfc09c', '#bdb7aa'][i % 4]; g.globalAlpha = .55; g.fillRect(Math.random() * w, Math.random() * w, 1.6, 1.6); } });
+  const yard = tex(128, 128, (g, w) => { g.fillStyle = '#e8dcc2'; g.fillRect(0, 0, w, w); for (let i = 0; i < 1400; i++) { g.fillStyle = ['#d8caa8', '#f2e8d2', '#cfc09c', '#bdb7aa'][i % 4]; g.globalAlpha = .55; g.fillRect(Math.random() * w, Math.random() * w, 1.6, 1.6); } if (winter) { g.globalAlpha = .4; g.fillStyle = '#f2f5f4'; g.fillRect(0, 0, w, w); g.globalAlpha = 1; } });
   yard.wrapS = yard.wrapT = T.RepeatWrapping; yard.repeat.set(12, 12);
 
   /* 처마가 들린 기와지붕(단면을 밀어 만든 맞배) + 용마루 + 처마 밑 단청 + 네 귀 추녀 */
   function roofShape() { const sh = new T.Shape(); sh.moveTo(-2.15, .05); sh.quadraticCurveTo(-1.3, -.05, -.25, 1.15); sh.lineTo(.25, 1.15); sh.quadraticCurveTo(1.3, -.05, 2.15, .05); sh.lineTo(2.05, -.18); sh.quadraticCurveTo(1.2, -.25, 0, .82); sh.quadraticCurveTo(-1.2, -.25, -2.05, -.18); sh.closePath();
     const geo = new T.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false, curveSegments: low ? 5 : 8 }); geo.translate(0, 0, -2.2); geo.rotateY(Math.PI / 2); return geo; }
   const ROOF = roofShape(), tile = lam('#474c53'), ridgeM = lam('#2c3035');
+  const snowM = lam('#f4f6f5');   // 겨울 눈 덮개
   function roof(g, y, len, dep, hgt = 1.4) {   // len: 앞면 길이, dep: 처마 깊이
     const r = add(ROOF, tile, 0, y, 0, g, !low); r.scale.set(len / 4.4, hgt, dep / 4.3);
+    if (winter) { const sn = add(ROOF, snowM, 0, y + .06, 0, g, false); sn.scale.set(len / 4.4 * .97, hgt, dep / 4.3 * .97); }
     cube(ridgeM, 0, y + 1.15 * hgt + .05, 0, len * .86, .32, .42, g);
     for (const s of [-1, 1]) { const c = cube(ridgeM, s * len * .43, y + 1.15 * hgt + .32, 0, .3, .6, .44, g); c.rotation.z = -s * .35; }   // 치미
     const sof = add(box, danM(len), 0, y - .12, 0, g, false); sof.scale.set(len * .9, .22, dep * .66);
@@ -69,9 +71,11 @@ export function buildTemple(T, S, W, opt = {}) {
 
   /* ── 은행나무(노거수) · 소나무 · 단풍 ── */
   const CONE = new T.ConeGeometry(1, 1, 8), pine = (x, z, s = 1) => { tube('#6a4a2a', x, 1.1 * s, z, .2 * s, 2.2 * s); [[2, 1.5, 2.2, '#3d6a44'], [1.6, 1.2, 3.1, '#4a7c4e'], [1.1, 1, 3.9, '#5a8e5a']].forEach(([r, h, y, c]) => { const m = part(CONE, c, x, y * s, z, r * s, h * s, r * s); m.rotation.y = x; }); round(x, z, .35 * s); };
-  const maple = (x, z, c) => { tube('#5a3a26', x, 1, z, .16, 2); ball(c, x, 2.6, z, 1.5, 1.1, 1.5); ball(c, x + .6, 2.2, z + .4, .9, .8, .9); round(x, z, .3); };
-  { const x = 8, z = 26; tube('#6a4e36', x, 2.2, z, .55, 4.4); for (const [dx, dy, dz, r] of [[0, 5.2, 0, 2.6], [1.4, 4.4, .6, 1.8], [-1.3, 4.6, -.4, 1.9], [0, 6.6, .2, 1.7]]) ball('#e8c23a', x + dx, dy, z + dz, r, r * .8, r); round(x, z, .7); }
+  const mapleC = { winter: '#d9d4cc', spring: '#f4b6c8', summer: '#5f9a52' }[SE];
+  const maple = (x, z, c) => { if (mapleC) c = mapleC; tube('#5a3a26', x, 1, z, .16, 2); ball(c, x, 2.6, z, 1.5, 1.1, 1.5); ball(c, x + .6, 2.2, z + .4, .9, .8, .9); round(x, z, .3); };
+  { const x = 8, z = 26; tube('#6a4e36', x, 2.2, z, .55, 4.4); for (const [dx, dy, dz, r] of [[0, 5.2, 0, 2.6], [1.4, 4.4, .6, 1.8], [-1.3, 4.6, -.4, 1.9], [0, 6.6, .2, 1.7]]) ball(winter ? '#e4e0d2' : SE === 'summer' ? '#9cb83a' : SE === 'spring' ? '#c6d65a' : '#e8c23a', x + dx, dy, z + dz, winter ? r * .55 : r, winter ? r * .45 : r * .8, winter ? r * .55 : r); round(x, z, .7); }
   for (const [x, z, s] of [[-20, 20, 1.2], [21, 19, 1.1], [-22, 2, 1.3], [22, -6, 1], [-23, -24, 1.4], [23, -25, 1.2], [-8, -26, 1], [9, -26.5, 1.1]]) pine(x, z, s);
+  if (winter) { const mm = lam('#f4f6f5'); for (const [x, z, a, b] of [[-25.6, -10, .9, 2.4], [-25.6, 8, .8, 2], [25.6, -14, .9, 2.6], [25.6, 6, .8, 2], [-14, -27.2, 2.4, .9], [12, -27.2, 2.2, .8], [-14, 23.2, 2.2, .8], [14, 23.2, 2, .7]]) { const m = ball(mm, x, .1, z, a, .55, b); m.castShadow = false; } }
   [[-18, 8, '#d9542e'], [18, 10, '#e07a2e'], [-17, -8, '#c8402a'], [6, 21, '#e0602e']].forEach(([x, z, c]) => maple(x, z, c));
 
   /* ── 연꽃 연못(돌 둘레 · 연잎 · 연꽃 · 비단잉어) ── */
@@ -101,7 +105,7 @@ export function buildTemple(T, S, W, opt = {}) {
   const bellRig = { swing: 0, log: 0 };
   { const g = grp(BELLP.lx, BELLP.lz); cube('#cdbf9f', 0, .25, 0, 5.8, .5, 5.8, g); for (const sx of [-2.3, 2.3]) for (const sz of [-2.3, 2.3]) pillar(g, sx, sz, 4, .5);
     for (const s of [-1, 1]) { const b = add(box, danM(5), 0, 4.4, s * 2.3, g, false); b.scale.set(5, .4, .35); const b2 = add(box, danM(5), s * 2.3, 4.4, 0, g, false); b2.scale.set(.35, .4, 5); }
-    const r = add(new T.ConeGeometry(4.6, 2.2, 4), tile, 0, 5.75, 0, g, !low); r.rotation.y = Math.PI / 4; ball('#2c3035', 0, 6.9, 0, .25, .25, .25, g);
+    const r = add(new T.ConeGeometry(4.6, 2.2, 4), tile, 0, 5.75, 0, g, !low); r.rotation.y = Math.PI / 4; if (winter) { const sn = add(new T.ConeGeometry(4.6, 2.2, 4), snowM, 0, 5.81, 0, g, false); sn.rotation.y = Math.PI / 4; sn.scale.set(.96, 1, .96); } ball('#2c3035', 0, 6.9, 0, .25, .25, .25, g);
     cube('#6a4a2a', 0, 4.3, 0, 4.6, .3, .3, g);
     const pivot = new T.Group(); pivot.position.set(0, 4.2, 0); g.add(pivot); bellRig.bell = pivot;
     const prof = [[0, -2.3], [1.05, -2.3], [1.12, -2.1], [1, -1.6], [.86, -.6], [.82, -.1], [.6, .1], [0, .12]].map(([x, y]) => new T.Vector2(x, y));

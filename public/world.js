@@ -7,8 +7,12 @@ import { buildTemple } from './temple.js';
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
+// 달(月) → 계절
+export function seasonOf(m) { return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn'; }
+
 export function buildWorld(T, S, R, opt = {}) {
   const W = { BX: 190, BZ: 100 };
+  W.season = opt.season || seasonOf(new Date().getMonth() + 1); const winter = W.season === 'winter';
   const LM = new Map(), lam = (c, o) => { const k = c + JSON.stringify(o || {}); if (!LM.has(k)) LM.set(k, new T.MeshLambertMaterial(Object.assign({ color: c }, o))); return LM.get(k); };
   const add = (geo, mat, x, y, z, par, sh) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sh !== false) { m.castShadow = true; m.receiveShadow = true; } (par || S).add(m); return m; };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -30,11 +34,11 @@ export function buildWorld(T, S, R, opt = {}) {
   // 먼 산: 겹겹 능선 세 겹(가까울수록 진하게) — 안개를 받지 않고 미리 색을 섞어 둠
   const ridge = (r, n, hgt, col) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd(-.05, .05), hh = hgt * rnd(.55, 1.15), m = new T.Mesh(new T.ConeGeometry(hh * rnd(1.6, 2.6), hh, 5 + (i % 3)), new T.MeshBasicMaterial({ color: col, fog: false }));
     m.position.set(Math.cos(a) * r, hh / 2 - 4, Math.sin(a) * r * .8); m.rotation.y = rnd(0, 3); g.add(m); } S.add(g); };
-  const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t);
-  ridge(330, 44, 70, mix('#6f8a76', SKY[1], night ? .5 : .55)); ridge(290, 38, 52, mix('#5f7b66', SKY[1], night ? .4 : .38)); ridge(250, 30, 34, mix('#58745d', SKY[1], night ? .35 : .22));
+  const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t), pale = c => winter ? mix(c, '#eef2f0', .3) : c;  // 겨울엔 산빛을 살짝 희게
+  ridge(330, 44, 70, pale(mix('#6f8a76', SKY[1], night ? .5 : .55))); ridge(290, 38, 52, pale(mix('#5f7b66', SKY[1], night ? .4 : .38))); ridge(250, 30, 34, pale(mix('#58745d', SKY[1], night ? .35 : .22)));
 
   /* ── 땅: 풀밭 · 길 · 광장 ── */
-  const grass = tex(256, 256, (g, w, hh) => { g.fillStyle = '#b9cc8c'; g.fillRect(0, 0, w, hh); for (let i = 0; i < 4200; i++) { const c = ['#a9c07c', '#c6d69a', '#b2c784', '#d0dca8', '#9fb874'][i % 5]; g.fillStyle = c; g.globalAlpha = rnd(.25, .6); g.fillRect(rnd(0, w), rnd(0, hh), rnd(1, 3), rnd(1, 4)); } });
+  const grass = tex(256, 256, (g, w, hh) => { g.fillStyle = '#b9cc8c'; g.fillRect(0, 0, w, hh); for (let i = 0; i < 4200; i++) { const c = ['#a9c07c', '#c6d69a', '#b2c784', '#d0dca8', '#9fb874'][i % 5]; g.fillStyle = c; g.globalAlpha = rnd(.25, .6); g.fillRect(rnd(0, w), rnd(0, hh), rnd(1, 3), rnd(1, 4)); } if (winter) { g.globalAlpha = .35; g.fillStyle = '#eef2f0'; g.fillRect(0, 0, w, hh); g.globalAlpha = 1; } });
   grass.wrapS = grass.wrapT = T.RepeatWrapping; grass.repeat.set(70, 40);
   const ground = add(new T.PlaneGeometry(W.BX * 2 + 220, W.BZ * 2 + 220), new T.MeshLambertMaterial({ map: grass }), 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; W.ground = ground;
   const sand = tex(128, 128, (g, w, hh) => { g.fillStyle = '#e6d4ac'; g.fillRect(0, 0, w, hh); for (let i = 0; i < 900; i++) { g.fillStyle = ['#d9c497', '#efe0bf', '#cfb98a'][i % 3]; g.globalAlpha = rnd(.3, .7); g.fillRect(rnd(0, w), rnd(0, hh), rnd(1, 2.5), rnd(1, 2.5)); } });
@@ -262,12 +266,19 @@ export function buildWorld(T, S, R, opt = {}) {
     p.g.add(g); p.deco.push(g); return true;
   };
 
-  /* ── 흩날리는 꽃잎(밤에는 반딧불) ── */
-  const NP = opt.lowEnd ? 120 : 260, pg = new T.BufferGeometry(), pos = new Float32Array(NP * 3), seed = new Float32Array(NP);
-  for (let i = 0; i < NP; i++) { pos[i * 3] = rnd(-30, 30); pos[i * 3 + 1] = rnd(0, 14); pos[i * 3 + 2] = rnd(-30, 30); seed[i] = rnd(0, 100); }
+  /* ── 흩날리는 꽃잎(계절별: 겨울 눈 · 여름 풀잎 · 가을 단풍 / 밤엔 반딧불, 겨울은 밤에도 눈) ── */
+  const SE = W.season, snow = SE === 'winter', fly = night && !snow, SP = snow ? 28 : 30;
+  const NP = Math.round((opt.lowEnd ? 120 : 260) * (snow ? 1.5 : 1)), pg = new T.BufferGeometry(), pos = new Float32Array(NP * 3), seed = new Float32Array(NP);
+  for (let i = 0; i < NP; i++) { pos[i * 3] = rnd(-SP, SP); pos[i * 3 + 1] = rnd(0, 14); pos[i * 3 + 2] = rnd(-SP, SP); seed[i] = rnd(0, 100); }
   pg.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const petalTex = tex(32, 32, (g) => { g.fillStyle = night ? '#fff4a0' : '#ffd6e2'; g.beginPath(); g.ellipse(16, 16, night ? 6 : 9, night ? 6 : 5, .6, 0, 7); g.fill(); });
-  const petals = new T.Points(pg, new T.PointsMaterial({ size: night ? .32 : .42, map: petalTex, transparent: true, depthWrite: false, opacity: .9, blending: night ? T.AdditiveBlending : T.NormalBlending }));
+  const petalTex = tex(32, 32, (g) => { g.beginPath();
+    if (fly) { g.fillStyle = '#fff4a0'; g.ellipse(16, 16, 6, 6, .6, 0, 7); }
+    else if (snow) { g.fillStyle = '#ffffff'; g.arc(16, 16, 7, 0, 7); }
+    else if (SE === 'summer') { g.fillStyle = '#9fd07a'; g.ellipse(16, 16, 9, 4.5, .6, 0, 7); }
+    else if (SE === 'autumn') { g.fillStyle = ['#e8742a', '#c9382a', '#e9a23a'][Math.floor(rnd(0, 3))]; for (let k = 0; k < 10; k++) { const an = k / 10 * 6.283, rr = k % 2 ? 5 : 12; g.lineTo(16 + Math.cos(an) * rr, 16 + Math.sin(an) * rr); } g.closePath(); }
+    else { g.fillStyle = '#ffd6e2'; g.ellipse(16, 16, 9, 5, .6, 0, 7); }
+    g.fill(); });
+  const petals = new T.Points(pg, new T.PointsMaterial({ size: fly ? .32 : snow ? .3 : .42, map: petalTex, transparent: true, depthWrite: false, opacity: .9, blending: fly ? T.AdditiveBlending : T.NormalBlending }));
   S.add(petals);
 
   /* ── 매 틀: 해 · 꽃잎 · 물결이 나를 따라 ── */
@@ -275,7 +286,7 @@ export function buildWorld(T, S, R, opt = {}) {
   W.tick = (dt, p) => {
     W.ZOO.tick(dt, p); W.TEMPLE.tick(dt, p);
     tt += dt; sun.position.set(p.x + 28, 42, p.z + 18); sun.target.position.set(p.x, 0, p.z); petals.position.set(p.x, 0, p.z);
-    const a = pg.attributes.position.array; for (let i = 0; i < NP; i++) { a[i * 3 + 1] -= dt * (night ? .15 : .7); a[i * 3] += Math.sin(tt * .8 + seed[i]) * dt * .6; a[i * 3 + 2] += Math.cos(tt * .6 + seed[i]) * dt * .4; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = rnd(10, 14); a[i * 3] = rnd(-30, 30); a[i * 3 + 2] = rnd(-30, 30); } }
+    const a = pg.attributes.position.array; for (let i = 0; i < NP; i++) { a[i * 3 + 1] -= dt * (fly ? .15 : snow ? .35 : .7); a[i * 3] += Math.sin(tt * .8 + seed[i]) * dt * (snow ? 1.1 : .6); a[i * 3 + 2] += Math.cos(tt * .6 + seed[i]) * dt * .4; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = rnd(10, 14); a[i * 3] = rnd(-SP, SP); a[i * 3 + 2] = rnd(-SP, SP); } }
     pg.attributes.position.needsUpdate = true;
     for (const m of W.water) m.emissiveIntensity = .12 + Math.sin(tt * 1.7) * .05;
     const mm = new Date().getMinutes(); if (mm !== W.clockAt) { W.clockAt = mm; W.drawClock(); }

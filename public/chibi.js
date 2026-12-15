@@ -166,6 +166,7 @@ export function animChibi(G, dt, sp, air, wave) { const a = G.userData.av; if (!
   const A = a.act; if (A) { A.t += dt; const f = Math.min(1, A.t / A.d);
     if (A.k === 'swing') { const ph = (A.t * 3.4) % 1, w = ph < .45 ? ph / .45 : 1 - (ph - .45) / .55; a.arms[1].rotation.x = -2.5 + w * 2.3; a.arms[1].rotation.z = .1; a.arms[0].rotation.x = -.6 + w * .5; a.body.rotation.x = .04 + w * .16; a.head.rotation.x = .1; }
     else if (A.k === 'place') { const w = Math.sin(f * Math.PI); a.arms[1].rotation.x = -1.5 * w; a.body.rotation.x = .12 * w; }
+    else if (A.k === 'bow') { const w = Math.sin(f * Math.PI); a.body.rotation.x = 1.05 * w; a.body.position.y = -.1 * w; a.head.rotation.x = .3 * w; for (const k of [0, 1]) { a.arms[k].rotation.x = -1.25 * w; a.arms[k].rotation.z = (k ? .22 : -.22) * w; a.legs[k].rotation.x = -.45 * w; } }   // 절(합장하고 몸을 숙임)
     else if (A.k === 'wave') { a.arms[1].rotation.x = 0; a.arms[1].rotation.z = 2.55 + Math.sin(A.t * 7) * .35; }
     if (A.t >= A.d) a.act = null; }
   a.blink -= dt; if (a.blink < 0) { const shut = a.hm.material === a.fB; a.hm.material = shut ? a.fT : a.fB; a.blink = shut ? 2.2 + Math.random() * 3.2 : .12; } }
