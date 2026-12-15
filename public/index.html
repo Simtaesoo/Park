@@ -74,6 +74,7 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 #zen .zc{pointer-events:auto;display:grid;justify-items:center;gap:10px;padding:18px 22px;border-radius:28px;background:rgba(255,251,242,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 40px rgba(0,0,0,.18);min-width:min(300px,calc(100vw - 24px))}
 #zen .zr{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7e6,#f2c9a0 55%,#d9905a);box-shadow:0 0 40px rgba(242,180,120,.6);transform:scale(.6);will-change:transform}
 #zen b{font-size:20px;letter-spacing:.02em}#zen small{color:#6a5646;font-variant-numeric:tabular-nums}#zen .row{display:flex;gap:8px}
+.card p{white-space:pre-line}
 #prac{position:fixed;inset:0;z-index:4;pointer-events:none;display:grid;place-items:end center;padding-bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px))}
 #zen .zc,#prac .zc{pointer-events:auto;display:grid;justify-items:center;gap:10px;padding:18px 22px;border-radius:28px;background:rgba(255,251,242,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 40px rgba(0,0,0,.18);min-width:min(320px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 #prac b{font-size:19px}#prac small{color:#6a5646;font-variant-numeric:tabular-nums;text-align:center}#prac .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -164,6 +165,8 @@ import { makeChibi, animChibi, turnChibi, lodChibi, actChibi } from './chibi.js'
 import { cleanLook, cleanNick } from './look.js';
 import { buildWorld } from './world.js';
 import { breathAt } from './temple.js';
+import { FACTS } from './zoo.js';
+import { PERSON } from './animals.js';
 import { hourlyStrike, BOW_MODES, BOW_LEAD, judgeBow, beatAt, bowDone, MALA, MANTRA, malaNext } from './practice.js';
 import { HALLS } from './halls.js';
 import { createObby, COURSES } from './obby.js';
@@ -272,7 +275,7 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
 cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on || G3) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
-  if (ray.ray.intersectPlane(PLANE, HIT)) { if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
+  if (ray.ray.intersectPlane(PLANE, HIT)) { if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); ZL.t = 0; me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
@@ -328,6 +331,13 @@ function updateCard() {
   if (!MG.on && P2(MG.spots[0].x, MG.spots[0].z) < MG.spots[0].r) return setCard('fish', '🎣 낚시터', '힘 막대로 던지고, 찌가 잠기면 낚아채고, 줄이 끊기지 않게 감아요. 잡은 물고기는 놓아줘요(기록은 이 기기에만).', [['🎣 낚시하기', () => { MG.fish(); cardKey = ''; }]]);
   if (!MG.on && P2(MG.spots[1].x, MG.spots[1].z) < MG.spots[1].r) return setCard('tuho', '🏹 투호 놀이', '4 m 앞 항아리에 화살 열 개를 던져요. 좌우 → 힘 순서로 막대를 멈춰요. 화살은 포물선으로 날아요.', [['🏹 던지기 시작', () => { MG.tuho(); cardKey = ''; }]]);
   if (MG.on) return setCard('', '', '', []);
+  { const Z = WD.ZOO;   /* 체험관 동물원: 정문 안내 · 관람장 앞 안내판(종 고르면 그 동물 이야기 + 카메라가 그 동물을 봄) */
+    if (P2(Z.GATE.x, Z.GATE.z) < 4) return setCard('zgate', '🦁 체험관 동물원', '13종 42마리를 실제 크기로 만들었어요 — 내 캐릭터(사람 키 1.65 m)와 견주어 보세요. 관람장 앞 안내판에 서면 동물 이야기가 나와요.', Z.HABS.map((h, i) => [`${h.ic} ${h.name}`, () => walkTo(h.view.x, h.view.z), i ? 1 : 0]));
+    const h = Z.HABS.find(h => P2(h.view.x, h.view.z) < 3.6);
+    if (h) { const sp = Z.species(h), times = F => `사람 키의 약 ${(F.h / PERSON).toFixed(1)}배`;
+      if (ZL.k && sp.includes(ZL.k)) { const F = FACTS[ZL.k]; return setCard('zs' + ZL.k, `${F.ic} ${F.name}`, `${F.size} (${times(F)})\n${F.more}\n멸종위기 등급(IUCN): ${F.iucn}`, [['🔍 다시 보기', () => zooLook(ZL.k)], ...(sp.length > 1 ? [['◀ 다른 동물', () => { ZL.k = ''; ZL.t = 0; cardKey = ''; }, 1]] : [])]); }
+      return setCard('zh' + h.id, `${h.ic} ${h.name}`, sp.map(k => `${FACTS[k].ic} ${FACTS[k].name} · ${FACTS[k].size}`).join('\n'), sp.map((k, i) => [`🔍 ${FACTS[k].ic} ${FACTS[k].name}`, () => zooLook(k), i ? 1 : 0])); }
+    if (ZL.k) { ZL.k = ''; ZL.t = 0; } }
   { const TP = WD.TEMPLE;   /* 산사 청람사 */
     if (ZEN.on || PRC.on) return;
     if (TD.on) return setCard('td' + Math.min(3, Math.floor(TD.acc / (Math.PI * 2))), '🙏 탑돌이 중', `석탑을 천천히 세 바퀴 돌며 마음을 모아요 — ${Math.min(3, Math.floor(TD.acc / (Math.PI * 2)))}/3 바퀴`, [['멈추기', () => stopTD(false), 1]]);
@@ -381,6 +391,7 @@ function zenTick(dt) { ZEN.t += dt; const b = breathAt(ZEN.t); $('zR').style.tra
   if (b.i !== ZEN.last) { ZEN.last = b.i; $('zT').textContent = `숨을 ${b.label}`; if (!ZEN.mute && b.i === 0) WD.TEMPLE.sound.moktak(.35); if (b.i === 0) haptic(10); }
   const m = Math.floor(ZEN.t / 60), s = String(Math.floor(ZEN.t % 60)).padStart(2, '0'); $('zS').textContent = `${m}:${s} · ${['들숨', '멈춤', '날숨'][b.i]} ${b.left}초`; }
 /* 108배(목탁 박자에 맞춰 절하기) · 염주(한 알씩 108알) — 계산은 practice.js, 기록은 이 기기에만 */
+const ZL = { k: '', t: 0 }; function zooLook(k) { ZL.k = k; ZL.t = 7; cardKey = ''; }   /* 동물원: 7초 동안 카메라가 그 동물을 본다 */
 const HB = { last: '' }, PRC = { on: false, k: '', mode: null, t0: 0, used: new Set(), hit: { p: 0, g: 0, m: 0 }, beat: -1, mala: 0, mi: 0 };
 const PKEY = 'park-temple-prac', prec = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { return {}; } }, psave = o => { try { localStorage.setItem(PKEY, JSON.stringify(Object.assign(prec(), o))); } catch (e) { } };
 const pbtn = (label, fn, soft) => { const b = document.createElement('button'); b.textContent = label; if (soft) b.className = 'soft'; b.onclick = fn; return b; };
@@ -497,7 +508,7 @@ function frame() {
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
   if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
-  if ((kx || kz) && PRC.on) pracClose(); if ((kx || kz) && TD.on) stopTD(false); if ((kx || kz) && ZEN.on) zenOff(); if (TD.on) tdTick(); if (PRC.on) pracTick(); if (ZEN.on) { zenTick(dt); if (performance.now() - dragAt > 3000) { yaw += dt * .04; pitch += (.3 - pitch) * dt * .5; } }
+  if (kx || kz) ZL.t = 0; if ((kx || kz) && PRC.on) pracClose(); if ((kx || kz) && TD.on) stopTD(false); if ((kx || kz) && ZEN.on) zenOff(); if (TD.on) tdTick(); if (PRC.on) pracTick(); if (ZEN.on) { zenTick(dt); if (performance.now() - dragAt > 3000) { yaw += dt * .04; pitch += (.3 - pitch) * dt * .5; } }
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, (VEH[me.L.ride] || VEH.none).spd, true); hop(me, dt); if (!walking) ring.visible = false;
   // 카메라가 저절로 따라 돎: 걸으면 등 뒤로, 과목관 앞에 서면 광장 쪽에서 건물을 보게. 손으로 돌린 뒤 3초는 그대로 둠
@@ -515,6 +526,7 @@ function frame() {
   if (fpOn) fpCam(myRide, dt);   /* 앞자리 1인칭: 레일의 위쪽 · 가는 방향으로 시선을 맞춰 뒤집혀도 같이 돈다 */
   else if (myRide && me.ride && me.ride.k === 'coaster' && performance.now() - dragAt > 1500) { const t = myRide.t; const hx = t.x / (Math.hypot(t.x, t.z) || 1), hz = t.z / (Math.hypot(t.x, t.z) || 1); FWD.set(tp.x - hx * 6, tp.y + 2.9, tp.z - hz * 6); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x + hx * 10, tp.y + .8 + t.y * 5, tp.z + hz * 10); }   /* 코스터 바깥 시점: 뒤에서 앞을 보며 같이 달림 */
   else if (riding && BD.g) { BD.t += dt; cam.position.lerp(BD.cam, Math.min(1, dt * 5)); FWD.copy(BD.look); cam.lookAt(FWD); if (cam.position.distanceTo(BD.cam) < .05 && !$('rF').classList.contains('on')) { cam.position.copy(BD.cam); cam.lookAt(BD.look); fitFrame(); $('rF').classList.add('on'); } }
+  else if (ZL.t > 0 && !OB.on && !MG.on && !AR.on && !me.ride && (ZL.t -= dt) > 0 && WD.ZOO.focus(ZL.k)) { const q = WD.ZOO.focus(ZL.k), dx = tp.x - q.x, dz = tp.z - q.z, d = Math.hypot(dx, dz) || 1; FWD.set(tp.x + dx / d * 4.5, Math.max(3.2, q.y * 1.25 + 1.2), tp.z + dz / d * 4.5); cam.position.lerp(FWD, Math.min(1, dt * 3)); cam.lookAt(q.x, q.y, q.z); }
   else if (!OB.on && !MG.on && !AR.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
   { const hs = hourlyStrike(new Date()); if (hs && hs.key !== HB.last) { HB.last = hs.key; const B = WD.TEMPLE.BELL; WD.TEMPLE.strike(Math.max(.12, 1 - Math.hypot(tp.x - B.x, tp.z - B.z) / 160)); if (hs.k === 0) toast(`🔔 ${hs.hour}시 — 산사에서 정각 범종이 세 번 울려요`); } }   /* 벽시계로 정하므로 모든 화면이 같은 때 */
   WD.tick(dt, tp);

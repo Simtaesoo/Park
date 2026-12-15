@@ -32,7 +32,7 @@ export function buildWorld(T, S, R, opt = {}) {
     fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying float vy; void main(){ float t = clamp(pow(max(vy,0.)*1.6,.7),0.,1.); gl_FragColor = vec4(mix(bot, top, t),1.); }' }));
   S.add(sky); W.sky = sky;
   // 먼 산: 겹겹 능선 세 겹(가까울수록 진하게) — 안개를 받지 않고 미리 색을 섞어 둠
-  const ridge = (r, n, hgt, col) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd(-.05, .05), hh = hgt * rnd(.55, 1.15), m = new T.Mesh(new T.ConeGeometry(hh * rnd(1.6, 2.6), hh, 5 + (i % 3)), new T.MeshBasicMaterial({ color: col, fog: false }));
+  const ridge = (r, n, hgt, col) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd(-.05, .05), hh = hgt * rnd(.55, 1.15), cx = Math.cos(a) * r, cz = Math.sin(a) * r * .8, edge = Math.hypot(Math.max(0, Math.abs(cx) - W.BX - 8), Math.max(0, Math.abs(cz) - W.BZ - 8)), m = new T.Mesh(new T.ConeGeometry(Math.min(hh * rnd(1.6, 2.6), edge / (1 - 4 / hh)), hh, 5 + (i % 3)),   /* 산기슭이 걷는 곳(경계 + 8) 안으로 들어오지 않게 밑동 반지름을 줄인다 */ new T.MeshBasicMaterial({ color: col, fog: false }));
     m.position.set(Math.cos(a) * r, hh / 2 - 4, Math.sin(a) * r * .8); m.rotation.y = rnd(0, 3); g.add(m); } S.add(g); };
   const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t), pale = c => winter ? mix(c, '#eef2f0', .3) : c;  // 겨울엔 산빛을 살짝 희게
   ridge(330, 44, 70, pale(mix('#6f8a76', SKY[1], night ? .5 : .55))); ridge(290, 38, 52, pale(mix('#5f7b66', SKY[1], night ? .4 : .38))); ridge(250, 30, 34, pale(mix('#58745d', SKY[1], night ? .35 : .22)));
@@ -61,6 +61,7 @@ export function buildWorld(T, S, R, opt = {}) {
     { id: 'arena', name: '물풍선 섬', x: 70, z: 60, w: 52, d: 50, col: '#bfe3ee' },
     { id: 'yard', name: '학교 운동장', x: -70, z: -46, w: 42, d: 56, col: '#e6d3a8' },
     { id: 'party', name: '파티 쇼 무대', x: -58, z: 6, w: 18, d: 14, col: '#f6d3e4' },
+    { id: 'zoo', name: '체험관 동물원', x: 110, z: -64, w: 148, d: 68, col: '#cfdca8' },
     { id: 'temple', name: '산사 청람사', x: -140, z: 0, w: 64, d: 60, col: '#d9cfb4' },
     { id: 'tpath', name: '산사 가는 길', x: -80, z: -3, w: 58, d: 6, col: '#e6d4ac' },
   ];
