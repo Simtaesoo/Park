@@ -348,6 +348,9 @@ function updateCard() {
   if (!MG.on && P2(MG.spots[0].x, MG.spots[0].z) < MG.spots[0].r) return setCard('fish', '🎣 낚시터', '힘 막대로 던지고, 찌가 잠기면 낚아채고, 줄이 끊기지 않게 감아요. 잡은 물고기는 놓아줘요(기록은 이 기기에만).', [['🎣 낚시하기', () => { MG.fish(); cardKey = ''; }]]);
   if (!MG.on && P2(MG.spots[1].x, MG.spots[1].z) < MG.spots[1].r) return setCard('tuho', '🏹 투호 놀이', '4 m 앞 항아리에 화살 열 개를 던져요. 좌우 → 힘 순서로 막대를 멈춰요. 화살은 포물선으로 날아요.', [['🏹 던지기 시작', () => { MG.tuho(); cardKey = ''; }]]);
   if (MG.on) return setCard('', '', '', []);
+  if (ABD.on) return setCard('', '', '', []);
+  { const q = WD.SKY.ufoPos(); if (q.stay && P2(q.x, q.z) < 3.4) return setCard('ufo' + Math.ceil(q.left / 5), '🛸 미확인 비행 물체', `빛기둥 안이에요. 안에서 초록 외계인이 손짓해요… (약 ${Math.ceil(q.left)}초 뒤 떠나요)`, [['🛸 끌려가기', abduct], ['🙅 모른 척하기', () => { toast('외계인이 시무룩해졌어요 👽💧'); walkTo(me.holder.position.x + 5, me.holder.position.z + 5); }, 1]]); }
+  if (P2(WD.CRIT.DUCK.x, WD.CRIT.DUCK.z) < 3.2) return setCard('duck', '🦆 대왕 고무오리', '연못에 떠 있는 키 4 m짜리 고무오리예요. 왜 여기 있는지는 아무도 몰라요.', [['🦆 꽥 시키기', () => { WD.CRIT.quack(); haptic(20); }], ['🕊️ 비둘기 날리기', () => { WD.CRIT.boop(); toast('광장 비둘기가 다 날아올랐어요 (광장에서 볼 수 있어요)'); }, 1]]);
   { const Z = WD.ZOO;   /* 체험관 동물원: 정문 안내 · 관람장 앞 안내판(종 고르면 그 동물 이야기 + 카메라가 그 동물을 봄) */
     if (P2(Z.GATE.x, Z.GATE.z) < 4) return setCard('zgate', '🦁 체험관 동물원', '13종 42마리를 실제 크기로 만들었어요 — 내 캐릭터(사람 키 1.65 m)와 견주어 보세요. 관람장 앞 안내판에 서면 동물 이야기가 나와요.', Z.HABS.map((h, i) => [`${h.ic} ${h.name}`, () => walkTo(h.view.x, h.view.z), i ? 1 : 0]));
     const h = Z.HABS.find(h => P2(h.view.x, h.view.z) < 3.6);
@@ -490,6 +493,15 @@ function zenTick(dt) { ZEN.t += dt; const b = breathAt(ZEN.t); $('zR').style.tra
   if (b.i !== ZEN.last) { ZEN.last = b.i; $('zT').textContent = `숨을 ${b.label}`; if (!ZEN.mute && b.i === 0) WD.TEMPLE.sound.moktak(.35); if (b.i === 0) haptic(10); }
   const m = Math.floor(ZEN.t / 60), s = String(Math.floor(ZEN.t % 60)).padStart(2, '0'); $('zS').textContent = `${m}:${s} · ${['들숨', '멈춤', '날숨'][b.i]} ${b.left}초`; }
 /* 108배(목탁 박자에 맞춰 절하기) · 염주(한 알씩 108알) — 계산은 practice.js, 기록은 이 기기에만 */
+/* 🛸 UFO 납치: 빛기둥을 타고 올라가 빙글빙글 → 잠깐 사라짐 → 천천히 내려옴. 내 화면에서만(다른 화면엔 제자리) */
+const ABD = { on: false, t: 0, x: 0, z: 0 }, ABD_LINES = ['외계인: "이 지구인은 너무 성실해서 돌려보냅니다"', '외계인이 오늘 급식 메뉴만 물어보고 보내 줬어요', 'UFO 안에서 이차방정식을 풀어 주고 왔어요 — 외계인도 근의 공식은 어렵대요', '외계인: "출석부는 우주에서도 귀찮군요"', '외계인이 학습지 한 장을 기념품으로 가져갔어요', '외계인: "다음엔 커피도 주세요" ☕', '외계인이 "B급 감성 10점 만점에 10점"이라고 했어요'];
+function abduct() { if (ABD.on || me.ride) return; if (NAV.on) navStop(); if (TD.on) stopTD(false); ABD.on = true; ABD.s = performance.now(); ABD.x = me.holder.position.x; ABD.z = me.holder.position.z; me.tx = ABD.x; me.tz = ABD.z; cardKey = ''; WD.SKY.sound.ufo(6.2); haptic([30, 50, 30, 50, 60]); toast('🛸 슈우우웅—'); }
+function abdTick(dt) { const t = (performance.now() - ABD.s) / 1000, H = WD.SKY.UFO_Y - 2.5, h = me.holder; h.position.x = ABD.x; h.position.z = ABD.z;
+  if (t < 2.6) { const k = t / 2.6; h.position.y = H * k * k; me.g.rotation.y += dt * (4 + k * 10); h.visible = true; }
+  else if (t < 3.6) { h.visible = false; h.position.y = H; }
+  else if (t < 6.2) { const k = (t - 3.6) / 2.6; h.visible = true; h.position.y = H * (1 - k) * (1 - k * .2); me.g.rotation.y += dt * 3 * (1 - k); }
+  else { h.position.y = 0; h.visible = true; ABD.on = false; cardKey = ''; toast('👽 ' + ABD_LINES[Math.floor(Math.random() * ABD_LINES.length)]); }
+  animChibi(me.g, dt, 0, t < 6.2); }
 const ZL = { k: '', t: 0 }; function zooLook(k) { ZL.k = k; ZL.t = 7; cardKey = ''; }   /* 동물원: 7초 동안 카메라가 그 동물을 본다 */
 const HB = { last: '' }, PRC = { on: false, k: '', mode: null, t0: 0, used: new Set(), hit: { p: 0, g: 0, m: 0 }, beat: -1, mala: 0, mi: 0 };
 const PKEY = 'park-temple-prac', prec = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { return {}; } }, psave = o => { try { localStorage.setItem(PKEY, JSON.stringify(Object.assign(prec(), o))); } catch (e) { } };
@@ -605,7 +617,7 @@ function frame() {
   const dt = Math.min(.05, clock.getDelta());
   if (G3) { G3.tick(dt); R.render(G3.S, G3.cam); sendPos(); requestAnimationFrame(frame); return; }   // 3D 게임 무대: 체험관 장면은 그리지 않고 쉬게 둔다
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
-  if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
+  if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else if (ABD.on) abdTick(dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
   if ((kx || kz) && NAV.on) navStop('길 안내를 멈췄어요'); if (NAV.on) navTick(dt); stampTick(dt);
   if (kx || kz) ZL.t = 0; if ((kx || kz) && PRC.on) pracClose(); if ((kx || kz) && TD.on) stopTD(false); if ((kx || kz) && ZEN.on) zenOff(); if (TD.on) tdTick(); if (PRC.on) pracTick(); if (ZEN.on) { zenTick(dt); if (performance.now() - dragAt > 3000) { yaw += dt * .04; pitch += (.3 - pitch) * dt * .5; } }

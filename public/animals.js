@@ -55,6 +55,11 @@ export function makeAnimal(T, kind, ctx = {}) {
     const trunk = grp(R.head, 0, -.3, .78); let y = 0, z = 0; for (let i = 0; i < 7; i++) { const r = .2 - i * .018; ball(trunk, '#8e979c', 0, y, z, r, .2, r); y -= .23; z += .05 - i * .015; } extra = { ears, trunk };
     for (const k of [-1, 1]) seg(R.head, '#f3ead6', [k * .3, -.4, .65], [k * .38, -.95, 1.25], .07, .04);
     eyes(R.head, .55, .15, .45, .055);
+  } else if (kind === 'unicorn') {   // B급 특별 출연: 하늘을 나는 유니콘(크기는 말 정도, 하늘에서는 더 크게 키워 씀)
+    R = quad({ len: 2.0, sh: 1.55, w: .66, legL: .9, legT: .085, col: '#fbf7f2', hoof: '#e9c46a', head: [.27, .33, .62], neck: [.75, .62, .18], tail: [.75, .05], tailCol: '#f59ac0', tuft: '#b98ef0', muzzle: '#f6dfe4' });
+    R.head.rotation.x = .7; earsPoint(.12, R.head, '#fbf7f2', .1, .2, -.08); cone(R.head, '#f5c542', 0, .36, .18, .055, .55, -.35);
+    ['#ff5a5a', '#ff9f3a', '#ffe14a', '#5ad06a', '#4aa8ff', '#9a6af0'].forEach((c, i) => ball(R.neck, c, 0, .2 + i * .1, -.06 + i * .06, .09, .12, .09));
+    const wings = []; for (const k of [-1, 1]) { const w = grp(R.body, k * .3, R.cy + R.ry * .6, .25); ball(w, '#ffffff', k * .55, 0, -.1, .6, .06, .32); ball(w, '#ffe3f0', k * .95, .02, -.18, .32, .05, .22); wings.push(w); } extra = { wings };
   } else if (kind === 'giraffe') {
     const pat = patterned('#e2ad5e', (g, w, h) => { g.fillStyle = '#f3dcb0'; g.fillRect(0, 0, w, h); g.fillStyle = '#9a5a2a'; for (let y = 6; y < h; y += 22) for (let x = (y / 22 % 2) * 13; x < w; x += 26) { g.beginPath(); g.roundRect(x + 2, y, 21, 18, 6); g.fill(); } });
     R = quad({ len: 2.3, sh: 3.0, w: .95, legL: 1.95, legT: .1, col: '#e2ad5e', legCol: '#e8c58a', bodyMat: pat, neckMat: pat, hoof: '#4a3524', head: [.3, .34, .62], neck: [2.25, .42, .2], tail: [1, .03], tuft: '#3a2418', muzzle: '#d8b688' });

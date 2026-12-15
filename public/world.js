@@ -4,6 +4,8 @@
    - 그림자는 내 캐릭터 둘레만(해가 나를 따라다님). 멀리는 안개와 하늘색이 섞인다. */
 import { buildZoo } from './zoo.js';
 import { buildTemple } from './temple.js';
+import { buildSky } from './sky.js';
+import { buildCritters } from './critters.js';
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
@@ -168,7 +170,8 @@ export function buildWorld(T, S, R, opt = {}) {
   W.ROUND.push(W.PARTY.stage);   /* 퀴즈 파티 쇼 무대 */   /* 물풍선 섬 · 자이로드롭 탑 · 회전 그네 탑 */
   const SOLID = W.SOLID = [{ x: 12, z: -74, hw: 2.4, hd: 2.4 }, { x: 112, z: 46, hw: 6.2, hd: 7.5 }];   /* 정자 기단 · 바이킹 틀 (아래에서 본관 · 조회대 · 과목관이 더해짐) */
   W.ZOO = buildZoo(T, S, W, opt);
-  W.TEMPLE = buildTemple(T, S, W, opt);   // 서쪽 끝 산자락의 절(청람사)   // 중앙 광장 분수 둘레의 4개 동물 관람장
+  W.TEMPLE = buildTemple(T, S, W, opt);
+  W.SKY = buildSky(T, S, W, opt); W.CRIT = buildCritters(T, S, W, opt);   /* B급: 하늘 유니콘 · 고래 · UFO, 대왕 고무오리 · 광장 비둘기 */   // 서쪽 끝 산자락의 절(청람사)   // 중앙 광장 분수 둘레의 4개 동물 관람장
   W.solid = (x, z, rr = .35) => {
     if (Math.hypot(x, z) < 3.8 + rr) return true;   // 광장 분수
     for (const c of W.ROUND) if (Math.hypot(x - c.x, z - c.z) < c.r + rr) return true;   // 둥근 곳(물풍선 섬)
@@ -285,7 +288,7 @@ export function buildWorld(T, S, R, opt = {}) {
   /* ── 매 틀: 해 · 꽃잎 · 물결이 나를 따라 ── */
   let tt = 0;
   W.tick = (dt, p) => {
-    W.ZOO.tick(dt, p); W.TEMPLE.tick(dt, p);
+    W.ZOO.tick(dt, p); W.TEMPLE.tick(dt, p); W.SKY.tick(dt, p); W.CRIT.tick(dt, p);
     tt += dt; sun.position.set(p.x + 28, 42, p.z + 18); sun.target.position.set(p.x, 0, p.z); petals.position.set(p.x, 0, p.z);
     const a = pg.attributes.position.array; for (let i = 0; i < NP; i++) { a[i * 3 + 1] -= dt * (fly ? .15 : snow ? .35 : .7); a[i * 3] += Math.sin(tt * .8 + seed[i]) * dt * (snow ? 1.1 : .6); a[i * 3 + 2] += Math.cos(tt * .6 + seed[i]) * dt * .4; if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = rnd(10, 14); a[i * 3] = rnd(-SP, SP); a[i * 3 + 2] = rnd(-SP, SP); } }
     pg.attributes.position.needsUpdate = true;

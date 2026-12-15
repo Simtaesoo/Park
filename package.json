@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/room.test.mjs && node tests/pass.test.mjs && node tests/obby.test.mjs && node tests/arena.test.mjs && node tests/practice.test.mjs && node tests/zoo.test.mjs && node tests/nav.test.mjs"
+    "test": "node tests/room.test.mjs && node tests/pass.test.mjs && node tests/obby.test.mjs && node tests/arena.test.mjs && node tests/practice.test.mjs && node tests/zoo.test.mjs && node tests/nav.test.mjs && node tests/sky.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.170.0"
