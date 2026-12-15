@@ -75,6 +75,17 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 #zen .zr{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7e6,#f2c9a0 55%,#d9905a);box-shadow:0 0 40px rgba(242,180,120,.6);transform:scale(.6);will-change:transform}
 #zen b{font-size:20px;letter-spacing:.02em}#zen small{color:#6a5646;font-variant-numeric:tabular-nums}#zen .row{display:flex;gap:8px}
 .card p{white-space:pre-line}
+#map{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:rgba(30,24,18,.28)}
+#map .mp{width:min(1100px,100%);height:min(720px,100%);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:rgba(255,251,242,.78);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 20px 60px rgba(0,0,0,.25)}
+#map header{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}#map header b{font-size:18px}#map header input{flex:1;min-width:160px;font:inherit;font-size:15px;padding:9px 12px;border-radius:12px;border:1px solid rgba(42,26,18,.15);background:rgba(255,255,255,.8)}
+#map .mb{flex:1;min-height:0;display:flex;gap:8px;padding:0 10px 10px}#mC{flex:1;min-width:0;width:100%;height:100%;border-radius:16px;background:#b9cc8c;cursor:crosshair;touch-action:manipulation}
+#mL{width:300px;overflow:auto;display:grid;align-content:start;gap:4px;padding-right:2px}#mL h4{margin:8px 4px 2px;font-size:12px;color:#7a6656}#mL .it{display:flex;gap:6px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.55);border-radius:12px;padding:6px 8px;font-size:14px}
+#mL .it.sel{outline:2px solid #e0a43a;background:#fff6e0}#mL .it span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mL .it small{color:#7a6656;font-variant-numeric:tabular-nums}#mL .it button{padding:6px 9px;font-size:13px;min-height:0}
+@media (max-width:760px){#map .mb{flex-direction:column}#mC{flex:0 0 42%}#mL{width:auto;flex:1}}
+#navP{pointer-events:auto;display:flex;gap:6px;align-items:center;background:rgba(42,26,18,.86);color:#fff5e0}#navP button{padding:3px 9px;min-height:0;font-size:12px;background:#fff5e0;color:#2a1a12}
+#fade{position:fixed;inset:0;background:#fffbf2;z-index:9;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
+#mini{cursor:pointer}
+@media (max-width:600px){.bar{flex-wrap:wrap}.bar input,#bSend{order:-1}.bar input{flex:1 1 calc(100% - 96px)}.bar>button:not(#bSend){flex:1}.bt{display:none}.card{bottom:126px}#zen,#prac{padding-bottom:max(140px,calc(env(safe-area-inset-bottom) + 130px))}}
 #prac{position:fixed;inset:0;z-index:4;pointer-events:none;display:grid;place-items:end center;padding-bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px))}
 #zen .zc,#prac .zc{pointer-events:auto;display:grid;justify-items:center;gap:10px;padding:18px 22px;border-radius:28px;background:rgba(255,251,242,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 40px rgba(0,0,0,.18);min-width:min(320px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 #prac b{font-size:19px}#prac small{color:#6a5646;font-variant-numeric:tabular-nums;text-align:center}#prac .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -94,6 +105,7 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
   <span class="pill"><b>🎪 학습콘텐츠 체험관</b></span>
   <span class="pill" id="who">지금 12명</span>
   <span class="pill" id="net">연결 중…</span>
+  <span class="pill" id="navP" hidden></span>
 </div>
 <canvas id="mini" width="168" height="86" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
@@ -101,6 +113,9 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 <div class="card" id="card" hidden><h3 id="cT"></h3><p id="cP"></p><div class="row" id="cR"></div></div>
 <div class="pop" id="pop" hidden></div>
 <div id="prac" hidden role="dialog" aria-label="산사 수행"><div class="zc"><b id="pT"></b><small id="pS"></small><div id="pStage"></div><div class="pj" id="pJ" aria-live="polite"></div><div class="row" id="pRow"></div></div></div>
+<div id="map" hidden role="dialog" aria-label="체험관 지도 · 길 찾기"><div class="mp"><header><b>🗺️ 체험관 지도</b><span class="pill" id="mStamp"></span><input id="mQ" type="search" placeholder="어디로 갈까요? 기린 · 수학관 · 범종 · 롤러코스터…" aria-label="장소 찾기" autocomplete="off"><button class="soft" id="mX">닫기</button></header>
+<div class="mb"><canvas id="mC" aria-label="지도: 장소를 누르면 골라져요"></canvas><div id="mL" role="list"></div></div></div></div>
+<div id="fade"></div>
 <div id="zen" hidden role="dialog" aria-label="산사 명상"><div class="zc"><div class="zr" id="zR" aria-hidden="true"></div><b id="zT" aria-live="polite">숨을 들이쉬어요</b><small id="zS">0:00 · 들숨 4초 · 멈춤 4초 · 날숨 6초</small><div class="row"><button class="soft" id="zM">🔇 소리 끄기</button><button id="zX">마치기</button></div></div></div>
 <div id="ob" hidden role="region" aria-label="포물선 점프 코스">
   <div class="obtop"><b id="obT"></b><span class="pill" id="obS"></span><span class="pill" id="obTime"></span><div class="oblife"><i id="obL"></i></div><button class="soft" id="obX">나가기</button></div>
@@ -114,10 +129,11 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 <div id="ride" hidden role="dialog" aria-label="과목관 게임"><div class="rbar"><button id="rBack">← 체험관으로</button><div class="rt"><b id="rT"></b><span id="rU"></span></div><a id="rOpen" class="rlink" target="_blank" rel="noopener">크게 보기 ↗</a></div><iframe id="rF" title="과목관 게임" allow="fullscreen"></iframe></div>
 
 <div class="bar">
-  <button class="soft" id="bDress" aria-haspopup="dialog">👕 꾸미기</button>
+  <button class="soft" id="bDress" aria-haspopup="dialog" aria-label="꾸미기">👕<span class="bt"> 꾸미기</span></button>
   <button class="soft" id="bWave" aria-label="손 흔들기">👋</button>
   <button class="soft" id="bJump" aria-label="점프 (스페이스)">⤴️</button>
-  <button class="soft" id="bVeh" aria-haspopup="true" aria-label="탈것 고르기">🚗 탈것</button>
+  <button class="soft" id="bMap" aria-haspopup="dialog" aria-label="지도 · 길 찾기 (M)">🗺️<span class="bt"> 지도</span></button>
+  <button class="soft" id="bVeh" aria-haspopup="true" aria-label="탈것 고르기">🚗<span class="bt"> 탈것</span></button>
   <input id="msg" maxlength="80" placeholder="가까운 사람에게 말하기 · 학생 이름·성적은 적지 마세요" aria-label="가까운 사람에게 말하기">
   <button id="bSend">보내기</button>
 </div>
@@ -166,6 +182,7 @@ import { cleanLook, cleanNick } from './look.js';
 import { buildWorld } from './world.js';
 import { breathAt } from './temple.js';
 import { FACTS } from './zoo.js';
+import { makeGrid, findPath, pathLength, freeNear } from './nav.js';
 import { PERSON } from './animals.js';
 import { hourlyStrike, BOW_MODES, BOW_LEAD, judgeBow, beatAt, bowDone, MALA, MANTRA, malaNext } from './practice.js';
 import { HALLS } from './halls.js';
@@ -275,11 +292,11 @@ cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) r
 cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on || G3) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
-  if (ray.ray.intersectPlane(PLANE, HIT)) { if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); ZL.t = 0; me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
+  if (ray.ray.intersectPlane(PLANE, HIT)) { if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); if (NAV.on) navStop(); ZL.t = 0; me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on || G3) return; if (PRC.on) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pracPress(); } else if (e.key === 'Escape') pracClose(); return; } if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on || G3) return; if (!$('map').hidden) { if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') mapClose(); return; } if (PRC.on) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pracPress(); } else if (e.key === 'Escape') pracClose(); return; } if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return $('map').hidden ? mapOpen() : mapClose(); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -377,6 +394,88 @@ function rideOf(k, a, t) { if (k === 'wheel') return { k, g: RD.wheelLow(t), unt
 function board(k) { if (me.ride) return; if (RD.open && (k === 'coaster' || CYC[k]) && !RD.open(k, NOW()).ok) return toast(k === 'coaster' ? '기차가 출발했어요. 다음 기차를 기다려요' : '지금 움직이는 중이에요. 다음 판을 기다려요'); me.ride = rideOf(k, me, NOW()); net({ t: 'emo', i: EMO_RIDE[k] }); cardKey = ''; ring.visible = false;
   rideView = k === 'coaster' ? 'fp' : 'chase'; if (k === 'wheel') { dist = 17; yaw = -Math.PI / 2; pitch = .3; dragAt = performance.now() - 2000; } else if (k === 'gyro' || k === 'swing') { dist = 15; pitch = .35; } else if (k === 'viking') { dist = 17; yaw = -Math.PI / 2; pitch = .3; dragAt = performance.now() - 2000; } }
 function walkTo(x, z) { me.tx = x; me.tz = z; ring.position.set(x, .05, z); ring.visible = true; cardKey = ''; }
+/* ───── 길 찾기 · 지도 · 바로 가기 · 탐험 도장 ─────
+   - 장소 목록(PLACES)은 이미 있는 자리 값(구역 · 과목관 · 기구 입구 · 산사 · 동물원 관람 자리)에서 만든다.
+   - 길 안내: 막힌 곳(WD.solid)으로 1.5 m 칸 지도를 한 번 만들고 A*(nav.js)로 길을 찾아, 땅 위 화살표와 빛기둥으로 보여 주고 그 길로 걸어간다.
+   - 바로 가기: 목적지 근처 빈 칸으로 순간 이동(잠깐 하얗게). 탐험 도장: 장소 4 m 안에 가면 이 기기에 도장. */
+const PLACES = (() => { const L = [], P = (grp, id, ic, name, x, z, kw = '') => L.push({ grp, id, ic, name, x, z, kw: (name + ' ' + kw).toLowerCase() });
+  P('구역', 'plaza', '⛲', '중앙 광장', 0, 12, '분수 종각'); P('구역', 'rest', '🌲', '쉼터 숲', 0, -56, '연못 벤치 낚시'); P('구역', 'gar', '🌷', '선생님 정원', 0, 54, '내 땅');
+  P('구역', 'yard', '🏫', '체험관 학교', -56, -34, '운동장 투호 본관'); P('구역', 'party', '🎪', '퀴즈 파티 쇼', WD.PARTY.x, WD.PARTY.z, '퀴즈'); P('구역', 'obby', '🏃', '포물선 점프 코스', OB.pad.x, OB.pad.z, '수학 점프');
+  P('구역', 'arena', '🎈', '물풍선 배틀 섬', AR.ENT.x, AR.ENT.z, '수학 서바이벌'); P('구역', 'fun', '🎡', '놀이공원 입구', 50, 0, '놀이기구');
+  P('구역', 'temple', '⛰️', '산사 청람사', WD.TEMPLE.GATE.x, WD.TEMPLE.GATE.z, '절 템플스테이'); P('구역', 'zoo', '🦁', '체험관 동물원', WD.ZOO.GATE.x, WD.ZOO.GATE.z, '동물');
+  for (const h of HS) P('과목관', 'h' + h.id, h.ic, h.name, h.fx, h.fz, h.games.map(g => g.title).join(' '));
+  P('놀이기구', 'coaster', '🎢', '번개 익스프레스', STATION.x, STATION.z, '롤러코스터'); P('놀이기구', 'gyro', '🗼', '자이로드롭', GATES.gyro.x, GATES.gyro.z); P('놀이기구', 'viking', '🏴', '바이킹', GATES.viking.x, GATES.viking.z);
+  P('놀이기구', 'swing', '🌀', '회전 그네', GATES.swing.x, GATES.swing.z); P('놀이기구', 'wheel', '🎡', '하늘 관람차', WHEEL_GATE.x, WHEEL_GATE.z); P('놀이기구', 'caro', '🎠', '회전목마', CARO_GATE.x, CARO_GATE.z);
+  const TP = WD.TEMPLE; P('산사', 'tbell', '🔔', '범종각', TP.BELL.x, TP.BELL.z, '종'); P('산사', 'thall', '🪷', '대웅전', TP.HALL.x, TP.HALL.z, '명상 108배 염주 연등'); P('산사', 'tpag', '🙏', '삼층 석탑', TP.PAGODA.x + TP.PAGODA.walk + .6, TP.PAGODA.z, '탑돌이'); P('산사', 'tpond', '🐟', '연꽃 연못', TP.POND.x, TP.POND.z, '잉어');
+  for (const h of WD.ZOO.HABS) P('동물원', 'z' + h.id, h.ic, h.name, h.view.x, h.view.z, WD.ZOO.species(h).map(k => FACTS[k].name).join(' '));
+  P('쉼터 · 놀이', 'fish', '🎣', '낚시터', MG.spots[0].x, MG.spots[0].z); P('쉼터 · 놀이', 'tuho', '🏹', '투호 놀이', MG.spots[1].x, MG.spots[1].z); P('쉼터 · 놀이', 'bell', '🔔', '광장 종각', BELL.x + 2.6, BELL.z, '종');
+  const mine = PLOTS.find(p => p.mine); if (mine) P('쉼터 · 놀이', 'plot', '🌱', '내 땅', mine.x, mine.z - 2, '정원');
+  return L; })();
+const NAV = { on: false, pts: null, i: 0, place: null, G: null, t: 0 }, SKEY = 'park-stamps';
+const stamps = new Set((() => { try { return JSON.parse(localStorage.getItem(SKEY)) || []; } catch (e) { return []; } })());
+const navGrid = () => NAV.G || (NAV.G = makeGrid(WD.solid, BX, BZ, 1.5, .45));
+/* 땅 위 화살표(한 번에 그리기) · 목적지 빛기둥 */
+const ARW = (() => { const g = new THREE.ConeGeometry(.32, .7, 3); g.rotateX(Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#f0a43a', transparent: true, opacity: .9, depthWrite: false }), 260); m.count = 0; m.frustumCulled = false; S.add(m); return m; })();
+const BEAM = add(new THREE.CylinderGeometry(.55, .55, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 20, 0, S, false); BEAM.visible = false;
+const NM4 = new THREE.Matrix4(), NQ = new THREE.Quaternion(), NV = new THREE.Vector3(), NS = new THREE.Vector3(1, 1, 1), NE = new THREE.Euler();
+function navDraw() { const p = me.holder.position, pts = [{ x: p.x, z: p.z }, ...NAV.pts.slice(NAV.i)]; let n = 0, carry = 1.2;
+  for (let k = 0; k + 1 < pts.length && n < ARW.instanceMatrix.count; k++) { const a = pts[k], b = pts[k + 1], l = Math.hypot(b.x - a.x, b.z - a.z), yw = Math.atan2(b.x - a.x, b.z - a.z);
+    for (let d = carry; d < l && n < 260; d += 1.8) { const t = d / l; NQ.setFromEuler(NE.set(0, yw, 0)); NM4.compose(NV.set(a.x + (b.x - a.x) * t, .12, a.z + (b.z - a.z) * t), NQ, NS); ARW.setMatrixAt(n++, NM4); carry = d + 1.8 - l; } if (carry < 0) carry = 0; }
+  ARW.count = n; ARW.instanceMatrix.needsUpdate = true; }
+function navStop(msg) { NAV.on = false; NAV.pts = null; ARW.count = 0; BEAM.visible = false; $('navP').hidden = true; if (msg) toast(msg); }
+function navTo(pl) { const p = me.holder.position, pts = findPath(navGrid(), { x: p.x, z: p.z }, { x: pl.x, z: pl.z });
+  if (!pts) return toast(`${pl.ic} ${pl.name}: 걸어서 가는 길을 못 찾았어요 — ✨ 바로 가기를 써 보세요`);
+  if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose();
+  NAV.on = true; NAV.pts = pts; NAV.i = pts.length > 1 ? 1 : 0; NAV.place = pl; NAV.t = 0; BEAM.position.set(pl.x, 20, pl.z); BEAM.visible = true; navDraw(); navPill(); mapClose(); haptic(10);
+  toast(`🧭 ${pl.ic} ${pl.name}까지 약 ${Math.round(pathLength(pts) / M_PER)} m — 화살표를 따라 걸어가요`); }
+const M_PER = 2.0 / 1.65;   // 세계 단위 → m(캐릭터 2.0 = 사람 1.65 m)
+function navPill() { const P = $('navP'), p = me.holder.position, pts = [{ x: p.x, z: p.z }, ...NAV.pts.slice(NAV.i)], left = pathLength(pts) / M_PER;
+  P.innerHTML = ''; P.append(`📍 ${NAV.place.ic} ${NAV.place.name} · ${Math.round(left)} m `); const b = document.createElement('button'); b.textContent = '그만'; b.onclick = () => navStop('길 안내를 멈췄어요'); P.append(b); P.hidden = false; }
+function navTick(dt) { const p = me.holder.position, tgt = NAV.pts[NAV.i]; NAV.t += dt;
+  if (Math.hypot(tgt.x - p.x, tgt.z - p.z) < (NAV.i === NAV.pts.length - 1 ? .6 : 1.3)) { NAV.i++; if (NAV.i >= NAV.pts.length) { const pl = NAV.place; navStop(`📍 ${pl.ic} ${pl.name}에 왔어요`); haptic([15, 40, 15]); cardKey = ''; return; } }
+  const t = NAV.pts[NAV.i]; me.tx = t.x; me.tz = t.z; if (NAV.t > .25) { NAV.t = 0; navDraw(); navPill(); } ARW.material.opacity = .65 + Math.sin(performance.now() / 220) * .25; }
+function jumpTo(pl) { const f = freeNear(navGrid(), pl.x, pl.z) || pl; navStop(); mapClose(); if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); if (me.ride) return toast('기구에서 내린 다음에 가요');
+  $('fade').classList.add('on'); setTimeout(() => { me.holder.position.set(f.x, 0, f.z); me.tx = f.x; me.tz = f.z; cardKey = ''; yaw = Math.atan2(-(pl.x - f.x) || 0, -(pl.z - f.z) || 1); $('fade').classList.remove('on'); toast(`✨ ${pl.ic} ${pl.name}(으)로 왔어요`); }, 230); }
+let stampT = 0;
+function stampTick(dt) { if ((stampT += dt) < .5) return; stampT = 0; const p = me.holder.position;
+  for (const pl of PLACES) if (!stamps.has(pl.id) && Math.hypot(pl.x - p.x, pl.z - p.z) < 4) { stamps.add(pl.id); try { localStorage.setItem(SKEY, JSON.stringify([...stamps])); } catch (e) { }
+    toast(stamps.size === PLACES.length ? `🏆 체험관의 모든 곳(${PLACES.length}곳)을 다 가 봤어요!` : `🗺️ 탐험 도장 ${pl.ic} ${pl.name} (${stamps.size}/${PLACES.length})`); break; } }
+/* 큰 지도: 작은 지도 그리기(WD.mini)를 크게 + 구역 이름 · 장소 핀 · 길 */
+let mapSel = null, mapGeo = null;
+function mapOpen() { if (OB.on || AR.on || G3 || riding) return; $('map').hidden = false; $('mQ').value = ''; mapList(); mapDraw(); $('mQ').focus(); }
+function mapClose() { $('map').hidden = true; }
+function mapDraw() { const C = $('mC'), r = C.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); C.width = Math.max(10, r.width * dpr); C.height = Math.max(10, r.height * dpr); const g = C.getContext('2d');
+  const tp = me.holder.position, m = WD.mini(g, C.width, C.height, tp, bots.map(b => b.holder.position), yaw); mapGeo = m; const { X, Y } = m;
+  g.textAlign = 'center'; g.font = `700 ${12 * dpr}px system-ui,'Apple SD Gothic Neo',sans-serif`; g.fillStyle = 'rgba(42,26,18,.55)'; for (const z of WD.ZONES) if (z.w > 20) g.fillText(z.name, X(z.x), Y(z.z - z.d / 2) + 14 * dpr);
+  if (NAV.on) { g.strokeStyle = '#e07a1a'; g.lineWidth = 3 * dpr; g.setLineDash([6 * dpr, 5 * dpr]); g.beginPath(); g.moveTo(X(tp.x), Y(tp.z)); for (const q of NAV.pts.slice(NAV.i)) g.lineTo(X(q.x), Y(q.z)); g.stroke(); g.setLineDash([]); }
+  g.font = `${14 * dpr}px system-ui,sans-serif`; const q = $('mQ').value.trim().toLowerCase();
+  for (const pl of PLACES) { const hit = !q || pl.kw.includes(q); if (!hit) continue; const x = X(pl.x), y = Y(pl.z), sel = mapSel === pl;
+    g.fillStyle = sel ? '#e0a43a' : stamps.has(pl.id) ? 'rgba(255,251,242,.95)' : 'rgba(255,251,242,.7)'; g.beginPath(); g.arc(x, y, (sel ? 13 : 10) * dpr, 0, 7); g.fill(); g.strokeStyle = 'rgba(42,26,18,.35)'; g.lineWidth = dpr; g.stroke(); g.fillStyle = '#000'; g.fillText(pl.ic, x, y + 5 * dpr);
+    if (sel) { g.font = `700 ${13 * dpr}px system-ui,sans-serif`; g.fillStyle = '#2a1a12'; g.fillText(pl.name, x, y - 17 * dpr); g.font = `${14 * dpr}px system-ui,sans-serif`; } }
+  const mx = X(tp.x), my = Y(tp.z); g.fillStyle = '#d6402a'; g.beginPath(); g.arc(mx, my, 6 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); }
+function mapList() { const L = $('mL'), q = $('mQ').value.trim().toLowerCase(), p = me.holder.position; L.innerHTML = ''; $('mStamp').textContent = `🗺️ 탐험 도장 ${stamps.size}/${PLACES.length}`;
+  const list = PLACES.filter(pl => !q || pl.kw.includes(q)); let grp = '';
+  if (!list.length) { const e = document.createElement('p'); e.textContent = '찾는 곳이 없어요. 다른 말로 찾아 보세요.'; e.style.cssText = 'margin:8px;color:#7a6656'; L.append(e); }
+  for (const pl of list) { if (pl.grp !== grp && !q) { grp = pl.grp; const h = document.createElement('h4'); h.textContent = grp; L.append(h); }
+    const it = document.createElement('div'); it.className = 'it' + (mapSel === pl ? ' sel' : ''); it.setAttribute('role', 'listitem'); const d = Math.round(Math.hypot(pl.x - p.x, pl.z - p.z) / M_PER);
+    const sp = document.createElement('span'); sp.textContent = `${stamps.has(pl.id) ? '✅' : pl.ic} ${pl.name}`; const sm = document.createElement('small'); sm.textContent = `${d} m`;
+    const w = document.createElement('button'); w.textContent = '🚶 길 안내'; w.onclick = () => navTo(pl); const j = document.createElement('button'); j.className = 'soft'; j.textContent = '✨'; j.title = j.ariaLabel = `${pl.name}(으)로 바로 가기`; j.onclick = () => jumpTo(pl);
+    it.onclick = e => { if (e.target.tagName === 'BUTTON') return; mapSel = pl; mapList(); mapDraw(); }; it.append(sp, sm, w, j); L.append(it); } }
+$('bMap').onclick = mapOpen; $('mX').onclick = mapClose; $('mini').onclick = mapOpen; $('mQ').oninput = () => { mapSel = null; mapList(); mapDraw(); };
+$('mQ').onkeydown = e => { if (e.key === 'Enter') { const q = $('mQ').value.trim().toLowerCase(), pl = PLACES.find(pl => pl.kw.includes(q)); if (pl) navTo(pl); } if (e.key === 'Escape') mapClose(); };
+$('mC').onclick = e => { if (!mapGeo) return; const C = $('mC'), r = C.getBoundingClientRect(), k = C.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; let best = null, bd = 22 * k;
+  for (const pl of PLACES) { const d = Math.hypot(mapGeo.X(pl.x) - x, mapGeo.Y(pl.z) - y); if (d < bd) { bd = d; best = pl; } }
+  if (best) { mapSel = best; mapList(); mapDraw(); const el = $('mL').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'nearest' }); } };
+addEventListener('resize', () => { if (!$('map').hidden) mapDraw(); });
+/* 이정표: 광장 · 둥근 길 동서에 화살표 판(방향과 거리) */
+function signpost(x, z, ids) { const g = new THREE.Group(); g.position.set(x, 0, z); S.add(g); add(new THREE.CylinderGeometry(.09, .11, 3.6, 8), WD.lam('#6a4a2a'), 0, 1.8, 0, g);
+  ids.forEach((id, i) => { const pl = PLACES.find(p => p.id === id); if (!pl) return; const d = Math.round(Math.hypot(pl.x - x, pl.z - z) / M_PER), yw = Math.atan2(pl.x - x, pl.z - z);
+    const face = back => WD.tex(256, 56, (c, w, h) => { c.fillStyle = '#f3e7c8'; c.beginPath(); if (back) { c.moveTo(w, 4); c.lineTo(28, 4); c.lineTo(2, h / 2); c.lineTo(28, h - 4); c.lineTo(w, h - 4); } else { c.moveTo(0, 4); c.lineTo(w - 28, 4); c.lineTo(w - 2, h / 2); c.lineTo(w - 28, h - 4); c.lineTo(0, h - 4); } c.fill();
+      c.fillStyle = '#2a1a12'; c.font = "700 24px system-ui,'Apple SD Gothic Neo',sans-serif"; c.textAlign = back ? 'right' : 'left'; c.fillText(`${pl.ic} ${pl.name.replace('체험관 ', '')} ${d}m`, back ? w - 10 : 10, 37); });
+    const piv = new THREE.Group(); piv.position.set(0, 3.25 - i * .5, 0); piv.rotation.y = yw - Math.PI / 2; g.add(piv);
+    for (const back of [0, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .42), new THREE.MeshLambertMaterial({ map: face(back) })); b.position.x = .95; if (back) b.rotation.y = Math.PI; piv.add(b); } });   /* 앞 · 뒤 두 장: 뒤에서 봐도 글씨가 바로 보이고 화살표는 같은 쪽 */
+  WD.SOLID.push({ x, z, hw: .15, hd: .15 }); }
+signpost(4, 13, ['temple', 'zoo', 'fun', 'rest', 'gar', 'yard']); signpost(33.5, -4.5, ['zoo', 'fun', 'arena', 'coaster']); signpost(-34, 4, ['temple', 'party', 'obby', 'yard']);
 /* ───── 산사: 탑돌이(석탑 둘레 세 바퀴 걷기) · 명상(호흡 길잡이) · 진동(되는 기기만) ───── */
 const haptic = ms => { try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(ms); } catch (e) { } };
 const TD = { on: false, acc: 0, last: 0 };
@@ -508,6 +607,7 @@ function frame() {
   const nowS = NOW(); RD.tick(nowS); let myRide = null;
   if (riding) { animChibi(me.g, dt, 0); } else if (AR.on) AR.tick(dt); else if (MG.on) MG.tick(dt); else if (OB.on) OB.tick(dt); else if (me.ride) myRide = rideTick(me, nowS, dt); else {
   let kx = 0, kz = 0; if (keys.has('arrowleft') || keys.has('a')) kx--; if (keys.has('arrowright') || keys.has('d')) kx++; if (keys.has('arrowup') || keys.has('w')) kz--; if (keys.has('arrowdown') || keys.has('s')) kz++;
+  if ((kx || kz) && NAV.on) navStop('길 안내를 멈췄어요'); if (NAV.on) navTick(dt); stampTick(dt);
   if (kx || kz) ZL.t = 0; if ((kx || kz) && PRC.on) pracClose(); if ((kx || kz) && TD.on) stopTD(false); if ((kx || kz) && ZEN.on) zenOff(); if (TD.on) tdTick(); if (PRC.on) pracTick(); if (ZEN.on) { zenTick(dt); if (performance.now() - dragAt > 3000) { yaw += dt * .04; pitch += (.3 - pitch) * dt * .5; } }
   if (kx || kz) { const c = Math.cos(yaw), s = Math.sin(yaw), mx = kx * c + kz * s, mz = -kx * s + kz * c; me.tx = clamp(me.holder.position.x + mx * 2, -BX, BX); me.tz = clamp(me.holder.position.z + mz * 2, -BZ, BZ); ring.visible = false; }
   const mx0 = me.tx - me.holder.position.x, mz0 = me.tz - me.holder.position.z, walking = moveAv(me, dt, (VEH[me.L.ride] || VEH.none).spd, true); hop(me, dt); if (!walking) ring.visible = false;
