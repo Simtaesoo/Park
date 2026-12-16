@@ -125,6 +125,16 @@ export function field(T, S, W, me) {
   }
   return {
     sync,
+    aim(ray) {
+      const hit = ray.intersectObjects(
+        animals.filter((a) => a.g.visible).map((a) => a.g),
+        true,
+      )[0];
+      if (!hit) return;
+      let g = hit.object;
+      while (g.parent && g.parent !== grove) g = g.parent;
+      return g.position;
+    },
     tick(state, time, opened) {
       if (pack.parent !== me.g.userData.av.body) me.g.userData.av.body.add(pack);
       wall.visible = me.holder.position.distanceTo(wall.position) < 38;

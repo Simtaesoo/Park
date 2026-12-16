@@ -1,4 +1,15 @@
-import { items, recipes, power, locker, nodes, wildlife, roaming } from './public/grove.js';
+import {
+  tipLife,
+  trace,
+  inWild,
+  items,
+  recipes,
+  power,
+  locker,
+  nodes,
+  wildlife,
+  roaming,
+} from './public/grove.js';
 
 export async function digest(key, pid, n, pin) {
   const enc = new TextEncoder();
@@ -32,6 +43,9 @@ export async function play(db, pid, a, hash, now = Date.now()) {
   const { op, i, k, n, x, z } = a,
     b = s.bag;
   const near = (p, d) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - p.x, z - p.z) <= d;
+  // The first entry is used first. Transfer the remaining uses with each tip.
+  s.tips ??= [];
+  s.storedTips ??= [];
   const valid = typeof k === 'string' && Object.hasOwn(items, k);
   const atLocker = near(locker, 4.5);
   const unlocked = atLocker && s.token && a.token === s.token && now < s.until;
@@ -39,6 +53,8 @@ export async function play(db, pid, a, hash, now = Date.now()) {
     const { bag, hp, cool, progress, drops, v, num } = s;
     return {
       bag,
+      tipLeft: s.tips[0] || 0,
+      equipped: s.equipped || null,
       hp,
       cool,
       progress,
@@ -84,6 +100,10 @@ export async function play(db, pid, a, hash, now = Date.now()) {
   } else if (unlocked && ['deposit', 'withdraw'].includes(op) && valid) {
     const ok = op === 'deposit' ? transfer(b, s.box, k, n, 50) : transfer(s.box, b, k, n, 15);
     if (!ok) return view('수량 또는 빈칸을 확인하세요.', true);
+    if (k === 'tip') {
+      const [src, dest] = op === 'deposit' ? [s.tips, s.storedTips] : [s.storedTips, s.tips];
+      dest.push(...src.splice(0, n));
+    }
     open = true;
   } else if (op === 'craft' && valid && Object.hasOwn(recipes, k)) {
     if (!['axe', 'bench'].includes(k) && !b.bench) return view('작업대가 필요해요.');
@@ -91,9 +111,11 @@ export async function play(db, pid, a, hash, now = Date.now()) {
     if (costs.some(([id, q]) => !(b[id] >= q))) return view('재료가 부족해요.');
     const next = { ...b };
     for (const [id, q] of costs) take(next, id, q);
-    if (!put(next, k, 1)) return view('가방이 가득 찼어요.');
+    const output = k === 'tip' ? 2 : 1;
+    if (!put(next, k, output)) return view('가방이 가득 찼어요.');
+    if (k === 'tip') s.tips.push(tipLife, tipLife);
     s.bag = next;
-    msg = items[k] + ' 제작 완료';
+    msg = items[k] + (k === 'tip' ? ' ×2' : '') + ' 제작 완료';
   } else if (op === 'eat' && ['fruit', 'food'].includes(k) && b[k] && s.hp < 100) {
     take(b, k, 1);
     s.hp = Math.min(100, s.hp + 25);
@@ -101,8 +123,10 @@ export async function play(db, pid, a, hash, now = Date.now()) {
   } else if (op === 'recover') {
     const drop = s.drops.find((d) => d.id === i);
     if (!drop || !near(drop, 3)) return view('가방 가까이로 이동하세요.');
-    for (const [id, q] of Object.entries(drop.bag))
-      transfer(drop.bag, b, id, Math.min(q, 100 - (b[id] || 0)), 15);
+    for (const [id, q] of Object.entries(drop.bag)) {
+      const qty = Math.min(q, 100 - (b[id] || 0));
+      if (transfer(drop.bag, b, id, qty, 15) && id === 'tip') s.tips.push(...drop.tips.splice(0, qty));
+    }
     s.drops = s.drops.filter((d) => count(d.bag));
     msg = count(drop.bag) ? '남은 물건은 여기에 보관돼요.' : '가방 회수 완료';
   } else if (op === 'gather' && Number.isInteger(i) && nodes[i] && near(nodes[i], 3)) {
@@ -126,7 +150,44 @@ export async function play(db, pid, a, hash, now = Date.now()) {
       msg = items[id] + ' +1';
     }
     s.next = now + 300;
-  } else if (Number.isInteger(i) && wildlife[i] && z <= -85 && x >= 6 && x <= 34 && z >= -100) {
+  } else if (op === 'equip' && (k === null || (['knife', 'arrow'].includes(k) && b[k]))) {
+    s.equipped = k;
+    msg = k ? items[k] + ' 장착 완료' : '장착 해제';
+  } else if (
+    op === 'hunt' &&
+    inWild(a) &&
+    s.equipped === k &&
+    ['knife', 'arrow'].includes(k) &&
+    b[k] &&
+    Number.isFinite(a.angle)
+  ) {
+    if (s.next > now) return view('잠시 기다려 주세요.');
+    const start = Number.isFinite(a.at) ? Math.max(now - 250, Math.min(now, a.at)) : now;
+    const result = trace(a, a.angle, k, start, s.cool);
+    if (k === 'arrow' && !s.tips.length) return view('작업대에서 화살촉을 만드세요.');
+    if (result.i < 0) msg = '빗나갔어요';
+    else {
+      const id = 'a' + result.i;
+      const score = (s.progress[id] || 0) + power[k];
+      if (score >= 125) {
+        if (!put(b, 'food', 1)) {
+          return view('가방을 비워 주세요.');
+        }
+        s.progress[id] = 0;
+        s.cool[id] = now + 45000;
+        msg = wildlife[result.i] + ' · 사냥 완료 · 고기 +1';
+      } else {
+        s.progress[id] = score;
+        msg = wildlife[result.i] + ' · 명중 ' + score / 25 + ' / 5';
+      }
+    }
+    if (k === 'arrow' && --s.tips[0] === 0) {
+      take(b, 'tip', 1);
+      s.tips.shift();
+      msg += s.tips.length ? ' · 새 화살촉 장착' : ' · 화살촉 소진';
+    }
+    s.next = now + Math.max(350, result.ms);
+  } else if (Number.isInteger(i) && wildlife[i] && inWild(a)) {
     const pos = roaming(i, now),
       id = 'a' + i;
     if (s.cool[id] > now) return view();
@@ -135,34 +196,17 @@ export async function play(db, pid, a, hash, now = Date.now()) {
       s.hurt = now + 1600;
       msg = '체력 −20';
       if (s.hp <= 0) {
-        if (count(b)) s.drops.push({ id: s.v, x, z, bag: b });
+        if (count(b)) s.drops.push({ id: s.v, x, z, bag: b, tips: s.tips });
         s.bag = {};
+        s.tips = [];
         s.hp = 100;
         s.hurt = now + 8000;
         dead = true;
         msg = '광장에서 부활했어요. 지도에서 가방을 찾아보세요.';
       }
-    } else if (
-      op === 'hunt' &&
-      ['arrow', 'knife'].includes(k) &&
-      b[k] &&
-      near(pos, k === 'arrow' ? 8 : 3.5) &&
-      !(s.next > now)
-    ) {
-      const p = (s.progress[id] || 0) + power[k];
-      if (p >= 125) {
-        if (!put(b, 'food', 1)) return view('가방을 비워 주세요.');
-        s.progress[id] = 0;
-        s.cool[id] = now + 45000;
-        msg = '사냥 완료 · 고기 +1';
-      } else {
-        s.progress[id] = p;
-        msg = '사냥 ' + p / 25 + ' / 5';
-      }
-      if (k === 'arrow') take(b, k, 1);
-      s.next = now + 350;
     } else return view();
   } else return view('거리 또는 잠금 상태를 확인하세요.');
+  if (!s.bag[s.equipped]) s.equipped = null;
   s.v++;
   await db.put(key, s);
   return { ...view(msg, open), dead };

@@ -1,8 +1,12 @@
+import { equipment } from './equipment.js';
+import { tipLife, inWild } from './grove.js';
 import { actChibi } from './chibi.js';
 import { items, recipes, power, nodes, locker, wildlife, roaming } from './grove.js';
 import { field, colors } from './field.js';
 
 export function inventory(T, S, W, me, toast, stop, respawn, active) {
+  const gear = equipment(T, S, me);
+  let ready = 0;
   const world = field(T, S, W, me),
     p = me.holder.position;
   const btn = document.getElementById('bBag'),
@@ -31,10 +35,15 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
         body: JSON.stringify({ op, v: s.v, x: p.x, z: p.z, token: s.token, ...options }),
       });
       if (!r.ok) throw Error();
-      s = await r.json();
+      const response = await r.json();
+      if (op === 'hunt')
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, ready - performance.now() - 100)));
+      s = response;
       offset = s.now - Date.now();
       world.sync(s.drops);
       btn.innerHTML = '🎒 ' + Object.keys(s.bag).length + '/15<small>♥ ' + s.hp + '</small>';
+      if (s.equipped)
+        btn.firstChild.textContent = s.equipped === 'arrow' ? '🏹 ' + s.tipLeft + '/' + tipLife : '🗡️ 돌칼';
       if (s.dead) {
         dialog.close();
         respawn();
@@ -121,6 +130,30 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
     if (tab === 'bag' || tab === 'box') {
       el('small', '♥ ' + s.hp + '/100　·　종류당 100개까지　·　아이템을 선택하세요');
       if (tab === 'box') el('strong', '내 가방');
+      if (tab === 'bag') {
+        const slot = el('div', '무기 장착칸', 'row weaponSlot');
+        const name = s.equipped ? items[s.equipped] + ' ×' + s.bag[s.equipped] : '비어 있음';
+        const label = document.createElement('strong');
+        label.textContent = name;
+        slot.append(label);
+        if (s.equipped) slot.append(action('해제', () => send('equip', { k: null })));
+        if (s.bag.arrow || s.bag.tip)
+          el(
+            'small',
+            '화살은 계속 사용해요 · 화살촉 ' +
+              (s.bag.tip || 0) +
+              '개 · 현재 내구도 ' +
+              s.tipLeft +
+              '/' +
+              tipLife,
+          );
+        el(
+          'small',
+          s.equipped
+            ? '야생동물 숲에서 클릭 · Shift + 클릭으로 걷기 · Q로 해제'
+            : '가방의 화살이나 돌칼을 선택하고 장착하세요.',
+        );
+      }
       slots(s.bag, 15, 'bag');
       if (tab === 'box') {
         el('strong', '보관 중 · ' + Object.keys(s.box).length + '종');
@@ -145,8 +178,11 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
             );
           } else if (['food', 'fruit'].includes(k))
             row.append(action('먹기 +25', () => send('eat', { k }), s.hp === 100));
-          else if (['axe', 'knife', 'arrow'].includes(k))
-            el('small', '대상 가까이에서 상호작용 버튼으로 사용해요.');
+          else if (['knife', 'arrow'].includes(k))
+            row.append(
+              action(k === s.equipped ? '장착 중' : '장착', () => send('equip', { k }), k === s.equipped),
+            );
+          else if (k === 'axe') el('small', '대상 가까이에서 상호작용 버튼으로 사용해요.');
         }
       }
       if (tab === 'bag') {
@@ -166,7 +202,10 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
         const ok = Object.entries(cost).every(([id, n]) => s.bag[id] >= n);
         const row = el('div', '', 'row'),
           label = document.createElement('div');
-        label.textContent = items[k] + (power[k] ? ' · 성능 ' + power[k] + '%' : '');
+        label.textContent =
+          items[k] +
+          (k === 'tip' ? ' ×2 · 개당 ' + tipLife + '회' : '') +
+          (power[k] ? ' · 성능 ' + power[k] + '%' : '');
         const sub = document.createElement('small');
         sub.textContent = Object.entries(cost)
           .map(([id, n]) => items[id] + ' ' + (s.bag[id] || 0) + '/' + n)
@@ -255,15 +294,19 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
         .filter((a) => a.d < 7.5 && !(s.cool['a' + a.i] > t))
         .sort((a, b) => a.d - b.d)[0];
       if (a) {
-        const { name, i, d } = a,
-          opts = [];
-        for (const k of ['knife', 'arrow'])
-          if (s.bag[k] && (k === 'arrow' || d < 3.2)) opts.push([items[k], () => send('hunt', { k, i })]);
+        const { name, i } = a;
+        const opts = s.equipped
+          ? [[items[s.equipped] + ' 해제', () => send('equip', { k: null })]]
+          : [['장착하기', () => show('bag')]];
         return [
           'wild' + i + s.v + opts.length,
           name + ' · ♥ ' + s.hp,
-          '가까이 닿으면 체력이 줄어요 · ' + (s.progress['a' + i] || 0) / 25 + '/5',
-          opts.length ? opts : [['제작창', () => show('craft')]],
+          (s.equipped
+            ? '클릭으로 ' + (s.equipped === 'arrow' ? '발사' : '찌르기') + ' · Shift + 클릭 이동 · '
+            : '가까이 닿으면 체력이 줄어요 · ') +
+            (s.progress['a' + i] || 0) / 25 +
+            '/5',
+          opts,
         ];
       }
     }
@@ -286,10 +329,30 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
     ];
   }
   return {
+    aim(ray, ground) {
+      if (!active() || dialog.open || !s.equipped || !inWild(p)) return false;
+      if (busy || performance.now() < ready) return true;
+      if (s.equipped === 'arrow' && !s.tipLeft) {
+        toast('화살촉이 없어요. 작업대에서 돌 1개로 2개를 만드세요.');
+        return true;
+      }
+      const q = world.aim(ray) || ground;
+      if (!q) return true;
+      const angle = Math.atan2(q.x - p.x, q.z - p.z),
+        at = time();
+      stop();
+      ready = performance.now() + Math.max(350, gear.start(s.equipped, angle, at, s.cool));
+      send('hunt', { k: s.equipped, angle, at });
+      return true;
+    },
     load: () => send('read'),
     nearby,
     key(e) {
       if (dialog.open) return true;
+      if (e.code === 'KeyQ' && s.equipped && !e.repeat) {
+        send('equip', { k: null });
+        return true;
+      }
       if (e.code === 'KeyB') {
         show('bag');
         return true;
@@ -304,6 +367,7 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
     },
     tick() {
       const t = time();
+      gear.tick(active() ? s.equipped : null);
       world.tick(s, t, dialog.open && tab === 'box' ? s.num : 0);
       if (!active() || busy || p.z > -85 || p.x < 6 || p.x > 34 || t < lastHit + 1650) return;
       const i = wildlife.findIndex((_, i) => !(s.cool['a' + i] > t) && dist(roaming(i, t)) < 2.15);

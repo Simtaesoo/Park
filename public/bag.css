@@ -104,3 +104,10 @@
     padding: 12px;
   }
 }
+#bagPanel .weaponSlot {
+  border: 1px solid #a9c5b7;
+  background: #e5f1e9;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 14px;
+}
