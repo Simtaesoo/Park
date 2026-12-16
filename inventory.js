@@ -1,4 +1,5 @@
 import {
+  hitsNeeded,
   tipLife,
   trace,
   inWild,
@@ -128,7 +129,11 @@ export async function play(db, pid, a, hash, now = Date.now()) {
       if (transfer(drop.bag, b, id, qty, 15) && id === 'tip') s.tips.push(...drop.tips.splice(0, qty));
     }
     s.drops = s.drops.filter((d) => count(d.bag));
-    msg = count(drop.bag) ? '남은 물건은 여기에 보관돼요.' : '가방 회수 완료';
+    msg = count(drop.bag)
+      ? '남은 물건은 여기에 보관돼요.'
+      : drop.kind === 'tip'
+        ? '화살촉 회수 완료'
+        : '가방 회수 완료';
   } else if (op === 'gather' && Number.isInteger(i) && nodes[i] && near(nodes[i], 3)) {
     const id = nodes[i].k;
     if (s.cool[i] > now || s.next > now) return view('잠시 기다려 주세요.');
@@ -169,16 +174,29 @@ export async function play(db, pid, a, hash, now = Date.now()) {
     else {
       const id = 'a' + result.i;
       const score = (s.progress[id] || 0) + power[k];
-      if (score >= 125) {
+      const required = hitsNeeded(result.i);
+      s.arrowHits ??= {};
+      const arrows = (s.arrowHits[id] || 0) + (k === 'arrow' ? 1 : 0);
+      if (score >= required * 25) {
         if (!put(b, 'food', 1)) {
           return view('가방을 비워 주세요.');
         }
         s.progress[id] = 0;
         s.cool[id] = now + 45000;
         msg = wildlife[result.i] + ' · 사냥 완료 · 고기 +1';
+        // Pool spent hits into worn tips. Misses never create loot.
+        if (arrows) {
+          const tips = [];
+          for (let left = arrows; left > 0; left -= tipLife) tips.push(Math.min(tipLife - 1, left));
+          const { x, z } = roaming(result.i, start + result.ms);
+          s.drops.push({ kind: 'tip', id: s.v, x, z, bag: { tip: tips.length }, tips });
+          msg += ' · 화살촉 줍기 가능';
+        }
+        delete s.arrowHits[id];
       } else {
+        s.arrowHits[id] = arrows;
         s.progress[id] = score;
-        msg = wildlife[result.i] + ' · 명중 ' + score / 25 + ' / 5';
+        msg = wildlife[result.i] + ' · 명중 ' + score / 25 + ' / ' + required;
       }
     }
     if (k === 'arrow' && --s.tips[0] === 0) {

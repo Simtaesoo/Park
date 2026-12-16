@@ -287,15 +287,42 @@ function placeLabels() {
 
 /* ───── 조작: 누르면 걸어감 · 끌면 시점 돌림 · 방향키 ───── */
 let dragAt = -1e9, nearHall = null, yaw = 0, pitch = .4, dist = 12.5, drag = null; const ptrs = new Map(), ray = new THREE.Raycaster(), NDC = new THREE.Vector2(), PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), HIT = new THREE.Vector3();
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: 0, pinch: ptrs.size === 2 ? pinchD() : 0 }; hidePop(); });
+const shotPointers = new Set();
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointercancel', e => { shotPointers.delete(e.pointerId); ptrs.delete(e.pointerId); drag=null; });
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  if (bag.arrowReady() && (e.button===2 || (e.shiftKey && e.button===0))) {
+    e.preventDefault();
+    shotPointers.add(e.pointerId);
+    ring.visible=false;
+    hidePop();
+    bag.hold();
+    if(e.shiftKey){
+      NDC.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+      ray.setFromCamera(NDC, cam);
+      bag.aim(ray,ray.ray.intersectPlane(PLANE,HIT));
+    } else toast('Shift + 오른쪽 클릭으로 발사하세요.');
+    return;
+  }
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: 0, pinch: ptrs.size === 2 ? pinchD() : 0 }; hidePop(); });
 cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !drag) return; const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptrs.size === 2) { const d = pinchD(); if (drag.pinch) dist = clamp(dist * drag.pinch / d, 6, 24); drag.pinch = d; drag.moved = 99; return; }
   const dx = e.clientX - px, dy = e.clientY - py; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved > 7) { cv.classList.add('drag'); dragAt = performance.now(); yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .22, 1.15); } });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on || G3) return;
+cv.addEventListener('pointerup', e => {
+  if(shotPointers.delete(e.pointerId))return;
+  ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!drag || drag.moved > 7 || ptrs.size) { if (!ptrs.size) drag = null; return; } drag = null; if (OB.on || me.ride || MG.on || riding || AR.on || G3) return;
   NDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(NDC, cam);
+  if (e.button===2) return;
+  if (bag.arrowReady() && e.button===0) {
+    if (e.shiftKey || (e.pointerType==='touch' && bag.onAnimal(ray))) {
+      ring.visible=false; bag.hold(); bag.aim(ray,ray.ray.intersectPlane(PLANE,HIT)); return;
+    }
+    if (bag.onAnimal(ray)) { ring.visible=false; bag.hold(); toast('Shift + 오른쪽 클릭으로 발사하세요.'); return; }
+  }
   const hit = ray.intersectObjects(bots.map(b => b.holder), true)[0]; if (hit) { const b = bots.find(b => { let o = hit.object; while (o) { if (o === b.holder) return true; o = o.parent; } }); if (b) return showPop(b, e.clientX, e.clientY); }
-  if (e.button===0 && !e.shiftKey && bag.aim(ray,ray.ray.intersectPlane(PLANE,HIT))) { ring.visible=false; return; }
+  if (!bag.arrowReady() && e.button===0 && !e.shiftKey && bag.aim(ray,ray.ray.intersectPlane(PLANE,HIT))) { ring.visible=false; return; }
   if (ray.ray.intersectPlane(PLANE, HIT)) { if (TD.on) stopTD(false); if (ZEN.on) zenOff(); if (PRC.on) pracClose(); if (NAV.on) navStop(); ZL.t = 0; me.tx = clamp(HIT.x, -BX, BX); me.tz = clamp(HIT.z, -BZ, BZ); ring.position.set(me.tx, .05, me.tz); ring.visible = true; } });
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }

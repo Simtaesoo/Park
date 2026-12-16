@@ -107,3 +107,46 @@ assert.equal(s.tipLeft, 4);
 assert.equal(s.bag.arrow, 1);
 assert.equal(s.bag.tip, 2);
 console.log('회수 후 화살과 화살촉 내구도 유지 통과');
+
+for (const [animal, required] of [
+  [0, 2],
+  [1, 5],
+  [2, 8],
+]) {
+  const pid = 'hunter' + animal;
+  rows.set('bag:' + pid, {
+    v: 0,
+    hp: 100,
+    bag: { arrow: 1, tip: 2 },
+    equipped: 'arrow',
+    tips: [5, 5],
+    cool: {},
+    progress: {},
+    drops: [],
+    box: {},
+  });
+  let r = { v: 0 };
+  for (let h = 1; h <= required; h++) {
+    now += 1000;
+    const pos = roaming(animal, now);
+    r = await play(
+      db,
+      pid,
+      { op: 'hunt', k: 'arrow', v: r.v, x: pos.x, z: pos.z + 1, angle: Math.PI },
+      null,
+      now,
+    );
+    assert.equal(r.drops.length, h === required ? 1 : 0);
+    assert.equal(r.progress['a' + animal], h === required ? 0 : 25 * h);
+  }
+  const loot = r.drops[0];
+  assert.equal(loot.kind, 'tip');
+  const before = r.bag.tip || 0;
+  const pickup = { op: 'recover', i: loot.id, x: loot.x, z: loot.z };
+  r = await play(db, pid, { ...pickup, v: r.v }, null, now);
+  assert.equal(r.drops.length, 0);
+  assert.equal(r.bag.tip, before + Math.ceil(required / 5));
+  const repeat = await play(db, pid, { ...pickup, v: r.v }, null, now);
+  assert.deepEqual(repeat.bag, r.bag);
+}
+console.log('닭 2회 · 멧돼지 5회 · 곰 8회 · 화살촉 회수 및 중복 방지 통과');

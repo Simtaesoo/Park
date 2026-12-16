@@ -35,6 +35,7 @@ for (let i = 0; i < 8; i++) {
   if (i % 2 === 0) nodes.push({ k: 'fruit', x: i * 4 - 21, z: -94 });
 }
 export const wildlife = ['닭', '멧돼지', '곰', '닭', '멧돼지'];
+export const hitsNeeded = (i) => ({ 닭: 2, 멧돼지: 5, 곰: 8 })[wildlife[i]];
 export function roaming(i, time) {
   const t = time / 2400 + i;
   return {

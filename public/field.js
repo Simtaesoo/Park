@@ -107,6 +107,8 @@ export function field(T, S, W, me) {
   mesh(pack, '#ffdf8b', 0, 0.04, -0.16, 0.075, 0.11, 0.04);
   const lost = new Map();
   const marker = sign(new T.Group(), '🎒 내 가방', 0, 1.6, 0);
+  const tipMarker = sign(new T.Group(), '🔸 화살촉', 0, 1.1, 0);
+  const gem = mesh(new T.Group(), '#ffc44c', 0, 0, 0, 0.24, 0.38, 0.24, new T.OctahedronGeometry(1));
   function sync(drops) {
     for (const [id, g] of lost)
       if (!drops.some((d) => d.id === id)) {
@@ -119,7 +121,8 @@ export function field(T, S, W, me) {
           bag = pack.clone();
         bag.position.set(0, 0, 0);
         bag.scale.setScalar(1.8);
-        g.add(bag, marker.clone());
+        if (d.kind === 'tip') g.add(gem.clone(), tipMarker.clone());
+        else g.add(bag, marker.clone());
         lost.set(d.id, g);
       }
   }

@@ -1,5 +1,5 @@
 import { equipment } from './equipment.js';
-import { tipLife, inWild } from './grove.js';
+import { hitsNeeded, tipLife, inWild } from './grove.js';
 import { actChibi } from './chibi.js';
 import { items, recipes, power, nodes, locker, wildlife, roaming } from './grove.js';
 import { field, colors } from './field.js';
@@ -150,7 +150,9 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
         el(
           'small',
           s.equipped
-            ? '야생동물 숲에서 클릭 · Shift + 클릭으로 걷기 · Q로 해제'
+            ? s.equipped === 'arrow'
+              ? 'Shift + 오른쪽 또는 왼쪽 클릭 발사 · 바닥 클릭 이동 · Q 해제'
+              : '클릭 찌르기 · Shift + 클릭 이동 · Q 해제'
             : '가방의 화살이나 돌칼을 선택하고 장착하세요.',
         );
       }
@@ -275,9 +277,9 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
     if (drop)
       return [
         'lost' + drop.id,
-        '🎒 내 가방',
+        drop.kind === 'tip' ? '🔸 사용한 화살촉 ×' + drop.bag.tip : '🎒 내 가방',
         '빈 공간만큼 회수합니다.',
-        [['회수하기', () => send('recover', { i: drop.id })]],
+        [[drop.kind === 'tip' ? '화살촉 줍기' : '회수하기', () => send('recover', { i: drop.id })]],
       ];
     if (dist(locker) < 4.5)
       return [
@@ -302,10 +304,13 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
           'wild' + i + s.v + opts.length,
           name + ' · ♥ ' + s.hp,
           (s.equipped
-            ? '클릭으로 ' + (s.equipped === 'arrow' ? '발사' : '찌르기') + ' · Shift + 클릭 이동 · '
+            ? s.equipped === 'arrow'
+              ? 'Shift + 우클릭 발사 · '
+              : '클릭 찌르기 · Shift + 클릭 이동 · '
             : '가까이 닿으면 체력이 줄어요 · ') +
             (s.progress['a' + i] || 0) / 25 +
-            '/5',
+            '/' +
+            hitsNeeded(i),
           opts,
         ];
       }
@@ -329,7 +334,14 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
     ];
   }
   return {
+    arrowReady: () => s.equipped === 'arrow' && active() && !dialog.open,
+    hold: stop,
+    onAnimal: (ray) => inWild(p) && world.aim(ray),
     aim(ray, ground) {
+      if (s.equipped === 'arrow' && !inWild(p)) {
+        toast('야생동물 숲에서 발사할 수 있어요.');
+        return true;
+      }
       if (!active() || dialog.open || !s.equipped || !inWild(p)) return false;
       if (busy || performance.now() < ready) return true;
       if (s.equipped === 'arrow' && !s.tipLeft) {
@@ -380,7 +392,7 @@ export function inventory(T, S, W, me, toast, stop, respawn, active) {
       g.save();
       g.font = '18px sans-serif';
       g.textAlign = 'center';
-      for (const d of s.drops) g.fillText('🎒', X(d.x), Y(d.z) + 6);
+      for (const d of s.drops) g.fillText(d.kind === 'tip' ? '🔸' : '🎒', X(d.x), Y(d.z) + 6);
       g.restore();
     },
   };
