@@ -240,7 +240,9 @@ export function buildWorld(T, S, R, opt = {}) {
     const forest = i < 1600 && nf < 170, x = forest ? rnd(-24, 24) : rnd(-W.BX - 40, W.BX + 40), z = forest ? rnd(-88, -54) : rnd(-W.BZ - 40, W.BZ + 40);
     if (forest) { if (Math.hypot((x) / 1.3, z + 70) < 9.5 || BENCH.some(b => Math.hypot(b.x - x, b.z - z) < 3) || Math.hypot(x - 12, z + 74) < 4.5 || Math.abs(x) < 6.5) continue; nf++; }
     else if (busy(x, z, 3)) continue;
-    trees.push([x, z, rnd(.8, 1.6), rnd(0, 6)]);
+    const tree = [x, z, rnd(.8, 1.6), rnd(0, 6)];
+    if (z < -86 && z > -102 && x > -26 && x < 35) continue;
+    trees.push(tree);
   }
   const IM = (geo, mat, n, sh = true) => { const m = new T.InstancedMesh(geo, mat, n); m.castShadow = sh; m.receiveShadow = true; S.add(m); return m; };
   const trunk = IM(new T.CylinderGeometry(.18, .26, 1.4, 7), lam('#6a4a2a'), trees.length);

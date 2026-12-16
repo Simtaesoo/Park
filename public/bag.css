@@ -1,0 +1,106 @@
+#bagPanel {
+  margin: auto;
+  border: 0;
+  background: #fffaf0;
+  color: #233d36;
+  width: min(94vw, 520px);
+  max-height: 88dvh;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 22px 65px #152e3155;
+  overflow: auto;
+}
+#bagPanel::backdrop {
+  background: #102c3266;
+}
+#bagPanel h2 {
+  margin: 6px 0 16px;
+  font-size: 21px;
+}
+#bagPanel button {
+  background: #235b50;
+  color: white;
+  padding: 10px 8px;
+  font-size: 14px;
+  white-space: normal;
+}
+#bagPanel button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#bagPanel .slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0;
+}
+#bagPanel .slots > * {
+  min-height: 54px;
+  background: #eee9db;
+  border-radius: 10px;
+  color: #234038;
+  padding: 5px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#bagPanel .slots b {
+  display: block;
+  font-size: 18px;
+}
+#bagPanel .locks {
+  grid-template-columns: repeat(6, 1fr);
+}
+#bagPanel .locks button {
+  border-top: 7px solid var(--stripe);
+  box-shadow: inset 0 -2px #c8c1b2;
+}
+#bagPanel .pad {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 260px;
+  margin: auto;
+}
+#bagPanel .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 9px 0;
+}
+#bagPanel small {
+  display: block;
+  color: #54665b;
+  line-height: 1.6;
+}
+#bagPanel output {
+  display: block;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 8px;
+  margin: 14px;
+}
+#bagPanel input {
+  width: 72px;
+  font: inherit;
+  padding: 6px;
+}
+#bagPanel footer {
+  color: #a44117;
+  font-weight: 600;
+  margin-top: 10px;
+}
+#bBag {
+  padding: 5px 9px;
+  font-size: 14px;
+}
+#bBag small {
+  display: block;
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .bar > button:not(#bSend) {
+    padding: 6px 3px;
+  }
+  #bagPanel {
+    padding: 12px;
+  }
+}

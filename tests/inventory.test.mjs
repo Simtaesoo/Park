@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { play, digest } from '../inventory.js';
+import { nodes, locker, roaming } from '../public/grove.js';
+
+const rows = new Map();
+const db = { get: (k) => structuredClone(rows.get(k)), put: (k, v) => rows.set(k, structuredClone(v)) };
+let now = 100000,
+  s = { v: 0 };
+async function run(op, args = {}, pin = '1234') {
+  now += 2000;
+  const a = { ...locker, v: s.v, op, ...args };
+  s = await play(db, 'A', a, await digest('test', 'A', a.i, pin), now);
+  return s;
+}
+for (const i of [0, 1, 4, 5, 7, 8]) await run('gather', { ...nodes[i], i });
+assert.deepEqual(s.bag, { twig: 3, stone: 3 });
+await run('craft', { k: 'axe' });
+assert.deepEqual(s.bag, { axe: 1 });
+for (const i of [2, 6]) for (let j = 0; j < 4; j++) await run('gather', { ...nodes[i], i });
+assert.equal(s.bag.wood, 10);
+await run('craft', { k: 'bench' });
+await run('gather', { ...nodes[0], i: 0 });
+await run('gather', { ...nodes[1], i: 1 });
+await run('gather', { ...nodes[5], i: 5 });
+await run('craft', { k: 'knife' });
+assert.equal(s.bag.knife, 1);
+await run('unlock', { i: 7 });
+assert.ok(s.token);
+await run('deposit', { token: s.token, k: 'axe', n: 1 });
+assert.equal(s.box.axe, 1);
+await run('close', { token: s.token });
+assert.equal(s.box, undefined);
+assert.equal((await play(db, 'B', { op: 'unlock', i: 7, v: 0, ...locker }, 'hash', now)).token, undefined);
+await run('unlock', { i: 7 }, '5678');
+assert.equal(s.token, undefined);
+for (let j = 0; j < 5; j++) await run('hunt', { ...roaming(1, now + 2000), i: 1, k: 'knife' });
+assert.equal(s.bag.food, 1);
+for (let j = 0; j < 5; j++) await run('hit', { ...roaming(2, now + 2000), i: 2 });
+assert.ok(s.dead);
+assert.deepEqual(s.bag, {});
+await run('read');
+const { id, x, z } = s.drops[0];
+await run('recover', { i: id, x, z });
+assert.equal(s.bag.bench, 1);
+assert.equal(s.drops.length, 0);
+await run('recover', { i: id, x, z });
+assert.equal(s.bag.bench, 1);
+await run('unlock', { i: 7 });
+await run('withdraw', { token: s.token, k: 'axe', n: 1 });
+assert.equal(s.bag.axe, 1);
+const row = rows.get('bag:A');
+row.bag.twig = 100;
+await run('gather', { ...nodes[0], i: 0 });
+assert.equal(s.bag.twig, 100);
+assert.match(s.msg, /가득/);
+console.log('가방 · 제작 · 사물함 · 사냥 · 부활 · 회수 통과');

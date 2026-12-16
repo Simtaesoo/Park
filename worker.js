@@ -1,3 +1,4 @@
+import { play, digest } from './inventory.js';
 /* 쉼표 공원 Cloudflare 워커
    - /api/enter (POST {pass}): 02 가 만든 5분 입장권을 확인하고(서명 · 기한 · 한 번만) 12시간 세션 쿠키를 준다.
    - /api/me: 세션이 있는지만 알려 준다(누구인지는 알려 주지 않음).
@@ -28,6 +29,17 @@ export default {
       return json({ ok: true }, 200, { 'set-cookie': `ps=${s}; Path=/; Max-Age=${SESS_MS / 1000}; HttpOnly; Secure; SameSite=Lax` });
     }
     if (path === '/api/me') return json({ ok: !!(key && await openSession(key, cookie(req, 'ps'))) });
+    if (path === '/api/bag') {
+      if (req.method !== 'POST' || req.headers.get('origin') !== url.origin) return json({},403);
+      const session = key && await openSession(key,cookie(req,'ps'));
+      if (!session) return json({},401);
+      const a = await req.json().catch(()=>null);
+      if (!a || typeof a.op !== 'string' || JSON.stringify(a).length>1024) return json({},400);
+      const hash = a.op==='unlock' && typeof a.pin==='string' && /^[0-9]{4}$/.test(a.pin)
+        ? await digest(key,session.p,a.i,a.pin) : null;
+      delete a.pin;
+      return room(env).fetch('https://room/bag',{method:'POST',body:JSON.stringify({pid:session.p,a,hash})});
+    }
     if (path === '/ws') {
       if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('', { status: 426 });
       const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return new Response('', { status: 403 });
@@ -39,7 +51,7 @@ export default {
 };
 
 /* 같이 놀기 방 하나 = 이 객체 하나. WebSocket Hibernation API — 조용할 때는 잠들어 사용 시간이 늘지 않는다.
-   저장소에는 '쓴 입장권 번호'(5분 뒤 지움)와 오늘 사용량(날짜 · 요청 수 · 깨어 있던 초)만 둔다. 위치 · 말은 저장하지 않는다. */
+   저장소에는 '쓴 입장권 번호'(5분 뒤 지움)와 오늘 사용량(날짜 · 요청 수 · 깨어 있던 초)및 개인 가방 · 사물함 · 회수 위치를 둔다. 대화는 저장하지 않는다. */
 export class ParkRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -54,6 +66,10 @@ export class ParkRoom extends DurableObject {
   }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/bag') {
+      const {pid,a,hash}=await req.json();
+      return json(await this.ctx.storage.transaction(tx=>play(tx,pid,a,hash)));
+    }
     if (u.pathname === '/use') {   // 입장권 한 번만: 쓴 번호를 기한까지 기억
       const { n, exp } = await req.json(), st = this.ctx.storage, k = 'n:' + n, now = Date.now();
       if (await st.get(k)) return json({ ok: false });

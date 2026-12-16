@@ -97,6 +97,7 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 @media (prefers-reduced-transparency:reduce){#prac .zc{background:#fffbf2;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-transparency:reduce){#zen .zc{background:#fffbf2;-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
+<link rel="stylesheet" href="./bag.css">
 </head>
 <body>
 <canvas id="c" aria-label="학습콘텐츠 체험관 3D 지도. 바닥을 누르거나 방향키로 움직이고, 끌면 시점이 돌아가요."></canvas>
@@ -129,6 +130,7 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 <div id="ride" hidden role="dialog" aria-label="과목관 게임"><div class="rbar"><button id="rBack">← 체험관으로</button><div class="rt"><b id="rT"></b><span id="rU"></span></div><a id="rOpen" class="rlink" target="_blank" rel="noopener">크게 보기 ↗</a></div><iframe id="rF" title="과목관 게임" allow="fullscreen"></iframe></div>
 
 <div class="bar">
+  <button id="bBag" class="soft" aria-label="가방 (B)">🎒</button>
   <button class="soft" id="bDress" aria-haspopup="dialog" aria-label="꾸미기">👕<span class="bt"> 꾸미기</span></button>
   <button class="soft" id="bWave" aria-label="손 흔들기">👋</button>
   <button class="soft" id="bJump" aria-label="점프 (스페이스)">⤴️</button>
@@ -176,6 +178,7 @@ button{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}button.soft{box-shadow:var
 </aside>
 
 <script type="module">
+import { inventory } from './bag.js';
 import * as THREE from './vendor/three.module.min.js';
 import { makeChibi, animChibi, turnChibi, lodChibi, actChibi } from './chibi.js';
 import { cleanLook, cleanNick } from './look.js';
@@ -296,7 +299,11 @@ cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); cv.classList.r
 cv.addEventListener('wheel', e => { dist = clamp(dist * (e.deltaY > 0 ? 1.1 : .9), 6, 24); e.preventDefault(); }, { passive: false });
 function pinchD() { const [a, b] = [...ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 const keys = new Set();
-addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on || G3) return; if (!$('map').hidden) { if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') mapClose(); return; } if (PRC.on) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pracPress(); } else if (e.key === 'Escape') pracClose(); return; } if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding) return; if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return $('map').hidden ? mapOpen() : mapClose(); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
+const bag = inventory(THREE,S,WD,me,toast,
+ () => { keys.clear(); if(NAV.on)navStop(); me.tx=me.holder.position.x;me.tz=me.holder.position.z; },
+ () => { if(NAV.on)navStop();mapClose();me.jy=me.jv=0;me.holder.position.set(0,0,11);me.tx=0;me.tz=11;cardKey=''; },
+ () => !riding&&!G3&&!AR.on&&!MG.on&&!OB.on&&!me.ride&&!ABD.on&&!PRC.on&&!ZEN.on);
+addEventListener('keydown', e => { if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || AR.on || G3) return; if (!$('map').hidden) { if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') mapClose(); return; } if (PRC.on) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pracPress(); } else if (e.key === 'Escape') pracClose(); return; } if (OB.on) { const m = { ArrowLeft: ['p', -1], ArrowRight: ['p', 1], ArrowDown: ['q', -1], ArrowUp: ['q', 1] }[e.key]; if (m) { e.preventDefault(); OB.nudge(...m); } else if (e.code === 'Space') { e.preventDefault(); OB.jump(); } else if (e.key === 'Escape') OB.exit(); return; } if (me.ride || MG.on || riding || bag.key(e)) return; if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return $('map').hidden ? mapOpen() : mapClose(); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) myJump(); return; } const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const ring = add(new THREE.RingGeometry(.45, .65, 28), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .8, depthWrite: false }), 0, .05, 0, S, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
 const hear = add(new THREE.RingGeometry(NEAR - .08, NEAR, 64), new THREE.MeshBasicMaterial({ color: '#c9852a', transparent: true, opacity: .22, depthWrite: false }), 0, .06, 0, S, false); hear.rotation.x = -Math.PI / 2;
@@ -330,6 +337,7 @@ function setCard(key, title, sub, btns) { if (key === cardKey) return; cardKey =
   btns.forEach(([label, fn, soft]) => { const b = document.createElement('button'); b.textContent = label; if (soft) b.className = 'soft'; b.onclick = fn; row.appendChild(b); }); }
 const P2 = (x, z) => Math.hypot(me.holder.position.x - x, me.holder.position.z - z);
 function updateCard() {
+  const nearby=bag.nearby(); if(nearby)return setCard(...nearby);
   if (riding || AR.on) return setCard('', '', '', []);
   if (P2(AR.ENT.x, AR.ENT.z) < 4) { const R = (() => { try { return JSON.parse(localStorage.getItem('park-arena')) || {}; } catch (e) { return {}; } })(); return setCard('arena', '🎈 물풍선 배틀 섬 · 수학', `8명이 겨루는 3D 서바이벌. ? 상자의 수학 문제를 맞혀 물풍선을 모으고, 다가오는 구름을 피해 끝까지 버텨요. 상대는 이 화면의 로봇 7명이에요.${Object.keys(R).length ? ' 내 최고: ' + Object.entries(R).map(([k, v]) => `${k} ${v}등`).join(' · ') : ''}`, [['🎈 섬에 들어가기', () => { AR.enter(); cardKey = ''; }]]); }
   let h = null, hd = 4.2; for (const q of HS) { const d = P2(q.fx, q.fz); if (d < hd) { hd = d; h = q; } } nearHall = h;
@@ -402,6 +410,9 @@ function walkTo(x, z) { me.tx = x; me.tz = z; ring.position.set(x, .05, z); ring
    - 길 안내: 막힌 곳(WD.solid)으로 1.5 m 칸 지도를 한 번 만들고 A*(nav.js)로 길을 찾아, 땅 위 화살표와 빛기둥으로 보여 주고 그 길로 걸어간다.
    - 바로 가기: 목적지 근처 빈 칸으로 순간 이동(잠깐 하얗게). 탐험 도장: 장소 4 m 안에 가면 이 기기에 도장. */
 const PLACES = (() => { const L = [], P = (grp, id, ic, name, x, z, kw = '') => L.push({ grp, id, ic, name, x, z, kw: (name + ' ' + kw).toLowerCase() });
+  P('구역','locker','🔐','학교 사물함',-62,-29,'가방 보관');
+  P('구역','grove','🌿','채집 숲',-7,-89,'나무 열매 돌 나뭇가지');
+  P('구역','wild','🐗','야생동물 숲',12,-86,'사냥 닭 곰 멧돼지');
   P('구역', 'plaza', '⛲', '중앙 광장', 0, 12, '분수 종각'); P('구역', 'rest', '🌲', '쉼터 숲', 0, -56, '연못 벤치 낚시'); P('구역', 'gar', '🌷', '선생님 정원', 0, 54, '내 땅');
   P('구역', 'yard', '🏫', '체험관 학교', -56, -34, '운동장 투호 본관'); P('구역', 'party', '🎪', '퀴즈 파티 쇼', WD.PARTY.x, WD.PARTY.z, '퀴즈'); P('구역', 'obby', '🏃', '포물선 점프 코스', OB.pad.x, OB.pad.z, '수학 점프');
   P('구역', 'arena', '🎈', '물풍선 배틀 섬', AR.ENT.x, AR.ENT.z, '수학 서바이벌'); P('구역', 'fun', '🎡', '놀이공원 입구', 50, 0, '놀이기구');
@@ -448,7 +459,7 @@ let mapSel = null, mapGeo = null;
 function mapOpen() { if (OB.on || AR.on || G3 || riding) return; $('map').hidden = false; $('mQ').value = ''; mapList(); mapDraw(); $('mQ').focus(); }
 function mapClose() { $('map').hidden = true; }
 function mapDraw() { const C = $('mC'), r = C.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); C.width = Math.max(10, r.width * dpr); C.height = Math.max(10, r.height * dpr); const g = C.getContext('2d');
-  const tp = me.holder.position, m = WD.mini(g, C.width, C.height, tp, bots.map(b => b.holder.position), yaw); mapGeo = m; const { X, Y } = m;
+  const tp = me.holder.position, m = WD.mini(g, C.width, C.height, tp, bots.map(b => b.holder.position), yaw); mapGeo = m; bag.mark(g,m); const { X, Y } = m;
   g.textAlign = 'center'; g.font = `700 ${12 * dpr}px system-ui,'Apple SD Gothic Neo',sans-serif`; g.fillStyle = 'rgba(42,26,18,.55)'; for (const z of WD.ZONES) if (z.w > 20) g.fillText(z.name, X(z.x), Y(z.z - z.d / 2) + 14 * dpr);
   if (NAV.on) { g.strokeStyle = '#e07a1a'; g.lineWidth = 3 * dpr; g.setLineDash([6 * dpr, 5 * dpr]); g.beginPath(); g.moveTo(X(tp.x), Y(tp.z)); for (const q of NAV.pts.slice(NAV.i)) g.lineTo(X(q.x), Y(q.z)); g.stroke(); g.setLineDash([]); }
   g.font = `${14 * dpr}px system-ui,sans-serif`; const q = $('mQ').value.trim().toLowerCase();
@@ -641,11 +652,11 @@ function frame() {
   else if (ZL.t > 0 && !OB.on && !MG.on && !AR.on && !me.ride && (ZL.t -= dt) > 0 && WD.ZOO.focus(ZL.k)) { const q = WD.ZOO.focus(ZL.k), dx = tp.x - q.x, dz = tp.z - q.z, d = Math.hypot(dx, dz) || 1; FWD.set(tp.x + dx / d * 4.5, Math.max(3.2, q.y * 1.25 + 1.2), tp.z + dz / d * 4.5); cam.position.lerp(FWD, Math.min(1, dt * 3)); cam.lookAt(q.x, q.y, q.z); }
   else if (!OB.on && !MG.on && !AR.on) { FWD.set(tp.x + Math.sin(yaw) * cp * dist, tp.y + Math.sin(pitch) * dist + 1, tp.z + Math.cos(yaw) * cp * dist); cam.position.lerp(FWD, Math.min(1, dt * 6)); cam.lookAt(tp.x, tp.y + 1.3, tp.z); }
   { const hs = hourlyStrike(new Date()); if (hs && hs.key !== HB.last) { HB.last = hs.key; const B = WD.TEMPLE.BELL; WD.TEMPLE.strike(Math.max(.12, 1 - Math.hypot(tp.x - B.x, tp.z - B.z) / 160)); if (hs.k === 0) toast(`🔔 ${hs.hour}시 — 산사에서 정각 범종이 세 번 울려요`); } }   /* 벽시계로 정하므로 모든 화면이 같은 때 */
-  WD.tick(dt, tp);
+  WD.tick(dt, tp); bag.tick();
   if (window.__free) { cam.position.fromArray(window.__free[0]); cam.lookAt(...window.__free[1]); }   /* 점검 사진용 고정 카메라 */
   if (!riding || !$('rF').classList.contains('on') || (BD.n = (BD.n + 1) % 5) === 0) { R.render(S, cam); if (riding && $('rF').classList.contains('on')) fitFrame(); } placeLabels(); updateCard();
   if (!dress.hidden) { pvT += dt; pvAv.holder.rotation.y = Math.sin(pvT * .7) * .7; if (pvAv.g) animChibi(pvAv.g, dt, 0); pvR.render(pvS, pvC); }
-  WD.mini(mg, mini.width, mini.height, tp, bots.map(b => b.holder.position), yaw);   // 작은 지도
+  bag.mark(mg,WD.mini(mg, mini.width, mini.height, tp, bots.map(b => b.holder.position), yaw));   // 작은 지도
   $('who').textContent = `지금 ${bots.length + 1}명 · 근처 ${near().length}명`;
   requestAnimationFrame(frame);
 }
@@ -692,7 +703,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('ping'); 
     if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; return gate(j.error || '입장권을 확인하지 못했어요. 02에서 다시 눌러 주세요.'); } }
   const ok = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
   if (!ok.ok) return gate('02 교사 화면 왼쪽 메뉴에서 [🎪 학습콘텐츠 체험관]을 눌러 들어와 주세요.');
-  connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 머리 · 옷 · 탈것'), 700);
+  bag.load(); connect(); setTimeout(() => toast('바닥을 누르면 걸어가요 · 끌면 시점이 돌아가요 · 👕 꾸미기에서 머리 · 옷 · 탈것'), 700);
 })();
 window.__park = { CYC, setRideView(v) { rideView = v; cardKey = ''; }, setView(y, p, d) { yaw = y; pitch = p; dist = d; dragAt = performance.now() + 60000; }, cam, me, bots, peers, HALLS: HS, PLOTS, NET, OB, RD, board, getOff, NOW, MG, AR, openG3, closeG3, get G3() { return G3; } };   /* 점검용 */
 </script>
